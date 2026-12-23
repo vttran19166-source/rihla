@@ -42,7 +42,7 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 The start screen shows bars for health, armor, strength (one basic attack, on average), speed (walking), range, stamina and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
 
 ## Weapon types
-Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+Each class has four types of weapon: three ordinary ones and a rare one. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
 | Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
@@ -61,6 +61,36 @@ Each class has three types of weapon. The type decides the basic attack and the 
 | Assassin | Bow and daggers | Arrow, arrow, two arrows; stab, stab, full turn | **Switch:** The first hit after changing between bow and daggers is 60% harder |
 | Assassin | Throwing knives | Three knives, three knives, seven knives | **Cripple:** Every hit slows raiders by 25% |
 | Assassin | Ring blade | Ring, ring, two rings | **Return:** On the way back it hits 40% harder |
+| Swordsman | Double blade (rare) | Turn, turn, turn, wide turn, all while walking | **Turned aside:** While you attack, 40% of what raiders shoot or throw at you is knocked away |
+| Archer | Javelins (rare) | Throw, throw, long throw through everyone | **Barbs:** The third javelin in the same raider tears them all loose for 100% damage |
+| Heavy Swordsman | Chain ball (rare) | Far crash, far crash, wide swing around you | **Full swing:** Every attack without a pause makes the next one 8% harder, up to five times |
+| Support | Shepherd's crook (rare) | Hook, hook, sweep that stuns | **Flock:** Your companions go for the raider you hit and hit it 35% harder |
+| Assassin | Twin sickles (rare) | Leap; cut, cut, cut, full turn | **Slip away:** After a leap that hits, nothing can hurt you for 0.3 seconds |
+
+**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. From Canyon Mouth on, every map without a leader has a rare type too: about a third of the weapons found there is of that type, and the first time a hero reaches the goal of such a map it drops for certain. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn` in `src/content/weapons.ts`.
+
+| Class | Weapon | Maps |
+|---|---|---|
+| Swordsman | Curved sword | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Swordsman | Long sword | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Swordsman | Twin swords | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Swordsman | Double blade (rare) | 17, 22, 27 |
+| Heavy Swordsman | Greatsword | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Heavy Swordsman | Hammer | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Heavy Swordsman | Battle axe | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Heavy Swordsman | Chain ball (rare) | 16, 23, 26 |
+| Support | Spear | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Support | Mace and shield | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Support | Sling staff | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Support | Shepherd's crook (rare) | 14, 20, 25 |
+| Archer | Bow | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Archer | Crossbow | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Archer | Short bow | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Archer | Javelins (rare) | 15, 21, 28 |
+| Assassin | Bow and daggers | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Assassin | Throwing knives | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Assassin | Ring blade | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Assassin | Twin sickles (rare) | 13, 19, 29 |
 
 **Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
 
@@ -212,13 +242,27 @@ The first map gives the first gadget. Others come from leaders, runaways and cha
 Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 26 abilities, 23 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 33 abilities, 34 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
 
 **Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
 **For any class.** Weapons of every class can drop; at least a third are for your own. A weapon of another class shows whose it is, and waits in the shared bag until you play that class. Every picture of an item shows its level.
 
-**Named items.** A Legendary find is always one of these:
+**Abilities of weapons.** These seven are only on weapons, but on every type of weapon, by chance:
+
+| Ability | What it does |
+|---|---|
+| of Sweet Juice | Hits heal you for 4% of the damage they do, at most 2% of your health at once |
+| of Rising Speed | Every hit makes you attack 4% faster for 3 seconds, up to 40% |
+| of the Thick Rind | Every 5th hit gives you a rind that absorbs damage: 5% of your health, up to 20% |
+| of the Second Strike | One hit in six strikes twice |
+| of the Pulled Net | Every 5th attack pulls the raiders around you close |
+| of the Heavy Hand | One hit in ten stuns for 0.8 seconds |
+| of Ripe Fruit | Raiders you defeat burst and hurt everyone close by |
+
+The rind is shown as a pale edge over the life globe. It takes damage before health does, and stays until it is used up or the map ends.
+
+**Named items.** A Legendary find is always one of these. Types with more than one give one of them by chance:
 
 | Named item | Place | What only this one does |
 |---|---|---|
@@ -245,6 +289,17 @@ Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak.
 | Mountain Goat | Legs | One more dodge |
 | Dune Walker | Boots | Walking leaves burning sand behind you |
 | Cloak of the Night | Cloak | After a dodge nothing hurts you for one more second |
+| Champion's Blade | Greatsword | Hits 25% harder and throws raiders far back |
+| Evening Storm | Short bow | You shoot 35% faster |
+| Echo of the Valley | Spear | Reaches 30% further, and one hit in three strikes twice |
+| The Whirlpool | Hammer | Crashes are a third wider and pull in everyone within 4 steps |
+| Three Strings | Crossbow | Shoots three bolts at once, and one in three jumps on to another raider |
+| Two Wings | Crossbow | Shoots 50% faster with lighter bolts, at two raiders at once |
+| East and West | Double blade | After the last turn of a chain the blades go on turning around you, three more times |
+| Reed Thicket | Javelins | Javelins that tear loose fly on into every raider nearby and stay stuck there |
+| Landslide | Chain ball | At full swing, two more crashes land beside every crash |
+| The Herder | Shepherd's crook | The last attack of a chain pulls in all raiders within 4.5 steps, and your companions hit 35% harder for 3 seconds |
+| The Harvester | Twin sickles | Every leap ends with a cut all around |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 

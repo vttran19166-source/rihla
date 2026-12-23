@@ -53,6 +53,15 @@ export class Effects {
     this.graphic(this.high, 0.22, (g, k) => { const tip = range * 1.06 * ease(Math.min(1, k * 2.4)), tail = tip * Math.max(0.12, k * 1.05 - 0.05), a = 1 - k * k; for (const [w, col, al] of [[1.35, "#2a1a12", 0.5], [1, color, 1], [0.4, "#ffffff", 1]] as const) { const half = width * 0.42 * w * (1 - k * 0.7); g.poly([...at(tail, 0), ...at(tail + (tip - tail) * 0.62, half), ...at(tip, 0), ...at(tail + (tip - tail) * 0.62, -half)]).fill({ color: col, alpha: a * al }); } });
     this.graphic(this.high, 0.3, (g, k) => { const [px, py] = at(range * 0.8, 0), r = 8 + 26 * ease(k); g.ellipse(px, py, r * 0.55, r).stroke({ color: dark, width: 6 * (1 - k), alpha: 0.8 * (1 - k) }); });
   }
+  /** The ball on its chain: flies out to a place and back. from: height of the hand. around: swings in a circle instead. */
+  ball(x: number, y: number, angle: number, range: number, color: string, around = false) {
+    this.graphic(this.high, around ? 0.34 : 0.3, (g, k) => {
+      const out = around ? 1 : k < 0.35 ? ease(k / 0.35) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, a = around ? angle - Math.PI + k * Math.PI * 2 : angle, d = range * out, hx = sx(x, y), hy = sy(x, y) - 62, bx = sx(x + Math.cos(a) * d, y + Math.sin(a) * d), by = sy(x + Math.cos(a) * d, y + Math.sin(a) * d) - 18 - (around ? 14 : k < 0.35 ? 60 * (1 - k / 0.35) : 0);
+      const n = Math.max(2, Math.round(Math.hypot(bx - hx, by - hy) / 15)); for (const [w, c] of [[8, "#2a1a12"], [3.5, "#d5dade"]] as const) for (let i = 1; i < n; i++) g.ellipse(hx + ((bx - hx) * i) / n, hy + ((by - hy) * i) / n, 6, 5).stroke({ color: c, width: w });
+      for (let i = 0; i < 8; i++) { const q = (i / 8) * Math.PI * 2 + k * 5; g.poly([bx + Math.cos(q - 0.3) * 17, by + Math.sin(q - 0.3) * 17, bx + Math.cos(q) * 33, by + Math.sin(q) * 33, bx + Math.cos(q + 0.3) * 17, by + Math.sin(q + 0.3) * 17]).fill(color).stroke({ color: "#2a1a12", width: 3.5, join: "round" }); }
+      g.circle(bx, by, 23).fill("#2a1a12"); g.circle(bx, by, 19).fill("#77747f"); g.circle(bx - 5, by - 6, 6).fill("#c9c7d2");
+    });
+  }
   /** Bits that belong to the metal of a weapon: water, sand, light, stone, sparks, thunder, shards. */
   metal(kind: string, x: number, y: number, color: string, dark: string, n: number) {
     if (kind === "sand") this.dust(x, y, n, color, 0.9); else if (kind === "stone") this.chips(x, y, dark, n, 0.9, 20); else if (kind === "shards") { this.chips(x, y, color, n, 0.8, 40); } else if (kind === "steel") this.sparks(x, y, color, Math.ceil(n / 2), 40);

@@ -27,6 +27,8 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 2. **Travelers** to rescue: 4 different people. The trader stands in for them now.
 3. **Smith and gatekeeper** for the camp.
 
+**Weapons (0.11):** these are drawn in code (`src/render/armor.ts`) until the Art Lab has made them. In all eight styles: double blade (two blades on one shaft), javelins, chain ball (a round, smooth ball on a chain, no spikes like horns), shepherd's crook, sickle. As named items: `u-winds`, `u-reeds`, `u-landslide`, `u-herder`, `u-harvest`, and Champion's Blade (`u-champion`: broad pale blade, blue guard that slopes down), Evening Storm (`u-evening`: violet bow with silver bands), Echo of the Valley (`u-valley`: blue shaft, pale point like three leaves, no fork), The Whirlpool (`u-eddy`: violet block with a pale diamond), Three Strings (`u-strings`: dark iron, three light blue strings), Two Wings (`u-wings`: brown wood, green leaves as wings, no insect).
+
 **For the camp (0.9):** the four villagers all use the traveler with the straw hat now. Figures of their own from the Art Lab would help most here: a farmer (فَلَّاح), a teacher (مُعَلِّم), a carpenter (نَجَّار) and a stable keeper (سَائِس), standing, seen like the cook and the trader.
 
 ## Armor

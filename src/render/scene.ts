@@ -32,7 +32,7 @@ import * as S from "./shapes";
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 /** Pixels that a figure of size 1 stands tall. */
 const TALL = 92;
-interface Figure { sack?: Sprite; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set(size / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
 const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
@@ -197,6 +197,7 @@ export class Scene {
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
       if (f.state === "sleep" && !f.boss) v.body.y += Math.sin(v.phase) * 1.5;
+      this.pins(v, f);
       this.bar(v, f);
     }
     for (const [id, v] of this.figures) if (!g.foes.some(f => f.id === id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
@@ -220,6 +221,16 @@ export class Scene {
     if (f.def.trick === "layers") { const n = layersOf(f); if (v.skins && n < v.skins) { this.fx.chips(f.x, f.y, "#e3b45a", 12, 1.2, 24); this.fx.number(f.x, f.y, "Lost a layer!", "#ffe0a0", 19); } v.skins = n; const k = 0.7 + n * 0.075; for (const s of all) { s.scale.x *= k; s.scale.y *= k; } }
     if (f.loot && !f.sack) { if (!v.sack) { v.sack = this.draw("sack", S.drawSack, 0.6); v.box.addChild(v.sack); } v.sack.position.set(-20 * f.face, -f.size * TALL * 0.3 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
     if (f.boss?.id === "boss4" && f.bare && Math.random() < dt * 22) this.fx.sparks(f.x + (Math.random() - 0.5) * 1.2, f.y + (Math.random() - 0.5) * 1.2, "#f4eaff", 1, 90);
+  }
+  /** Javelins that are stuck in a raider, and a small hook above the one the companions go for. */
+  private pins(v: Figure, f: FoeState) {
+    if ((v.pinned ?? 0) !== f.stuck) {
+      v.pinned = f.stuck; v.pins ??= v.box.addChild(new Graphics()); const g = v.pins, h = f.size * TALL; g.clear();
+      for (let i = 0; i < f.stuck; i++) { const x = i ? 12 : -10, y = -h * (i ? 0.62 : 0.48), ex = x + (i ? 40 : -42), ey = y - 34; g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#2a1a12", width: 11, cap: "round" }); g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#b98048", width: 5, cap: "round" }); g.circle(ex, ey, 7).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
+    }
+    const on = this.game.me.flockTime > 0 && this.game.me.flock === f.id; if (!on && !v.flock) return;
+    if (!v.flock) { const g = v.flock = v.box.addChild(new Graphics()); for (const [w, c] of [[11, "#2a1a12"], [5, "#8fd66f"]] as const) g.moveTo(-6, 16).lineTo(-6, -4).arc(2, -4, 8, Math.PI, Math.PI * 2.3).stroke({ color: c, width: w, cap: "round", join: "round" }); }
+    v.flock.visible = on; v.flock.y = -f.size * TALL - (f.trait || f.sack ? 62 : 34) + Math.sin(this.time * 6) * 3;
   }
   /** A companion: the same poses as the raiders, with its stars and a green bar. */
   private friend(a: AllyState, id: string, dt: number) {
@@ -303,6 +314,7 @@ export class Scene {
         else if (s.look === "ring") { g.circle(0, 0, 19).stroke({ color: "#2a1a12", width: 15 }); g.circle(0, 0, 19).stroke({ color: "#dfe4ea", width: 8 }); g.circle(0, 0, 22).stroke({ color: "#ffffff", width: 2 }); }
         else if (s.look === "barrel") { g.roundRect(-30, -24, 60, 48, 15).fill("#a86a38").stroke({ color: "#2a1a12", width: 6 }); g.rect(-19, -23, 7, 46).fill("#4d4a4c"); g.rect(12, -23, 7, 46).fill("#4d4a4c"); g.rect(-8, -14, 16, 4).fill("#cf9457"); g.rect(-8, 6, 16, 4).fill("#7f4c26"); }
         else if (s.look === "dagger") { g.poly([-4, -6, 24, 0, -4, 6]).fill("#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); g.poly([-18, -3, -4, -3, -4, 3, -18, 3]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
+        else if (s.look === "javelin") { g.poly([-92, 0, -30, -7, -30, 7]).fill({ color: metal ?? "#fff6b0", alpha: 0.55 }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#2a1a12", width: 12, cap: "round" }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#b98048", width: 6, cap: "round" }); g.poly([-46, -9, -30, -3, -30, 3, -46, 9, -41, 0]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3, join: "round" }); g.poly([10, -11, 40, 0, 10, 11, 16, 0]).fill(metal ?? "#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); }
         else if (s.look === "thorn") g.poly([-9, -5, 13, 0, -9, 5]).fill(s.by === "foe" ? "#c23a2a" : "#7fae4a").stroke({ color: "#2a1a12", width: 3 });
         else { const w = s.look === "heavy" ? 1.7 : 1; g.poly([-64 * w, 0, -8, -5 * w, -8, 5 * w]).fill({ color: s.look === "spear" ? "#ffb3a0" : (metal ?? "#fff6b0"), alpha: 0.6 }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: "#2a1a12", width: 9 * w }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: s.look === "spear" ? "#a86a3a" : col, width: 4 * w }); g.poly([8, -9 * w, 27 * w, 0, 8, 9 * w]).fill(s.look === "spear" ? "#d5dde2" : "#ffffff").stroke({ color: "#2a1a12", width: 3 }); }
         this.things.addChild(g); v = g; this.shots.set(s, v);
@@ -371,12 +383,17 @@ export class Scene {
   private attack(e: Extract<GameEvent, { k: "cast" }>, who: Player) {
     const k = e.skill, arm = who.arm.id, m = who.edge, r = k.range ?? 2, wide = Math.min(2.95, k.angle ?? 1), way = this.swing, tip = { x: e.x + Math.cos(e.angle) * Math.min(r, 2) * 0.8, y: e.y + Math.sin(e.angle) * Math.min(r, 2) * 0.8 };
     if (k.shape === "shots") { this.fx.burst(e.x + Math.cos(e.angle) * 0.6, e.y + Math.sin(e.angle) * 0.6, m.color, arm === "crossbow" ? 1.1 : 0.6, 40); if (arm === "crossbow") { this.fx.dust(e.x, e.y, 3); this.jolt(3); } return; }
-    if (k.shape === "line") { this.fx.thrust(e.x, e.y, e.angle, r, k.width! * 1.8, m.color, m.dark); if (arm === "axe") { this.fx.dust(tip.x, tip.y, 6); this.jolt(6); } }
+    if (arm === "flail") {
+      if (k.shape === "ring") { this.fx.ball(e.x, e.y, e.angle, r * 0.95, m.color, true); this.fx.cut(e.x, e.y, e.angle, r * 1.05, 2.95, m.color, 1, 0.62, 0.32); }
+      else { const d = Math.max(0.8, Math.min(r * 0.75, Math.hypot(e.to.x - e.x, e.to.y - e.y))); this.fx.ball(e.x, e.y, e.angle, d, m.color); this.fx.chips(e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d, m.dark, 7, 1, 10); }
+    }
+    else if (k.shape === "line") { this.fx.thrust(e.x, e.y, e.angle, r, k.width! * 1.8, m.color, m.dark); if (arm === "axe") { this.fx.dust(tip.x, tip.y, 6); this.jolt(6); } if (arm === "crook") this.fx.cut(e.x + Math.cos(e.angle) * r * 0.62, e.y + Math.sin(e.angle) * r * 0.62, e.angle, 1, 1.25, m.color, way, 0.55, 0.24); }
     else if (k.shape === "dash") { this.fx.trail(e.x, e.y, who.hero.x + Math.cos(e.angle), who.hero.y + Math.sin(e.angle), m.color); this.fx.dust(e.x, e.y, 3); }
     else if (k.shape === "blow") { this.fx.cut(e.x, e.y, e.angle, r * 1.15, 0.5, m.color, way, 0.3, 0.24); this.fx.chips(tip.x, tip.y, m.dark, 5, 0.9, 10); }
     else if (k.shape === "ring") this.fx.cut(e.x, e.y, e.angle, r * 1.1, 2.95, m.color, way, 0.55, 0.28);
     else if (who.arm.near && k !== who.basic) { this.fx.cut(e.x, e.y, e.angle, r, Math.min(wide, 0.7), m.color, 1, 0.7, 0.14); this.fx.cut(e.x, e.y, e.angle + 0.25, r * 0.9, Math.min(wide, 0.7), "#ffffff", -1, 0.76, 0.17); if (wide > 2) this.fx.cut(e.x, e.y, e.angle, r * 1.15, wide, m.color, way, 0.72, 0.22); }
     else if (arm === "twin") { this.fx.cut(e.x, e.y, e.angle, r, wide, m.color, way, 0.72, 0.15); if (wide > 1.4) this.fx.cut(e.x, e.y, e.angle, r * 0.85, wide, "#ffffff", -way, 0.76, 0.2); }
+    else if (arm === "double") { this.fx.cut(e.x, e.y, e.angle, r * 1.05, 1.5, m.color, 1, 0.66, 0.2); this.fx.cut(e.x, e.y, e.angle + Math.PI, r * 1.05, 1.5, r > 2 ? "#ffffff" : m.color, 1, 0.66, 0.2); }
     else if (arm === "spear" && wide < 1) this.fx.thrust(e.x, e.y, e.angle, r, 1, m.color, m.dark);
     else if (arm === "great" || arm === "axe") { this.fx.cut(e.x, e.y, e.angle, r * 1.12, wide, m.color, way, 0.26, 0.27); this.fx.dust(tip.x, tip.y, 3, "#f3e2bd", 0.8); }
     else if (arm === "mace") { this.fx.cut(e.x, e.y, e.angle, r, wide, m.color, way, 0.3, 0.18); if (k.stun) { this.fx.burst(tip.x, tip.y, "#ffffff", 1.8); this.jolt(5); } }

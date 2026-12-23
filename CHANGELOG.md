@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+- **Five rare weapons that play differently,** one for each class, from Canyon Mouth on. **Double blade** (Swordsman): turns all around you while you walk and knocks shots away. **Javelins** (Archer): stay stuck in a raider, and the third tears them all loose. **Chain ball** (Heavy Swordsman): crashes down far away, harder with every attack without a pause. **Shepherd's crook** (Support): pulls raiders close and sends your companions after them. **Twin sickles** (Assassin): leap at raiders and slip away.
+- **Every weapon has its own maps.** The travel window shows which types a map has, and every weapon shows where its type is found. The first time you reach the goal of a map with a rare type, it drops for certain. The trader and companion missions no longer bring weapons. Everything you already have stays.
+- **Seven abilities that any weapon can have,** by chance: healing with your hits, faster with every hit, a rind that absorbs damage, a second strike, a pull, a stun, and raiders that burst. Every Rare weapon has an ability now, and some Fine ones.
+- **Eleven new named weapons:** one for each rare type, and Champion's Blade, Evening Storm, Echo of the Valley, The Whirlpool, Three Strings and Two Wings.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.10.0
 - **Every raider has a trick of its own.** The Lemon Bandit takes gold and runs, the Sandstone Golem digs and comes up under you, the Carrot Guard has to be hit from behind, corn pops, the Radish Scout calls the next group, onions lose their layers, and so on: 22 new tricks. The Tomato stays simple.
 - **The five leaders fight like the fruit or vegetable they are.** The melon has a hard rind to crack, spits seeds and rolls; the orange strikes in slices, squirts juice and throws peel that comes back; the carrot dives into the earth and lets carrots grow; the pepper breathes hot and leaves the ground burning; the eggplant sends vines, drops fruit, swells up and has a skin that arrows bounce off.
