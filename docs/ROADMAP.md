@@ -11,18 +11,20 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Click to walk, classes, weapon types, companions, merging~~ (done in 0.3, on request).
 - ~~Playing together, rarer finds, more Arabic~~ (done in 0.4, on request). **Open:** a party on real phones over a real connection.
 - ~~Accounts, with the journey on every device~~ (done in 0.5, on request).
+- ~~Harder, weapon chains, named items, new maps and graphics, low health on the whole screen~~ (done in 0.6, on request). **Open:** the owner's judgement of how hard it is.
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.
 
 ## M3: Places with a character
-- Special rooms per region: bridges that break, rain, (simple gusts, rocks, lightning and arrows are in since 0.3) watchtowers, locked doors with keys.
+- ~~Weather, bridges, villages, towers and other places on the maps~~ (done in 0.6).
+- Special rooms per region: bridges that break, (simple gusts, rocks, lightning and arrows are in since 0.3) watchtowers, locked doors with keys.
 - Hidden caves, small events along the road (a caravan under attack, a race against time), secrets.
 - Small and middle leaders; second pattern for the big five.
 - *Done when:* a map can be recognised from a screenshot, without its name.
 
 ## M4: Depth of loot
-- 60 legendary powers, a stash, comparing builds, choosing one extra value again at the smith.
+- 60 named items (23 since 0.6), a stash, comparing builds, choosing one extra value again at the smith.
 - Skill variants: each skill gets two different forms.
 - *Done when:* three clearly different ways to play exist for each hero.
 

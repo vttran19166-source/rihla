@@ -3,9 +3,10 @@
  * ai: melee = walks up and hits; shoot = keeps its distance; charge = runs in a line; slam = hits a circle;
  * burst = runs in and bursts; guard = blocks half of every hit until its guard is broken.
  */
-export interface Foe { id: string; art: string; name: string; hp: number; dmg: number; speed: number; r: number; size: number; ai: "melee" | "shoot" | "charge" | "slam" | "burst" | "guard"; range: number; wind: number; rest: number; weight: number; split?: string }
+export interface Foe { id: string; art: string; name: string; /** What it is, in Arabic: the names are learned by meeting them. */ ar: string; hp: number; dmg: number; speed: number; r: number; size: number; ai: "melee" | "shoot" | "charge" | "slam" | "burst" | "guard"; range: number; wind: number; rest: number; weight: number; split?: string }
+const ARABIC: Record<string, string> = { tomato: "طَمَاطِم", blueberry: "تُوت", berrylet: "تُوتَة", carrot: "جَزَر", eggplant: "بَاذِنْجَان", pumpkin: "يَقْطِين", potato: "بَطَاطِس", pineapple: "أَنَانَاس", sandgolem: "رَمْل", lemon: "لَيْمُون", orange: "بُرْتُقَال", radish: "فِجْل", onion: "بَصَل", beet: "شَمَنْدَر", sweetpotato: "بَطَاطَا", redgolem: "صَخْر", chili: "فُلْفُل حَارّ", pepper: "فُلْفُل", corn: "ذُرَة", broccoli: "بْرُوكُلِي", bluegolem: "حَجَر", coconut: "جَوْز هِنْد", artichoke: "خُرْشُوف", durian: "دُورِيَان", pumpkinknight: "يَقْطِين", darkgolem: "صَخْر أَسْوَد" };
 const F = (id: string, art: string, name: string, ai: Foe["ai"], hp: number, dmg: number, speed: number, size: number, range: number, wind: number, rest: number, weight: number, more: Partial<Foe> = {}): Foe =>
-  ({ id, art, name, ai, hp, dmg, speed, r: 0.3 + size * 0.12, size, range, wind, rest, weight, ...more });
+  ({ id, art, name, ar: ARABIC[id] ?? "", ai, hp, dmg, speed, r: 0.3 + size * 0.12, size, range, wind, rest, weight, ...more });
 
 export const FOES: Record<string, Foe> = Object.fromEntries([
   F("tomato", "foe_t0_0a", "Tomato Raider", "melee", 1, 1, 2.6, 0.72, 0.95, 0.42, 0.9, 10),
@@ -36,18 +37,19 @@ export const FOES: Record<string, Foe> = Object.fromEntries([
   F("darkgolem", "foe_t4_stone", "Night Golem", "slam", 4.2, 2.2, 1.7, 1.32, 2.1, 1, 1.5, 2),
 ].map(f => [f.id, f]));
 
-export type BossMove = "slam" | "cone" | "charge" | "volley" | "quake" | "summon";
+export type BossMove = "slam" | "cone" | "charge" | "volley" | "quake" | "summon" | "leap" | "rings" | "lanes";
 export interface Boss { id: string; name: string; ar: string; size: number; speed: number; moves: BossMove[] }
 export const BOSSES: Record<string, Boss> = {
-  boss0: { id: "boss0", name: "Melon Warlord", ar: "بِطِّيخ", size: 1.75, speed: 2.1, moves: ["cone", "cone", "slam", "summon", "charge"] },
-  boss1: { id: "boss1", name: "Citrus Bandit King", ar: "بُرْتُقَال", size: 1.65, speed: 3, moves: ["charge", "cone", "charge", "volley", "cone"] },
-  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, moves: ["slam", "quake", "cone", "summon", "slam"] },
-  boss3: { id: "boss3", name: "Pepper General", ar: "فِلْفِل", size: 1.75, speed: 2.5, moves: ["volley", "charge", "volley", "cone", "summon"] },
-  boss4: { id: "boss4", name: "Eggplant Overlord", ar: "بَاذِنْجَان", size: 1.9, speed: 2.4, moves: ["cone", "quake", "charge", "volley", "summon", "slam"] },
+  boss0: { id: "boss0", name: "Melon Warlord", ar: "بِطِّيخ", size: 1.75, speed: 2.1, moves: ["cone", "leap", "cone", "summon", "slam", "charge"] },
+  boss1: { id: "boss1", name: "Citrus Bandit King", ar: "بُرْتُقَال", size: 1.65, speed: 3, moves: ["charge", "charge", "cone", "volley", "lanes", "cone"] },
+  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, moves: ["slam", "quake", "leap", "cone", "summon", "rings"] },
+  boss3: { id: "boss3", name: "Pepper General", ar: "فِلْفِل", size: 1.75, speed: 2.5, moves: ["volley", "charge", "lanes", "cone", "rings", "summon"] },
+  boss4: { id: "boss4", name: "Eggplant Overlord", ar: "بَاذِنْجَان", size: 1.9, speed: 2.4, moves: ["cone", "quake", "leap", "rings", "charge", "lanes", "summon", "volley"] },
 };
-export type Trait = "swift" | "stone" | "thorny" | "fiery" | "leader";
+export type Trait = "swift" | "stone" | "thorny" | "fiery" | "leader" | "guarded" | "caller" | "bursting";
 /** What makes a captain or champion special. */
 export const TRAITS: Record<Trait, { name: string; about: string }> = {
   swift: { name: "Swift", about: "moves and strikes faster" }, stone: { name: "Stonehide", about: "takes less damage" }, thorny: { name: "Thorny", about: "shoots thorns when hit" },
   fiery: { name: "Fiery", about: "leaves burning oil behind" }, leader: { name: "Leader", about: "makes raiders nearby stronger" },
+  guarded: { name: "Guarded", about: "blocks half until the guard breaks" }, caller: { name: "Calling", about: "calls more raiders when hurt" }, bursting: { name: "Bursting", about: "bursts a moment after the defeat" },
 };

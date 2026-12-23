@@ -39,14 +39,14 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
 
 ## Adding things
-- **Map:** a line in `ACTS` (`content/acts.ts`). New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
+- **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
 - **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
 - **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.
 - **Class:** `HEROES`, three `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
-- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its passive where `arm` is used in `game.ts`. The test compares its damage with the others of the class.
+- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class.
 - **Companion:** the end of `UNITS`, picture through `import-art.py`; a new ability in `core/allies.ts`.
 - **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
-- **Extra value or power:** `AFFIXES` / `POWERS`; powers need their effect in `game.ts` and a test.
+- **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (exactly one for each weapon type and place). Abilities need their effect in `game.ts` and a test.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has. The order is the order of teaching.
 
 ## Saves

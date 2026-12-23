@@ -6,6 +6,7 @@ import { heroOf, scrapAll, unseal, upgradeItem, wearItem, type Profile } from ".
 import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, mergeNeed, starOf, teamSize } from "../src/core/merge";
 import { UNITS } from "../src/content/units";
 import { seeded } from "../src/core/rng";
+import { fits } from "../src/core/items";
 import { heroById, TALENTS } from "../src/content/heroes";
 
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
@@ -15,7 +16,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
   const input = noInput();
   while (!g.finished && !g.hero.dead && g.time < limit) {
     g.events.length = 0;
-    const h = g.hero, foe = g.target(archer ? 7.5 : 6), awake = foe && (g.sees(h, foe) || Math.hypot(foe.x - h.x, foe.y - h.y) < 2);
+    const h = g.hero, foe = g.target(archer ? 7.5 : 6), awake = foe && foe.state !== "sleep" && (g.sees(h, foe) || Math.hypot(foe.x - h.x, foe.y - h.y) < 2);
     Object.assign(input, noInput());
     const danger = g.areas.find(a => a.by === "foe" && a.wait - a.t < 0.35 && Math.hypot(a.x - h.x, a.y - h.y) < a.r + 0.6);
     if (danger && !seen.has(danger)) seen.set(danger, rng() < skill);
@@ -58,7 +59,7 @@ export function tidy(p: Profile) {
   for (const i of [...p.bag]) if (powerOf(h, i) > powerOf(h)) wearItem(p, i);
   // what is left is merged, and what comes out better is worn
   const rng = seeded(p.gold + 1);
-  for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
+  for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => fits(g[0]!, h.id) && g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
   scrapAll(p, 1); if (p.bag.length > 30) scrapAll(p, 2); if (p.bag.length > 40) scrapAll(p, 4);
   mergeAllUnits(p); p.team = UNITS.filter(u => starOf(p, u.id)).sort((a, b) => starOf(p, b.id) - starOf(p, a.id) || b.region - a.region).slice(0, teamSize(p)).map(u => u.id);
   const skills = heroById(h.id).skills;

@@ -1,7 +1,20 @@
 # Changelog
 
-## 0.5.1
+## 0.6.1
 - **The start screen shows what each class is good at:** bars for health, armor, strength, speed, range, vigor and companions, calculated from the real rules.
+
+## 0.6.0
+- **Much harder.** Raiders hit harder and last longer, come from the sides and aim ahead; three new traits and three new moves for leaders. Three potions instead of four. Each loss on the same map gives one more potion for the next try.
+- **Every weapon fights in its own way:** a row of different attacks for each of the 15 types, each with its own drawing and sound. Eight metals colour the attacks and add something to the last one.
+- **23 named legendary items** with an ability that no other item has, and 26 abilities for epic and some rare items (was 10).
+- **Drops for any class.** Weapons of other classes drop too and say whose they are.
+- **The level of an item stands on its picture,** everywhere, and next to loot on the ground.
+- **New maps:** cliffs, islands in open water, dense woods and walled halls; bridges, paved squares, fields; ruins, villages, markets, towers, camps, gardens and more. Every map has its own weather and light.
+- **New graphics:** ground, water, shadows, light on everything that stands in the world, weapon effects, windows.
+- **Low health is on the whole screen:** red edges, fading colours, a heartbeat and a warning.
+- **More Arabic:** 261 words (was 166) and 46 phrases, five road signs on every map, harder questions, and Arabic names for maps, goals, windows, raiders, skills and named items. Quick defeats are counted in Arabic.
+- Raiders no longer get caught on corners.
+- Saves of older versions keep everything. Players in a party need the same version; the page updates by itself.
 
 ## 0.5.0
 - **An account is needed to play:** a name and a password, no email. The name is also what friends see in a party, so nobody can pretend to be someone else.

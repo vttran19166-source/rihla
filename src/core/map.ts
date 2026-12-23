@@ -1,25 +1,28 @@
-import { ACTS, type Stage } from "../content/acts";
+import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
 import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
 import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
 
-/** 0 nothing (a cliff), 1 ground, 2 road, 3 water, 4 ground with something solid on it. */
-export type Tile = 0 | 1 | 2 | 3 | 4;
+/** 0 nothing (whatever lies around the land), 1 ground, 2 road, 3 water, 4 ground with something solid on it,
+ *  5 and 8 a bridge along x or y, 6 paving, 7 a field. */
+export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
-export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate"; size: number; look: number; solid: boolean }
+export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean }
 export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign"; used: boolean }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
+/** Road signs on a map: one for every word of a lesson. */
+export const SIGNS = 5;
 const CELL = 12, EDGE = 4;
 export const tileAt = (m: Pick<GameMap, "width" | "height" | "tiles">, x: number, y: number): Tile => (x < 0 || y < 0 || x >= m.width || y >= m.height ? 0 : (m.tiles[Math.floor(y) * m.width + Math.floor(x)] as Tile));
-export const walkable = (t: Tile) => t === 1 || t === 2;
+export const walkable = (t: Tile) => t !== 0 && t !== 3 && t !== 4;
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 /** The main road through the coarse grid, and side rooms that hang on it. */
 function plan(stage: Stage, rng: Rng) {
   const main: [number, number][] = [], side: [[number, number], number][] = [], used = new Set<string>(), key = (c: number, r: number) => `${c},${r}`;
   const put = (c: number, r: number) => { main.push([c, r]); used.add(key(c, r)); };
-  const length = stage.layout === "arena" ? stage.rooms : Math.max(4, Math.round(stage.rooms * (stage.layout === "maze" ? 0.65 : stage.layout === "cross" ? 0.6 : stage.layout === "ring" ? 0.75 : 0.85)));
+  const length = stage.layout === "arena" ? stage.size : Math.max(4, Math.round(stage.size * (stage.layout === "maze" ? 0.65 : stage.layout === "cross" ? 0.6 : stage.layout === "ring" ? 0.75 : 0.85)));
   // a walk that never crosses itself; how it turns gives each layout its character
   const turn = { road: 0.35, cross: 0.25, maze: 0.75, ring: 0.5, arena: 0.2 }[stage.layout];
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -34,7 +37,7 @@ function plan(stage: Stage, rng: Rng) {
     }
     if (main.length === length) break;
   }
-  for (let left = stage.rooms - main.length, tries = 0; left > 0 && tries < 200; tries++) {
+  for (let left = stage.size - main.length, tries = 0; left > 0 && tries < 200; tries++) {
     const at = Math.floor(rng() * (main.length - 1)), [c, r] = main[at]!, [dx, dy] = pick(NEXT, rng);
     if (used.has(key(c + dx, r + dy))) continue;
     used.add(key(c + dx, r + dy)); side.push([[c + dx, r + dy], at]); left--;
@@ -51,31 +54,45 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   const wide = (i: number) => (i === last && (stage.goal === "boss" || stage.goal === "waves") ? 6.2 : i === 0 ? 4 : between(3.9, 5.6, rng));
   const rooms = [...main.map((c, i) => room(c, wide(i))), ...side.map(s => room(s[0], between(3.4, 4.4, rng)))];
   const set = (x: number, y: number, t: Tile) => { if (x >= 1 && y >= 1 && x < width - 1 && y < height - 1) tiles[y * width + x] = t; };
-  for (const q of rooms) {
-    const wobble = Array.from({ length: 9 }, () => between(0.78, 1.08, rng)); wobble[8] = wobble[0]!;
-    for (let y = Math.floor(q.y - 7); y <= q.y + 7; y++) for (let x = Math.floor(q.x - 7); x <= q.x + 7; x++) {
-      const dx = x + 0.5 - q.x, dy = y + 0.5 - q.y, a = ((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * 8, i = Math.min(7, Math.floor(a)), f = a - i;
-      if (Math.hypot(dx, dy) < q.r * (wobble[i]! * (1 - f) + wobble[i + 1]! * f)) set(x, y, 1);
-    }
-  }
-  const road = (a: Spot, b: Spot, half: number, isRoad: boolean) => {
-    const bend = { x: (a.x + b.x) / 2 + between(-1.6, 1.6, rng), y: (a.y + b.y) / 2 + between(-1.6, 1.6, rng) }, steps = 60;
+  const { mood } = stage, straight = mood.around === "walls", kinds = rooms.map((_, i): RoomKind => (i === 0 ? "blob" : i === last && stage.goal === "boss" ? "octagon" : i === last && stage.goal === "waves" ? mood.rooms[0]! : pick(mood.rooms, rng)));
+  rooms.forEach((q, n) => {
+    const kind = kinds[n]!, wobble = Array.from({ length: 9 }, () => between(0.78, 1.08, rng)), wide = rng() < 0.5; wobble[8] = wobble[0]!;
+    const inside = (dx: number, dy: number): boolean => {
+      const ax = Math.abs(dx), ay = Math.abs(dy), r = q.r;
+      if (kind === "court") return Math.max(ax, ay) < r * 0.88;
+      if (kind === "hall") return wide ? ax < Math.min(5.8, r * 1.25) && ay < r * 0.66 : ay < Math.min(5.8, r * 1.25) && ax < r * 0.66;
+      if (kind === "octagon") return Math.max(ax, ay) < r * 0.95 && ax + ay < r * 1.32;
+      if (kind === "cross") return Math.max(ax, ay) < r * 1.08 && Math.min(ax, ay) < r * 0.5;
+      if (kind === "quad") return Math.max(ax, ay) < r * 0.98;
+      const a = ((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * 8, i = Math.min(7, Math.floor(a)), f = a - i; return Math.hypot(dx, dy) < r * (wobble[i]! * (1 - f) + wobble[i + 1]! * f);
+    };
+    for (let y = Math.floor(q.y - 7); y <= q.y + 7; y++) for (let x = Math.floor(q.x - 7); x <= q.x + 7; x++) if (inside(x + 0.5 - q.x, y + 0.5 - q.y)) set(x, y, kind === "court" && n !== last && Math.max(Math.abs(x + 0.5 - q.x), Math.abs(y + 0.5 - q.y)) < q.r * 0.88 - 1 ? 6 : 1);
+  });
+  /** Tiles that belong to a way and not to a room, for each way: they can become a bridge. */
+  const way = (a: Spot, b: Spot, half: number, isRoad: boolean) => {
+    const bridge = rng() < (mood.bridges ?? 0), along: Tile = Math.abs(a.x - b.x) > Math.abs(a.y - b.y) ? 5 : 8, bent = bridge ? 0 : 1.6, wide = bridge ? 1.3 : half;
+    const bend = { x: (a.x + b.x) / 2 + between(-bent, bent, rng), y: (a.y + b.y) / 2 + between(-bent, bent, rng) }, steps = 60, road: number[] = [], fresh = new Set<number>();
     for (let k = 0; k <= steps; k++) {
-      const t = k / steps, px = (1 - t) ** 2 * a.x + 2 * t * (1 - t) * bend.x + t * t * b.x, py = (1 - t) ** 2 * a.y + 2 * t * (1 - t) * bend.y + t * t * b.y;
-      for (let y = Math.floor(py - half); y <= py + half; y++) for (let x = Math.floor(px - half); x <= px + half; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < half) { if (!tiles[y * width + x]) set(x, y, 1); }
-      if (isRoad) for (let y = Math.floor(py - 1); y <= py + 1; y++) for (let x = Math.floor(px - 1); x <= px + 1; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < 0.95) set(x, y, 2);
+      const t = k / steps, px = straight && !bridge ? (along === 5 ? a.x + (b.x - a.x) * t : t < 0.5 ? a.x : b.x) : (1 - t) ** 2 * a.x + 2 * t * (1 - t) * bend.x + t * t * b.x, py = straight && !bridge ? (along === 8 ? a.y + (b.y - a.y) * t : t < 0.5 ? a.y : b.y) : (1 - t) ** 2 * a.y + 2 * t * (1 - t) * bend.y + t * t * b.y;
+      const near = (x: number, y: number, r: number) => (straight && !bridge ? Math.max(Math.abs(x + 0.5 - px), Math.abs(y + 0.5 - py)) < r : Math.hypot(x + 0.5 - px, y + 0.5 - py) < r);
+      for (let y = Math.floor(py - wide - 0.5); y <= py + wide + 0.5; y++) for (let x = Math.floor(px - wide - 0.5); x <= px + wide + 0.5; x++) if (near(x, y, wide) && !tiles[y * width + x]) { set(x, y, 1); fresh.add(y * width + x); }
+      if (isRoad) for (let y = Math.floor(py - 1); y <= py + 1; y++) for (let x = Math.floor(px - 1); x <= px + 1; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < 0.95) road.push(x, y);
     }
+    if (bridge) for (const i of fresh) if (tiles[i]) tiles[i] = along;
+    for (let i = 0; i < road.length; i += 2) if (!bridge || !fresh.has(road[i + 1]! * width + road[i]!)) set(road[i]!, road[i + 1]!, 2);
   };
-  for (let i = 0; i < last; i++) road(rooms[i]!, rooms[i + 1]!, 1.9, true);
-  side.forEach(([, from], i) => road(rooms[from]!, rooms[main.length + i]!, 1.5, false));
-  if (stage.layout === "ring" && main.length > 4) for (let i = 0; i < main.length; i++) for (let j = i + 3; j < main.length; j++) if (Math.hypot(rooms[i]!.x - rooms[j]!.x, rooms[i]!.y - rooms[j]!.y) < CELL * 1.25) road(rooms[i]!, rooms[j]!, 1.5, false);
+  for (let i = 0; i < last; i++) way(rooms[i]!, rooms[i + 1]!, straight ? 1.6 : 1.9, true);
+  side.forEach(([, from], i) => way(rooms[from]!, rooms[main.length + i]!, 1.5, false));
+  if (stage.layout === "ring" && main.length > 4) for (let i = 0; i < main.length; i++) for (let j = i + 3; j < main.length; j++) if (Math.hypot(rooms[i]!.x - rooms[j]!.x, rooms[i]!.y - rooms[j]!.y) < CELL * 1.25) way(rooms[i]!, rooms[j]!, 1.5, false);
 
   const map: GameMap = { width, height, tiles, start: { x: rooms[0]!.x, y: rooms[0]!.y }, arena: { x: rooms[last]!.x, y: rooms[last]!.y }, exit: { x: rooms[last]!.x, y: rooms[last]!.y }, rooms, props: [], foes: [], things: [], packs: 0 };
   // the gate stands at the back of the last room, so it never hides the fight
   for (let d = 0; walkable(tileAt(map, map.arena.x - d - 0.9, map.arena.y - d - 0.9)); d += 0.25) map.exit = { x: map.arena.x - d, y: map.arena.y - d };
   // ponds, and solid things, but only where everything stays reachable
   const everything = () => { const seen = flood(map, map.start); return [...rooms, map.exit].every(q => seen[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0); };
-  for (const q of rooms.slice(1)) if (q.r > 4.4 && q !== rooms[last] && rng() < 0.55) {
+  rooms.forEach((q, i) => { if (i && i !== last) setPiece(map, q, kinds[i]!, pick(mood.sets, rng), rng, everything); });
+  if (stage.goal === "waves" || stage.goal === "boss") corners(map, rooms[last]!, mood.sets, rng, everything);
+  for (const q of rooms.slice(1)) if (q.r > 4.4 && q !== rooms[last] && rng() < 0.3) {
     const a = rng() * 7, px = q.x + Math.cos(a) * q.r * 0.55, py = q.y + Math.sin(a) * q.r * 0.55, big = between(1, 1.7, rng), changed: number[] = [];
     for (let y = Math.floor(py - 2); y <= py + 2; y++) for (let x = Math.floor(px - 2); x <= px + 2; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < big && tiles[y * width + x] === 1) { tiles[y * width + x] = 3; changed.push(y * width + x); }
     if (!everything()) for (const i of changed) tiles[i] = 1;
@@ -89,12 +106,51 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     const front = tiles[(y + 1) * width + x] === 0 || tiles[i + 1] === 0;
     const chance = edge ? 0.3 : 0.022;
     if (rng() > chance || near(s, 3)) { if (rng() < 0.035) map.props.push({ ...s, type: "bush", size: between(0.7, 1.05, rng), look: 0, solid: false }); continue; }
-    const type = weighted(["tree", "rock", "bush", "stump"] as const, t => ({ tree: front ? 0.4 : 6, rock: 4, bush: 3, stump: 1.2 })[t], rng), solid = type !== "bush";
+    const type = weighted(["tree", "rock", "bush", "stump", "flowers"] as const, t => ({ tree: front ? 0.4 : straight ? 1 : 6, rock: 4, bush: 3, stump: 1.2, flowers: 2 })[t], rng), solid = type !== "bush" && type !== "flowers";
     if (solid) { tiles[i] = 4; if (!everything()) { tiles[i] = 1; continue; } }
     map.props.push({ ...s, type, size: between(0.85, 1.2, rng), look: Math.floor(rng() * 3), solid });
   }
   fill(map, stage, main.length, rng);
   return map;
+}
+
+type Room = Spot & { r: number };
+/** Builds one place in a room. Everything solid is taken back when it would close a way. */
+function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng, everything: () => boolean) {
+  const { width, tiles, props } = map, at = (x: number, y: number) => Math.floor(y) * width + Math.floor(x), ground = (i: number) => tiles[i] === 1 || tiles[i] === 6 || tiles[i] === 7;
+  /** r: how far around the middle it is solid; 0 for things one can walk through. */
+  const put = (type: Prop["type"], x: number, y: number, r = 0.45, size = 1, look = Math.floor(rng() * 3)): boolean => {
+    if (!ground(at(x, y))) return false;
+    if (r) {
+      const was: [number, number][] = [];
+      for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) <= Math.max(r, 0.71)) { const i = ty * width + tx; if (!ground(i)) { for (const [j, t] of was) tiles[j] = t; return false; } was.push([i, tiles[i]!]); tiles[i] = 4; }
+      if (Math.hypot(x - q.x, y - q.y) < r + 1.2 || !everything()) { for (const [j, t] of was) tiles[j] = t; return false; }
+    }
+    props.push({ x, y, type, size, look, solid: r > 0 }); return true;
+  };
+  const tile = (d: number) => Math.floor(d) + 0.5, line = (type: Prop["type"], x1: number, y1: number, x2: number, y2: number, step: number, gap: number, look?: number) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step)); for (let i = 0; i <= n; i++) if (rng() > gap) put(type, tile(x1 + ((x2 - x1) * i) / n), tile(y1 + ((y2 - y1) * i) / n), 0.45, 1, look); };
+  const pave = (r: number, t: Tile) => { for (let y = Math.floor(q.y - r); y <= q.y + r; y++) for (let x = Math.floor(q.x - r); x <= q.x + r; x++) if (Math.max(Math.abs(x + 0.5 - q.x), Math.abs(y + 0.5 - q.y)) < r && tiles[y * width + x] === 1) tiles[y * width + x] = t; };
+  const some = (n: number, near: number, far: number, run: (x: number, y: number) => void) => { const from = rng() * 6.3; for (let i = 0; i < n; i++) { const a = from + (i / n) * Math.PI * 2 + between(-0.2, 0.2, rng), d = between(near, far, rng); run(tile(q.x + Math.cos(a) * d), tile(q.y + Math.sin(a) * d)); } };
+  const r = q.r * (kind === "hall" ? 0.6 : 0.78), back = [tile(q.x - r * 0.62), tile(q.y - r * 0.62)] as const;
+  if (kind === "quad") for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) put(rng() < 0.5 ? "pillar" : "wall", tile(q.x + i * r * 0.55), tile(q.y + j * r * 0.55), 0.45, 1);
+  switch (set) {
+    case "ruin": pave(r * 0.72, 6); line("wall", q.x - r * 0.8, q.y - r * 0.8, q.x + r * 0.7, q.y - r * 0.8, 1, 0.35, 0); line("wall", q.x - r * 0.8, q.y, q.x - r * 0.8, q.y + r * 0.7, 1, 0.45, 1); some(4, r * 0.55, r * 0.75, (x, y) => put("pillar", x, y)); break;
+    case "grove": some(7, r * 0.5, r * 0.98, (x, y) => put("tree", x, y, 0.45, between(0.9, 1.25, rng))); some(5, 1, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "garden": for (const s of [-1, 1]) { line("hedge", q.x - r * 0.8, q.y + s * r * 0.5, q.x + r * 0.8, q.y + s * r * 0.5, 1, 0.3); } some(9, 1.2, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "camp": put("tent", ...back, 1.45, 0.62); put("fire", tile(q.x + 1.6), tile(q.y - 1.6), 0.45); some(4, r * 0.6, r, (x, y) => put(pick(["crate", "barrel", "banner", "log"] as const, rng), x, y)); line("fence", q.x + r * 0.9, q.y - r * 0.8, q.x + r * 0.9, q.y + r * 0.4, 1, 0.35, 1); break;
+    case "village": put("hut", ...back, 1.2, between(0.9, 1.1, rng)); put("hut", tile(q.x + r * 0.65), tile(q.y - r * 0.5), 1.2, 0.9); some(3, r * 0.6, r, (x, y) => put(pick(["barrel", "hay", "cart"] as const, rng), x, y)); line("fence", q.x - r * 0.8, q.y + r * 0.85, q.x + r * 0.2, q.y + r * 0.85, 1, 0.3, 0); break;
+    case "fields": for (let y = Math.floor(q.y - r); y <= q.y + r; y++) for (let x = Math.floor(q.x - r); x <= q.x + r; x++) if (tiles[y * width + x] === 1 && Math.abs(y + 0.5 - q.y) > 1.1 && Math.abs(x + 0.5 - q.x) < r * 0.85) { tiles[y * width + x] = 7; if ((y & 1) === 0 && rng() < 0.7) props.push({ x: x + 0.5, y: y + 0.5, type: "crop", size: between(0.85, 1.1, rng), look: q.r > 4.7 ? 1 : 0, solid: false }); } some(3, r * 0.7, r, (x, y) => put("hay", x, y)); put("cart", tile(q.x + r * 0.7), tile(q.y - r * 0.6), 0.45); break;
+    case "market": pave(r * 0.8, 6); put("stall", ...back, 0.95); put("stall", tile(q.x + r * 0.62), tile(q.y - r * 0.55), 0.95); some(5, r * 0.5, r * 0.95, (x, y) => put(pick(["crate", "barrel", "cart", "crate"] as const, rng), x, y)); break;
+    case "quarry": some(7, r * 0.45, r, (x, y) => put(rng() < 0.75 ? "rock" : "crate", x, y, 0.45, between(0.9, 1.4, rng))); put("cart", tile(q.x + r * 0.5), tile(q.y - r * 0.4), 0.45); break;
+    case "towers": pave(r * 0.55, 6); put("tower", ...back, 1.1); line("wall", q.x - r * 0.1, q.y - r * 0.85, q.x + r * 0.8, q.y - r * 0.85, 1, 0.25, 0); some(3, r * 0.6, r, (x, y) => put(pick(["banner", "crate", "wall"] as const, rng), x, y)); break;
+    case "fountain": pave(r * 0.85, 6); put("fountain", tile(q.x - r * 0.45), tile(q.y - r * 0.45), 1.1); some(4, r * 0.6, r * 0.9, (x, y) => put("lamp", x, y)); some(6, r * 0.6, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "reeds": some(16, r * 0.4, r * 1.05, (x, y) => put("reeds", x + between(-0.3, 0.3, rng), y + between(-0.3, 0.3, rng), 0, between(0.8, 1.2, rng))); some(2, r * 0.6, r, (x, y) => put("log", x, y)); break;
+  }
+}
+/** The last room stays open for the fight; only its corners are dressed. */
+function corners(map: GameMap, q: Room, sets: SetPiece[], rng: Rng, everything: () => boolean) {
+  const type: Prop["type"] = sets.includes("towers") || sets.includes("ruin") ? "pillar" : sets.includes("camp") ? "banner" : sets.includes("quarry") ? "rock" : "lamp";
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39, x = Math.floor(q.x + Math.cos(a) * q.r * 0.83) + 0.5, y = Math.floor(q.y + Math.sin(a) * q.r * 0.83) + 0.5, k = Math.floor(y) * map.width + Math.floor(x); if (map.tiles[k] !== 1 || Math.hypot(x - map.exit.x, y - map.exit.y) < 3) continue; map.tiles[k] = 4; if (everything()) map.props.push({ x, y, type, size: 1, look: Math.floor(rng() * 3), solid: true }); else map.tiles[k] = 1; }
 }
 
 /** Raiders, chests, jars and what the goal needs. */
@@ -109,7 +165,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   };
   const kinds = act.foes.map(id => FOES[id]!), first = kinds.slice(0, Math.min(kinds.length, 3 + stage.map));
   const pack = (q: Spot & { r: number }, count: number, captain = false) => {
-    const id = map.packs++, lead = weighted(first, f => f.weight, rng), other = weighted(first, f => f.weight, rng), champion = !captain && stage.index > 0 && rng() < 0.22;
+    const id = map.packs++, lead = weighted(first, f => f.weight, rng), other = weighted(first, f => f.weight, rng), champion = !captain && stage.index > 0 && rng() < 0.3;
     for (let i = 0; i < count; i++) {
       const s = free(q, 0.8, 0.7), special = (captain || champion) && i === 0;
       map.foes.push({ ...s, foe: (i % 3 === 2 ? other : lead).id, pack: id, ...(special ? { trait: pick(traits, rng), captain } : {}) });
@@ -117,7 +173,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   };
   const thing = (type: Thing["type"], q: Spot & { r: number }, spread = 0.75) => map.things.push({ ...free(q, spread, 1.3), type, used: false });
   taken.push({ ...map.start }, { ...map.exit }, { ...map.arena });
-  const size = () => Math.round(between(4, 7, rng) + stage.act * 0.6 + (stage.index === 0 ? -1 : 0));
+  const size = () => Math.round(between(4.5, 7.5, rng) + stage.act * 0.7 + (stage.index === 0 ? -1 : 0));
   if (stage.goal !== "waves") rooms.forEach((q, i) => {
     if (i === 0 || (i === last && stage.goal === "boss")) return;
     pack(q, size());
@@ -136,7 +192,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, true);
   if (stage.goal === "boss") map.foes.push({ x: map.arena.x, y: map.arena.y, foe: BOSSES[act.boss]!.id, pack: map.packs++, boss: true });
   // road signs on the way, each with a word
-  const way = Math.max(1, last - 1); for (const i of [Math.min(1, last), Math.max(1, Math.round(way / 2)), way]) thing("sign", rooms[i]!, 0.35);
+  const way = Math.max(1, last - 1); for (let k = 0; k < SIGNS; k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
   map.things.push({ ...map.exit, type: "exit", used: false });
 }
 
@@ -160,7 +216,7 @@ export function flood(map: Pick<GameMap, "width" | "height" | "tiles">, from: Sp
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q]!, d = dist[i]!;
     if (d >= reach) continue;
-    for (const n of [i + 1, i - 1, i + width, i - width]) if (n >= 0 && n < tiles.length && dist[n]! < 0 && (tiles[n] === 1 || tiles[n] === 2)) { dist[n] = d + 1; queue.push(n); }
+    for (const n of [i + 1, i - 1, i + width, i - width]) if (n >= 0 && n < tiles.length && dist[n]! < 0 && walkable(tiles[n] as Tile)) { dist[n] = d + 1; queue.push(n); }
   }
   return dist;
 }

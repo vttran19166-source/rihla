@@ -1,4 +1,4 @@
-import { BitmapText, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { drawing } from "./shapes";
 import { sx, sy, TX, TY } from "./iso";
 
@@ -42,14 +42,32 @@ export class Effects {
   burst(x: number, y: number, color: string | number, size = 1, up = 46) { const s = this.sprite(this.star, color, this.high), turn = Math.random() * 3; s.position.set(sx(x, y), sy(x, y) - up); this.add(0.14, k => { s.rotation = turn + k; s.scale.set(size * (0.35 + k * 0.45)); s.alpha = 1 - k * k; }, () => this.drop(s)); }
   sparks(x: number, y: number, color: string | number, n: number, rise = 90) { for (let i = 0; i < n; i++) { const s = this.sprite(this.dot, color, this.high), ox = (Math.random() - 0.5) * 60, wait = Math.random() * 0.3; s.blendMode = "add"; this.add(0.9 + wait, k => { s.position.set(sx(x, y) + ox + Math.sin(k * 6 + ox) * 6, sy(x, y) - 10 - rise * k); s.scale.set(0.34 * (1 - k)); }, () => this.drop(s)); } }
 
-  /** A cut: a crescent on the ground plane in three shades that sweeps past and thins out. */
-  cut(x: number, y: number, angle: number, range: number, wide: number, color: string, way: number) {
+  /** Words in Arabic letters need real text, because the letters join. */
+  word(x: number, y: number, text: string, color: string, size = 30, up = 120) {
+    const t = new Text({ text, style: { fontFamily: "'Noto Naskh Arabic', serif", fontWeight: "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
+    const px = sx(x, y), py = sy(x, y) - up; this.add(1.15, k => { t.position.set(px, py - 34 * ease(k)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => t.destroy());
+  }
+  /** A thrust: a long, narrow point that shoots forward. */
+  thrust(x: number, y: number, angle: number, range: number, width: number, color: string, dark: string) {
+    const c = Math.cos(angle), s = Math.sin(angle), at = (d: number, w: number) => [sx(x + c * d - s * w, y + s * d + c * w), sy(x + c * d - s * w, y + s * d + c * w) - 36] as const;
+    this.graphic(this.high, 0.22, (g, k) => { const tip = range * 1.06 * ease(Math.min(1, k * 2.4)), tail = tip * Math.max(0.12, k * 1.05 - 0.05), a = 1 - k * k; for (const [w, col, al] of [[1.35, "#2a1a12", 0.5], [1, color, 1], [0.4, "#ffffff", 1]] as const) { const half = width * 0.42 * w * (1 - k * 0.7); g.poly([...at(tail, 0), ...at(tail + (tip - tail) * 0.62, half), ...at(tip, 0), ...at(tail + (tip - tail) * 0.62, -half)]).fill({ color: col, alpha: a * al }); } });
+    this.graphic(this.high, 0.3, (g, k) => { const [px, py] = at(range * 0.8, 0), r = 8 + 26 * ease(k); g.ellipse(px, py, r * 0.55, r).stroke({ color: dark, width: 6 * (1 - k), alpha: 0.8 * (1 - k) }); });
+  }
+  /** Bits that belong to the metal of a weapon: water, sand, light, stone, sparks, thunder, shards. */
+  metal(kind: string, x: number, y: number, color: string, dark: string, n: number) {
+    if (kind === "sand") this.dust(x, y, n, color, 0.9); else if (kind === "stone") this.chips(x, y, dark, n, 0.9, 20); else if (kind === "shards") { this.chips(x, y, color, n, 0.8, 40); } else if (kind === "steel") this.sparks(x, y, color, Math.ceil(n / 2), 40);
+    else if (kind === "water") for (let i = 0; i < n && this.live.length < 380; i++) { const s = this.sprite(this.dot, i % 3 ? color : "#ffffff", this.high), a = Math.random() * 7, v = 50 + Math.random() * 90, px = sx(x, y), py = sy(x, y) - 34; this.add(0.5, k => { s.position.set(px + Math.cos(a) * v * k, py + Math.sin(a) * v * 0.4 * k - 70 * k + 130 * k * k); s.scale.set(0.5 * (1 - k * 0.7)); }, () => this.drop(s)); }
+    else if (kind === "mirror") for (let i = 0; i < Math.ceil(n / 3); i++) this.burst(x + (Math.random() - 0.5) * 1.2, y + (Math.random() - 0.5) * 1.2, "#ffffff", 0.7 + Math.random() * 0.5);
+    else for (let i = 0; i < Math.ceil(n / 3); i++) { const a = Math.random() * 7, d = 0.5 + Math.random() * 0.8; this.chain({ x, y }, { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }, color); }
+  }
+  /** A cut: a crescent on the ground plane in three shades that sweeps past and thins out. thin: how far inside the edge it begins; the heavier the weapon, the less. */
+  cut(x: number, y: number, angle: number, range: number, wide: number, color: string, way: number, thin = 0.46, life = 0.2) {
     const crescent = (g: Graphics, from: number, to: number, r1: number, r2: number, c: string, alpha: number) => {
       const p: number[] = [], n = 14, at = (a: number, r: number) => p.push(sx(x + Math.cos(a) * r, y + Math.sin(a) * r), sy(x + Math.cos(a) * r, y + Math.sin(a) * r) - 34);
       for (let i = 0; i <= n; i++) at(from + ((to - from) * i) / n, r2); for (let i = n; i >= 0; i--) { const f = i / n; at(from + (to - from) * f, r2 - (r2 - r1) * Math.sin(f * Math.PI * 0.86 + 0.14)); }
       g.poly(p).fill({ color: c, alpha });
     };
-    this.graphic(this.high, 0.2, (g, k) => { const lead = angle + way * wide * (-1 + 2.2 * ease(Math.min(1, k * 1.6))), tail = angle + way * wide * (-1 + 2.1 * Math.max(0, k * 1.5 - 0.5)), a = 1 - k * k; crescent(g, tail, lead, range * 0.38, range * 1.06, "#2a1a12", a * 0.55); crescent(g, tail, lead, range * 0.46, range, color, a); crescent(g, tail + way * 0.1, lead, range * 0.72, range * 0.97, "#ffffff", a); });
+    this.graphic(this.high, life, (g, k) => { const lead = angle + way * wide * (-1 + 2.2 * ease(Math.min(1, k * 1.6))), tail = angle + way * wide * (-1 + 2.1 * Math.max(0, k * 1.5 - 0.5)), a = 1 - k * k; crescent(g, tail, lead, range * (thin - 0.08), range * 1.06, "#2a1a12", a * 0.55); crescent(g, tail, lead, range * thin, range, color, a); crescent(g, tail + way * 0.1, lead, range * (0.5 + thin / 2), range * 0.97, "#ffffff", a); });
   }
   /** Ground shaken: cracks, a ring of broken earth and flying stones. */
   slam(x: number, y: number, r: number, color: string, dark: string) {

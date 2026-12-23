@@ -1,8 +1,9 @@
 import { BALANCE, growth } from "../content/balance";
 import { heroById, type HeroClass, type Skill } from "../content/heroes";
-import { passiveValue, type WeaponType } from "../content/weapons";
+import { EDGES, passiveValue, type Edge, type WeaponType } from "../content/weapons";
 import type { AllyState } from "./allies";
 import type { HeroState, Input, Word } from "./game";
+import { styleOf } from "./items";
 import { armOf, sheetOf, type HeroSave, type Sheet } from "./hero";
 import type { Spot, Thing } from "./map";
 import { teamBonus } from "./merge";
@@ -18,6 +19,10 @@ export class Player {
   name = ""; save!: HeroSave; kind!: HeroClass; hero!: HeroState; sheet!: Sheet;
   /** The weapon in the hands, its attacks, and how strong its passive is. */
   arm!: WeaponType; basic!: Skill; near: Skill | null = null; armPower = 0;
+  /** All attacks of the chain, and those for close by; how far the chain is, and when it starts again. */
+  steps: Skill[] = []; nearSteps: Skill[] = []; step = 0; stepTime = 0; /** What the metal of the weapon adds. */ edge: Edge = EDGES[0]!;
+  /** For the abilities of items: more damage from how many raiders are near, seconds until a stone falls, defeats, hits taken. */
+  press = 1; stoneWait = 4; eaten = 0; taken = 0; breath = true; trailWait = 0;
   allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing; left: number } | null = null;
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;
@@ -26,7 +31,12 @@ export class Player {
   blows = 0; harvest = 0; harvestTime = 0; switched = false; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
-  takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.basic = { ...this.kind.basic, ...w.basic, name: w.name }; this.near = w.near ? { ...this.kind.basic, ...w.near } : null; this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
+  takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };
+    const chain = (first: Partial<Skill>, more: Partial<Skill>[], name: string): Skill[] => [{}, ...more].map(m => ({ ...this.kind.basic, ...first, ...m, ...look, name }));
+    this.steps = chain(w.basic, w.chain, w.name); this.nearSteps = w.near ? chain(w.near, w.nearChain ?? [], w.near.name ?? w.name) : []; this.basic = this.steps[0]!; this.near = this.nearSteps[0] ?? null; this.step = 0; this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
+  /** How many dodges and potions this hero has. */
+  get charges() { return BALANCE.dodgeCharges + (this.sheet.powers.has("u-goat") ? 1 : 0); }
+  get carry() { return BALANCE.potions + (this.sheet.powers.has("saddle") ? 2 : 0); }
   /** What the hero can do. liftTo: friends of a lower level fight as if they had this level, so everyone can play together. */
   measure(liftTo = 0) {
     this.sheet = sheetOf(this.save, teamBonus(this.profile));

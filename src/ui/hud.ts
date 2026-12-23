@@ -1,3 +1,4 @@
+import { GOAL_ARABIC } from "../content/acts";
 import { BALANCE } from "../content/balance";
 import type { Game } from "../core/game";
 import { pointsFree, xpNeeded } from "../core/hero";
@@ -23,18 +24,19 @@ export class Hud {
     this.game = game; this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
-        <div class="goal" id="goal"></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+        <div class="goal"><span id="goal"></span><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick" id="stick" hidden><i></i></div>
       <button class="use" id="use" hidden></button>
+      <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
       <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button data-wait>Wait</button></div>
       ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
         <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button></div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
-    this.dress(); this.team = "";
+    this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
     this.mini = $("#mini", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
@@ -49,27 +51,29 @@ export class Hud {
   /** The picture at the top shows the helmet that is worn. */
   dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); const arm = this.root.querySelector<HTMLImageElement>("#arm"), w = this.game.save.worn.weapon; if (arm) arm.src = w ? itemUrl(w) : iconUrl(baseFor(this.game.save.id, "weapon"), { style: 0, rarity: 0, dye: null }); }
   private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
+  private low = false;
   /** Companions that joined on this map. */
   joined = 0;
   private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
   update(dt: number) {
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
-    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; this.set("lifeN", String(Math.ceil(h.health))); this.set("vigorN", String(Math.floor(h.vigor)));
+    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } this.set("lifeN", String(Math.ceil(h.health))); this.set("vigorN", String(Math.floor(h.vigor)));
     this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
+    this.set("goalAr", !g.stage ? "الْمُخَيَّم" : g.goal.done && g.stage.goal !== "road" ? "الْبَوَّابَة مَفْتُوحَة" : GOAL_ARABIC[g.stage.goal]);
     if (g.stage) {
       this.set("goal", g.goal.need > 1 && !g.goal.done ? `${g.goal.text} (${g.goal.have}/${g.goal.need})` : g.goal.text);
       g.kind.skills.forEach((k, i) => { const b = $(`.s${i}`, this.root), locked = s.level < k.unlock, wait = h.waits[i]!; b.classList.toggle("locked", locked); b.classList.toggle("poor", !locked && h.vigor < k.cost); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${locked ? 1 : wait / (k.cooldown || 1)})`; const t = locked ? `Lv ${k.unlock}` : wait > 0.05 ? wait.toFixed(wait < 1 ? 1 : 0) : ""; const e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0);
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
-    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", jar: "", sign: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>${keyName(this.controls.map.use)}</kbd>`; }
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", jar: "", sign: "" }[near.type] : "", ar = near ? ({ chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${keyName(this.controls.map.use)}</kbd>`; }
     if (this.roadText) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
     this.toastWait -= dt;
   }
   toast(html: string, color = "") { const box = $("#toasts", this.root), e = document.createElement("div"); e.innerHTML = html; if (color) e.style.borderColor = color; box.append(e); while (box.children.length > 4) box.firstChild!.remove(); setTimeout(() => e.remove(), 2600); }
-  banner(title: string, sub = "", color = "") { const b = $("#banner", this.root); b.hidden = false; b.classList.toggle("great", !!color); b.style.setProperty("--c", color); b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+  banner(title: string, sub = "", color = "", ar = "") { const b = $("#banner", this.root); b.hidden = false; b.classList.toggle("great", !!color); b.style.setProperty("--c", color); b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), ...(ar ? [Object.assign(document.createElement("i"), { textContent: ar, lang: "ar", dir: "rtl" })] : []), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
   /** A word from a road sign, for as long as it takes to read. */
   word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }
   private wordOff = 0;
@@ -79,7 +83,7 @@ export class Hud {
     for (const { hero: h } of g.players) for (let y = Math.floor(h.y - r); y <= h.y + r; y++) for (let x = Math.floor(h.x - r); x <= h.x + r; x++) if (x >= 0 && y >= 0 && x < m.width && y < m.height && Math.hypot(x - h.x, y - h.y) < r) this.seen[y * m.width + x] = 1;
     c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2 - sx(h.x, h.y) * k, H / 2 - sy(h.x, h.y) * k);
     const at = (x: number, y: number) => [sx(x, y) * k, sy(x, y) * k] as const;
-    for (let y = Math.max(0, Math.floor(h.y - 26)); y < Math.min(m.height, h.y + 26); y++) for (let x = Math.max(0, Math.floor(h.x - 26)); x < Math.min(m.width, h.x + 26); x++) { const t = tileAt(m, x, y); if (!t || !this.seen[y * m.width + x]) continue; const [px, py] = at(x + 0.5, y + 0.5); c.fillStyle = t === 3 ? "#4ab2cc" : t === 2 ? "#f7dfa6" : t === 4 ? "#a98455" : "#d9b77c"; c.beginPath(); c.moveTo(px, py - 5.8); c.lineTo(px + 11, py); c.lineTo(px, py + 5.8); c.lineTo(px - 11, py); c.fill(); }
+    for (let y = Math.max(0, Math.floor(h.y - 26)); y < Math.min(m.height, h.y + 26); y++) for (let x = Math.max(0, Math.floor(h.x - 26)); x < Math.min(m.width, h.x + 26); x++) { const t = tileAt(m, x, y); if (!t || !this.seen[y * m.width + x]) continue; const [px, py] = at(x + 0.5, y + 0.5); c.fillStyle = t === 3 ? "#4ab2cc" : t === 5 || t === 8 ? "#c08a50" : t === 6 ? "#e6dcc6" : t === 7 ? "#b98a4a" : t === 2 ? "#f7dfa6" : t === 4 ? "#a98455" : "#d9b77c"; c.beginPath(); c.moveTo(px, py - 5.8); c.lineTo(px + 11, py); c.lineTo(px, py + 5.8); c.lineTo(px - 11, py); c.fill(); }
     const dot = (x: number, y: number, color: string, size: number) => { const [px, py] = at(x, y); c.fillStyle = "#2a1a12"; c.beginPath(); c.arc(px, py, size + 2.5, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(px, py, size, 0, 7); c.fill(); }, known = (x: number, y: number) => this.seen[Math.floor(y) * m.width + Math.floor(x)];
     for (const t of m.things) if (!t.used && known(t.x, t.y) && t.type !== "jar") dot(t.x, t.y, { exit: g.goal.done ? "#ffe14a" : "#b9a184", chest: "#ff9d2e", wordchest: "#2fc0b6", well: "#5fc9ef", cage: "#ffffff", sign: "#c9a6ff" }[t.type as "exit"] ?? "#ffffff", t.type === "exit" ? 8 : 5.5);
     for (const f of g.foes) if (known(f.x, f.y)) dot(f.x, f.y, f.boss || f.captain ? "#ff2f2f" : "#e8553f", f.boss ? 9 : f.trait ? 6 : 3.4);
