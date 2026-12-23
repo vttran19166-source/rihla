@@ -38,7 +38,7 @@ export class Mood {
     for (const [i, c] of this.clouds.children.entries()) { c.x += (11 + i * 2) * dt; if (c.x - cam.x > 1500) c.x -= 3000; if (c.x - cam.x < -1500) c.x += 3000; if (c.y - cam.y > 1100) c.y -= 2200; if (c.y - cam.y < -1100) c.y += 2200; }
     for (const s of [this.edge, this.red]) { s.width = width; s.height = height; }
     // from half the health on the edges close in; below a third the colours fade and the heart is heard
-    const want = dead ? 1 : Math.max(0, Math.min(1, (0.5 - part) / 0.4)); this.low += (want - this.low) * Math.min(1, dt * 5);
+    const want = dead ? 0.6 : Math.max(0, Math.min(1, (0.5 - part) / 0.4)); this.low += (want - this.low) * Math.min(1, dt * 5);
     let pulse = 0; if (this.low > 0.36 && !dead) { const every = 1.15 - this.low * 0.55, was = this.beat; this.beat = (this.beat + dt / every) % 1; if (this.beat < was) this.onBeat(); pulse = this.calm ? 0 : Math.exp(-this.beat * 5) + 0.7 * Math.exp(-Math.abs(this.beat - 0.22) * 16); }
     this.red.alpha = Math.min(1, this.low * 0.82 + pulse * this.low * 0.3);
     const grey = Math.round(Math.max(0, this.low - 0.2) * 20) / 20; if (grey !== this.grey) { this.grey = grey; if (grey > 0.02) { this.filter.reset(); this.filter.saturate(-0.85 * grey, false); this.filter.brightness(1 - 0.5 * grey, true); world.filters = [this.filter]; } else world.filters = []; }

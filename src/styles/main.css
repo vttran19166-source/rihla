@@ -121,3 +121,5 @@ kbd{display:none}
 @media(prefers-reduced-motion:reduce){.danger,#hud.low .life,#hud.low .pad .potion{animation:none}}
 .panel{background:linear-gradient(#fdefc9,var(--sand) 160px,#efd59b)}.panel header{background:linear-gradient(#74452b,var(--deep))}
 .cell{background:radial-gradient(circle at 38% 28%,color-mix(in srgb,var(--c) 75%,#fff),color-mix(in srgb,var(--c) 50%,#3a2418) 72%)}.card{background:linear-gradient(160deg,#54331f,#2e1b12)}
+.x{flex:none;min-width:46px}@media(max-width:480px){.panel h2{font-size:26px;line-height:1.1}.panel h2 span[lang]{font-size:20px;margin-left:4px;white-space:nowrap}.money{font-size:13px}}
+@media(max-width:600px) and (min-height:481px){.toasts,#hud:has(.mates:not(:empty)) .toasts{top:calc(max(10px,env(safe-area-inset-top)) + 184px)}.goal i[lang]{font-size:15px;width:auto;line-height:1.35}#hud:has(.mates:not(:empty)) .toasts{top:calc(max(10px,env(safe-area-inset-top)) + 270px)}}

@@ -4,7 +4,7 @@ export const BALANCE = {
   growth: 1.105,
   foeHealth: 63, foeDamage: 50, bossHealth: 5200, bossDamage: 51,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
-  foeHealthMore: 0.046, bossHealthMore: 0.07, foeDamageMore: 0.013,
+  foeHealthMore: 0.041, bossHealthMore: 0.064, foeDamageMore: 0.006,
   /** The first map teaches the game. */
   firstMapDamage: 0.38,
   weaponDamage: 9, gearHealth: 8.2, gearArmor: 5.8,

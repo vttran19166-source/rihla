@@ -1,4 +1,4 @@
-# Game design (version 0.4)
+# Game design (version 0.5)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
@@ -13,9 +13,10 @@ Camp → choose a map → fight, loot, reach the goal → gate → better equipm
 ## Fighting
 - **Vigor** (0–100) comes back slowly and quickly through basic attacks. Skills use it and have their own waiting time.
 - **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 vigor and 1.8 seconds of sure critical hits.
-- **Potions:** four per map; heal 45%.
-- **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five) strike up close at the same time.
+- **Potions:** three per map; heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more.
+- **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
+- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen. With "reduce motion" on the device nothing pulses.
 - Knocked out: back to camp or try again; everything found is kept.
 
 ## Classes
@@ -34,23 +35,38 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 ## Weapon types
 Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
-| Class | Weapon | Basic attack | Passive (common) |
+| Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
-| Swordsman | Curved sword | Wide, quick cuts | **Sweep:** +8% damage for every extra raider in the same cut, up to five |
-| Swordsman | Long sword | Slower, far and narrow | **Pommel:** Every 4th hit stuns for 0.8 seconds |
-| Swordsman | Twin swords | Very fast, very close | **Second wind:** Every cut that hits heals 0.5% health |
-| Heavy Swordsman | Greatsword | Wide, heavy swings | **Unbroken:** +25% damage while you are below half health |
-| Heavy Swordsman | Hammer | Crashes down in front of you | **Echo:** Every 3rd blow shakes the ground again for 50% damage |
-| Heavy Swordsman | Battle axe | Swings all the way around | **Harvest:** Every defeat adds 5% damage for 5 seconds, up to five times |
-| Support | Spear | Long thrusts through everyone | **Reach:** +30% damage to raiders at the tip of the spear |
-| Support | Mace and shield | Short blows from behind a shield | **Shield:** You take 15% less damage |
-| Support | Sling staff | Throws stones that burst | **Supplies:** Every hit heals your companions 2% health |
-| Archer | Bow | One arrow, far | **Heavy arrow:** Every 5th arrow goes through everyone and hits 80% harder |
-| Archer | Crossbow | Slow, heavy bolts through everyone | **Weak spot:** +40% critical damage |
-| Archer | Short bow | Very fast arrows, less far | **On the move:** Shoot while walking at 85% speed |
-| Assassin | Bow and daggers | Shoots from afar, stabs up close | **Switch:** The first hit after changing between bow and daggers is 60% harder |
-| Assassin | Throwing knives | Three knives at once, stabs up close | **Cripple:** Every hit slows raiders by 25% |
-| Assassin | Ring blade | Flies through everyone and comes back | **Return:** On the way back it hits 40% harder |
+| Swordsman | Curved sword | Cut, cut back, full turn | **Sweep:** +8% damage for every extra raider in the same cut, up to five |
+| Swordsman | Long sword | Cut, long thrust, cut from above | **Pommel:** Every 4th hit stuns for 0.8 seconds |
+| Swordsman | Twin swords | Left, right, lunge, crossed blades | **Second wind:** Every cut that hits heals 0.5% health |
+| Heavy Swordsman | Greatsword | Swing, swing back, crash | **Unbroken:** +25% damage while you are below half health |
+| Heavy Swordsman | Hammer | Crash, crash, shake everything around | **Echo:** Every 3rd blow shakes the ground again for 50% damage |
+| Heavy Swordsman | Battle axe | Full turn, full turn, split | **Harvest:** Every defeat adds 5% damage for 5 seconds, up to five times |
+| Support | Spear | Thrust, thrust, wide sweep, far thrust | **Reach:** +30% damage to raiders at the tip of the spear |
+| Support | Mace and shield | Blow, blow, shield bash | **Shield:** You take 15% less damage |
+| Support | Sling staff | Stone, stone, three stones | **Supplies:** Every hit heals your companions 2% health |
+| Archer | Bow | Arrow, arrow, two arrows | **Heavy arrow:** Every 5th arrow goes through everyone and hits 80% harder |
+| Archer | Crossbow | Bolt, bolt, bursting bolt | **Weak spot:** +40% critical damage |
+| Archer | Short bow | Four quick arrows, then a fan | **On the move:** Shoot while walking at 85% speed |
+| Assassin | Bow and daggers | Arrow, arrow, two arrows; stab, stab, full turn | **Switch:** The first hit after changing between bow and daggers is 60% harder |
+| Assassin | Throwing knives | Three knives, three knives, seven knives | **Cripple:** Every hit slows raiders by 25% |
+| Assassin | Ring blade | Ring, ring, two rings | **Return:** On the way back it hits 40% harder |
+
+**Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
+
+**The metal** is decided by the style and gives the colour of every attack. It also adds something to the last attack of a chain:
+
+| Metal | Style | The last attack of a chain |
+|---|---|---|
+| Steel | Traveler | Hits 25% harder |
+| Water | Oasis Guard | Splashes: slows raiders and heals you a little |
+| Sand | Dune Rider | Leaves whirling sand that hurts and slows |
+| Mirror | Mirror Knight | Flies on as a bright cut |
+| Stone | Canyon | Breaks the ground a moment later |
+| Sparks | Storm Scout | Jumps on to three more raiders |
+| Thunder | Thunder | Calls down lightning that stuns |
+| Shards | Citadel | Throws six blades around you |
 
 ## Companions
 Companions walk along, fight, can be knocked out, and stand up again after 12 seconds. One walks along at first, two after 4 maps, three after 12. They join from freed cages, from leaders, and from some captains, and can be hired in camp for gold: you always see exactly who you hire.
@@ -71,13 +87,43 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 | Tower Elephant | Guard | +6% skill damage for you | **Stampede:** Runs straight through the raiders and throws them aside |
 
 ## Raiders
-Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery or Leader. Leaders of a region have six kinds of moves in a fixed order that can be learned, and get faster below half health.
+Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
 
 ## Maps
-Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and a **power** that changes how you play). There are ten powers and eleven extra values. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 26 abilities, 23 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+
+**For any class.** Weapons of every class can drop; at least a third are for your own. A weapon of another class shows whose it is, and waits in the shared bag until you play that class. Every picture of an item shows its level.
+
+**Named items.** A Legendary find is always one of these:
+
+| Named item | Place | What only this one does |
+|---|---|---|
+| New Crescent | Curved sword | The last cut of a chain throws three crescents that cut through everyone |
+| The Long Road | Long sword | Thrusts reach twice as far and stun |
+| Two Rivers | Twin swords | Every cut strikes a second time for half damage |
+| Mountain Edge | Greatsword | The crash at the end of a chain runs on through the ground, three times |
+| The Forge | Hammer | Every crash leaves burning ground |
+| Mill Wheel | Battle axe | The last blow of a chain throws a spinning blade that comes back |
+| Harbor Anchor | Spear | Thrusts pull raiders towards you |
+| City Gate | Mace and shield | The shield stops every 4th hit completely and strikes back all around |
+| Quarry Rain | Sling staff | The last throw of a chain makes stones rain for 2 seconds |
+| Three Falcons | Bow | Two lighter arrows fly along with every arrow |
+| Tower Breaker | Crossbow | Every bolt bursts |
+| Swarm of Locusts | Short bow | Arrows jump on to one more raider |
+| Dawn and Dusk | Bow and daggers | After changing between bow and daggers, every hit is critical for 2 seconds |
+| Palm Leaves | Throwing knives | The last throw of a chain sends knives in all directions |
+| Full Moon | Ring blade | Rings are twice as large and hit 40% harder |
+| The Night Watch | Helmet | Raiders within 5 steps move and strike 20% slower |
+| Caravan Master | Shoulders | +15% damage for every companion that stands |
+| The Fortress | Chest | Below half your health you take 35% less damage |
+| Hands of the Smith | Gloves | Critical hits make all skills ready half a second sooner |
+| The Water Seller | Belt | Potions burst: raiders around you are pushed back and stunned, companions healed |
+| Mountain Goat | Legs | One more dodge |
+| Dune Walker | Boots | Walking leaves burning sand behind you |
+| Cloak of the Night | Cloak | After a dodge nothing hurts you for one more second |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 
@@ -104,15 +150,16 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-166 words with vowel marks, short and useful ones first (`content/words.json`; the order is the order of teaching).
+261 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
 
-- **Road signs:** three on every map. Walking past shows a new word with its picture and says it, without stopping the game.
-- **Words of the gate:** after a map its three words and two weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
-- **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then putting the letters in order. A right answer counts one up, a mistake one down; four dots means known well.
+- **Road signs:** five on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
+- **Words of the gate:** after a map its words and three weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
 - The **cook** in camp keeps the words, reads them aloud and asks more for scrap.
 - Every item shows its Arabic word and how to say it.
+- **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
 
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.
