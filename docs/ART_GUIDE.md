@@ -14,7 +14,8 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 | Heads of the heroes | Cut out of the Qal'a Defense pictures by `tools/import-art.py` |
 | Equipment: weapons, shield, helmet, chest, shoulders, gloves, belt and cloak on the hero, and all item pictures | Made with the Art Lab of Qal'a Defense, all in `public/art/items.webp`; places, sizes and origins in `src/content/items-art.json`; put on the hero by `src/render/itemart.ts` and `pictured` in `src/render/armor.ts` |
 | Bodies, legs and boots on the hero, bow strings, and all equipment when the sheet does not load | Drawn in code as separate layers: `src/render/armor.ts` (shapes), `src/render/rig.ts` (joints and movement) |
-| Companions, trader, cook, raiders, leaders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
+| Companions, trader, cook, raiders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
+| Leaders (`boss0` to `boss4`) | Four-pose sheets in `public/art/boss0.webp` to `boss4.webp` (`src/content/art.json`), in the heavier armored look of the late regions |
 | Land, water, walls, bridges, trees, rocks, buildings on the maps, chests, jars, well, cage | Drawn in code: `src/render/ground.ts`, `src/render/shapes.ts` (`world` adds light and shade) |
 | Button symbols | Drawn in code: `src/ui/dom.ts` |
 | Effects | Drawn in code: `src/render/fx.ts`; the attack of each weapon type in `Scene.attack` |
