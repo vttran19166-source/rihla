@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1
+- **Fixed: the screen stood still for a party on Melon Camp,** and on the other four maps with a leader, while the fight went on. The picture of the leader was not loaded when playing together.
+
 ## 0.11.0
 - **Five rare weapons that play differently,** one for each class, from Canyon Mouth on. **Double blade** (Swordsman): turns all around you while you walk and knocks shots away. **Javelins** (Archer): stay stuck in a raider, and the third tears them all loose. **Chain ball** (Heavy Swordsman): crashes down far away, harder with every attack without a pause. **Shepherd's crook** (Support): pulls raiders close and sends your companions after them. **Twin sickles** (Assassin): leap at raiders and slip away.
 - **Every weapon has its own maps.** The travel window shows which types a map has, and every weapon shows where its type is found. The first time you reach the goal of a map with a rare type, it drops for certain. The trader and companion missions no longer bring weapons. Everything you already have stays.

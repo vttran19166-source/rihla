@@ -3,7 +3,6 @@ import { lives, villageProps, waits } from "../core/village";
 import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
 import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { UNITS } from "../content/units";
 import { orderAt } from "../core/orders";
 import type { AllyState } from "../core/allies";
 import { ACTS, themeOf, type Theme } from "../content/acts";
@@ -20,6 +19,7 @@ import { drawIcon, pieceOf } from "./armor";
 import { HeroFigure } from "./herofigure";
 import { loadItemArt } from "./itemart";
 import { loadHeads } from "./rig";
+import { pictureOfFoe, picturesFor } from "./pictures";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
 import { CHUNK, Ground } from "./ground";
@@ -58,10 +58,8 @@ export class Scene {
     const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, light = g.createRadialGradient(128, 128, 0, 128, 128, 128); light.addColorStop(0, "rgba(255,214,140,.42)"); light.addColorStop(0.5, "rgba(255,180,90,.17)"); light.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = light; g.fillRect(0, 0, 256, 256); this.lamp = Texture.from(c);
   }
   async show(game: Game) {
-    const act = ACTS[game.stage?.act ?? 0]!, boss = game.map.foes.find(f => f.boss);
-    const need = new Set<string>([...act.foes.map(f => FOES[f]!.art), ...(boss ? [boss.foe] : []), "trader", ...UNITS.map(u => u.art), ...(game.stage ? [] : ["cook", "hub-armory", "hub-gate"]), "hub-team"]);
-    if (act.foes.includes("blueberry")) need.add(FOES.berrylet!.art);
-    await Promise.all([loadHeads(), loadItemArt(), ...[...need].map(loadSheet)]);
+    const act = ACTS[game.stage?.act ?? 0]!;
+    await Promise.all([loadHeads(), loadItemArt(), ...[...picturesFor(game)].map(loadSheet)]);
     this.clear(); this.game = game; this.act = game.stage?.act ?? 0;
     const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
     this.mate(game.me);
@@ -190,7 +188,11 @@ export class Scene {
 
     for (const f of g.foes) {
       let v = this.figures.get(f.id);
-      if (!v) { v = this.figure(sheet(f.boss ? f.boss.id : f.def.art), f.size); this.figures.set(f.id, v); }
+      if (!v) {
+        // a picture that is missing is fetched, and never stops the rest of the screen
+        const key = pictureOfFoe(f), art = sheet(key); if (!art) { loadSheet(key).catch(() => {}); continue; }
+        v = this.figure(art, f.size); this.figures.set(f.id, v);
+      }
       v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
       this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: f.speed / 2.8, flash: f.flash > 0, dizzy: f.stun > 0, tint: f.slow > 0 ? 0xbfdcff : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
