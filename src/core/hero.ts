@@ -1,12 +1,19 @@
 import { BALANCE, growth } from "../content/balance";
-import { heroById, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
+import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
 import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
+import type { TeamStat } from "../content/units";
 import { SET_STEPS, STYLES, type Bonus } from "../content/styles";
-import { styleOf, slotOf as slotFor, statsOf, type Item } from "./items";
+import { STARTER, weaponById, type WeaponType } from "../content/weapons";
+import { baseFor, baseOf, styleOf, slotOf as slotFor, statsOf, type Item } from "./items";
 
 /** One hero of the player: each class has its own level, equipment and points. */
 export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>> }
-export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: {}, ranks: {}, talents: {}, look: {}, dye: {} });
+export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: starterGear(id), ranks: {}, talents: {}, look: {}, dye: {} });
+/** Everyone starts in plain travelling gear: a weapon, gloves, belt, trousers and boots. The rest has to be found. */
+export function starterGear(id: HeroId): HeroSave["worn"] {
+  const at = HEROES.findIndex(h => h.id === id), make = (slot: Slot, n: number): Item => ({ uid: 100 + at * 10 + n, base: baseFor(id, slot), level: 1, rarity: 0, style: 0, stats: slot === "weapon" ? { damage: 7 } : { health: 5, armor: 3 }, up: 0 });
+  return { weapon: make("weapon", 0), gloves: make("gloves", 1), belt: make("belt", 2), legs: make("legs", 3), boots: make("boots", 4) };
+}
 /** How many pieces of each style are worn, and which steps of the set bonus that gives. */
 export function setsOf(worn: HeroSave["worn"]): { style: number; pieces: number; steps: number }[] {
   const n = new Map<number, number>();
@@ -14,18 +21,21 @@ export function setsOf(worn: HeroSave["worn"]): { style: number; pieces: number;
   return [...n].map(([style, pieces]) => ({ style, pieces, steps: SET_STEPS.filter(s => pieces >= s).length })).sort((a, b) => b.pieces - a.pieces || a.style - b.style);
 }
 
+/** The type of weapon in the hands; without one the hero fights with the plain first type. */
+export const armOf = (h: HeroSave): WeaponType => weaponById((h.worn.weapon && baseOf(h.worn.weapon).type) ?? STARTER[h.id]);
 export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId> }
 /** Everything that class, level, equipment and talents add up to. */
-export function sheetOf(h: HeroSave): Sheet {
+export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {}): Sheet {
   const c = heroById(h.id), sum: Record<StatId, number> = { damage: 0, health: 0, armor: 0, power: 0, crit: 0, critPower: 0, haste: 0, speed: 0, vigor: 0, regen: 0, skill: 0, fortune: 0 }, powers = new Set<PowerId>();
   for (const slot of SLOTS) {
     const item = h.worn[slot];
     if (!item) continue;
     for (const [k, v] of Object.entries(statsOf(item))) sum[k as StatId] += v;
     if (item.power) powers.add(item.power);
+    if (item.power2) powers.add(item.power2);
   }
   const part = { healthPart: 0, armorPart: 0 };
-  for (const { style, steps } of setsOf(h.worn)) for (const b of STYLES[style]!.set.slice(0, steps)) for (const [k, v] of Object.entries(b) as [keyof Bonus, number][]) { if (k === "healthPart" || k === "armorPart") part[k] += v; else sum[k] += v; }
+  for (const b of [team as Bonus, ...setsOf(h.worn).flatMap(({ style, steps }) => STYLES[style]!.set.slice(0, steps))]) for (const [k, v] of Object.entries(b) as [keyof Bonus, number][]) { if (k === "healthPart" || k === "armorPart") part[k] += v; else sum[k] += v; }
   sum.armor *= 1 + part.armorPart / 100;
   const t = (id: TalentId) => h.talents[id] ?? 0;
   return {

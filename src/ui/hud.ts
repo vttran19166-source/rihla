@@ -3,17 +3,20 @@ import type { Game } from "../core/game";
 import { pointsFree, xpNeeded } from "../core/hero";
 import { tileAt } from "../core/map";
 import { dressed } from "../core/look";
+import { baseFor } from "../core/items";
+import { iconUrl, itemUrl } from "../render/armor";
 import { heroView } from "../render/rig";
 import { sx, sy } from "../render/iso";
-import type { Controls } from "./input";
+import { faceOf } from "../render/art";
+import { keyName, type Controls } from "./input";
 import { $, icon } from "./dom";
 
 /** Everything on top of the world while playing. */
 export class Hud {
-  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; onOpen: (panel: "bag" | "skills" | "menu") => void = () => {}; onUse = () => {};
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units") => void = () => {}; onUse = () => {};
   constructor(private root: HTMLElement, private controls: Controls) {}
   show(game: Game) {
-    this.game = game; this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind;
+    this.game = game; this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="goal"></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
@@ -22,31 +25,40 @@ export class Hud {
       <div class="stick" id="stick" hidden><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
-      <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button></div>
-      ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${k.basic.name}">${icon(k.basic.id)}</button>
-        ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${i + 1}</kbd><span></span></button>`).join("")}
-        <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><em id="potions"></em></button></div>` : ""}
+      <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button></div><div class="team" id="team"></div>
+      ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
+        ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
+        <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button></div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
+    this.dress(); this.team = "";
     this.mini = $("#mini", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("#use", this.root).onclick = () => this.onUse();
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
     this.root.querySelectorAll<HTMLElement>("[data-tap]").forEach(b => (b.onpointerdown = () => this.controls.press(b.dataset.tap as "dodge")));
   }
+  /** One button for each companion: its face, health, and when the ability is ready. */
+  private paintTeam() {
+    const g = this.game, box = $("#team", this.root), key = g.allies.map(a => `${a.kind.id}${a.star}`).join();
+    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? g.allies.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") : ""; box.querySelectorAll<HTMLElement>("button").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); }
+    box.querySelectorAll<HTMLElement>("button").forEach((b, i) => { const a = g.allies[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
+  }
   /** The picture at the top shows the helmet that is worn. */
-  dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); }
+  dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); const arm = this.root.querySelector<HTMLImageElement>("#arm"), w = this.game.save.worn.weapon; if (arm) arm.src = w ? itemUrl(w) : iconUrl(baseFor(this.game.save.id, "weapon"), { style: 0, rarity: 0, dye: null }); }
   private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
+  /** Companions that joined on this map. */
+  joined = 0;
   private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
   update(dt: number) {
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
     $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; this.set("lifeN", String(Math.ceil(h.health))); this.set("vigorN", String(Math.floor(h.vigor)));
-    this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found);
+    this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
     if (g.stage) {
       this.set("goal", g.goal.need > 1 && !g.goal.done ? `${g.goal.text} (${g.goal.have}/${g.goal.need})` : g.goal.text);
       g.kind.skills.forEach((k, i) => { const b = $(`.s${i}`, this.root), locked = s.level < k.unlock, wait = h.waits[i]!; b.classList.toggle("locked", locked); b.classList.toggle("poor", !locked && h.vigor < k.cost); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${locked ? 1 : wait / (k.cooldown || 1)})`; const t = locked ? `Lv ${k.unlock}` : wait > 0.05 ? wait.toFixed(wait < 1 ? 1 : 0) : ""; const e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0);
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
-    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", trader: "Trader", cook: "Cook", jar: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>E</kbd>`; }
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", jar: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>${keyName(this.controls.map.use)}</kbd>`; }
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
     this.toastWait -= dt;
   }

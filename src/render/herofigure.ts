@@ -23,12 +23,13 @@ export class HeroFigure {
   }
   update(game: Game, dt: number, time: number) {
     const h = game.hero, c = h.cast;
-    if (c && c !== this.cast) this.up = c.index < 0 && !this.up && game.kind.weapon !== "bow";
+    if (c && c !== this.cast) this.up = c.index < 0 && !this.up && game.arm.pose !== "bow";
+    const bow = game.arm.id === "daggers" && !h.close;
     this.cast = c; this.phase += dt * (h.moving ? 10.5 : 2.4);
-    const move: Move = { moving: h.moving && !c && h.spin <= 0, phase: this.phase, wind: c ? Math.min(1, c.t / Math.max(0.01, c.wind)) : 0, strike: c?.hit ? Math.min(1, Math.max(0.02, (c.t - c.wind) / Math.max(0.05, (c.total - c.wind) * 0.75))) : 0, up: this.up, spin: h.spin > 0 };
+    const move: Move = { moving: h.moving && !c && h.spin <= 0, phase: this.phase, wind: c ? Math.min(1, c.t / Math.max(0.01, c.wind)) : 0, strike: c?.hit ? Math.min(1, Math.max(0.02, (c.t - c.wind) / Math.max(0.05, (c.total - c.wind) * 0.75))) : 0, up: this.up, spin: h.spin > 0, bow };
     // every layer glides to its place, so one movement flows into the next
     const near = Math.min(1, dt * (c ? 42 : 17)); let n = 0;
-    for (const p of placeParts(this.look.hero, move)) {
+    for (const p of placeParts(this.look.hero, move, this.look.arm)) {
       const was = this.at.get(p.id === "weaponDrawn" ? "weapon" : p.id);
       if (was) { let d = p.r - was.r; d = Math.atan2(Math.sin(d), Math.cos(d)); p.r = was.r + d * near; p.x = was.x + (p.x - was.x) * near; p.y = was.y + (p.y - was.y) * near; }
       this.at.set(p.id === "weaponDrawn" ? "weapon" : p.id, p);

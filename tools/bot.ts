@@ -3,12 +3,14 @@ import { Game, noInput, type Area } from "../src/core/game";
 import { powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
 import { flood, type Spot } from "../src/core/map";
 import { heroOf, scrapAll, upgradeItem, wearItem, type Profile } from "../src/core/profile";
+import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, starOf, teamSize } from "../src/core/merge";
+import { UNITS } from "../src/content/units";
 import { seeded } from "../src/core/rng";
 import { heroById, TALENTS } from "../src/content/heroes";
 
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
 export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 600) {
-  const g = new Game(stage, profile, profile.tier, seed), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.kind.id === "archer";
+  const g = new Game(stage, profile, profile.tier, seed), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
   let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1;
   const input = noInput();
   while (!g.finished && !g.hero.dead && g.time < limit) {
@@ -25,9 +27,9 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
       const d = Math.hypot(foe.x - h.x, foe.y - h.y), a = Math.atan2(foe.y - h.y, foe.x - h.x), crowd = g.foes.filter(f => Math.hypot(f.x - h.x, f.y - h.y) < 3).length;
       const ready = [3, 2, 1, 0].find(i => g.canCast(i) && (i === 0 || crowd > 1 || foe.trait || foe.boss) && d < (g.kind.skills[i]!.range ?? 3) + 0.5);
       if (ready !== undefined) input.skill = ready;
-      else if (d < g.kind.basic.range! + foe.r) input.attack = true;
+      else if (d < g.basic.range! + foe.r) input.attack = true;
       if (archer ? d < 3.5 : false) { if (rng() < 0.02) strafe = -strafe; input.x = -Math.cos(a) + Math.sin(a) * strafe * 0.7; input.y = -Math.sin(a) - Math.cos(a) * strafe * 0.7; }
-      else if (d > g.kind.basic.range! * 0.8 + foe.r) { input.x = Math.cos(a); input.y = Math.sin(a); }
+      else if (d > g.basic.range! * 0.8 + foe.r) { input.x = Math.cos(a); input.y = Math.sin(a); }
     } else {
       if ((think -= dt) <= 0) {
         think = 1;
@@ -54,7 +56,11 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
 export function tidy(p: Profile) {
   const h = heroOf(p);
   for (const i of [...p.bag]) if (powerOf(h, i) > powerOf(h)) wearItem(p, i);
-  scrapAll(p, 4);
+  // what is left goes together three by three, and what comes out better is worn
+  const rng = seeded(p.gold + 1);
+  for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => g.length >= 3 && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, 3), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
+  scrapAll(p, 1); if (p.bag.length > 30) scrapAll(p, 2); if (p.bag.length > 40) scrapAll(p, 4);
+  mergeAllUnits(p); p.team = UNITS.filter(u => starOf(p, u.id)).sort((a, b) => starOf(p, b.id) - starOf(p, a.id) || b.region - a.region).slice(0, teamSize(p)).map(u => u.id);
   const skills = heroById(h.id).skills;
   for (let k = 0; pointsFree(h) && k < 60; k++) if (k % 2 ? !raiseTalent(h, TALENTS[(k >> 1) % TALENTS.length]!.id) : !raiseSkill(h, skills[(k >> 1) % 4]!.id)) continue;
   for (let k = 0; k < 60; k++) { const worn = Object.values(h.worn).sort((a, b) => a.up - b.up); if (!worn.some(i => upgradeItem(p, i))) break; }

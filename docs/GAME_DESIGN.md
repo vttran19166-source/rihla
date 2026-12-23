@@ -1,4 +1,4 @@
-# Game design (version 0.2)
+# Game design (version 0.3)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
@@ -6,33 +6,81 @@ Numbers live in `src/content/`; this page explains the rules. When a rule change
 Camp → choose a map → fight, loot, reach the goal → gate → better equipment, skills, smith → next map.
 
 ## Controls
-Walk, basic attack (hold), four skills, dodge, potion, use. Without a mouse the hero aims at the nearest raider.
+**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 potion, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
+
+**WASD to walk** can be chosen in the menu. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
 
 ## Fighting
 - **Vigor** (0–100) comes back slowly and quickly through basic attacks. Skills use it and have their own waiting time.
-- **Dodge:** two charges; nothing hits you while you dodge.
+- **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 vigor and 1.8 seconds of sure critical hits.
 - **Potions:** four per map; heal 45%.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
 - Knocked out: back to camp or try again; everything found is kept.
 
-## Heroes
-| Hero | Role | Skills (level 1, 3, 6, 10) |
-|---|---|---|
-| Sand Wanderer | fast, close | Flying Crescent, Dash Strike, Sand Whirl, Hundred Cuts |
-| Storm Archer | far, fragile | Arrow Fan, Piercing Shot, Arrow Rain, Storm Arrow |
-| Mountain Breaker | slow, heavy | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
+## Classes
+There is no magic, so there are no mages. Every class starts in plain gear that is visible on the body: a simple weapon, gloves, belt, legs and boots. The other places are empty until something is found.
+
+| Class | Way to fight | Always on | Skills (level 1, 3, 6, 10) |
+|---|---|---|---|
+| Swordsman | Fast blade. Stays close and never stands still. | Rhythm: every hit with the sword makes the next ones 3% faster, up to 24% | Flying Crescent, Dash Strike, Sand Whirl, Hundred Cuts |
+| Archer | Strong from afar, weak up close. Keep moving. | Long shot: +25% damage to raiders more than 5 steps away | Arrow Fan, Piercing Shot, Arrow Rain, Storm Arrow |
+| Heavy Swordsman | Slow, tough, with a sword as big as he is. | Sturdy: takes 12% less damage and breaks guards twice as fast | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
+| Support | Keeps the caravan alive and makes companions fierce. | Leader of the caravan: companions hit 45% harder and have 45% more health | Bandages, Pushing Charge, Rally Banner, Caravan Charge |
+| Assassin | Bow from afar, two daggers up close. Quick in, quick out. | First strike: +40% damage to raiders that are still unhurt, and to stunned ones | Shadow Step, Ring of Knives, Smoke Pot, Ten Marks |
 
 Each hero has an own level (up to 50), equipment and points. One point per level, for skills (5 ranks, +18% each) or six talents (5 ranks). Points can always be taken back for free. Gold, scrap and bag are shared.
+
+## Weapon types
+Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+
+| Class | Weapon | Basic attack | Passive (common) |
+|---|---|---|---|
+| Swordsman | Curved sword | Wide, quick cuts | **Sweep:** +8% damage for every extra raider in the same cut, up to five |
+| Swordsman | Long sword | Slower, far and narrow | **Pommel:** Every 4th hit stuns for 0.8 seconds |
+| Swordsman | Twin swords | Very fast, very close | **Second wind:** Every cut that hits heals 0.5% health |
+| Heavy Swordsman | Greatsword | Wide, heavy swings | **Unbroken:** +25% damage while you are below half health |
+| Heavy Swordsman | Hammer | Crashes down in front of you | **Echo:** Every 3rd blow shakes the ground again for 50% damage |
+| Heavy Swordsman | Battle axe | Swings all the way around | **Harvest:** Every defeat adds 5% damage for 5 seconds, up to five times |
+| Support | Spear | Long thrusts through everyone | **Reach:** +30% damage to raiders at the tip of the spear |
+| Support | Mace and shield | Short blows from behind a shield | **Shield:** You take 15% less damage |
+| Support | Sling staff | Throws stones that burst | **Supplies:** Every hit heals your companions 2% health |
+| Archer | Bow | One arrow, far | **Heavy arrow:** Every 5th arrow goes through everyone and hits 80% harder |
+| Archer | Crossbow | Slow, heavy bolts through everyone | **Weak spot:** +40% critical damage |
+| Archer | Short bow | Very fast arrows, less far | **On the move:** Shoot while walking at 85% speed |
+| Assassin | Bow and daggers | Shoots from afar, stabs up close | **Switch:** The first hit after changing between bow and daggers is 60% harder |
+| Assassin | Throwing knives | Three knives at once, stabs up close | **Cripple:** Every hit slows raiders by 25% |
+| Assassin | Ring blade | Flies through everyone and comes back | **Return:** On the way back it hits 40% harder |
+
+## Companions
+Companions walk along, fight, can be knocked out, and stand up again after 12 seconds. One walks along at first, two after 4 maps, three after 12. They join from freed cages, from leaders, and from some captains, and can be hired in camp for gold: you always see exactly who you hire.
+
+**Merging:** two equal companions with the same number of stars become one with a star more, up to five. Every star makes them stronger; from two stars they have an ability, which also starts by itself after a while.
+
+| Companion | Role | Passive at 1 star | Ability from 2 stars |
+|---|---|---|---|
+| Slinger | Shooter | +8% gold and loot for you | **Hail of Stones:** Stones fall on the raiders for 3 seconds and slow them |
+| Camel | Shooter | +8% vigor recovery for you | **Water Bags:** Heals you and all companions for 22% health |
+| Blindfold Fencer | Fighter | +4% attack speed for you | **Turning Blade:** Cuts every raider around him |
+| Fort Tortoise | Guard | +4% health for you | **Big Shot:** One heavy ball that crashes down and stuns |
+| Falconer | Shooter | +2.5% critical hits for you | **Falcon Swoop:** The falcon strikes up to 6 raiders, one after the other |
+| Moss Golem | Guard | +5% armor for you | **Stand Behind Me:** Shakes the ground; all raiders nearby attack the golem for 5 seconds |
+| Crossbowman | Shooter | +9% critical damage for you | **Bolt Volley:** Seven bolts in a fan, right through everything |
+| White Tiger | Fighter | +3% walking speed for you | **Pounce:** Jumps on the strongest raider nearby and stuns it |
+| Lion | Fighter | +5% damage for you | **Roar:** Stuns and hurts all raiders around him |
+| Tower Elephant | Guard | +6% skill damage for you | **Stampede:** Runs straight through the raiders and throws them aside |
 
 ## Raiders
 Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery or Leader. Leaders of a region have six kinds of moves in a fixed order that can be learned, and get faster below half health.
 
 ## Maps
-Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 ## Loot
 Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (3 and a **power** that changes how you play). There are ten powers and eleven extra values. Leaders always drop something Epic or better. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+
+## Merging items
+Three items for the same place with the same rarity become one of the next rarity, for gold. It keeps the highest level and the best values of the three. Weapons of one class may be of different types; the result has the type and style of the first one, so merging from a weapon in the bag chooses the type. Three legendary items become one with two powers. "Merge all" works up to epic and leaves out what is stronger than what is worn. The result is never a matter of luck.
 
 ## Armor styles and sets
 Every item belongs to one of eight styles (`src/content/styles.ts`), which decides its shape and colour. The rarity decides the trim: iron, brass, gold, gold with a gem.

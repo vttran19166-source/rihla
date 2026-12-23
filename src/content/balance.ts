@@ -2,9 +2,9 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 27, foeDamage: 12, bossHealth: 1500, bossDamage: 19,
+  foeHealth: 36, foeDamage: 16, bossHealth: 2600, bossDamage: 26,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
-  foeHealthMore: 0.05, bossHealthMore: 0.13, foeDamageMore: 0.03,
+  foeHealthMore: 0.1, bossHealthMore: 0.22, foeDamageMore: 0.075,
   /** The first map teaches the game. */
   firstMapDamage: 0.6,
   weaponDamage: 9, gearHealth: 8.2, gearArmor: 5.8,
@@ -20,5 +20,7 @@ export const BALANCE = {
   /** Difficulty tiers after the story: foe levels added, and better loot. */
   tierLevels: [0, 30, 60], tierLoot: [1, 1.6, 2.4],
   upgradeStep: 0.08, upgradeMax: 10,
+  /** Price of a companion of the first region. Captains bring one along this often. */
+  hireGold: 160, captainUnit: 0.25,
 } as const;
 export const growth = (level: number) => BALANCE.growth ** (level - 1);

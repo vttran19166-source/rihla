@@ -1,4 +1,5 @@
 import type { HeroId } from "./heroes";
+import type { WeaponId } from "./weapons";
 
 export type Slot = "weapon" | "helmet" | "shoulders" | "armor" | "gloves" | "belt" | "legs" | "boots" | "cloak";
 export type Rarity = 0 | 1 | 2 | 3 | 4;
@@ -8,10 +9,10 @@ export const SLOT_NAMES: Record<Slot, string> = { helmet: "Helmet", shoulders: "
 
 /** Ordinary names, one for each style in styles.ts; the Arabic word is shown with every item, so it is learned along the way.
  *  Never reorder: saved items point to a base by number. */
-export const BASES: { slot: Slot; hero?: HeroId; ar: string; tr: string; names: string[] }[] = [
-  { slot: "weapon", hero: "wanderer", ar: "سَيْف", tr: "sayf", names: ["Scimitar", "Saber", "Curved Blade", "Sword", "Cleaver", "Light Saber", "Thunder Blade", "Great Saber"] },
-  { slot: "weapon", hero: "archer", ar: "قَوْس", tr: "qaws", names: ["Reed Bow", "Horn Bow", "Rider Bow", "Winged Bow", "Heavy Bow", "Bolt Bow", "Bolt Bow", "War Bow"] },
-  { slot: "weapon", hero: "breaker", ar: "مِطْرَقَة", tr: "miṭraqa", names: ["Mill Hammer", "Maul", "Pick Hammer", "War Hammer", "Quarry Maul", "Pick Hammer", "Thunder Maul", "Wallbreaker"] },
+export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr: string; names: string[] }[] = [
+  { slot: "weapon", hero: "wanderer", type: "curved", ar: "سَيْف", tr: "sayf", names: ["Scimitar", "Saber", "Curved Blade", "Sword", "Cleaver", "Light Saber", "Thunder Blade", "Great Saber"] },
+  { slot: "weapon", hero: "archer", type: "bow", ar: "قَوْس", tr: "qaws", names: ["Reed Bow", "Horn Bow", "Rider Bow", "Winged Bow", "Heavy Bow", "Bolt Bow", "Bolt Bow", "War Bow"] },
+  { slot: "weapon", hero: "breaker", type: "maul", ar: "مِطْرَقَة", tr: "miṭraqa", names: ["Mill Hammer", "Maul", "Pick Hammer", "War Hammer", "Quarry Maul", "Pick Hammer", "Thunder Maul", "Wallbreaker"] },
   { slot: "helmet", ar: "خُوذَة", tr: "khūdha", names: ["Leather Cap", "Pointed Helmet", "Wrapped Helmet", "Plumed Helmet", "Great Helm", "Hood", "Crested Helmet", "Visor Helmet"] },
   { slot: "armor", ar: "دِرْع", tr: "dirʿ", names: ["Coat", "Lamellar Armor", "Mail Shirt", "Mirror Plate", "Heavy Plate", "Scale Armor", "Breastplate", "Lamellar Plate"] },
   { slot: "gloves", ar: "قُفَّاز", tr: "quffāz", names: ["Work Gloves", "Gauntlets", "Riding Gloves", "Gauntlets", "Stone Gauntlets", "Archer Gloves", "Gauntlets", "Gauntlets"] },
@@ -20,6 +21,18 @@ export const BASES: { slot: Slot; hero?: HeroId; ar: string; tr: string; names: 
   { slot: "shoulders", ar: "وَاقِي الْكَتِف", tr: "wāqī l-katif", names: ["Leather Shoulders", "Layered Shoulders", "Shoulder Cape", "Round Shoulders", "Spiked Shoulders", "Layered Shoulders", "Round Shoulders", "Spiked Shoulders"] },
   { slot: "legs", ar: "سِرْوَال", tr: "sirwāl", names: ["Trousers", "Leg Plates", "Mail Leggings", "Leg Plates", "Heavy Leg Plates", "Light Trousers", "Heavy Leg Plates", "Heavy Leg Plates"] },
   { slot: "cloak", ar: "عَبَاءَة", tr: "ʿabāʾa", names: ["Cloak", "Striped Cloak", "Sand Cloak", "Knight Cloak", "Work Cloak", "Wing Cloak", "Banner Cloak", "Royal Cloak"] },
+  { slot: "weapon", hero: "guide", type: "spear", ar: "رُمْح", tr: "rumḥ", names: ["Walking Spear", "Guard Spear", "Rider Lance", "Winged Spear", "Broad Spear", "Storm Spear", "Thunder Pike", "Captain Spear"] },
+  { slot: "weapon", hero: "assassin", type: "daggers", ar: "خَنْجَر", tr: "khanjar", names: ["Bow and Daggers", "Guard Bow and Daggers", "Rider Bow and Daggers", "Winged Bow and Daggers", "Heavy Bow and Daggers", "Quiet Bow and Daggers", "Thunder Bow and Daggers", "Night Bow and Daggers"] },
+  { slot: "weapon", hero: "wanderer", type: "long", ar: "سَيْف طَوِيل", tr: "sayf ṭawīl", names: ["Long Sword", "Guard Sword", "Rider Sword", "Knight Sword", "Broad Sword", "Storm Sword", "Thunder Sword", "Captain Sword"] },
+  { slot: "weapon", hero: "wanderer", type: "twin", ar: "سَيْفَانِ", tr: "sayfān", names: ["Twin Scimitars", "Twin Guard Blades", "Twin Rider Blades", "Twin Knight Swords", "Twin Cleavers", "Twin Storm Blades", "Twin Thunder Blades", "Twin Sabers"] },
+  { slot: "weapon", hero: "breaker", type: "great", ar: "حُسَام", tr: "ḥusām", names: ["Greatsword", "Guard Greatsword", "Long Greatsword", "Knight Greatsword", "Quarry Greatsword", "Storm Greatsword", "Thunder Greatsword", "Wall Cleaver"] },
+  { slot: "weapon", hero: "breaker", type: "axe", ar: "فَأْس", tr: "faʾs", names: ["Wood Axe", "Guard Axe", "Bearded Axe", "Knight Axe", "Quarry Axe", "Storm Axe", "Thunder Axe", "Gate Splitter"] },
+  { slot: "weapon", hero: "guide", type: "mace", ar: "دَبُّوس", tr: "dabbūs", names: ["Club and Shield", "Guard Mace and Shield", "Rider Mace and Shield", "Knight Mace and Shield", "Stone Mace and Shield", "Storm Mace and Shield", "Thunder Mace and Shield", "Captain Mace and Shield"] },
+  { slot: "weapon", hero: "guide", type: "sling", ar: "مِقْلَاع", tr: "miqlāʿ", names: ["Sling Staff", "Guard Sling Staff", "Rider Sling Staff", "Knight Sling Staff", "Quarry Sling Staff", "Storm Sling Staff", "Thunder Sling Staff", "Siege Sling Staff"] },
+  { slot: "weapon", hero: "archer", type: "crossbow", ar: "قَوْس وَنُشَّاب", tr: "qaws wa-nushshāb", names: ["Crossbow", "Guard Crossbow", "Rider Crossbow", "Knight Crossbow", "Heavy Crossbow", "Storm Crossbow", "Thunder Crossbow", "Siege Crossbow"] },
+  { slot: "weapon", hero: "archer", type: "shortbow", ar: "قُوَيْس", tr: "quways", names: ["Short Bow", "Guard Short Bow", "Saddle Bow", "Knight Short Bow", "Stout Short Bow", "Storm Short Bow", "Thunder Short Bow", "Tower Short Bow"] },
+  { slot: "weapon", hero: "assassin", type: "knives", ar: "سَكَاكِين", tr: "sakākīn", names: ["Throwing Knives", "Guard Knives", "Rider Knives", "Knight Knives", "Heavy Knives", "Quiet Knives", "Thunder Knives", "Night Knives"] },
+  { slot: "weapon", hero: "assassin", type: "ring", ar: "حَلْقَة", tr: "ḥalqa", names: ["Ring Blade", "Guard Ring", "Rider Ring", "Knight Ring", "Toothed Ring", "Quiet Ring", "Thunder Ring", "Night Ring"] },
 ];
 export const RARITIES: { name: string; color: string; weight: number; affixes: number; strength: number; scrap: number }[] = [
   { name: "Common", color: "#d9cdb8", weight: 60, affixes: 0, strength: 1, scrap: 1 },

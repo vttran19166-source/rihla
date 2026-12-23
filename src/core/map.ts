@@ -7,7 +7,7 @@ export type Tile = 0 | 1 | 2 | 3 | 4;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook"; used: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units"; used: boolean }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 const CELL = 12, EDGE = 4;
@@ -146,7 +146,7 @@ export function buildCamp(): GameMap {
   const solid = (x: number, y: number, r: number) => { for (let ty = 0; ty < height; ty++) for (let tx = 0; tx < width; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) tiles[ty * width + tx] = 4; };
   map.props.push({ x: 7, y: 7, type: "gate", size: 1, look: 0, solid: true }, { x: 17.5, y: 7.6, type: "house", size: 1, look: 0, solid: true }, { x: 7.6, y: 17.5, type: "tent", size: 1, look: 0, solid: true });
   solid(7, 7, 1.7); solid(17.5, 7.6, 1.9); solid(7.6, 17.5, 1.9);
-  map.things.push({ x: 8.9, y: 8.9, type: "travel", used: false }, { x: 16.4, y: 9.9, type: "smith", used: false }, { x: 9.9, y: 16.4, type: "camp", used: false }, { x: 18.2, y: 13.4, type: "trader", used: false }, { x: 13.4, y: 18.4, type: "cook", used: false });
+  map.things.push({ x: 8.9, y: 8.9, type: "travel", used: false }, { x: 16.4, y: 9.9, type: "smith", used: false }, { x: 9.9, y: 16.4, type: "camp", used: false }, { x: 18.2, y: 13.4, type: "trader", used: false }, { x: 13.4, y: 18.4, type: "cook", used: false }, { x: 8.3, y: 12.7, type: "units", used: false });
   for (const [x, y, type] of [[19.6, 10.5, "tree"], [10.4, 19.8, "tree"], [18.6, 17.8, "tree"], [5.2, 13.4, "rock"], [13.2, 5.2, "tree"], [16.5, 19, "bush"], [19.5, 15.5, "bush"], [11.3, 11, "lamp"], [15.9, 15.3, "lamp"]] as const) { map.props.push({ x, y, type, size: 1, look: 1, solid: type !== "bush" }); if (type !== "bush") solid(x, y, 0.6); }
   return map;
 }

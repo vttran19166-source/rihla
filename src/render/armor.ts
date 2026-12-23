@@ -3,6 +3,7 @@ import { BASES, type Slot } from "../content/items";
 import type { Look, Piece } from "../core/look";
 import { styleOf, type Item } from "../core/items";
 import { STYLES, type Style } from "../content/styles";
+import type { WeaponId } from "../content/weapons";
 import { drawing, type Drawing } from "./shapes";
 
 /** Every piece of armor and every weapon as its own layer, in the drawn style of the game: thick dark outline, flat colours, two or three shades.
@@ -14,6 +15,8 @@ export const BUILD: Record<HeroId, { wide: number; thick: number; coat: string; 
   wanderer: { wide: 1, thick: 1, coat: "#c9821f", under: "#8a4a24", trim: "#f5b83a", sleeves: true, boot: "#5a3020", brow: { x: 250, y: 68, w: 94 } },
   archer: { wide: 0.86, thick: 0.84, coat: "#565162", under: "#403c4c", trim: "#ffe226", sleeves: false, boot: "#3a3644", brow: { x: 272, y: 96, w: 118 } },
   breaker: { wide: 1.24, thick: 1.26, coat: "#4b5262", under: "#4a322c", trim: "#c9372c", sleeves: false, boot: "#332a2c", brow: { x: 335, y: 95, w: 92 } },
+  guide: { wide: 1.06, thick: 1.04, coat: "#2f8f6b", under: "#e8d6ae", trim: "#f0e2bd", sleeves: true, boot: "#6a4326", brow: { x: 250, y: 112, w: 82 } },
+  assassin: { wide: 0.9, thick: 0.88, coat: "#3b3f52", under: "#2a2c3a", trim: "#c8372f", sleeves: true, boot: "#26222c", brow: { x: 264, y: 98, w: 124 } },
 };
 const TRIM = ["#8b7355", "#c79a4a", "#f2c14b", "#f6cf5e", "#ffd76a"], GEM = [null, null, null, "#b75cf0", "#ff8a24"];
 function mix(a: string, b: string, k: number) { const n = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map(i => Math.round(n(a, i) * (1 - k) + n(b, i) * k).toString(16).padStart(2, "0")).join("")}`; }
@@ -41,6 +44,8 @@ function torso(h: HeroId, p: Paint | null): Drawing {
         flat(g, side, mix(b.coat, "#1c0f1e", 0.28));
         if (h === "wanderer") { flat(g, "M-3 -60 L-8 10 L18 10 L15 -60 Z", b.trim); flat(g, "M4 -60 L3 10 L9 10 L9 -60 Z", b.under); line(g, "M-5 -60 L-9 10 M16 -60 L19 10", INK, 2.5); }
         else if (h === "breaker") { rows(g, -44, 4, 12, 40, mix(b.coat, "#0a0a14", 0.5), 16, 3); flat(g, "M-13 -60 Q4 -30 20 -60 Z", SKIN); line(g, "M-13 -60 Q4 -30 20 -60", INK, 4); }
+        else if (h === "guide") { flat(g, `M${-w - 4} -52 L${-w + 9} -58 L${v + 4} -12 L${v + 4} 2 Z`, b.trim); line(g, `M${-w - 4} -50 L${v + 4} 4 M${-w + 9} -59 L${v + 4} -12`, INK, 2.6); line(g, "M-8 -54 Q3 -44 16 -54", b.under, 5); }
+        else if (h === "assassin") { line(g, "M4 -60 L5 10", INK, 3); flat(g, `M${-w - 4} -60 L${w + 4} -60 L${w + 4} -48 Q4 -34 ${-w - 4} -47 Z`, b.trim); line(g, `M${-w - 4} -46 Q4 -33 ${w + 4} -47`, INK, 3.5); }
         else line(g, "M-10 -52 Q2 -44 16 -52", mix(b.coat, "#ffffff", 0.25), 3);
       });
       return;
@@ -60,7 +65,7 @@ function torso(h: HeroId, p: Paint | null): Drawing {
 function skirt(h: HeroId, p: Paint | null): Drawing {
   const b = BUILD[h], v = 23 * b.wide, w = 29 * b.wide;
   return drawing(110, 14, 44, g => {
-    if (!p) { const hem = h === "archer" ? `M${-v} -4 L${v} -4 L${w + 2} 18 L${w - 6} 12 L${w - 12} 22 L4 14 L-2 24 L-10 14 L${-w + 8} 22 L${-w + 4} 13 L${-w - 2} 19 Z` : `M${-v} -4 L${v} -4 L${w + 1} 25 Q0 32 ${-w - 1} 25 Z`; body(g, hem, h === "breaker" ? b.under : b.coat, () => { flat(g, "M10 -10 L16 40 L60 40 L60 -10 Z", mix(h === "breaker" ? b.under : b.coat, "#1c0f1e", 0.28)); if (h === "archer") line(g, hem, b.trim, 9); if (h === "wanderer") { flat(g, "M-7 -10 L-12 40 L22 40 L17 -10 Z", b.trim); flat(g, "M3 -10 L1 40 L11 40 L9 -10 Z", b.under); line(g, "M-7 -8 L-11 32 M17 -8 L21 32", INK, 2.5); } }); return; }
+    if (!p) { const hem = h === "archer" || h === "assassin" ? `M${-v} -4 L${v} -4 L${w + 2} 18 L${w - 6} 12 L${w - 12} 22 L4 14 L-2 24 L-10 14 L${-w + 8} 22 L${-w + 4} 13 L${-w - 2} 19 Z` : `M${-v} -4 L${v} -4 L${w + 1} 25 Q0 32 ${-w - 1} 25 Z`; body(g, hem, h === "breaker" ? b.under : b.coat, () => { flat(g, "M10 -10 L16 40 L60 40 L60 -10 Z", mix(h === "breaker" ? b.under : b.coat, "#1c0f1e", 0.28)); if (h === "archer") line(g, hem, b.trim, 9); if (h === "guide") line(g, "M-60 23 Q0 30 60 23", b.trim, 5); if (h === "wanderer") { flat(g, "M-7 -10 L-12 40 L22 40 L17 -10 Z", b.trim); flat(g, "M3 -10 L1 40 L11 40 L9 -10 Z", b.under); line(g, "M-7 -8 L-11 32 M17 -8 L21 32", INK, 2.5); } }); return; }
     const k = p.s.chest;
     if (k === "coat" || k === "mail") body(g, `M${-v} -4 L${v} -4 L${w + 5} 27 Q0 36 ${-w - 5} 27 Z`, k === "coat" ? p.m : p.c, () => { flat(g, "M12 -10 L18 44 L60 44 L60 -10 Z", k === "coat" ? p.md : p.cd); line(g, `M-60 26 Q0 35 60 26`, k === "coat" ? p.a : p.t, 5); line(g, "M2 -4 L1 40", INK, 3); });
     else { for (const [x0, x1, s] of [[-w - 3, -8, 0], [w + 3, 10, 1], [-11, 13, 2]] as const) body(g, `M${x0 * 0.8} -4 L${x1} -4 L${x1 * 1.05} 20 L${(x0 + x1) / 2} 27 L${x0} 20 Z`, s === 2 ? p.c : p.m, () => { if (s === 1) flat(g, "M0 -10 L60 -10 L60 40 L0 40 Z", p.md); if (s === 2) { line(g, `M${x0 * 1.05} 16 L${(x0 + x1) / 2} 23 L${x1 * 1.05} 16`, p.t, 4); } else line(g, `M${x0} 9 L${x1} 9`, INK, 2.6); }, 5); }
@@ -69,7 +74,7 @@ function skirt(h: HeroId, p: Paint | null): Drawing {
 function belt(h: HeroId, p: Paint | null): Drawing {
   const b = BUILD[h], v = 24.5 * b.wide;
   return drawing(100, 16, 30, g => {
-    const c = p ? p.m : h === "breaker" ? b.trim : h === "archer" ? b.trim : b.under;
+    const c = p ? p.m : h === "wanderer" ? b.under : h === "guide" ? "#8a5a34" : b.trim;
     body(g, `M${-v} -7 Q0 0 ${v} -7 L${v} 3 Q0 11 ${-v} 3 Z`, c, () => flat(g, "M8 -12 L60 -12 L60 20 L8 20 Z", p ? p.md : mix(c, "#1c0f1e", 0.28)), 5);
     if (!p) { if (h === "breaker") dot(g, 4, 1, 5.5, "#f2c14b", 2.5); return; }
     if (p.s.pad === "drape" || p.s.helm === "cap") body(g, `M${-v + 6} 2 L${-v + 14} 3 L${-v + 11} 24 L${-v + 1} 22 Z`, p.c, undefined, 4); else body(g, `M${-v + 2} 2 h11 v12 h-11 Z`, p.md, () => line(g, `M${-v} 6 h16`, p.t, 2.5), 4);
@@ -105,7 +110,7 @@ function shoulder(h: HeroId, p: Paint, back: boolean): Drawing {
 }
 /* ---------- legs ---------- */
 function thigh(h: HeroId, p: Paint | null, back: boolean): Drawing {
-  const t = 10 * (0.6 + 0.4 * BUILD[h].thick), c = p ? (p.s.leg === "mail" ? p.m : p.c) : h === "wanderer" ? "#e8d6ae" : h === "archer" ? "#403c4c" : "#4a322c", d = mix(c, "#1c0f1e", 0.32);
+  const b0 = BUILD[h], t = 10 * (0.6 + 0.4 * b0.thick), c = p ? (p.s.leg === "mail" ? p.m : p.c) : h === "wanderer" || h === "guide" ? "#e8d6ae" : h === "archer" || h === "assassin" ? b0.under : "#4a322c", d = mix(c, "#1c0f1e", 0.32);
   return drawing(56, 14, 48, g => {
     body(g, `M${-t} -4 L${t} -4 L${t * 0.86} 28 Q0 ${30 + t * 0.7} ${-t * 0.86} 28 Z`, back ? d : c, () => { if (!back) flat(g, `M${t * 0.3} -20 L30 -20 L30 50 L${t * 0.15} 50 Z`, d); if (p?.s.leg === "mail") rows(g, -4, 40, 7, 16, INK, 7, 1.8); });
     if (!p) return; const m = back ? p.md : p.m;
@@ -113,7 +118,7 @@ function thigh(h: HeroId, p: Paint | null, back: boolean): Drawing {
   }, 2);
 }
 function shin(h: HeroId, legs: Paint | null, boots: Paint | null, back: boolean, only?: "legs" | "boots"): Drawing {
-  const b = BUILD[h], t = 8.6 * (0.6 + 0.4 * b.thick), c = legs ? (legs.s.leg === "mail" ? legs.m : legs.c) : h === "wanderer" ? "#e8d6ae" : h === "archer" ? "#403c4c" : "#4a322c", bc = boots ? boots.m : b.boot, dark = (x: string) => mix(x, "#1c0f1e", 0.32);
+  const b = BUILD[h], t = 8.6 * (0.6 + 0.4 * b.thick), c = legs ? (legs.s.leg === "mail" ? legs.m : legs.c) : h === "wanderer" || h === "guide" ? "#e8d6ae" : h === "archer" || h === "assassin" ? b.under : "#4a322c", bc = boots ? boots.m : b.boot, dark = (x: string) => mix(x, "#1c0f1e", 0.32);
   return drawing(56, 22, 40, g => {
     if (only !== "boots") body(g, `M${-t} -2 L${t} -2 L${t * 0.9} 24 L${-t * 0.9} 24 Z`, back ? dark(c) : c);
     if (only !== "legs") body(g, `M${-t - 1} 7 L${t + 1} 7 L${t} 25 L${-t} 25 Z`, back ? dark(bc) : bc, () => { if (!back) flat(g, "M3 -10 L30 -10 L30 40 L2 40 Z", dark(bc)); if (boots) { line(g, "M-20 8.500 L20 8.500", boots.t, 4); if (!boots.s.plated) line(g, "M-20 15 L20 19 M-20 22 L20 25", boots.a, 2.300); else if (!back) line(g, `M${-t + 3} 13 L${-t + 3} 21`, boots.ml, 3); } }, 5);
@@ -140,7 +145,7 @@ function cloak(h: HeroId, p: Paint, dyed: boolean): Drawing {
 }
 /* ---------- helmets: drawn around the middle of the brow, 100 wide ---------- */
 function helmet(h: HeroId, p: Paint): Drawing {
-  const b = BUILD[h].brow, z = (b.w * 0.72) / 100, q = h === "archer" ? 0.66 : 0.8;
+  const b = BUILD[h].brow, z = (b.w * (h === "guide" ? 0.936 : h === "assassin" ? 0.684 : 0.72)) / 100, q = h === "archer" || h === "assassin" ? 0.66 : 0.8;
   return drawing(250 * z + 10, 140 * z + 10, 90 * z + 10, g => {
     g.scale(z, z); const w = 6 / z / 1.05, k = p.s.helm, top = -66 * q, ink = (d: string, f: string, i?: () => void, l = w) => body(g, d, f, i, l), dome = (y = 4) => `M-54 ${y} Q-58 ${top * 0.7} -22 ${top - 4} Q0 ${top - 12} 22 ${top - 4} Q58 ${top * 0.7} 54 ${y - 4} Q0 ${y + 12} -54 ${y} Z`, shade = () => { flat(g, `M14 ${top - 40} Q34 ${top * 0.5} 22 60 L90 60 L90 ${top - 40} Z`, p.md); line(g, `M-38 ${top * 0.45} Q-32 ${top * 0.8} -14 ${top * 0.9}`, p.ml, 9); };
     const band = (c = p.t) => { ink("M-57 -4 Q0 10 57 -8 L57 8 Q0 26 -57 12 Z", c, () => flat(g, "M16 -30 L90 -30 L90 40 L12 40 Z", c === p.t ? p.td : p.cd)); };
@@ -155,10 +160,10 @@ function helmet(h: HeroId, p: Paint): Drawing {
   }, 2);
 }
 /* ---------- weapons ---------- */
-function blade(p: Paint | null, n: number): Drawing {
+function blade(p: Paint | null, n: number, size = 1): Drawing {
   const q = p ?? { m: "#e9dcc0", md: "#bfa67e", ml: "#ffffff", t: "#f2b43a", td: "#b9781f", gem: null, a: "#8a4a24", c: "#8a4a24", cd: "#5a2f18", s: STYLES[0]! }, wide = [9, 11, 9, 10, 15, 8, 12, 14][n]!, curve = [16, 12, 24, 20, 14, 10, 6, 22][n]!, len = [72, 74, 76, 80, 78, 78, 82, 86][n]!;
   return drawing(100, 100, 26, g => {
-    const tip = -len - 6, notch = n === 4 || n === 7 ? `L${wide + curve * 0.45 - 6} ${-len * 0.74} ` : "";
+    g.scale(size, size); const tip = -len - 6, notch = n === 4 || n === 7 ? `L${wide + curve * 0.45 - 6} ${-len * 0.74} ` : "";
     body(g, `M${-wide * 0.42} -4 Q${-wide * 0.6 - curve * 0.2} ${-len * 0.5} ${curve * 0.9} ${tip} Q${curve * 0.9 + wide * 0.5} ${-len * 0.82} ${wide * 0.62 + curve * 0.4} ${-len * 0.7} ${notch}Q${wide * 0.75} ${-len * 0.35} ${wide * 0.5} -4 Z`, q.m, () => { line(g, `M${wide * 0.6} 0 Q${wide * 0.9} ${-len * 0.4} ${curve * 0.9 + wide * 0.4} ${tip}`, q.md, wide * 0.75); line(g, `M${-wide * 0.2} -10 Q${-wide * 0.3 - curve * 0.1} ${-len * 0.45} ${curve * 0.5} ${-len * 0.86}`, q.ml, 2.8); if (n === 3 || n === 6) line(g, `M1 -8 L3 ${-len * 0.6}`, q.t, 2.6); });
     body(g, "M-3.500 0 L3.500 0 L4 17 L-4 17 Z", q.a, () => line(g, "M-6 6 L6 4 M-6 12 L6 10", q.cd, 2.300), 5);
     body(g, n % 3 === 0 ? "M-14 -5 Q0 1 14 -5 L15 2 Q0 7 -15 2 Z" : n % 3 === 1 ? "M-15 -7 L-9 -4 L9 -4 L15 1 L9 4 L-9 4 Z" : "M-12 -4 L12 -4 Q18 -4 16 3 L-12 4 Q-18 2 -12 -4 Z", q.t, () => flat(g, "M2 -10 L20 -10 L20 10 L2 10 Z", q.td), 5); dot(g, 0, 19, 4, q.t, 2.5); gem(g, q, 0, 0, 4);
@@ -166,8 +171,8 @@ function blade(p: Paint | null, n: number): Drawing {
 }
 /** The bow bends to the right; drawn is how far the string is pulled to the left. */
 export const BOW_PULL = 30;
-function bow(p: Paint | null, n: number, drawn: boolean): Drawing {
-  const q = p ?? { m: "#ffe226", md: "#c9a10e", ml: "#fffbd0", t: "#565162", td: "#3a3644", gem: null, a: "#403c4c", c: "#403c4c", cd: "#2b2836", s: STYLES[0]! }, r = [40, 42, 40, 44, 46, 46, 46, 50][n]!, e = drawn ? -10 : -6, y = drawn ? r - 4 : r;
+function bow(p: Paint | null, n: number, drawn: boolean, size = 1): Drawing {
+  const q = p ?? { m: "#ffe226", md: "#c9a10e", ml: "#fffbd0", t: "#565162", td: "#3a3644", gem: null, a: "#403c4c", c: "#403c4c", cd: "#2b2836", s: STYLES[0]! }, r = [40, 42, 40, 44, 46, 46, 46, 50][n]! * size, e = drawn ? -10 : -6, y = drawn ? r - 4 : r;
   return drawing(110, 66, 66, g => {
     line(g, `M${e} ${-y} L${drawn ? -BOW_PULL : e} 0 L${e} ${y}`, INK, 4); line(g, `M${e} ${-y} L${drawn ? -BOW_PULL : e} 0 L${e} ${y}`, "#fff6dc", 1.800);
     const zig = !p || n === 5 || n === 6, d = zig ? `M${e} ${-y} L${e + 12} ${-y * 0.62} L${e + 4} ${-y * 0.5} L4 -10 L4 10 L${e + 4} ${y * 0.5} L${e + 12} ${y * 0.62} L${e} ${y}` : n % 2 ? `M${e - 5} ${-y - 3} Q${e + 4} ${-y} ${e + 8} ${-y * 0.66} Q12 ${-y * 0.42} 4 -9 L4 9 Q12 ${y * 0.42} ${e + 8} ${y * 0.66} Q${e + 4} ${y} ${e - 5} ${y + 3}` : `M${e} ${-y} Q14 ${-y * 0.55} 4 0 Q14 ${y * 0.55} ${e} ${y}`, th = n === 4 || n === 7 ? 9 : 7;
@@ -177,7 +182,44 @@ function bow(p: Paint | null, n: number, drawn: boolean): Drawing {
     if (drawn) { line(g, `M${-BOW_PULL} 0 L30 0`, INK, 7); line(g, `M${-BOW_PULL} 0 L30 0`, "#fff3b0", 3); body(g, "M26 -7 L42 0 L26 7 Z", "#ffffff", undefined, 4); }
   }, 2);
 }
-export const GRIP = 26;
+export const GRIP = -17;
+const PLAIN = (m: string, md: string, a: string, t = "#b98a55"): Paint => ({ m, md, ml: "#ffffff", t, td: "#7d5630", gem: null, a, c: "#8a4a24", cd: "#5a3a22", s: STYLES[0]! });
+/** A sword as long as its owner, for two hands. The guard slopes down like a roof, so the sword never looks like a cross. */
+function greatsword(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#c9c6c0", "#8f8b88", "#8f5f3a"), w = [11, 12, 10, 12, 16, 11, 14, 17][n]!, len = [96, 98, 104, 104, 100, 106, 106, 112][n]!;
+  return drawing(100, 124, 34, g => {
+    body(g, "M-4 0 L4 0 L4.500 26 L-4.500 26 Z", q.a, () => line(g, "M-8 6 L8 3 M-8 13 L8 10 M-8 20 L8 17", q.cd, 2.600), 5); dot(g, 0, 28, 5, q.t, 2.600);
+    const tip = n === 4 || n === 7 ? `L${-w} ${-len + 16} L${-w * 0.2} ${-len} L${w} ${-len + 4}` : n === 5 || n === 6 ? `L${-w * 1.25} ${-len + 26} L0 ${-len} L${w * 1.25} ${-len + 26}` : `L${-w} ${-len + 20} Q${-w * 0.5} ${-len + 5} 0 ${-len} Q${w * 0.5} ${-len + 5} ${w} ${-len + 20}`;
+    body(g, `M${-w * 0.8} -4 ${tip} L${w * 0.8} -4 Z`, q.m, () => { flat(g, `M0 0 L0 ${-len - 4} L40 ${-len - 4} L40 0 Z`, q.md); line(g, `M0 -8 L0 ${-len * 0.74}`, n === 3 || n === 6 ? q.t : mix(q.md, INK, 0.25), 3.4); line(g, `M${-w * 0.55} -12 L${-w * 0.6} ${-len * 0.7}`, q.ml, 2.6); if (n === 4) line(g, `M-20 -26 L20 -30 M-20 -40 L20 -44`, INK, 2.4); });
+    body(g, "M-17 6 L-6 -9 L6 -9 L17 6 L6 1 L-6 1 Z", q.t, () => flat(g, "M1 -20 L30 -20 L30 20 L1 20 Z", q.td), 5); gem(g, q, 0, -4, 4);
+  }, 2);
+}
+/** Held in the middle; the point is up. */
+function spear(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#d5d2c9", "#96918c", "#a5713f", "#e2bd7c"), w = [8, 10, 8, 11, 13, 9, 10, 13][n]!, l = [24, 28, 32, 28, 32, 30, 34, 36][n]!;
+  return drawing(80, 128, 54, g => {
+    body(g, "M-3 50 L-3 -78 L3 -78 L3 50 Z", q.a, () => { line(g, "M2 60 L2 -90", q.cd, 2.4); for (const y of [4, 10, 16]) line(g, `M-6 ${y} L6 ${y - 3}`, q.t, 2.600); }, 5);
+    if (n % 2 || n === 6) body(g, "M-2 -70 L-26 -62 L-17 -54 L-28 -45 L-2 -48 Z", q.c, () => line(g, "M-2 -52 L-30 -47", q.cd, 5), 4);
+    body(g, `M0 ${-78 - l} Q${w * 1.2} ${-78 - l * 0.45} ${w} -80 L4 -72 L-4 -72 L${-w} -80 Q${-w * 1.2} ${-78 - l * 0.45} 0 ${-78 - l} Z`, q.m, () => { flat(g, "M0 -140 L30 -140 L30 -60 L0 -60 Z", q.md); line(g, `M${-w * 0.45} -84 L${-w * 0.35} ${-78 - l * 0.5}`, q.ml, 2.4); });
+    body(g, "M-5 -74 L5 -74 L4.500 -64 L-4.500 -64 Z", q.t, undefined, 4); gem(g, q, 0, -69, 3.6);
+  }, 2);
+}
+/** A straight sword: longer than the curved one, with a guard that slopes down like a roof. */
+function longsword(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#d5d2c9", "#96918c", "#8f5f3a"), w = [6.5, 7, 6.5, 7.5, 9.5, 6.5, 8, 9][n]!, l = [92, 94, 98, 98, 96, 100, 100, 104][n]!;
+  return drawing(70, 116, 28, g => {
+    body(g, `M${-w} -4 L${-w * 0.8} ${-l + 14} L0 ${-l} L${w * 0.8} ${-l + 14} L${w} -4 Z`, q.m, () => { flat(g, "M0 -130 L30 -130 L30 0 L0 0 Z", q.md); line(g, `M${-w * 0.45} -10 L${-w * 0.4} ${-l * 0.8}`, q.ml, 2.4); if (n === 3 || n === 6) line(g, `M0 -8 L0 ${-l * 0.55}`, q.t, 2.6); });
+    body(g, "M-3.200 0 L3.200 0 L3.600 18 L-3.600 18 Z", q.a, () => line(g, "M-6 6 L6 4 M-6 12 L6 10", q.cd, 2.300), 5); body(g, "M-14 6 L-5 -8 L5 -8 L14 6 L5 1 L-5 1 Z", q.t, () => flat(g, "M1 -20 L30 -20 L30 20 L1 20 Z", q.td), 4.500); dot(g, 0, 20, 4, q.t, 2.400); gem(g, q, 0, -3, 3.400);
+  }, 2);
+}
+function dagger(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#d8d4d8", "#918c98", "#5a2f2a", "#c8372f"), w = [6.5, 7.5, 6, 7, 9, 6, 7.5, 9][n]!, l = [38, 40, 42, 42, 42, 44, 44, 46][n]!, c = [6, 4, 10, 5, 3, 8, 2, 11][n]!;
+  return drawing(56, 58, 22, g => {
+    body(g, `M${-w * 0.7} -3 Q${-w - c * 0.4} ${-l * 0.55} ${c} ${-l} Q${w * 1.3 + c * 0.3} ${-l * 0.6} ${w * 0.7} -3 Z`, q.m, () => { line(g, `M${w * 0.7} 0 Q${w * 1.1} ${-l * 0.5} ${c + 2} ${-l}`, q.md, w * 0.9); line(g, `M${-w * 0.2} -8 L${c * 0.2} ${-l * 0.62}`, q.ml, 2.2); }, 5.5);
+    body(g, "M-2.800 0 L2.800 0 L3.200 13 L-3.200 13 Z", q.a, undefined, 4.500); body(g, "M-9 -3 Q0 3 9 -3 L9 2 Q0 7 -9 2 Z", q.t, undefined, 4); dot(g, 0, 14, 3, q.t, 2);
+  }, 2);
+}
+
 function hammer(p: Paint | null, n: number): Drawing {
   const q = p ?? { m: "#6b6875", md: "#47434f", ml: "#a5a2b0", t: "#b98a55", td: "#7d5630", gem: null, a: "#8f5f3a", c: "#8a4a24", cd: "#5a3a22", s: STYLES[0]! }, w = [25, 26, 24, 28, 32, 25, 30, 33][n]!, k = [15, 16, 14, 17, 20, 15, 18, 21][n]!;
   return drawing(110, 104, 26, g => {
@@ -188,15 +230,69 @@ function hammer(p: Paint | null, n: number): Drawing {
   }, 2);
 }
 
+/** Two broad blades on one shaft end, drawn as one shape, so the axe keeps its own outline. */
+function axe(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#c9c6c0", "#8f8b88", "#8f5f3a"), w = [26, 27, 30, 28, 32, 28, 31, 35][n]!, h = [20, 22, 26, 23, 24, 24, 26, 29][n]!, both = n === 3 || n === 6 || n === 7;
+  return drawing(120, 112, 26, g => {
+    body(g, "M-4 -80 L4 -80 L4.500 20 L-4.500 20 Z", q.a, () => { line(g, "M3 -90 L3 30", q.cd, 3); for (const y of [2, 8, 14, -24, -30]) line(g, `M-8 ${y} L8 ${y - 3}`, q.t, 2.600); }, 5.500); dot(g, 0, 20, 5, q.t, 2.600);
+    for (const s of both ? [-1, 1] : [1]) body(g, `M0 -76 L${s * w * 0.5} ${-72 - h * 0.6} Q${s * w * 1.25} -66 ${s * w * 0.62} ${-60 + h} Q${s * w * 0.4} -56 0 -54 Z`, q.m, () => { flat(g, `M-60 -64 L60 -62 L60 0 L-60 0 Z`, q.md); line(g, `M${s * w * 0.5} ${-70 - h * 0.6} Q${s * w * 1.12} -66 ${s * w * 0.62} ${-62 + h}`, q.ml, 4); });
+    if (!both) body(g, "M0 -74 L-13 -70 L-13 -60 L0 -56 Z", q.m, undefined, 5); body(g, "M-7 -80 L7 -80 L7 -51 L-7 -51 Z", q.t, () => flat(g, "M1 -120 L30 -120 L30 0 L1 0 Z", q.td), 4.500); gem(g, q, 0, -66, 4.500);
+  }, 2);
+}
+function mace(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#a5713f", "#7a4c2a", "#8f5f3a"), r = [12, 13, 12, 14, 16, 13, 15, 17][n]!;
+  return drawing(70, 84, 24, g => {
+    body(g, "M-3.500 -46 L3.500 -46 L4 17 L-4 17 Z", q.a, () => { line(g, "M3 -60 L3 30", q.cd, 2.6); for (const y of [3, 9]) line(g, `M-6 ${y + 1} L6 ${y - 1}`, q.t, 2.400); }, 5); dot(g, 0, 18, 4, q.t, 2.400);
+    if (n) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.5, c = Math.cos(a), z = Math.sin(a); body(g, `M${c * r * 0.6 - z * 5} ${-54 + z * r * 0.6 + c * 5} L${c * (r + 7)} ${-54 + z * (r + 7)} L${c * r * 0.6 + z * 5} ${-54 + z * r * 0.6 - c * 5} Z`, q.t, undefined, 4); }
+    body(g, n ? `M${-r} -54 Q${-r} ${-54 - r} 0 ${-54 - r} Q${r} ${-54 - r} ${r} -54 Q${r} ${-54 + r} 0 ${-54 + r} Q${-r} ${-54 + r} ${-r} -54 Z` : "M-8 -34 Q-16 -58 -9 -70 Q0 -78 10 -69 Q15 -56 7 -34 Z", q.m, () => { flat(g, "M3 -100 L40 -100 L40 0 L0 0 Z", q.md); line(g, `M${-r * 0.5} -60 Q${-r * 0.4} ${-52 - r * 0.8} 0 ${-51 - r * 0.8}`, q.ml, 3); }); gem(g, q, 0, -54, 4.500);
+  }, 2);
+}
+function shield(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#b98a55", "#8a6238", "#8f5f3a", "#8d969c"), r = [22, 24, 22, 25, 27, 23, 26, 28][n]!;
+  return drawing(80, 40, 40, g => { dot(g, 0, 0, r, q.t, 3.5); dot(g, 0, 0, r - 5, q.m, 1.5); g.save(); g.beginPath(); g.arc(0, 0, r - 5, 0, 7); g.clip(); flat(g, "M5 -40 Q12 0 2 40 L40 40 L40 -40 Z", q.md); if (n % 2) line(g, `M${-r} -9 Q0 2 ${r} -9 M${-r} 7 Q0 18 ${r} 7`, q.c, 5); g.restore(); dot(g, 0, 0, 7, q.t, 2.5); dot(g, -1.500, -2, 2.200, "#ffffff", 0); gem(g, q, 0, 0, 4); }, 2);
+}
+/** A staff with a pouch on two cords at the top. */
+function slingstaff(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#8f5f3a", "#6e4630", "#a5713f", "#e2bd7c"), l = [84, 86, 88, 90, 90, 92, 92, 96][n]!;
+  return drawing(90, 118, 54, g => {
+    for (const w of [6, 2.4]) line(g, `M0 ${-l + 2} Q18 ${-l - 6} 25 ${-l + 24} M0 ${-l + 8} Q8 ${-l + 14} 14 ${-l + 26}`, w > 3 ? INK : "#e8d6ae", w); body(g, `M8 ${-l + 24} Q20 ${-l + 18} 32 ${-l + 24} Q30 ${-l + 38} 20 ${-l + 38} Q9 ${-l + 37} 8 ${-l + 24} Z`, q.c, undefined, 4.500); dot(g, 20, -l + 23, 7, "#a39a8e", 2.500);
+    body(g, `M-3.500 50 L-3.500 ${-l} L3.500 ${-l} L3.500 50 Z`, q.m, () => { line(g, "M2.500 60 L2.500 -110", q.md, 2.600); for (const y of [4, 10, 16, -40, -46]) line(g, `M-6 ${y} L6 ${y - 3}`, q.t, 2.600); }, 5); body(g, `M-6 ${-l - 4} L6 ${-l - 4} L5 ${-l + 10} L-5 ${-l + 10} Z`, q.t, () => flat(g, "M1 -130 L20 -130 L20 0 L1 0 Z", q.td), 4); gem(g, q, 0, -l + 3, 3.500);
+  }, 2);
+}
+/** Lies flat in the hand and points to the right. */
+function crossbow(p: Paint | null, n: number, drawn: boolean): Drawing {
+  const q = p ?? PLAIN("#a5713f", "#7a4c2a", "#8f5f3a"), r = [27, 28, 27, 31, 32, 29, 32, 35][n]!, x = 26, pull = drawn ? -12 : 14;
+  return drawing(120, 50, 50, g => {
+    line(g, `M${x - 8} ${-r} L${pull} -2 L${x - 8} ${r}`, INK, 4); line(g, `M${x - 8} ${-r} L${pull} -2 L${x - 8} ${r}`, "#fff6dc", 1.800);
+    const limb = `M${x - 8} ${-r} Q${x + 10} ${-r * 0.5} ${x + 4} 0 Q${x + 10} ${r * 0.5} ${x - 8} ${r}`; line(g, limb, INK, n === 4 || n === 7 ? 15 : 13); line(g, limb, q.m, n === 4 || n === 7 ? 9 : 7); line(g, limb, q.ml, 1.600);
+    body(g, "M-34 -5 L30 -5 L30 4 L-14 5 Q-24 6 -34 13 Z", q.a, () => { line(g, "M-40 4 L40 4", q.cd, 3.500); }, 5); body(g, "M-6 4 L2 4 L0 14 L-7 14 Z", q.t, undefined, 4); body(g, "M17 -7 L25 -7 L25 6 L17 6 Z", q.t, undefined, 4); gem(g, q, -20, 1, 3.500);
+    if (drawn) { line(g, `M${pull} -7 L38 -7`, INK, 6); line(g, `M${pull} -7 L38 -7`, "#fff3b0", 2.6); body(g, "M36 -12 L48 -7 L36 -2 Z", "#ffffff", undefined, 3.500); }
+  }, 2);
+}
+function ringblade(p: Paint | null, n: number): Drawing {
+  const q = p ?? PLAIN("#d8d4d8", "#918c98", "#5a2f2a", "#c8372f"), r = [22, 23, 23, 24, 25, 24, 25, 27][n]!;
+  return drawing(80, 80, 18, g => {
+    g.translate(0, -r); if (n === 4 || n === 7 || n === 2) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, c = Math.cos(a), z = Math.sin(a); body(g, `M${c * r - z * 5} ${z * r + c * 5} L${c * (r + 11) - z * 4} ${z * (r + 11) + c * 4} L${c * r + z * 5} ${z * r - c * 5} Z`, q.m, undefined, 4); }
+    const ring = (c: string, w: number, d = 0) => { g.beginPath(); g.arc(0, 0, r + d, 0, 7); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }; ring(INK, 15); ring(q.m, 9); ring(q.md, 3, -3); g.beginPath(); g.arc(0, 0, r + 2, 3.4, 5.2); g.strokeStyle = q.ml; g.lineWidth = 2.400; g.stroke(); line(g, `M-9 ${r - 1} Q0 ${r + 3} 9 ${r - 1}`, INK, 14); line(g, `M-8 ${r - 1} Q0 ${r + 3} 8 ${r - 1}`, q.t, 8); gem(g, q, 0, -r, 3.600);
+  }, 2);
+}
+
 /** Weapons are steel with a touch of the colour of their style, so they stand out against the armor. A dye colours them fully. */
 const steel = (p: Paint | null, k: number): Paint | null => { if (!p || p.m !== p.s.metal) return p; const m = mix(p.m, "#e8f0f2", k); return { ...p, m, md: mix(m, "#2a2038", 0.34), ml: "#ffffff" }; };
-export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | "farShin" | "farFoot" | "nearThigh" | "nearShin" | "nearFoot" | "skirt" | "torso" | "belt" | "helmet" | "weapon" | "weaponDrawn" | "nearUpper" | "nearFore" | "nearPad";
+export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | "farShin" | "farFoot" | "nearThigh" | "nearShin" | "nearFoot" | "skirt" | "torso" | "belt" | "helmet" | "weapon" | "weaponDrawn" | "dagger" | "dagger2" | "shield" | "nearUpper" | "nearFore" | "nearPad";
 const cache = new Map<string, Drawing | null>();
 const key = (p?: Piece) => (p ? `${p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
+/** The picture of a weapon in the hand; drawn is a bow that is pulled. */
+const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { switch (t) {
+  case "curved": return blade(steel(p, 0.62), n); case "long": return longsword(steel(p, 0.6), n); case "twin": return blade(steel(p, 0.62), n);
+  case "great": return greatsword(steel(p, 0.5), n); case "maul": return hammer(steel(p, 0.3), n); case "axe": return axe(steel(p, 0.5), n);
+  case "spear": return spear(steel(p, 0.55), n); case "mace": return mace(steel(p, 0.4), n); case "sling": return slingstaff(p, n);
+  case "crossbow": return crossbow(p, n, drawn); case "ring": return ringblade(steel(p, 0.55), n); case "knives": return dagger(steel(p, 0.55), n); default: return bow(p, n, drawn, t === "shortbow" ? 0.76 : 1);
+} };
 /** One layer of a hero in this look, or null when there is nothing to draw. Every layer is drawn once and kept. */
 export function partOf(look: Look, id: PartId): Drawing | null {
-  const s = look.pieces, h = look.hero, needs: Slot[] = { cloak: ["cloak"], torso: ["armor"], skirt: ["armor"], belt: ["belt"], helmet: ["helmet"], weapon: ["weapon"], weaponDrawn: ["weapon"], farUpper: ["armor"], nearUpper: ["armor"], farFore: ["gloves"], nearFore: ["gloves"], farPad: ["shoulders"], nearPad: ["shoulders"], farThigh: ["legs"], nearThigh: ["legs"], farShin: ["legs", "boots"], nearShin: ["legs", "boots"], farFoot: ["boots"], nearFoot: ["boots"] }[id] as Slot[];
-  const k = `${h}/${id}/${needs.map(n => key(s[n])).join("/")}`;
+  const s = look.pieces, h = look.hero, needs: Slot[] = { cloak: ["cloak"], torso: ["armor"], skirt: ["armor"], belt: ["belt"], helmet: ["helmet"], weapon: ["weapon"], weaponDrawn: ["weapon"], dagger: ["weapon"], dagger2: ["weapon"], shield: ["weapon"], farUpper: ["armor"], nearUpper: ["armor"], farFore: ["gloves"], nearFore: ["gloves"], farPad: ["shoulders"], nearPad: ["shoulders"], farThigh: ["legs"], nearThigh: ["legs"], farShin: ["legs", "boots"], nearShin: ["legs", "boots"], farFoot: ["boots"], nearFoot: ["boots"] }[id] as Slot[];
+  const k = `${h}/${needs[0] === "weapon" ? look.arm : ""}/${id}/${needs.map(n => key(s[n])).join("/")}`;
   if (cache.has(k)) return cache.get(k)!;
   const P = (n: Slot) => (s[n] ? paintOf(s[n]!) : null), back = id.startsWith("far"), w = s.weapon?.style ?? 0;
   const make = (): Drawing | null => {
@@ -204,7 +300,7 @@ export function partOf(look: Look, id: PartId): Drawing | null {
       case "cloak": return s.cloak ? cloak(h, P("cloak")!, !!s.cloak.dye) : null; case "torso": return torso(h, P("armor")); case "skirt": return skirt(h, P("armor")); case "belt": return belt(h, P("belt")); case "helmet": return s.helmet ? helmet(h, P("helmet")!) : null;
       case "farUpper": case "nearUpper": return upperArm(h, P("armor"), back); case "farFore": case "nearFore": return foreArm(h, P("gloves"), back); case "farPad": case "nearPad": return s.shoulders ? shoulder(h, P("shoulders")!, back) : null;
       case "farThigh": case "nearThigh": return thigh(h, P("legs"), back); case "farShin": case "nearShin": return shin(h, P("legs"), P("boots"), back); case "farFoot": case "nearFoot": return foot(h, P("boots"), back);
-      case "weapon": return h === "wanderer" ? blade(steel(P("weapon"), 0.62), w) : h === "archer" ? bow(P("weapon"), w, false) : hammer(steel(P("weapon"), 0.3), w); case "weaponDrawn": return h === "archer" ? bow(P("weapon"), w, true) : null;
+      case "weapon": return weaponOf(look.arm, P("weapon"), w); case "weaponDrawn": return weaponOf(look.arm, P("weapon"), w, true); case "dagger": case "dagger2": return look.arm === "ring" && id === "dagger2" ? weaponOf("ring", P("weapon"), w) : look.arm === "twin" ? blade(steel(P("weapon"), 0.62), w, 0.8) : dagger(steel(P("weapon"), 0.55), w); case "shield": return shield(steel(P("weapon"), 0.2), w);
     }
   };
   const d = make(); cache.set(k, d); return d;
@@ -214,7 +310,11 @@ export function partOf(look: Look, id: PartId): Drawing | null {
 export function iconOf(base: number, p: Piece): Drawing {
   const b = BASES[base]!, a = paintOf(p), h: HeroId = b.hero ?? "wanderer", parts: [Drawing, number, number, number?][] = [], n = p.style;
   switch (b.slot) {
-    case "weapon": parts.push(h === "wanderer" ? [blade(steel(a, 0.62), n), 0, 0, 0.7] : h === "archer" ? [bow(a, n, false), 0, 0, 0.35] : [hammer(steel(a, 0.3), n), 0, 0, 0.6]); break;
+    case "weapon": {
+      const t = b.type!; if (t === "twin") parts.push([blade(steel(a, 0.62), n), 6, 0, -0.55], [blade(steel(a, 0.62), n), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([dagger(steel(a, 0.55), n), r * 18, 0, r]);
+      else parts.push([weaponOf(t, a, n), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0 }[t as string] ?? 0.7]);
+      if (t === "daggers") parts.push([dagger(steel(a, 0.55), n), -4, 26, 0.9], [dagger(steel(a, 0.55), n), 22, 30, -0.6]); if (t === "mace") parts.push([shield(steel(a, 0.2), n), 6, 6]); break;
+    }
     case "helmet": parts.push([helmet(h, a), 0, 0]); break; case "armor": parts.push([skirt(h, a), 0, 0], [torso(h, a), 0, 0]); break; case "belt": parts.push([belt(h, a), 0, 0]); break; case "cloak": parts.push([cloak(h, a, !!p.dye), 0, 0]); break;
     case "shoulders": parts.push([shoulder(h, a, true), 30, -4], [shoulder(h, a, false), -8, 0]); break; case "gloves": parts.push([foreArm(h, a, true), 24, -3, -0.2], [foreArm(h, a, false), 0, 0, 0.12]); break;
     case "legs": for (const [back, x] of [[true, 13], [false, -9]] as const) parts.push([shin(h, a, null, back, "legs"), x, 25], [thigh(h, a, back), x, 0]); break;

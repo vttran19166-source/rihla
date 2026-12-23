@@ -1,0 +1,30 @@
+import type { HeroId, Skill } from "./heroes";
+
+/** Three types of weapon for each class. A type has its own basic attack and its own passive; tier, level and extra values come on top.
+ *  The passive grows with the rarity: see armPower in core/game.ts. */
+export type WeaponId = "curved" | "long" | "twin" | "great" | "maul" | "axe" | "spear" | "mace" | "sling" | "bow" | "crossbow" | "shortbow" | "daggers" | "knives" | "ring";
+/** How the body holds and moves it. */
+export type Pose = "sword" | "heavy" | "spear" | "bow" | "dual";
+export interface WeaponType { id: WeaponId; hero: HeroId; name: string; pose: Pose; /** What the attack is like, in a few words. */ attack: string; basic: Partial<Skill>; near?: Partial<Skill>; passive: string; /** The number in the text, for a common one. */ value: number; text: (n: number) => string }
+const W = (w: WeaponType) => w, STAB: Partial<Skill> = { name: "Daggers", shape: "arc", mult: 0.98, range: 1.6, angle: 0.85, wind: 0.09, rest: 0.14 };
+export const WEAPONS: WeaponType[] = [
+  W({ id: "curved", hero: "wanderer", name: "Curved sword", pose: "sword", attack: "Wide, quick cuts", basic: { shape: "arc", mult: 1, range: 1.75, angle: 1.05, wind: 0.13, rest: 0.19 }, passive: "Sweep", value: 8, text: n => `+${n}% damage for every extra raider in the same cut, up to five` }),
+  W({ id: "long", hero: "wanderer", name: "Long sword", pose: "sword", attack: "Slower, far and narrow", basic: { shape: "arc", mult: 1.3, range: 2.35, angle: 0.6, wind: 0.17, rest: 0.25 }, passive: "Pommel", value: 0.8, text: n => `Every 4th hit stuns for ${n} seconds` }),
+  W({ id: "twin", hero: "wanderer", name: "Twin swords", pose: "dual", attack: "Very fast, very close", basic: { shape: "arc", mult: 0.68, range: 1.5, angle: 0.95, wind: 0.08, rest: 0.13 }, passive: "Second wind", value: 0.5, text: n => `Every cut that hits heals ${n}% health` }),
+  W({ id: "great", hero: "breaker", name: "Greatsword", pose: "heavy", attack: "Wide, heavy swings", basic: { shape: "arc", mult: 1.15, range: 1.95, angle: 1.3, wind: 0.24, rest: 0.26, push: 0.35 }, passive: "Unbroken", value: 25, text: n => `+${n}% damage while you are below half health` }),
+  W({ id: "maul", hero: "breaker", name: "Hammer", pose: "heavy", attack: "Crashes down in front of you", basic: { shape: "blow", mult: 1.5, range: 1.7, width: 1.35, wind: 0.32, rest: 0.33, push: 0.6 }, passive: "Echo", value: 50, text: n => `Every 3rd blow shakes the ground again for ${n}% damage` }),
+  W({ id: "axe", hero: "breaker", name: "Battle axe", pose: "heavy", attack: "Swings all the way around", basic: { shape: "arc", mult: 0.98, range: 1.75, angle: 3.1, wind: 0.22, rest: 0.26 }, passive: "Harvest", value: 5, text: n => `Every defeat adds ${n}% damage for 5 seconds, up to five times` }),
+  W({ id: "spear", hero: "guide", name: "Spear", pose: "spear", attack: "Long thrusts through everyone", basic: { shape: "arc", mult: 0.95, range: 2.6, angle: 0.5, wind: 0.15, rest: 0.22 }, passive: "Reach", value: 30, text: n => `+${n}% damage to raiders at the tip of the spear` }),
+  W({ id: "mace", hero: "guide", name: "Mace and shield", pose: "sword", attack: "Short blows from behind a shield", basic: { shape: "arc", mult: 1.05, range: 1.7, angle: 1, wind: 0.15, rest: 0.22, push: 0.25 }, passive: "Shield", value: 15, text: n => `You take ${n}% less damage` }),
+  W({ id: "sling", hero: "guide", name: "Sling staff", pose: "spear", attack: "Throws stones that burst", basic: { shape: "shots", mult: 1.15, range: 6.5, width: 0.4, count: 1, shot: "stone", splash: 1, wind: 0.19, rest: 0.26 }, passive: "Supplies", value: 2, text: n => `Every hit heals your companions ${n}% health` }),
+  W({ id: "bow", hero: "archer", name: "Bow", pose: "bow", attack: "One arrow, far", basic: { shape: "shots", mult: 1, count: 1, range: 8.5, width: 0.35, wind: 0.14, rest: 0.22 }, passive: "Heavy arrow", value: 80, text: n => `Every 5th arrow goes through everyone and hits ${n}% harder` }),
+  W({ id: "crossbow", hero: "archer", name: "Crossbow", pose: "bow", attack: "Slow, heavy bolts through everyone", basic: { shape: "shots", mult: 2.2, count: 1, range: 9.5, width: 0.5, shot: "heavy", pierce: true, push: 0.5, wind: 0.3, rest: 0.43 }, passive: "Weak spot", value: 40, text: n => `+${n}% critical damage` }),
+  W({ id: "shortbow", hero: "archer", name: "Short bow", pose: "bow", attack: "Very fast arrows, less far", basic: { shape: "shots", mult: 0.6, count: 1, range: 6.5, width: 0.35, wind: 0.08, rest: 0.13 }, passive: "On the move", value: 85, text: n => `Shoot while walking at ${Math.min(100, n)}% speed` }),
+  W({ id: "daggers", hero: "assassin", name: "Bow and daggers", pose: "dual", attack: "Shoots from afar, stabs up close", basic: { name: "Bow and daggers", shape: "shots", mult: 0.85, count: 1, range: 6.5, width: 0.35, wind: 0.13, rest: 0.22 }, near: STAB, passive: "Switch", value: 60, text: n => `The first hit after changing between bow and daggers is ${n}% harder` }),
+  W({ id: "knives", hero: "assassin", name: "Throwing knives", pose: "dual", attack: "Three knives at once, stabs up close", basic: { shape: "shots", mult: 0.29, count: 3, spread: 0.36, range: 5.4, width: 0.35, shot: "dagger", wind: 0.11, rest: 0.2 }, near: STAB, passive: "Cripple", value: 25, text: n => `Every hit slows raiders by ${n}%` }),
+  W({ id: "ring", hero: "assassin", name: "Ring blade", pose: "dual", attack: "Flies through everyone and comes back", basic: { shape: "shots", mult: 0.5, count: 1, range: 5.2, width: 0.7, shot: "ring", pierce: true, back: true, flight: 12, wind: 0.14, rest: 0.3 }, near: STAB, passive: "Return", value: 40, text: n => `On the way back it hits ${n}% harder` }),
+];
+export const weaponById = (id: WeaponId) => WEAPONS.find(w => w.id === id)!;
+/** The passive is 15% stronger for every step of rarity. */
+export const passiveValue = (w: WeaponType, rarity: number) => { const n = w.value * (1 + 0.15 * rarity); return n < 5 ? Math.round(n * 10) / 10 : Math.round(n); };
+export const STARTER: Record<HeroId, WeaponId> = { wanderer: "curved", archer: "bow", breaker: "great", guide: "spear", assassin: "daggers" };

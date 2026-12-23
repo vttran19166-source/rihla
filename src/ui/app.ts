@@ -9,11 +9,13 @@ import { play, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
 import { itemUrl } from "../render/armor";
-import { artUrl } from "../render/art";
 import { heroView, loadHeads, showHeroes } from "../render/rig";
 import { Scene } from "../render/scene";
 import { rarityColor } from "../render/shapes";
 import { $, esc } from "./dom";
+import { orderAt } from "../core/orders";
+import { unitById } from "../content/units";
+import { artUrl, pictureOf } from "../render/art";
 import { Hud } from "./hud";
 import { Controls } from "./input";
 import { Panels } from "./panels";
@@ -27,7 +29,17 @@ export class App {
     this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
     p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => void this.enter(n); p.onCamp = () => void this.enter(null);
     p.onHero = id => { this.profile.hero = id; void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
-    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyE" && !this.panels.open) this.use(); };
+    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyC") return this.toggle("units"); if (c === this.controls.map.use && !this.panels.open) this.use(); };
+    this.controls.onOrder = (x, y, fresh) => {
+      const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
+      const r = this.root.getBoundingClientRect(), at = this.scene.pointAt(x - r.left, y - r.top), o = orderAt(g, at.x, at.y); if (!o) return;
+      // while the button is held the hero follows the mouse, but keeps the raider that was clicked
+      if (!fresh && (g.order?.foe || g.order?.thing || o.thing)) return;
+      if (!fresh && g.order && g.order.way) { o.way = g.order.way; o.wayX = g.order.wayX; o.wayY = g.order.wayY; o.wait = g.order.wait; }
+      g.order = o; if (fresh) this.scene.fx.pointer(o.x, o.y, o.foe ? "#ff5a3c" : "#8fe07a");
+    };
+    this.controls.onStop = () => { if (this.game) this.game.order = null; };
+    this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
     addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (document.hidden) { store(this.profile); if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
@@ -36,7 +48,7 @@ export class App {
     requestAnimationFrame(t => this.frame(t));
     if (!this.profile.hero) this.title(); else await this.enter(null);
   }
-  private applySettings() { setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  private applySettings() { if (this.controls.mode !== this.profile.controls) { this.controls.mode = this.profile.controls; if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   private title() {
     this.modal = true;
     this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
@@ -48,13 +60,13 @@ export class App {
     const s = stage === null ? null : STAGES[stage]!, act = ACTS[s?.act ?? 0]!, began = performance.now();
     this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? act.name : ""}</p><h2>${s ? s.name : "Camp"}</h2><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
     await new Promise(r => setTimeout(r, 30));
-    const game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1); await this.scene.show(game); this.game = game; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
+    const game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1); await this.scene.show(game); this.game = game; this.hud.joined = 0; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
     await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - began))));
     this.screen.innerHTML = ""; this.modal = false; this.busy = false; this.controls.active = true;
     if (s) { this.hud.banner(s.name, GOAL_TEXT[s.goal]); if (s.index === 0 && !this.profile.cleared[s.id]) this.teach(); } else if (!Object.keys(this.profile.cleared).length) this.hud.toast("Walk to the gate to travel");
   }
-  private teach() { const touch = matchMedia("(pointer: coarse)").matches, tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the arrow to dodge." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : "Low on health? Press Q for a potion."]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
-  private toggle(id: "bag" | "skills") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
+  private teach() { const touch = matchMedia("(pointer: coarse)").matches, tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? "Right-click to walk. Click a raider to attack it. Q uses your skill." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the arrow to dodge." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${this.profile.controls === "click" ? "D" : "Q"} for a potion.`]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
+  private toggle(id: "bag" | "skills" | "units") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
   private openPanel(id: Parameters<Panels["show"]>[0]) { if (this.modal || this.over || this.busy) return; this.controls.active = false; this.controls.release(); this.panels.show(id); }
   private use() { if (this.modal || this.panels.open || !this.game) return; this.game.use(); }
 
@@ -63,9 +75,10 @@ export class App {
     const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
     if (!g || this.busy) return;
     if (!this.panels.open && !this.modal && !this.over) {
-      if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; } }
+      if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; } }
     }
-    this.handle(g); this.scene.render(dt); this.hud.update(dt);
+    const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
+    this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.hud.update(dt);
     if ((this.saveWait -= dt) < 0) { this.saveWait = 10; store(this.profile); }
   }
   private handle(g: Game) {
@@ -73,12 +86,13 @@ export class App {
     for (const e of events) { const stop = this.scene.react(e); if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
-    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", guard: "crit", wave: "roar" };
+    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar" };
     if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.shape === "arc" ? "swing" : e.skill.cost ? "skill" : "arrow"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
   }
   private tell(e: GameEvent, g: Game) {
     switch (e.k) {
       case "loot": this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span>${e.where === "scrap" ? " (scrapped)" : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
+      case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "say": this.hud.toast(esc(e.text)); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow."); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`); break; case "boss": this.hud.banner(e.name, "Watch the ground and dodge"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
       case "place": this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": this.ask(e, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
