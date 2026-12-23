@@ -45,7 +45,7 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
-  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
+  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
   | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
 const TAU = Math.PI * 2;
@@ -71,7 +71,7 @@ export class Game {
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
   /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
   twist(id: TwistId) { return this.twists.includes(id); }
-  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; protected nextId = 1; private hazardWait = 6; protected crowd = 1;
+  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { thing: Thing; slips: Set<number>; silent: Set<number> } | null = null; protected nextId = 1; private hazardWait = 6; protected crowd = 1;
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -149,10 +149,11 @@ export class Game {
     for (const p of [...this.players]) {
       if (p.away) continue; this.me = p;
       if (p.hero.dead) { this.rest(dt); continue; }
-      const i = p.word ? noInput() : inputOf(p); if (p.word && this.shared) { p.hero.safe = 0.5; if ((p.word.left -= dt) <= 0) this.answer(""); }
+      const i = p.word || this.asking ? noInput() : inputOf(p); if (this.asking) p.hero.safe = Math.max(p.hero.safe, 0.5);
       if (i.unit >= 0) useAbility(this, i.unit);
       this.stepHero(dt, this.shared ? i : follow(this, dt, i));
     }
+    if (this.asking) { this.stepAsking(dt); return; }
     const up = this.standing(); if (!up.length) { if (this.shared && this.players.some(p => !p.away) && !this.lost) { this.lost = this.finished = true; this.share(() => tire(this.profile, false)); this.emit({ k: "dead" }); } return; }
     this.me = up[0]!;
     this.each(p => { if ((p.flowWait -= dt) <= 0) { p.flowWait = 0.25; flood(this.map, p.hero, 26, p.flow); } });
@@ -471,7 +472,7 @@ export class Game {
     if (this.arm.id === "axe") { this.me.harvest = Math.min(5, this.me.harvest + 1); this.me.harvestTime = 5; }
     if (s.onDefeat) this.heal(s.health * s.onDefeat, false); if (this.has("feast") && ++this.me.eaten % 8 === 0) this.heal(s.health * 0.12);
     h.rush = Math.min(10, h.rush + (this.has("rush") ? 1 : 0)); h.rushTime = 4;
-    this.share(() => this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * (f.boss ? 14 : f.trait ? 4 : f.def.weight ? Math.max(0.8, f.def.hp * 0.7) : 0.3) * (1 + this.stars * STAR.xp)));
+    this.share(() => this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * (f.boss ? 14 : f.trait ? 4 : f.def.weight ? Math.max(0.8, f.def.hp * 0.7) : 0.3) * this.part(f) * (1 + this.stars * STAR.xp)));
     this.share(() => this.lootFrom(f));
   }
   /** Everyone in the party gets their own experience and loot. */
@@ -499,13 +500,15 @@ export class Game {
   private herbs(x: number, y: number, n: number) { this.addDrop({ ...this.scatter(x, y), kind: "herb", amount: n, t: 0 }); }
   private addDrop(d: Omit<Drop, "id" | "owner" | "done">) { this.drops.push({ ...d, done: false, id: this.nextId++, owner: this.me.id }); }
   private scatter(x: number, y: number): Spot { const a = this.rng() * TAU, at = { x, y }; this.go(at, Math.cos(a) * (0.4 + this.rng() * 0.7), Math.sin(a) * (0.4 + this.rng() * 0.7), 0.2); return at; }
+  /** What a raider on the long way is worth, compared with one of a wave. */
+  private part(f: FoeState) { return f.pack < 1000 && !f.captain && !f.boss ? BALANCE.longRoad : 1; }
   private lootFrom(f: FoeState) {
-    const { x, y } = f, more = 1 + this.sheet.fortune / 200;
+    const part = this.part(f), { x, y } = f, more = 1 + this.sheet.fortune / 200;
     if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: this.stage && this.profile.cleared[this.stage.id] ? 2 : 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); if (this.rng() < BALANCE.gadgetBoss) this.giveGadget(); return; }
     if (f.sack) { for (let i = 0; i < 3; i++) this.dropItem(x, y, { least: i ? 1 : 2 }); for (let i = 0; i < 7; i++) this.dropGold(x, y, 2.5); this.herbs(x, y, 5); if (this.rng() < BALANCE.gadgetSack) this.giveGadget(); return; }
-    if (f.trait) { this.dropItem(x, y, { least: f.captain ? 1 : 0 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
-    else if (f.def.weight) { if (this.rng() < BALANCE.dropFoe * more) this.dropItem(x, y); if (this.rng() < BALANCE.goldFoe) this.dropGold(x, y, 1); }
-    if (this.rng() < 0.028) this.addDrop({ ...this.scatter(x, y), kind: "potion", amount: this.rng() < 0.5 ? 0 : 1, t: 0 }); if (f.trait || (f.def.weight && this.rng() < BALANCE.herbFoe)) this.herbs(x, y, f.trait ? 3 : 1);
+    if (f.trait) { if (this.rng() < part) this.dropItem(x, y, { least: f.captain ? 1 : 0 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
+    else if (f.def.weight) { if (this.rng() < BALANCE.dropFoe * part * more) this.dropItem(x, y); if (this.rng() < BALANCE.goldFoe * part) this.dropGold(x, y, 1); }
+    if (this.rng() < 0.028) this.addDrop({ ...this.scatter(x, y), kind: "potion", amount: this.rng() < 0.5 ? 0 : 1, t: 0 }); if (f.trait || (f.def.weight && this.rng() < BALANCE.herbFoe * part)) this.herbs(x, y, f.trait ? 3 : 1);
   }
   private stepDrops(dt: number) {
     const me = this.me;
@@ -778,30 +781,49 @@ export class Game {
   }
   use() {
     const t = this.nearby(), h = this.hero;
-    if (!t || h.dead || this.me.word) return;
+    if (!t || h.dead || this.me.word || this.asking) return;
     const guards = this.foes.some(f => f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) < 7 && this.sees(h, f));
     switch (t.type) {
-      case "chest": this.openChest(t, 2, 1); break;
+      case "chest": if (this.players.filter(p => !p.away).length < 2) { this.openChest(t, 2, 1); break; } if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } this.askAll(t); break;
       case "keg": this.light(t); break;
       case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; const more = Math.max(0, SUPPLY.health.free + 1 - h.potions); h.potions += more; h.free[0]! += more; if (!h.belt[0]) { h.belt[0] = 1; h.free[1]!++; } this.emit({ k: "say", text: "Fresh water: health, stamina and flasks refilled" }); }); break;
       case "cage": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "cage" }); this.share(() => { this.join(); this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * 6); this.dropItem(t.x, t.y, { least: 1 }); }); this.progress(); break;
       case "wordchest": {
         if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; }
-        // words that were answered less often come first
-        // a word that was met before; at the very start one of the first words
-        const seen = this.profile.words, met = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined), word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
-        const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
-        this.me.word = { word, thing: t, left: PARTY.wordTime }; if (!this.shared) this.paused = true; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng) }); break;
+        if (this.shared) this.askAll(t); else { this.question(t); this.paused = true; } break;
       }
       case "exit": if (!this.goal.done) { this.emit({ k: "say", text: this.goal.text }); break; } if (this.foes.some(f => f.captain && Math.hypot(f.x - t.x, f.y - t.y) < 9)) { this.emit({ k: "say", text: "The captain guards this gate" }); break; } if (!this.shared || this.standing().length < 2) { this.finish(); break; } if (!this.leaving) { this.leaving = PARTY.gateTime; this.emit({ k: "gate", left: this.leaving }); } break;
       default: this.emit({ k: "place", type: t.type });
     }
   }
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
-  /** The answer at a word chest. Right: the best chest of the map. Wrong: still a small one. */
+  /** A word for this player: one that was met before and was answered less often; at the very start one of the first words. */
+  private question(t: Thing) {
+    const last = this.me.word?.word, seen = this.profile.words, met = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined && w !== last), word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6).filter(w => w !== last), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
+    const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng) });
+  }
+  /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */
+  private askAll(t: Thing) {
+    this.asking = { thing: t, slips: new Set(), silent: new Set() }; this.areas = this.areas.filter(a => a.by !== "foe"); this.shots = this.shots.filter(s => s.by !== "foe");
+    this.each(() => this.question(t), this.players.filter(p => !p.away)); this.tellAnswers();
+  }
+  private tellAnswers() { this.emit({ k: "answers", left: this.players.filter(p => p.word && !p.away).map(p => p.id) }); }
+  private stepAsking(dt: number) {
+    const a = this.asking!; let changed = false;
+    // whoever lost the connection or does not answer at all holds nobody up
+    for (const p of this.players) if (p.word && (p.away || (p.word.left -= dt) <= 0)) { p.word = null; a.silent.add(p.id); changed = true; }
+    if (changed) this.tellAnswers(); if (this.players.some(p => p.word)) return;
+    this.asking = null; const t = a.thing, best = t.type === "wordchest"; t.used = true; this.emit({ k: "answers", left: [] }); this.emit({ k: "open", x: t.x, y: t.y, type: t.type });
+    // the first answer still counts: a mistake makes the own find smaller
+    this.share(() => { const slip = a.slips.has(this.me.id), [items, least] = a.silent.has(this.me.id) ? [1, 0] : best && !slip ? [3, 2] : [2, 1]; for (let i = 0; i < items!; i++) this.dropItem(t.x, t.y, { least: (i ? 0 : least) as 0 | 1 | 2 }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); });
+  }
+  /** The answer at a chest. Alone, right opens the best chest of the map and wrong still a small one. With friends a mistake brings another word. */
   answer(ar: string): boolean {
     const w = this.me.word; if (!w) return false;
-    const right = ar === w.word.ar; this.me.word = null; this.paused = false;
+    const right = ar === w.word.ar;
+    if (this.asking) { if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.me.word = null; this.tellAnswers(); } else { this.asking.slips.add(this.me.id); this.question(w.thing); } return right; }
+    this.me.word = null; this.paused = false;
     if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.openChest(w.thing, 3, 2); } else this.openChest(w.thing, 1, 0);
     return right;
   }

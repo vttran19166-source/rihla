@@ -19,7 +19,7 @@ describe("words", () => {
   });
   it("questions get harder and always have one right answer", () => { const p = newProfile(), rng = seeded(4), kinds = new Set<string>(); for (const w of [...WORDS, ...PHRASES]) for (const n of [0, 1, 2, 5]) { p.words[w.ar] = n; const q = questionFor(p, w, rng, true); kinds.add(q.ask); if (n === 0) expect(q.ask).toBe("mean"); expect(q.options.filter(o => o.en === w.en)).toHaveLength(1); expect(new Set(q.options.map(o => o.pic)).size).toBe(4); if (q.ask === "spell") { const left = [...q.letters]; for (const l of partsOf(w)) { expect(left).toContain(l); left.splice(left.indexOf(l), 1); } expect(q.need).toBe(partsOf(w).length); } } expect([...kinds].sort()).toEqual(["hear", "mean", "read", "spell", "write"]); }, 30000);
   it("a mistake lowers a word but never below nothing", () => { const p = newProfile(), w = WORDS[0]!; answered(p, w, false); expect(knows(p, w)).toBe(0); answered(p, w, true); answered(p, w, true); answered(p, w, false); expect(knows(p, w)).toBe(1); });
-  it("every map has five signs that can be walked to, and each shows its word once", () => {
+  it("every map has eight signs that can be walked to, and each shows its word once", () => {
     for (const s of STAGES) for (const seed of [1, 2]) expect(buildMap(s, seed).things.filter(t => t.type === "sign").length, s.name).toBe(SIGNS);
     const g = empty(), t = g.map.things.find(t => t.type === "sign")!; g.hero.x = t.x; g.hero.y = t.y; expect(g.nearby()?.type).not.toBe("sign"); g.step(1 / 60, noInput()); g.step(1 / 60, noInput()); expect(g.events.filter(e => e.k === "sign")).toHaveLength(1);
   });

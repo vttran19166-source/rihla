@@ -16,7 +16,7 @@ import { claim, fillBoard, track } from "../src/core/bounties";
 import { heroById, TALENTS } from "../src/content/heroes";
 
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
-export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 600, twists: TwistId[] = []) {
+export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = []) {
   const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
   let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1;
   const input = noInput();

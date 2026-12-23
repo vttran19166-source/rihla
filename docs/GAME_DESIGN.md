@@ -99,7 +99,7 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
 
 ## Maps
-Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 **Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
 
@@ -237,7 +237,7 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 ## Arabic
 261 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
 
-- **Road signs:** five on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
+- **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
 - **Words of the gate:** after a map its words and three weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
 - **Sealed finds** are opened with words (see Loot).
@@ -253,6 +253,8 @@ Up to six players in one party, through a code or a link. One map, one server th
 - Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
 - Low levels are lifted to the level of the map, so friends of any level can play together.
 - Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down.
-- The gate leaves for the next place 12 seconds after the first player uses it. The game does not pause for windows.
+- The map ends 20 seconds after the first player uses the gate, or as soon as everyone is there. The game does not pause for windows.
 - The Support's care also heals friends. Whoever loses the connection keeps the place for 45 seconds.
-- Words are for each player: being behind with them never holds up friends.
+- **Chests open together.** When someone opens a chest, every player gets a word of their own. The chest opens when all have answered right; a mistake shows the answer and brings another word. Meanwhile the fight stands still and nobody can be hurt. Everyone gets own loot. In a word chest a player who made a mistake finds a little less.
+- **The next map waits for everyone.** The party leaves for a map only when every player has answered the words of the gate; the screen shows who is still busy. The way back to camp is always open.
+- So that nobody can block the others for good, a player who gives no answer at all for 60 seconds at a chest, or 90 seconds before a journey, is not waited for any longer. A lost connection is not waited for either.

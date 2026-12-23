@@ -25,7 +25,7 @@ export function wireQuestion(root: HTMLElement, q: Question, run: (right: boolea
 }
 export const wordCard = (w: Word) => `<div class="newword"><p class="pic">${w.pic}</p><p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p></div>`;
 
-export interface Lesson { title: string; lead: string; words: Word[]; /** All right answers have to come in a row. */ streak?: boolean; done: () => void; later: () => void }
+export interface Lesson { title: string; lead: string; words: Word[]; /** All right answers have to come in a row. */ streak?: boolean; /** After every answer. */ step?: () => void; done: () => void; later: () => void }
 /** Asks words until all of them are answered. A new word is shown before it is asked; a mistake brings the word back at the end. */
 export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
   let left = [...l.words], good = 0; const shown = new Set<string>(), all = l.words.length;
@@ -38,7 +38,7 @@ export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
   const ask = () => {
     const w = left[0]!, q = questionFor(p, w, Math.random, canSpeak()); frame(`${good || shown.size ? "" : `<p>${esc(l.lead)}</p>`}${questionView(q)}`); if (q.ask === "hear") speak(w.ar);
     wireQuestion(root, q, (right, given) => {
-      answered(p, w, right); play(right ? "win" : "no"); if (q.ask !== "hear") speak(w.ar); left.shift();
+      answered(p, w, right); l.step?.(); play(right ? "win" : "no"); if (q.ask !== "hear") speak(w.ar); left.shift();
       if (right) good++; else if (l.streak) { good = 0; left = [...l.words].sort(() => Math.random() - 0.5); } else left.push(w);
       frame(questionView(q, given), `<button class="main" id="go">${!right ? (l.streak ? "Start again" : "Go on") : left.length ? "Next word" : "Done"}</button>`); $("#go", root).onclick = next; $("#go", root).focus();
     });

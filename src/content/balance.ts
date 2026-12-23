@@ -42,6 +42,8 @@ export const BALANCE = {
   herbFoe: 0.09, herbJar: 0.35,
   /** So much slower levels come than one for every map: the road asks for work on older maps. */
   xpSlow: 2.7,
+  /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
+  longRoad: 0.6,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,
   /** Difficulty tiers after the story: foe levels added, and better loot. */
@@ -64,6 +66,6 @@ export const PARTY = {
   aidShare: 0.7,
   /** Friends below the level of a map find loot of at most this many levels above their own. */
   lootAhead: 3,
-  /** Seconds to answer at a word chest, and until everyone leaves through the gate. */
-  wordTime: 25, gateTime: 12,
+  /** Seconds without an answer at a chest until the others stop waiting for a player, and until everyone leaves through the gate. */
+  wordTime: 60, gateTime: 20,
 } as const;

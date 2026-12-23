@@ -69,8 +69,10 @@ export const ACTS: Act[] = [
 /** The level a hero needs before a map opens. Maps that were beaten once stay open. */
 export const needLevel = (s: Stage, tier: number) => (s.index < 1 && !tier ? 1 : s.level + NEED[s.map]! + [0, 30, 60][tier]!);
 const NEED = [1, 1, 1, 2, 2, 3];
+/** The plans above count the main places; so many times more rooms are built. */
+const LENGTH = 1.75;
 export interface Stage { id: string; index: number; act: number; map: number; level: number; name: string; goal: Goal; layout: Layout; /** How many rooms. */ size: number; ar: string; mood: Mood }
-export const STAGES: Stage[] = ACTS.flatMap((a, act) => a.maps.map((m, map) => ({ name: m.name, ar: m.ar, goal: m.goal, layout: m.layout, size: m.size, mood: m, id: `${a.id}-${map + 1}`, index: act * 6 + map, act, map, level: act * 6 + map + 1 })));
+export const STAGES: Stage[] = ACTS.flatMap((a, act) => a.maps.map((m, map) => ({ name: m.name, ar: m.ar, goal: m.goal, layout: m.layout, size: Math.round(m.size * LENGTH), mood: m, id: `${a.id}-${map + 1}`, index: act * 6 + map, act, map, level: act * 6 + map + 1 })));
 export const GOAL_ARABIC: Record<Goal, string> = { road: "اُطْرُدِ اللُّصُوص", rescue: "أَنْقِذِ الْمُسَافِرِينَ", hunt: "اِهْزِمِ الْقَادَة", waves: "اُصْمُدْ", boss: "اِهْزِمِ الزَّعِيم" };
 export const GOAL_TEXT: Record<Goal, string> = { road: "Drive the raiders off the road", rescue: "Free the 3 captured travelers", hunt: "Defeat the 3 captains", waves: "Survive 5 waves", boss: "Defeat the leader of the raiders" };
 /** The colours of a map: those of its region, with a few of its own. */
