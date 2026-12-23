@@ -1,7 +1,7 @@
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
 import { HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
-import { Game, type GameEvent } from "../core/game";
+import { Game, noInput, type GameEvent } from "../core/game";
 import { nameOf } from "../core/items";
 import { newProfile } from "../core/profile";
 import { buzz, load, speak, store } from "../platform/device";
@@ -19,16 +19,20 @@ import { artUrl, pictureOf } from "../render/art";
 import { Hud } from "./hud";
 import { Controls } from "./input";
 import { Panels } from "./panels";
+import { Party } from "./party";
+import { Mirror } from "../net/mirror";
+import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
-  profile = load(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number }[] = []; private modal = false;
+  profile = load(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number }[] = []; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited();
+  /** The game, when it is played with friends. */ private get shared() { return this.game instanceof Mirror ? this.game : null; }
   constructor(private root: HTMLElement) {
-    this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile);
+    this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
-    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => void this.enter(n); p.onCamp = () => void this.enter(null);
-    p.onHero = id => { this.profile.hero = id; void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
+    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => this.go(n); p.onCamp = () => this.go(null); this.wireParty();
+    p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyC") return this.toggle("units"); if (c === this.controls.map.use && !this.panels.open) this.use(); };
     this.controls.onOrder = (x, y, fresh) => {
       const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
@@ -40,28 +44,51 @@ export class App {
     };
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
-    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (document.hidden) { store(this.profile); if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
+    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) this.party.link?.hurry(); if (document.hidden) { store(this.profile); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
     await Promise.all([this.scene.start(this.root), loadHeads()]); this.applySettings(); $("#loading", this.root).remove();
     requestAnimationFrame(t => this.frame(t));
-    if (!this.profile.hero) this.title(); else await this.enter(null);
+    void this.party.look().then(() => { if (this.pending && !this.party.ready) this.pending = null; }); if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }
   }
   private applySettings() { if (this.controls.mode !== this.profile.controls) { this.controls.mode = this.profile.controls; if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   private title() {
     this.modal = true;
     this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
-    this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); void this.enter(0); }));
+    this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); if (this.pending) void this.enter(null).then(() => this.accept()); else void this.enter(0); }));
+  }
+  /** A friend sent a link: first the name, then in. */
+  private accept() { const c = this.pending; if (!c) return; this.pending = null; if (this.party.name) { this.party.join(c); this.openPanel("party"); return; } this.openPanel("party"); const code = this.screen.querySelector<HTMLInputElement>("#pcode"); if (code) code.value = c; this.screen.querySelector<HTMLInputElement>("#pname")?.focus(); }
+  private go(stage: number | null) { if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier }); if (this.panels.open) this.panels.close(); } else void this.enter(stage); }
+  private wireParty() {
+    const p = this.party; this.hud.onWait = () => p.link?.send({ k: "wait" });
+    p.onChange = () => { if (this.hud.canParty !== (p.ready || !!p.link)) { this.hud.canParty = p.ready || !!p.link; if (this.game) this.hud.show(this.game); } if (this.panels.open === "party" && !(document.activeElement instanceof HTMLInputElement && !p.link)) this.panels.paint(); };
+    p.onMap = m => void this.arrive(m); p.onEnd = why => { if (this.shared) { this.modal = false; this.waiting = null; void this.enter(null).then(() => { if (why) this.hud.toast(esc(why)); }); } };
+    p.onMessage = m => {
+      const g = this.shared; if (m.k === "s") { if (this.waiting) this.late.push(m); else if (g) { g.lag = p.link!.lag; g.take(m.s, m.o); } } if (!g) return;
+      if (m.k === "party") g.members(m.members);
+      if (m.k === "travel") this.hud.road(`${m.by === p.id ? "You chose" : `${p.nameOf(m.by)} chose`} ${m.stage === null ? "the camp" : STAGES[m.stage]!.name}. Leaving in`, m.left);
+      if (m.k === "stay") { this.hud.road(""); this.hud.toast(`${esc(m.by === p.id ? "You" : p.nameOf(m.by))} said wait`); }
+    };
+  }
+  /** The party goes to another map, or this player just came in. What happens during loading is kept. */
+  private waiting: Extract<ToClient, { k: "map" }> | null = null; private late: Extract<ToClient, { k: "s" }>[] = [];
+  private async arrive(m: Extract<ToClient, { k: "map" }>) {
+    this.waiting = m; this.late = []; if (this.busy) { while (this.busy) await new Promise(r => setTimeout(r, 50)); if (this.waiting !== m) return; }
+    const party = this.panels.open === "party"; await this.enter(m.stage, m); if (party && !this.modal && this.shared) this.openPanel("party");
   }
   /** Goes to a map, or to the camp. */
-  async enter(stage: number | null) {
+  async enter(stage: number | null, shared: Extract<ToClient, { k: "map" }> | null = null) {
     if (this.busy) return; this.busy = true; this.controls.active = false; this.controls.release(); store(this.profile);
     const s = stage === null ? null : STAGES[stage]!, act = ACTS[s?.act ?? 0]!, began = performance.now();
     this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? act.name : ""}</p><h2>${s ? s.name : "Camp"}</h2><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
     await new Promise(r => setTimeout(r, 30));
-    const game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1); await this.scene.show(game); this.game = game; this.hud.joined = 0; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
+    const link = this.party.link; let game: Game;
+    if (shared && link) { const g = (game = new Mirror(shared, this.party.id, this.profile, m => link.send(m))); g.members(this.party.members); } else game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1);
+    await this.scene.show(game); this.game = game; this.hud.joined = 0; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
     await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - began))));
+    if (game instanceof Mirror) { for (const x of this.late) game.take(x.s, x.o); game.members(this.party.members); } if (this.waiting === shared) this.waiting = null; this.late = [];
     this.screen.innerHTML = ""; this.modal = false; this.busy = false; this.controls.active = true;
     if (s) { this.hud.banner(s.name, GOAL_TEXT[s.goal]); if (s.index === 0 && !this.profile.cleared[s.id]) this.teach(); } else if (!Object.keys(this.profile.cleared).length) this.hud.toast("Walk to the gate to travel");
   }
@@ -74,7 +101,12 @@ export class App {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
     if (!g || this.busy) return;
-    if (!this.panels.open && !this.modal && !this.over) {
+    const m0 = this.shared;
+    if (m0) {
+      // friends never wait: with a window open the hero stands still and the game goes on
+      this.left += dt; const idle = !!this.panels.open || this.modal || this.over, input = idle ? noInput() : this.controls.read(this.scene); if (idle) m0.order = null;
+      while (this.left >= STEP) { this.left -= STEP; m0.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; if (input.skill >= 0 && !this.controls.holding) input.skill = -1; } if (m0.over && !this.over) this.end(m0.over === "finish", m0);
+    } else if (!this.panels.open && !this.modal && !this.over) {
       if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
@@ -83,7 +115,7 @@ export class App {
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const stop = this.scene.react(e); if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "down", "up", "finish", "dead"].includes(e.k)) { if (e.k === "defeat") this.sound(e); continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar" };
@@ -95,6 +127,9 @@ export class App {
       case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "say": this.hud.toast(esc(e.text)); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow."); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`); break; case "boss": this.hud.banner(e.name, "Watch the ground and dodge"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
+      case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up"); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff8a70"); break;
+      case "up": this.hud.toast(e.p === g.me.id ? "You are up again" : `${esc(g.playerOf(e.p!)?.name ?? "A friend")} is up again`, "#8fe07a"); break;
+      case "gate": this.hud.banner("To the gate!", `Everyone leaves in ${e.left} seconds, or as soon as all are there`); break;
       case "place": this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": this.ask(e, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
     }
   }
@@ -110,9 +145,9 @@ export class App {
     if (this.over) return; this.over = true; this.controls.active = false; this.controls.release(); store(this.profile); buzz(80);
     const s = g.stage!, next = STAGES[s.index + 1], best = [...this.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 8), time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won;
     setTimeout(() => {
-      this.modal = true;
-      this.screen.innerHTML = `<section class="modal end"><h2>${last ? "The road is open again" : won ? "Map cleared" : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? s.name : "The caravan carried you back. You keep everything you found."}</p><dl class="stats"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders defeated</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Items found</dt><dd>${g.found}</dd></div></dl>${best.length ? `<ul class="finds">${best.map(l => `<li style="--c:${RARITIES[l.rarity]!.color}"><img src="${l.url}" alt=""><span>${esc(l.name)}</span></li>`).join("")}</ul>` : ""}<div class="row">${won && next ? '<button class="main" id="next">Next map</button>' : !won ? '<button class="main" id="again">Try again</button>' : ""}<button id="tocamp">Go to camp</button></div></section>`;
-      const go = (id: string, to: number | null) => { const b = this.screen.querySelector<HTMLElement>(id); if (b) b.onclick = () => { this.modal = false; void this.enter(to); }; }; go("#next", s.index + 1); go("#again", s.index); go("#tocamp", null);
+      if (this.game !== g || this.busy) return; this.modal = true;
+      this.screen.innerHTML = `<section class="modal end"><h2>${last ? "The road is open again" : won ? "Map cleared" : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? s.name : g.shared ? "Everyone was down. You keep everything you found." : "The caravan carried you back. You keep everything you found."}</p><dl class="stats"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders defeated</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Items found</dt><dd>${g.found}</dd></div></dl>${best.length ? `<ul class="finds">${best.map(l => `<li style="--c:${RARITIES[l.rarity]!.color}"><img src="${l.url}" alt=""><span>${esc(l.name)}</span></li>`).join("")}</ul>` : ""}<div class="row">${won && next ? '<button class="main" id="next">Next map</button>' : !won ? '<button class="main" id="again">Try again</button>' : ""}<button id="tocamp">Go to camp</button></div></section>`;
+      const go = (id: string, to: number | null) => { const b = this.screen.querySelector<HTMLElement>(id); if (b) b.onclick = () => { if (this.shared) { this.go(to); this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = true)); setTimeout(() => this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = false)), 6000); } else { this.modal = false; void this.enter(to); } }; }; go("#next", s.index + 1); go("#again", s.index); go("#tocamp", null);
     }, won ? 700 : 1300);
   }
 }

@@ -52,6 +52,8 @@ export class Controls {
   private paint() { const v = this.stickView(); if (!v) return; const s = this.stick; v.hidden = !s; if (s) { const r = this.host.getBoundingClientRect(); v.style.transform = `translate(${s.x - r.left}px,${s.y - r.top}px)`; (v.firstElementChild as HTMLElement).style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } }
   press(kind: "skill" | "dodge" | "potion" | "unit", n = 0) { if (kind === "skill" || kind === "unit") this.once[kind] = n; else this.once[kind] = true; }
   release() { this.keys.clear(); this.held.clear(); this.mouse.down = false; this.stick = this.tap = null; this.once = { skill: -1, dodge: false, potion: false, unit: -1 }; this.paint(); }
+  /** A skill button is held down. */
+  get holding() { return [0, 1, 2, 3].some(i => this.held.has(`skill${i}`) || this.map.skills[i]!.some(c => this.keys.has(c))); }
   read(scene: Scene): Input {
     const k = (...c: string[]) => Number(c.some(x => this.keys.has(x))), input = noInput(), s = this.stick, wasd = this.mode === "keys", w = (c: string) => (wasd ? [c] : []);
     const dir = screenToWorldDir(s ? s.dx : k(...w("KeyD"), "ArrowRight") - k(...w("KeyA"), "ArrowLeft"), s ? s.dy : k(...w("KeyS"), "ArrowDown") - k(...w("KeyW"), "ArrowUp")); input.x = dir.x; input.y = dir.y;

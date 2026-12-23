@@ -1,0 +1,93 @@
+import { BALANCE, growth } from "../content/balance";
+import { FOES, BOSSES } from "../content/foes";
+import type { Skill } from "../content/heroes";
+import type { Area, GameEvent, Shot } from "../core/game";
+import { newHero } from "../core/hero";
+import type { Item } from "../core/items";
+import { dressed, type Look } from "../core/look";
+import type { GameMap } from "../core/map";
+import type { Player } from "../core/player";
+import { heroOf, readProfile, type Profile } from "../core/profile";
+
+/** Raise this when the messages change: an old page is then asked to load again. */
+export const PROTOCOL = 1;
+/** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
+const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
+export const CODE_LENGTH = 5;
+export const newCode = (random: () => number) => Array.from({ length: CODE_LENGTH }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join("");
+export const readCode = (x: unknown) => { const c = String(x ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return c.length === CODE_LENGTH && [...c].every(l => LETTERS.includes(l)) ? c : null; };
+export const NAME_MAX = 14;
+/** Names are letters of any alphabet, digits and spaces. */
+export const cleanName = (x: unknown) => (typeof x === "string" ? x : "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} ]/gu, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+
+/* ---------- what a player sends ---------- */
+/** n: count of steps on the screen of the player. foe: whom the hero was told to attack. */
+export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; u: number; aim: [number, number] | null; foe: number }
+export type ToServer =
+  | InputMessage | { k: "hello"; v: number; name: string; key: string; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string }
+  | { k: "go"; stage: number | null; tier: number } | { k: "wait" } | { k: "ping"; c: number };
+const isNum = (x: unknown, most: number): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= most;
+const whole = (x: unknown, least: number, most: number, or: number) => (isNum(x, 1e12) && x >= least && x <= most ? Math.floor(x) : or);
+/** Nothing that comes in is trusted: anything odd becomes null. */
+export function readMessage(raw: unknown): ToServer | null {
+  if (typeof raw !== "string" || raw.length > 60_000) return null;
+  let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; }
+  if (!m || typeof m !== "object") return null;
+  if (m.k !== "hello" && m.k !== "gear" && raw.length > 600) return null;
+  switch (m.k) {
+    case "i": {
+      if (!isNum(m.x, 1.01) || !isNum(m.y, 1.01)) return null;
+      const aim = Array.isArray(m.aim) && isNum(m.aim[0], 1000) && isNum(m.aim[1], 1000) ? ([m.aim[0], m.aim[1]] as [number, number]) : null;
+      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, u: whole(m.u, 0, 2, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
+    }
+    case "hello": return { k: "hello", v: whole(m.v, 0, 1e6, 0), name: cleanName(m.name), key: typeof m.key === "string" ? m.key.slice(0, 40) : "", me: m.me };
+    case "gear": return { k: "gear", me: m.me };
+    case "use": case "wait": return { k: m.k };
+    case "word": return { k: "word", a: typeof m.a === "string" ? m.a.slice(0, 60) : "" };
+    case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 999, 0), tier: whole(m.tier, 0, 2, 0) };
+    case "ping": return isNum(m.c, 1e15) ? { k: "ping", c: m.c } : null;
+    default: return null;
+  }
+}
+/** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, tier: p.tier });
+/** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
+export function fairProfile(raw: unknown): Profile {
+  const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];
+  for (const i of Object.values(h.worn)) fair(i, top);
+  if (!Object.keys(h.worn).length) h.worn = newHero(h.id).worn;
+  return p;
+}
+function fair(i: Item, top: number) {
+  i.level = Math.max(1, Math.min(top, i.level)); i.up = Math.max(0, Math.min(BALANCE.upgradeMax, Math.floor(i.up))); const k = growth(i.level);
+  for (const [id, v] of Object.entries(i.stats) as [keyof Item["stats"], number][]) i.stats[id] = Number.isFinite(v) ? Math.max(0, Math.min(v, id === "damage" ? 40 * k : id === "health" || id === "armor" ? 60 * k : 60)) : 0;
+}
+
+/* ---------- what the room sends ---------- */
+export type Row = (number | string | null)[];
+/** A player as friends see it. */
+export interface Member { id: number; name: string; look: Look; level: number; here: boolean; hero: string; /** Attack speed and the like are only needed for pictures. */ arm: string }
+/** Everything that everyone sees. Rows are left out when they did not change. */
+export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: number[]; al?: Row[]; ax?: number[]; ar?: Row[]; arx?: number[]; sh?: Row[]; shx?: number[]; u?: number[]; g?: { text: string; have: number; need: number; done: boolean; wave: number; leaving: number }; n?: number; e?: WireEvent[] }
+/** What only one player gets. */
+export interface Own { m?: number[]; e?: WireEvent[]; d?: Row[]; dx?: number[] }
+export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; props: GameMap["props"]; things: GameMap["things"]; packs: number }
+export type ToClient =
+  | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null }
+  | { k: "s"; s: Shared; o: Own } | { k: "travel"; by: number; stage: number | null; left: number } | { k: "stay"; by: number } | { k: "pong"; c: number } | { k: "no"; why: "full" | "none" | "old" | "idle" | "busy" };
+/** Events with a skill in them carry its number instead. */
+export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
+/** Only for the player it is about. */
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level"]);
+export const SHAPES: Area["shape"][] = ["circle", "cone", "line"];
+export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt"];
+export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring"];
+export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
+export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];
+export const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Which move of a player a skill is: 0 to 3, -1 the basic attack, -2 the second one for close by. */
+export const skillIndex = (p: Player, s: Skill) => (s === p.basic ? -1 : s === p.near ? -2 : p.kind.skills.indexOf(s));
+export const skillAt = (p: Player, i: number): Skill | undefined => (i === -1 ? p.basic : i === -2 ? p.near ?? p.basic : p.kind.skills[i]);
+export const memberOf = (id: number, name: string, here: boolean, profile: Profile): Member => { const h = heroOf(profile), look = dressed(h); return { id, name, look, level: h.level, here, hero: h.id, arm: look.arm }; };
+export const packMap = (m: GameMap): WireMap => ({ width: m.width, height: m.height, tiles: m.tiles.join(""), start: m.start, arena: m.arena, exit: m.exit, rooms: m.rooms, packs: m.packs, things: m.things, props: m.props.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), size: r2(p.size) })) });
+export const unpackMap = (m: WireMap): GameMap => ({ ...m, tiles: Uint8Array.from(m.tiles, Number), foes: [] });

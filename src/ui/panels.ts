@@ -14,6 +14,7 @@ import { dressed } from "../core/look";
 import { BAG_MAX, buyItem, canHide, hasLook, heroOf, isOpen, lookBase, nextStage, scrapAll, scrapItem, setDye, setLook, tierOpen, upgradeItem, wearItem, type Profile } from "../core/profile";
 import { seeded, shuffle } from "../core/rng";
 import { canSpeak, speak } from "../platform/device";
+import type { Party } from "./party";
 import { play } from "../platform/sound";
 import { iconUrl, itemUrl } from "../render/armor";
 import { artUrl, faceOf, pictureOf } from "../render/art";
@@ -21,7 +22,7 @@ import { heroView } from "../render/rig";
 import { rarityColor } from "../render/shapes";
 import { $, esc, icon } from "./dom";
 
-export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units";
+export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party";
 const TIERS = ["Story", "Hard", "Master"];
 const cell = (i: Item | undefined, attrs: string, better = false, empty = "") => i ? `<button class="cell" ${attrs} style="--c:${rarityColor(i.rarity)}" aria-label="${esc(nameOf(i))}"><img src="${itemUrl(i)}" alt="">${i.up ? `<em>+${i.up}</em>` : ""}${better ? '<u aria-label="stronger">▲</u>' : ""}</button>` : `<button class="cell none" ${attrs} disabled>${empty}</button>`;
 /** Equipment left and right of the hero, the weapon below. */
@@ -31,14 +32,15 @@ const LEFT: Slot[] = ["helmet", "shoulders", "armor", "gloves"], RIGHT: Slot[] =
 export class Panels {
   open: PanelId | null = null; private chosen: Item | null = null; private act = -1; private stock: Item[] = []; private stockOf = ""; private wordAt: { word: Word; options: Word[]; done: string | null } | null = null; private sure = false; private place: Slot = "helmet"; private act2 = ""; private merging = false; private note = "";
   onChange = () => {}; onClose = () => {}; onTravel: (stage: number) => void = () => {}; onHero: (id: HeroId) => void = () => {}; onCamp = () => {}; inMap = () => false; onSound = () => {}; onReset = () => {};
-  constructor(private root: HTMLElement, private profile: () => Profile) {}
+  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party) {}
+  private party() { return this.friends.view(); }
   show(id: PanelId) { this.open = id; this.chosen = null; this.sure = false; this.note = ""; this.merging = false; if (id === "travel") this.act = nextStage(this.profile()).act; if (id === "cook") this.wordAt = null; this.paint(); play("open"); }
   close() { this.open = null; this.root.innerHTML = ""; this.onClose(); }
   private on(sel: string, run: (e: HTMLElement) => void) { this.root.querySelectorAll<HTMLElement>(sel).forEach(e => (e.onclick = () => run(e))); }
   private changed(ok: boolean, sound: "pick" | "level" | "open" = "pick") { play(ok ? sound : "no"); if (ok) this.onChange(); this.paint(); }
   paint() {
     if (!this.open) return;
-    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions" }[this.open], p = this.profile();
+    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together" }[this.open], p = this.profile();
     this.root.innerHTML = `<section class="panel ${this.open}" role="dialog" aria-label="${title}"><header><h2>${title}</h2><p class="money"><span class="gold">${p.gold.toLocaleString("en")} gold</span><span class="scrap">${p.scrap} scrap</span></p><button class="x" aria-label="Close">${icon("close")}</button></header><div class="body">${this[this.open]()}</div></section>`;
     $(".body", this.root).scrollTop = scroll; const tab = this.root.querySelector<HTMLElement>('.tabs [aria-current]'); if (tab) tab.parentElement!.scrollLeft = tab.offsetLeft - 60; this.on(".x", () => this.close()); this.wire();
   }
@@ -130,7 +132,7 @@ export class Panels {
   question(word: Word, options: Word[], done: string | null = null): string { return `<div class="quiz"><p class="big"><bdi lang="ar">${word.ar}</bdi></p>${canSpeak() ? `<button class="say" data-say="${word.ar}" aria-label="Listen">${icon("sound")}</button>` : ""}<div class="options">${options.map(o => `<button data-answer="${o.ar}" ${done ? "disabled" : ""} class="${done ? (o.ar === word.ar ? "right" : o.ar === done ? "wrong" : "") : ""}"><i>${o.pic}</i>${esc(o.en)}</button>`).join("")}</div>${done ? `<p class="answer"><bdi lang="ar">${word.ar}</bdi> (${word.tr}) means <b>${esc(word.en)}</b></p>` : ""}</div>`; }
   private menu(): string {
     const p = this.profile(), h = heroOf(p);
-    return `<p class="lead">${heroById(h.id).name}, level ${h.level}${h.level < BALANCE.levelMax ? `: ${h.xp}/${xpNeeded(h.level)} XP` : ""}</p><div class="stack">${this.inMap() ? '<button class="main" data-camp>Back to camp (keep your loot)</button>' : ""}<button data-controls>Controls: ${p.controls === "click" ? "click to walk, QWER skills" : "WASD to walk"}</button><button data-sound>Sound effects: ${p.sound ? "on" : "off"}</button><button data-shake>Screen shake: ${p.shake ? "on" : "off"}</button></div>
+    return `<p class="lead">${heroById(h.id).name}, level ${h.level}${h.level < BALANCE.levelMax ? `: ${h.xp}/${xpNeeded(h.level)} XP` : ""}</p><div class="stack">${this.inMap() ? '<button class="main" data-camp>${this.friends.link ? "Take everyone back to camp" : "Back to camp (keep your loot)"}</button>' : ""}${this.friends.ready || this.friends.link ? `<button data-party>Play together${this.friends.link ? `: ${this.friends.members.length} players` : ""}</button>` : ""}<button data-controls>Controls: ${p.controls === "click" ? "click to walk, QWER skills" : "WASD to walk"}</button><button data-sound>Sound effects: ${p.sound ? "on" : "off"}</button><button data-shake>Screen shake: ${p.shake ? "on" : "off"}</button></div>
       <h3>Controls</h3><table><tr><th></th><th>Keyboard and mouse</th><th>Touch</th></tr>${(p.controls === "click" ? [["Walk", "Right-click the ground; hold to keep following", "Left thumb, or tap the ground"], ["Attack", "Click a raider; A takes the nearest", "Hold the big button, or tap a raider"], ["Skills", "Q W E R or 1 2 3 4, aimed with the mouse", "Round buttons"], ["Potion, dodge", "D or 5, Space or 6", "Flask, arrow"], ["Companions", "7 8 9", "Their faces on the left"], ["Use, stop", "Click it or F, S", "Tap it, or the button in the middle"]] : [["Walk", "WASD or arrows", "Left thumb, or tap the ground"], ["Attack", "Hold left mouse button or J", "Hold the big button, or tap a raider"], ["Skills", "1 2 3 4, right mouse button", "Round buttons"], ["Potion, dodge", "Q or 5, Space or 6", "Flask, arrow"], ["Companions", "7 8 9", "Their faces on the left"], ["Use", "E", "Button in the middle"]]).concat([["Bag, skills, companions", "B, K, C", "Buttons on the side"]]).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>
       <h3>Good to know</h3><p>Red shapes on the ground show where a hit will land. Walk out, or dodge right through it. A dodge at the very last moment is perfect: it gives vigor, and your next hits are critical.</p><p>Basic attacks give vigor. Skills use it.</p><div class="row"><button class="danger" data-wipe>${this.sure ? "Tap again to delete everything" : "Start over"}</button></div>`;
   }
@@ -156,6 +158,7 @@ export class Panels {
     this.on("[data-dyeall]", () => { const d = h.dye[this.place] ?? 0; for (const s of SLOTS) if (s !== "weapon") setDye(p, s, d); this.changed(true); }); this.on("[data-plain]", () => { h.look = {}; h.dye = {}; this.changed(true); });
     const view = this.root.querySelector<HTMLElement>("canvas[data-act]"); if (view) view.dataset.act = this.act2; this.on("[data-act2]", e => { this.act2 = e.dataset.act2!; this.paint(); });
     this.on("button[data-act]", e => { this.act = Number(e.dataset.act); play("click"); this.paint(); }); this.on("[data-go]", e => { play("open"); this.onTravel(Number(e.dataset.go)); }); this.on("[data-tier]", e => { p.tier = Number(e.dataset.tier); this.act = nextStage(p).act; this.changed(true); });
+    if (this.open === "party") this.friends.wire(this.root); this.on("[data-party]", () => this.show("party"));
     this.on("[data-hero]", e => this.onHero(e.dataset.hero as HeroId)); this.on("[data-camp]", () => this.onCamp()); this.on("[data-sound]", () => { p.sound = !p.sound; this.onSound(); this.changed(true); }); this.on("[data-shake]", () => { p.shake = !p.shake; this.onSound(); this.changed(true); });
     this.on("[data-wipe]", () => { if (this.sure) return this.onReset(); this.sure = true; this.paint(); });
     this.on("[data-word]", () => { const all = shuffle(WORDS as Word[], Math.random), word = all.sort((a, b) => (p.words[a.ar] ?? 0) - (p.words[b.ar] ?? 0))[0]!, others = shuffle(WORDS as Word[], Math.random).filter((o, n, l) => o.en !== word.en && o.pic !== word.pic && l.findIndex(x => x.en === o.en || x.pic === o.pic) === n).slice(0, 2); this.wordAt = { word, options: shuffle([word, ...others], Math.random), done: null }; this.paint(); });

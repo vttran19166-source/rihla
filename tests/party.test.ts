@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { STAGES } from "../src/content/acts";
+import { HEROES } from "../src/content/heroes";
+import { PARTY } from "../src/content/balance";
+import { Game, noInput, type Input } from "../src/core/game";
+import { newProfile, type Profile } from "../src/core/profile";
+import { Mirror } from "../src/net/mirror";
+import { cleanName, fairProfile, newCode, PROTOCOL, readCode, readMessage, slim, type ToClient, type ToServer } from "../src/net/protocol";
+import { Room, TIMES, type Seat } from "../src/net/room";
+import { seeded } from "../src/core/rng";
+import { player } from "./helpers";
+
+/** Several players on one map, without a network. */
+function party(n: number, stage = 0) { const g = new Game(STAGES[stage]!, null, 0, 3, true); for (let i = 0; i < n; i++) { const p = g.enter(i + 1, player(HEROES[i % 5]!.id)); p.hero.safe = 0; } g.foes = []; return g; }
+const run = (g: Game, seconds: number, input: Partial<Input> = {}) => { for (let t = 0; t < seconds; t += 1 / 60) g.step(1 / 60, { ...noInput(), ...input }); };
+/** A player at home: a profile, a line with a delay, and the copy of the game on the screen. */
+class Home {
+  mirror: Mirror | null = null; seat: Seat | null = null; no = ""; id = 0; key = ""; members = 0; got = 0; private out: { at: number; m: ToServer }[] = []; private inn: { at: number; text: string }[] = []; close = () => { if (this.seat) this.room.drop(this.seat, this.close); this.seat = null; };
+  constructor(private room: Room, private clock: { t: number }, readonly profile: Profile, private delay = 0, key = "") { const hello = { k: "hello", v: PROTOCOL, name: "Test", key, me: slim(profile) }; this.seat = room.join(JSON.stringify(hello), text => this.inn.push({ at: clock.t + delay, text }), this.close); this.pull(); }
+  send = (m: ToServer) => { this.out.push({ at: this.clock.t + this.delay, m }); };
+  pull() {
+    while (this.inn[0] && this.inn[0].at <= this.clock.t) { const text = this.inn.shift()!.text, m = JSON.parse(text) as ToClient; this.got += text.length; if (m.k === "no") this.no = m.why; if (m.k === "welcome") { this.id = m.id; this.key = m.key; } if (m.k === "party") { this.members = m.members.length; this.last = m; this.mirror?.members(m.members); } if (m.k === "map") { this.mirror = new Mirror(m, this.id, this.profile, this.send); this.mirror.lag = this.delay * 2; if (this.last) this.mirror.members(this.last.members); } if (m.k === "s") this.mirror?.take(m.s, m.o); }
+    while (this.out[0] && this.out[0].at <= this.clock.t) { const m = this.out.shift()!.m; if (this.seat) this.room.receive(this.seat, JSON.stringify(m)); }
+  }
+  private last: Extract<ToClient, { k: "party" }> | null = null;
+}
+function world(n: number, delay = 0) { const clock = { t: 0 }, room = new Room("BCDFG", seeded(5)), homes = Array.from({ length: n }, (_, i) => { const p = newProfile(); p.hero = HEROES[i % 5]!.id; return new Home(room, clock, p, delay); }); return { clock, room, homes }; }
+function pass(w: ReturnType<typeof world>, seconds: number, input: (h: Home, i: number) => Input = () => noInput()) { for (let k = 0; k < seconds * 60; k++) { w.clock.t += 1 / 60; w.homes.forEach((h, i) => { h.pull(); h.mirror?.step(1 / 60, input(h, i)); }); if (k % 2) w.room.tick(1 / 30); } }
+
+describe("several players in one game", () => {
+  it("everyone gets their own loot and experience", () => {
+    const g = party(3), f = g.addFoe({ x: g.hero.x + 1, y: g.hero.y, foe: "tomato", pack: 1, trait: "swift" }, true); g.me = g.players[1]!; g.hitFoe(f, 1e6, null, false);
+    for (const p of g.players) { expect(p.save.xp).toBeGreaterThan(0); expect(g.drops.some(d => d.owner === p.id && d.kind === "item")).toBe(true); }
+    run(g, 3); for (const d of g.drops) expect(g.playerOf(d.owner)).toBeTruthy(); expect(g.players[0]!.profile).not.toBe(g.players[1]!.profile);
+  });
+  it("more players meet tougher raiders and bring fewer companions", () => {
+    const g = party(1), f = g.addFoe({ x: 1, y: 1, foe: "tomato", pack: 1 }), alone = f.max; expect(g.room).toBe(3); for (let i = 2; i <= 6; i++) g.enter(i, player()); expect(f.max / alone).toBeCloseTo(1 + PARTY.foeHealth * 5, 1); expect(g.room).toBe(1); expect(g.addFoe({ x: 1, y: 1, foe: "tomato", pack: 1 }).max / f.max).toBeCloseTo(1, 1);
+    for (let i = 2; i <= 6; i++) g.leave(i); expect(Math.abs(f.max - alone)).toBeLessThan(4); expect(g.players.length).toBe(1);
+  });
+  it("a friend helps a knocked out hero up; the map is only lost when everyone is down", () => {
+    const g = party(2), [a, b] = g.players as [typeof g.players[0], typeof g.players[0]]; const knock = (p: typeof a) => { p.hero.safe = 0; g.me = p; const f = g.addFoe({ x: p.hero.x, y: p.hero.y, foe: "tomato", pack: 9 }, true); f.damage = 1e6; f.health = 1e9; for (let k = 0; k < 600 && !p.hero.dead; k++) { for (const o of g.players) if (o !== p) o.hero.safe = 1; g.step(1 / 60, noInput()); } g.foes = []; g.areas = []; };
+    knock(a); expect(a.hero.dead).toBe(true); expect(g.lost).toBe(false); b.hero.x = a.hero.x + 0.5; b.hero.y = a.hero.y; run(g, PARTY.helpTime + 0.2); expect(a.hero.dead).toBe(false); expect(a.hero.health).toBeGreaterThan(1);
+    knock(a); b.hero.x += 6; run(g, 5); expect(a.hero.dead).toBe(true); knock(b); run(g, 0.05); expect(g.lost).toBe(true); expect(g.finished).toBe(true);
+  });
+  it("a friend of a low level is lifted up, but finds loot it can use", () => {
+    const g = new Game(STAGES[20]!, null, 0, 3, true), p = g.enter(1, player()); const alone = new Game(STAGES[20]!, player(), 0, 3); expect(p.sheet.damage).toBeGreaterThan(alone.sheet.damage * 3); g.dropItem(p.hero.x, p.hero.y); expect(g.drops[0]!.item!.level).toBeLessThanOrEqual(1 + PARTY.lootAhead + 1);
+  });
+  it("one word chest question does not stop the others", () => {
+    const g = party(2), t = { type: "wordchest" as const, x: g.hero.x, y: g.hero.y, used: false }; g.map.things.unshift(t); g.me = g.players[0]!; g.use(); expect(g.paused).toBe(false); expect(g.players[0]!.word).toBeTruthy(); g.me = g.players[1]!; expect(g.nearby()).not.toBe(t);
+    run(g, PARTY.wordTime + 1); expect(t.used).toBe(true); expect(g.players[0]!.word).toBeNull();
+  });
+  it("everyone leaves together through the gate, also when someone stays behind", () => {
+    const g = party(2); g.goal.done = true; const { exit } = g.map; g.me = g.players[0]!; g.hero.x = exit.x; g.hero.y = exit.y; g.use(); expect(g.finished).toBe(false); run(g, PARTY.gateTime + 0.5); expect(g.finished).toBe(true); for (const p of g.players) expect(p.profile.cleared[STAGES[0]!.id]).toBe(1);
+  });
+});
+describe("a party over a connection", () => {
+  it("takes six players and no seventh, and keeps the place of someone who falls out", () => {
+    const w = world(6); expect(w.room.seats.length).toBe(6); expect(new Home(w.room, w.clock, newProfile()).no).toBe("full");
+    const h = w.homes[2]!; h.close(); pass(w, 1); expect(w.room.seats.length).toBe(6); const again = new Home(w.room, w.clock, h.profile, 0, h.key); expect(again.id).toBe(h.id); expect(again.mirror).toBeTruthy(); again.close(); w.homes.splice(2, 1); pass(w, TIMES.back + 1); expect(w.room.seats.length).toBe(5); expect(w.homes[0]!.members).toBe(5);
+  });
+  it("shows everyone the same map and walks without delay", () => {
+    const w = world(6, 0.06); pass(w, 0.5); w.homes[0]!.send({ k: "go", stage: 0, tier: 0 }); pass(w, TIMES.travel + 0.5); for (const h of w.homes) expect(h.mirror!.stage).toBe(STAGES[0]);
+    const h = w.homes[1]!, x0 = h.mirror!.hero.x, y0 = h.mirror!.hero.y; pass(w, 0.1, x => (x === h ? { ...noInput(), x: 1 } : noInput())); expect(Math.hypot(h.mirror!.hero.x - x0, h.mirror!.hero.y - y0)).toBeGreaterThan(0.2);
+    const rng = seeded(3); let dir = 0; pass(w, 6, x => { if (rng() < 0.01) dir = rng() * 6; return x.mirror!.players.length ? { ...noInput(), x: Math.cos(dir + x.id), y: Math.sin(dir + x.id) } : noInput(); }); pass(w, 1);
+    for (const h of w.homes) for (const p of w.room.game.players) { const q = h.mirror!.playerOf(p.id)!; expect(Math.hypot(q.hero.x - p.hero.x, q.hero.y - p.hero.y), `${h.id} sees ${p.id}`).toBeLessThan(0.25); }
+    expect(h.mirror!.map.things.length).toBe(w.room.game.map.things.length);
+  });
+  it("fighting, loot and experience arrive in the own save", () => {
+    const w = world(3, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0 }); pass(w, TIMES.travel + 0.5); const g = w.room.game; g.foes = []; const p = g.players[0]!; for (let i = 0; i < 5; i++) { const f = g.addFoe({ x: p.hero.x + 1, y: p.hero.y + i * 0.2, foe: "tomato", pack: 1, trait: "swift" }, true); f.health = 2; }
+    pass(w, 5, h => ({ ...noInput(), attack: h.id === 1 })); expect(g.defeated).toBe(5); expect(w.homes[0]!.mirror!.defeated).toBe(5); expect(w.homes[0]!.mirror!.foes.length).toBe(0);
+    for (const h of w.homes) { const s = h.profile.heroes[h.profile.hero!], there = g.playerOf(h.id)!.save; expect(s.level).toBe(there.level); expect(s.xp).toBe(there.xp); } expect(w.homes[0]!.profile.bag.length).toBeGreaterThan(0);
+  });
+  it("sends little enough for a phone", () => { const w = world(6, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0 }); pass(w, TIMES.travel + 1); const b = w.homes[0]!.got; pass(w, 5, h => ({ ...noInput(), attack: true, x: Math.sin(h.id), y: Math.cos(h.id) })); expect((w.homes[0]!.got - b) / 5).toBeLessThan(40_000); });
+  it("changing the hero only works in the camp", () => { const w = world(1), h = w.homes[0]!; h.profile.hero = "archer"; h.send({ k: "gear", me: slim(h.profile) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); h.send({ k: "go", stage: 0, tier: 0 }); pass(w, 1); h.send({ k: "gear", me: slim({ ...h.profile, hero: "guide" }) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); });
+  it("a closed map cannot be chosen, and anyone can stop the journey", () => { const w = world(2); w.homes[0]!.send({ k: "go", stage: 5, tier: 0 }); pass(w, 7); expect(w.room.game.stage).toBeNull(); w.homes[0]!.send({ k: "go", stage: 0, tier: 0 }); pass(w, 2); w.homes[1]!.send({ k: "wait" }); pass(w, 6); expect(w.room.game.stage).toBeNull(); });
+});
+describe("messages from outside", () => {
+  it("odd messages are thrown away", () => { for (const x of [null, 5, "", "{", "[]", "null", '{"k":"i"}', '{"k":"i","x":9,"y":0}', '{"k":"i","x":null,"y":0}', '{"k":"zzz"}', `{"k":"word","a":"${"x".repeat(900)}"}`]) expect(readMessage(x), String(x)).toBeNull(); expect(readMessage('{"k":"i","x":1,"y":0,"s":99,"u":-5,"aim":[1e9,0]}')).toMatchObject({ s: -1, u: -1, aim: null }); });
+  it("nobody can bring impossible equipment", () => { const p = player(); p.heroes.wanderer.worn.weapon!.stats.damage = 1e9; p.heroes.wanderer.worn.weapon!.up = 999; p.heroes.wanderer.worn.weapon!.level = 1; const f = fairProfile(JSON.parse(JSON.stringify(slim(p)))); expect(f.heroes.wanderer.worn.weapon!.stats.damage).toBeLessThan(100); expect(f.heroes.wanderer.worn.weapon!.up).toBeLessThanOrEqual(10); expect(fairProfile("nonsense").heroes.wanderer.worn.weapon).toBeTruthy(); });
+  it("names and codes are safe", () => { expect(cleanName("<b>Ali</b>  ٣ سَلام\u202e")).toBe("bAlib ٣ سَلام"); expect(cleanName(5)).toBe(""); const rng = seeded(1); for (let i = 0; i < 50; i++) { const c = newCode(rng); expect(readCode(c.toLowerCase())).toBe(c); } expect(readCode("AAAAA")).toBeNull(); expect(readCode("../..")).toBeNull(); });
+  it("someone who floods the room is sent away", () => { const w = world(2), h = w.homes[0]!; for (let i = 0; i < 400; i++) if (h.seat) w.room.receive(h.seat, '{"k":"use"}'); expect(h.seat).toBeNull(); expect(w.room.seats[0]!.send).toBeNull(); });
+});

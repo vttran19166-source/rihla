@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import type { Game } from "../core/game";
+import type { Player } from "../core/player";
 import type { Look } from "../core/look";
 import { partOf } from "./armor";
 import { headBox, headImage, HEIGHT, helmetAt, placeParts, type Move, type Placed } from "./rig";
@@ -21,7 +21,7 @@ export class HeroFigure {
     if (!textures.has(d)) textures.set(d, smooth(Texture.from(d.canvas)));
     const off = p.id === "helmet" ? helmetAt(hero) : { x: 0, y: 0 }; return { t: textures.get(d)!, ax: d.ax, ay: d.ay, k: 1 / d.scale, dx: off.x, dy: off.y };
   }
-  update(game: Game, dt: number, time: number) {
+  update(game: Pick<Player, "hero" | "arm">, dt: number, time: number) {
     const h = game.hero, c = h.cast;
     if (c && c !== this.cast) this.up = c.index < 0 && !this.up && game.arm.pose !== "bow";
     const bow = game.arm.id === "daggers" && !h.close;

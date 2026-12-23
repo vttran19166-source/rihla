@@ -1,0 +1,10 @@
+{
+  // The game and its parties on Cloudflare. npm run deploy
+  "name": "rihla",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "PARTY", "class_name": "Party" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Party"] }],
+  "observability": { "enabled": true }
+}

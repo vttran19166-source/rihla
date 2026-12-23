@@ -24,3 +24,19 @@ export const BALANCE = {
   hireGold: 160, captainUnit: 0.25,
 } as const;
 export const growth = (level: number) => BALANCE.growth ** (level - 1);
+/** Playing together. */
+export const PARTY = {
+  max: 6,
+  /** For every player after the first: part of the health and damage of raiders that is added. */
+  foeHealth: 0.55, bossHealth: 0.75, foeDamage: 0.04,
+  /** Companions per player, for 1, 2, 3 and more players: a full party has 6 heroes and 6 companions. */
+  companions: [3, 2, 1],
+  /** Knocked out: gets up alone after downTime, or sooner with a friend within helpNear for helpTime. */
+  downTime: 20, helpTime: 3, helpNear: 1.7,
+  /** Part of the guide's aid that friends get. */
+  aidShare: 0.7,
+  /** Friends below the level of a map find loot of at most this many levels above their own. */
+  lootAhead: 3,
+  /** Seconds to answer at a word chest, and until everyone leaves through the gate. */
+  wordTime: 25, gateTime: 12,
+} as const;

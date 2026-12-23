@@ -11,8 +11,8 @@ const leads = (g: Game) => (g.kind.id === "guide" ? 1.45 : 1);
 const healthOf = (g: Game, kind: UnitKind, star: number) => Math.round(g.sheet.health * kind.health * starStrength(star) * leads(g));
 /** The team that was chosen, placed around the hero. Called again when the team changes. */
 export function gather(g: Game) {
-  const was = g.allies;
-  g.allies = teamOf(g.profile).map(({ kind, star }, i) => {
+  if (g.ghost) return; const was = g.allies;
+  g.allies = teamOf(g.profile).slice(0, g.room).map(({ kind, star }, i) => {
     const old = was.find(a => a.kind === kind), max = healthOf(g, kind, star); if (old) { old.health = Math.round((old.health / old.max) * max); old.max = max; old.star = star; return old; }
     const at = { x: g.hero.x, y: g.hero.y }, a = 2.4 + i * 1.5; g.go(at, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.25);
     return { kind, star, ...at, face: 1, angle: 0, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 3, ready: 0, flash: 0, moving: false, rally: 0, act: 0, rush: null };
@@ -22,7 +22,7 @@ export const powerOfAlly = (g: Game, a: AllyState) => g.sheet.damage * starStren
 export function hurtAlly(g: Game, a: AllyState, n: number) {
   if (a.down > 0 || a.rush) return;
   a.health -= n * 0.7; a.flash = 0.12;
-  if (a.health <= 0) { a.health = 0; a.down = REST; a.foe = 0; a.state = "walk"; g.events.push({ k: "say", text: `${a.kind.name} needs a moment` }); }
+  if (a.health <= 0) { a.health = 0; a.down = REST; a.foe = 0; a.state = "walk"; g.emit({ k: "say", text: `${a.kind.name} needs a moment` }); }
 }
 export function stepAllies(g: Game, dt: number) {
   const h = g.hero;
@@ -76,18 +76,18 @@ export function useAbility(g: Game, i: number): boolean {
   const a = g.allies[i]; if (!a || a.star < 2 || a.wait > 0 || a.down > 0 || a.rush || !g.stage) return false;
   const power = powerOfAlly(g, a) * abilityTimes(a.star), told = g.order?.foe, near = g.foes.filter(f => !f.gone && f.state !== "sleep" && Math.hypot(f.x - a.x, f.y - a.y) < 9).sort((x, y) => Number(y.id === told) - Number(x.id === told) || Math.hypot(x.x - a.x, x.y - a.y) - Math.hypot(y.x - a.x, y.y - a.y)), f = near[0];
   if (!f && a.kind.ability !== "water") return false;
-  const angle = f ? Math.atan2(f.y - a.y, f.x - a.x) : 0, ring = (r: number, n: number, k: { stun?: number; push?: number }) => { for (const o of [...g.foes]) if (!o.gone && Math.hypot(o.x - a.x, o.y - a.y) < r + o.r) g.hitFoe(o, power * n, k, true, false, true); g.events.push({ k: "ground", x: a.x, y: a.y, r, by: "hero" }); };
+  const angle = f ? Math.atan2(f.y - a.y, f.x - a.x) : 0, ring = (r: number, n: number, k: { stun?: number; push?: number }) => { for (const o of [...g.foes]) if (!o.gone && Math.hypot(o.x - a.x, o.y - a.y) < r + o.r) g.hitFoe(o, power * n, k, true, false, true); g.emit({ k: "ground", x: a.x, y: a.y, r, by: "hero" }); };
   a.wait = a.kind.cooldown * waitTimes(a.star); a.ready = 0; a.act = 0.35; a.angle = angle; if (f) turn(a);
-  g.events.push({ k: "ability", x: a.x, y: a.y, name: a.kind.abilityName });
+  g.emit({ k: "ability", x: a.x, y: a.y, name: a.kind.abilityName });
   switch (a.kind.ability) {
     case "stones": g.field(f!.x, f!.y, 2.2, 3, power * 0.42, 0.4, "stones"); break;
     case "water": { const part = 0.22 * abilityTimes(a.star); g.heal(g.sheet.health * part); for (const o of g.allies) if (o.down <= 0) o.health = Math.min(o.max, o.health + o.max * part); break; }
     case "whirl": ring(2.4, 1.5, { push: 0.3 }); break;
-    case "cannon": g.areas.push({ shape: "circle", x: f!.x, y: f!.y, angle: 0, r: 2.3, width: 0, t: 0, wait: 0.5, damage: power * 3, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0, stun: 1.1, done: false }); break;
-    case "swoop": { let last: Spot = a; for (const o of near.slice(0, 6)) { g.events.push({ k: "chain", from: { x: last.x, y: last.y }, to: { x: o.x, y: o.y }, color: "#d9b06a" }); last = o; g.hitFoe(o, power * 1.35, null, true, false, true); } break; }
-    case "wall": ring(3, 0.8, { push: 0.4 }); for (const o of near) if (!o.boss) { o.taunt = 5; o.taunter = a.kind.id; } a.health = Math.min(a.max, a.health + a.max * 0.35); break;
+    case "cannon": g.addArea({ shape: "circle", x: f!.x, y: f!.y, angle: 0, r: 2.3, width: 0, t: 0, wait: 0.5, damage: power * 3, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0, stun: 1.1 }); break;
+    case "swoop": { let last: Spot = a; for (const o of near.slice(0, 6)) { g.emit({ k: "chain", from: { x: last.x, y: last.y }, to: { x: o.x, y: o.y }, color: "#d9b06a" }); last = o; g.hitFoe(o, power * 1.35, null, true, false, true); } break; }
+    case "wall": ring(3, 0.8, { push: 0.4 }); for (const o of near) if (!o.boss) { o.taunt = 5; o.taunter = a.kind.id; o.mark = g.me.id; } a.health = Math.min(a.max, a.health + a.max * 0.35); break;
     case "volley": for (let n = -3; n <= 3; n++) g.shoot(a.x, a.y, angle + n * 0.13, 15, 9, 0.35, power * 0.95, "hero", "arrow", true, 0.3, true, 0, true); break;
-    case "pounce": { const o = [...near].sort((x, y) => y.health - x.health)[0]!, d = Math.hypot(o.x - a.x, o.y - a.y), to = Math.atan2(o.y - a.y, o.x - a.x); g.events.push({ k: "chain", from: { x: a.x, y: a.y }, to: { x: o.x, y: o.y }, color: "#ffffff" }); g.go(a, Math.cos(to) * Math.max(0, d - o.r - 0.5), Math.sin(to) * Math.max(0, d - o.r - 0.5), 0.25); g.hitFoe(o, power * 3.4, { stun: 1.4 }, true, false, true); break; }
+    case "pounce": { const o = [...near].sort((x, y) => y.health - x.health)[0]!, d = Math.hypot(o.x - a.x, o.y - a.y), to = Math.atan2(o.y - a.y, o.x - a.x); g.emit({ k: "chain", from: { x: a.x, y: a.y }, to: { x: o.x, y: o.y }, color: "#ffffff" }); g.go(a, Math.cos(to) * Math.max(0, d - o.r - 0.5), Math.sin(to) * Math.max(0, d - o.r - 0.5), 0.25); g.hitFoe(o, power * 3.4, { stun: 1.4 }, true, false, true); break; }
     case "roar": ring(3.7, 1.3, { stun: 1.4 }); break;
     case "stampede": a.rush = { angle, t: 0.75, hits: new Set() }; break;
   }

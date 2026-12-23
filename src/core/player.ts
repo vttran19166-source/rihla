@@ -1,0 +1,35 @@
+import { BALANCE, growth } from "../content/balance";
+import { heroById, type HeroClass, type Skill } from "../content/heroes";
+import { passiveValue, type WeaponType } from "../content/weapons";
+import type { AllyState } from "./allies";
+import type { HeroState, Input, Word } from "./game";
+import { armOf, sheetOf, type HeroSave, type Sheet } from "./hero";
+import type { Spot, Thing } from "./map";
+import { teamBonus } from "./merge";
+import type { Order } from "./orders";
+import { heroOf, type Profile } from "./profile";
+
+export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: BALANCE.potions, potionWait: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
+/** What heroes and raiders both gain per level. */
+const strength = (level: number) => growth(level) * (1 + (level - 1) * BALANCE.foeHealthMore);
+
+/** One person on the map: a hero with everything that belongs to it. A map has 1 to PARTY.max of them. */
+export class Player {
+  name = ""; save!: HeroSave; kind!: HeroClass; hero!: HeroState; sheet!: Sheet;
+  /** The weapon in the hands, its attacks, and how strong its passive is. */
+  arm!: WeaponType; basic!: Skill; near: Skill | null = null; armPower = 0;
+  allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing; left: number } | null = null;
+  /** Steps to this hero, for everyone who walks to it. */
+  flow: Int16Array; flowWait = 0;
+  /** Lost the connection: the hero is not on the map until the player is back. */
+  away = false;
+  blows = 0; harvest = 0; harvestTime = 0; switched = false; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
+  constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
+  /** Reads the hero and the weapon from the profile again. */
+  takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.basic = { ...this.kind.basic, ...w.basic, name: w.name }; this.near = w.near ? { ...this.kind.basic, ...w.near } : null; this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
+  /** What the hero can do. liftTo: friends of a lower level fight as if they had this level, so everyone can play together. */
+  measure(liftTo = 0) {
+    this.sheet = sheetOf(this.save, teamBonus(this.profile));
+    if (liftTo > this.save.level) { const k = strength(liftTo) / strength(this.save.level); this.sheet.health = Math.round(this.sheet.health * k); this.sheet.damage *= k; }
+  }
+}
