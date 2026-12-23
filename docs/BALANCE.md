@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, spends points and visits the smith.
 
-**Now (0.5):** the game is meant to be hard. 448 of 450 maps beaten within eight tries, 375 at the first try (0.4: 423), about 41 tries for the 30 maps. Leaders and the last two regions cost the most. The bot runs straight at everything; a person can choose better places to fight. After each loss on the same map the next try starts with one more potion, up to three. The bot also merges items and companions, opens every sealed find, and hits with whichever weapon type is strongest.
+**Now (0.6):** the game is meant to be hard. 448 of 450 maps beaten within eight tries, 375 at the first try (0.4: 423), about 41 tries for the 30 maps. Leaders and the last two regions cost the most. The bot runs straight at everything; a person can choose better places to fight. After each loss on the same map the next try starts with one more potion, up to three. The bot also merges items and companions, opens every sealed find, and hits with whichever weapon type is strongest.
 
 **Finds in one story** (ten runs, normal player): about 310 common, 215 fine, 63 rare, 11 epic and 2 legendary; at least one legendary in every run. An ordinary find is epic once in 200 times and legendary once in 1,250; captains, waves, chests and difficulty raise that a little.
 

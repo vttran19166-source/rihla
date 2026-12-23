@@ -29,7 +29,7 @@ export class Hud {
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick" id="stick" hidden><i></i></div>
       <button class="use" id="use" hidden></button>
-      <div class="danger" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
+      <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
       <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button data-wait>Wait</button></div>
       ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>

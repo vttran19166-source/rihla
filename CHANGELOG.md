@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0
+## 0.6.0
 - **Much harder.** Raiders hit harder and last longer, come from the sides and aim ahead; three new traits and three new moves for leaders. Three potions instead of four. Each loss on the same map gives one more potion for the next try.
 - **Every weapon fights in its own way:** a row of different attacks for each of the 15 types, each with its own drawing and sound. Eight metals colour the attacks and add something to the last one.
 - **23 named legendary items** with an ability that no other item has, and 26 abilities for epic and some rare items (was 10).
@@ -12,6 +12,13 @@
 - **More Arabic:** 261 words (was 166) and 46 phrases, five road signs on every map, harder questions, and Arabic names for maps, goals, windows, raiders, skills and named items. Quick defeats are counted in Arabic.
 - Raiders no longer get caught on corners.
 - Saves of older versions keep everything. Players in a party need the same version; the page updates by itself.
+
+## 0.5.0
+- **An account is needed to play:** a name and a password, no email. The name is also what friends see in a party, so nobody can pretend to be someone else.
+- **The journey is kept in the account** and goes on at any device. The device keeps a copy, so a lost connection costs no progress.
+- **Saves of older versions come along** when the first account on that device is made.
+- A recovery code, shown once, sets a new password. Signing out and deleting the account are in the menu.
+- The server refuses parties without an account.
 
 ## 0.4.0
 - **Play together** with up to six players: start a party in the menu or with the new button, and share the code or link. Everyone has own loot; friends help each other up. Runs on a Cloudflare Worker (see README).

@@ -2,6 +2,7 @@ import { PARTY } from "../content/balance";
 import type { Profile } from "../core/profile";
 import { Link } from "../net/link";
 import { cleanName, CODE_LENGTH, NAME_MAX, readCode, type Member, type ToClient } from "../net/protocol";
+import { account, ALONE } from "../platform/account";
 import { recall, remember } from "../platform/device";
 import { play } from "../platform/sound";
 import { heroView } from "../render/rig";
@@ -17,7 +18,7 @@ export class Party {
   /** The code in a link that a friend sent. */
   static invited() { return readCode(new URLSearchParams(location.search).get("party")); }
   async look() { try { const r = await fetch("api/party", { signal: AbortSignal.timeout(5000) }); this.ready = r.ok && !!((await r.json()) as { rihla?: number }).rihla; } catch { this.ready = false; } this.onChange(); }
-  get name() { return cleanName(recall("name")); }
+  get name() { return ALONE ? cleanName(recall("name")) : account.name; }
   nameOf(id: number) { return this.members.find(m => m.id === id)?.name ?? "A friend"; }
   get url() { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("party", this.code); return u.href; }
 
@@ -43,7 +44,7 @@ export class Party {
 
   /* ---------- the window ---------- */
   view(): string {
-    const name = `<label class="field"><span>Your name, as friends see it</span><input id="pname" maxlength="${NAME_MAX}" value="${esc(this.name)}" placeholder="Traveler" autocomplete="off" spellcheck="false"></label>`, note = this.note ? `<p class="hint" role="status">${esc(this.note)}</p>` : "";
+    const name = !ALONE ? `<p>Friends see you as <b>${esc(this.name)}</b>.</p>` : `<label class="field"><span>Your name, as friends see it</span><input id="pname" maxlength="${NAME_MAX}" value="${esc(this.name)}" placeholder="Traveler" autocomplete="off" spellcheck="false"></label>`, note = this.note ? `<p class="hint" role="status">${esc(this.note)}</p>` : "";
     if (!this.link) return `<p class="lead">Play the journey with up to ${PARTY.max} people. Everyone keeps their own hero and finds their own loot.</p>${note}${name}<div class="stack"><button class="main" data-begin>Start a party</button></div><h3>Or join a friend</h3><div class="row join"><input id="pcode" maxlength="${CODE_LENGTH + 2}" placeholder="Code" aria-label="Code of the party" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-join>Join</button></div>
       <h3>How it works</h3><p>More players meet tougher raiders, and each brings fewer companions. Knocked out? A friend who stands next to you for ${PARTY.helpTime} seconds helps you up. Friends of a lower level are lifted to the level of the map.</p>`;
     return `<p class="lead">Send this code or the link to your friends.</p><p class="code" aria-label="Code">${this.code}</p>${note}<div class="row"><button class="main" data-copy>Copy link</button><button data-exit>Leave party</button></div><h3>${this.members.length} of ${PARTY.max} players</h3><div class="mates">${this.members.map(m => `<div style="--c:${Scene.colorOf(m.id)}" class="${m.here ? "" : "gone"}">${heroView(m.look, 100, 104)}<b>${esc(m.name)}${m.id === this.id ? " (you)" : ""}</b><span>${m.here ? `Level ${m.level}` : "Connecting…"}</span></div>`).join("")}</div><p class="small">Anyone can choose the next map at the gate in the camp. The others get a few seconds to say wait.</p>`;

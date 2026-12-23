@@ -20,4 +20,4 @@
 These are the project's own working rules, not a religious ruling. When something is unclear, leave it out and ask the owner.
 
 ## Not planned
-Real-money purchases for strength, advertisements, accounts.
+Real-money purchases for strength, advertisements. (Accounts are in since 0.5, on request: a name and a password, nothing else is asked.)

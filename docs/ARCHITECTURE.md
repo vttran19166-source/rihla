@@ -28,6 +28,13 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Connection:** `net/link.ts` connects again by itself. The Worker only accepts its own page as origin.
 - **Cost:** within Cloudflare's free plan, about 28 hours of open party a day. Above that parties stop working until midnight UTC; there is no bill.
 
+## Accounts
+- **Server:** `worker/account.ts` is one Durable Object for each account, found by its name (`accountId`). It keeps the hashed password and recovery code (PBKDF2, 600,000 rounds), hashed session tokens and the save. The routes are in `worker/index.ts` under `/api/account/`; the session is an HttpOnly cookie. Only the own page may change anything, and one address gets 10 tries a minute (`DOOR` in `wrangler.jsonc`).
+- **Browser:** `platform/account.ts` signs in and keeps the save the same on both sides; `ui/gate.ts` has the windows. `net/account.ts` holds the rules both sides share, with tests.
+- **What is guarded:** parties and saves, by the server. The game itself is a public page, so for playing alone the gate is only in the page: enough for players, not for someone who changes the code.
+- **Without a server** (`npm run dev`, `tools/build-page.mjs`) there are no accounts (`ALONE`).
+- **Cost:** a page writes at most twice a minute, and only when something changed. This and the parties share Cloudflare's free daily limit. When the server does not answer, whoever played on that device before can go on.
+
 ## Words
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
 
@@ -43,4 +50,6 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has. The order is the order of teaching.
 
 ## Saves
-`localStorage`, key `rihla-save`. `readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`, `STYLES` or `DYES`: saves point to them by number. New entries go at the end.
+The server has the save of each account, with a number `rev` that goes up with every write. A write only counts when the page knew the newest `rev`; otherwise the game stops and the player loads again. The device keeps a copy in `localStorage` (`rihla-save-<account>`) and what it last exchanged (`rihla-sync-<account>`). `pickSave` decides which one counts, and asks when both went on. `rihla-save` is the save from before accounts; it moves into the first account made there, and is only removed after the server has it.
+
+`readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`, `STYLES` or `DYES`: saves point to them by number. New entries go at the end.

@@ -4,8 +4,9 @@ import { HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
 import { Game, noInput, type GameEvent, type Word } from "../core/game";
 import { nameOf, oddsOf, type Item } from "../core/items";
-import { newProfile, mustLearn, unseal } from "../core/profile";
-import { buzz, load, speak, store } from "../platform/device";
+import { newProfile, mustLearn, unseal, type Profile } from "../core/profile";
+import { account, ALONE } from "../platform/account";
+import { buzz, speak } from "../platform/device";
 import { play, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
@@ -17,6 +18,7 @@ import { $, esc } from "./dom";
 import { orderAt } from "../core/orders";
 import { unitById } from "../content/units";
 import { artUrl, pictureOf } from "../render/art";
+import { accountWindow, passGate, stopScreen } from "./gate";
 import { Hud } from "./hud";
 import { Controls } from "./input";
 import { Panels } from "./panels";
@@ -27,15 +29,18 @@ import { Mirror } from "../net/mirror";
 import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
+const store = (p: Profile) => account.store(p);
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
-  profile = load(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number; level: number }[] = []; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited();
+  profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number; level: number }[] = []; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited();
   /** The game, when it is played with friends. */ private get shared() { return this.game instanceof Mirror ? this.game : null; }
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
     p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => this.go(n); p.onCamp = () => this.go(null); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
-    p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
+    p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.busy = true; this.profile = newProfile(); store(this.profile); void account.flush().finally(() => location.reload()); };
+    p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
+    account.onStop = why => { this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyC") return this.toggle("units"); if (c === this.controls.map.use && !this.panels.open) this.use(); };
     this.controls.onOrder = (x, y, fresh) => {
       const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
@@ -47,11 +52,12 @@ export class App {
     };
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
-    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) this.party.link?.hurry(); if (document.hidden) { store(this.profile); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
+    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) this.party.link?.hurry(); if (document.hidden) { store(this.profile); void account.flush(true); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
-    await Promise.all([this.scene.start(this.root), loadHeads()]); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; this.applySettings(); $("#loading", this.root).remove();
+    await Promise.all([this.scene.start(this.root), loadHeads()]); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
+    if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.applySettings();
     requestAnimationFrame(t => this.frame(t));
     void this.party.look().then(() => { if (this.pending && !this.party.ready) this.pending = null; }); if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }
   }

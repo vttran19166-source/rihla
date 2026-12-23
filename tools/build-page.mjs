@@ -1,9 +1,9 @@
-/** Builds the game as three plain files (index.html, game.js, pictures.js) for a host without a server.
+/** Builds the game as three plain files (index.html, game.js, pictures.js) for a host without a server. There are no accounts there; the save stays on the device.
  *  Usage: node tools/build-page.mjs <output folder> */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 const out = process.argv[2]; if (!out) throw new Error("Give an output folder");
-const { output } = await build({ configFile: false, logLevel: "error", base: "./", publicDir: false, build: { write: false, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } });
+const { output } = await build({ configFile: false, logLevel: "error", base: "./", define: { "import.meta.env.VITE_ALONE": '"1"' }, publicDir: false, build: { write: false, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } });
 const js = output.filter(o => o.type === "chunk"), css = output.filter(o => o.fileName.endsWith(".css")).map(o => o.source).join("\n");
 if (js.length !== 1) throw new Error("Expected one script");
 const pictures = Object.fromEntries(readdirSync("public/art").map(f => [f.replace(".webp", ""), `data:image/webp;base64,${readFileSync(`public/art/${f}`, "base64")}`]));
