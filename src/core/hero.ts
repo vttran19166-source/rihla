@@ -1,0 +1,57 @@
+import { BALANCE, growth } from "../content/balance";
+import { heroById, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
+import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
+import { slotOf as slotFor, statsOf, type Item } from "./items";
+
+/** One hero of the player: each class has its own level, equipment and points. */
+export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; talents: Partial<Record<TalentId, number>> }
+export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: {}, ranks: {}, talents: {} });
+
+export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId> }
+/** Everything that class, level, equipment and talents add up to. */
+export function sheetOf(h: HeroSave): Sheet {
+  const c = heroById(h.id), sum: Record<StatId, number> = { damage: 0, health: 0, armor: 0, power: 0, crit: 0, critPower: 0, haste: 0, speed: 0, vigor: 0, regen: 0, skill: 0, fortune: 0 }, powers = new Set<PowerId>();
+  for (const slot of SLOTS) {
+    const item = h.worn[slot];
+    if (!item) continue;
+    for (const [k, v] of Object.entries(statsOf(item))) sum[k as StatId] += v;
+    if (item.power) powers.add(item.power);
+  }
+  const t = (id: TalentId) => h.talents[id] ?? 0;
+  return {
+    health: Math.round((c.health * (1 + BALANCE.heroHealthPerLevel * (h.level - 1)) + sum.health) * (1 + 0.06 * t("guard"))),
+    damage: Math.max(5, sum.damage) * c.damage * (1 + BALANCE.heroDamagePerLevel * (h.level - 1)) * (1 + sum.power / 100),
+    armor: Math.round(sum.armor), reduction: Math.min(BALANCE.armorMax, sum.armor / (sum.armor + BALANCE.armorHalf * growth(h.level))),
+    crit: Math.min(75, 5 + sum.crit + 3 * t("edge")), critPower: 60 + sum.critPower, haste: Math.min(80, sum.haste + 4 * t("haste")), speed: Math.min(35, sum.speed),
+    vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath"), powers,
+  };
+}
+export const xpNeeded = (level: number) => Math.round((BALANCE.xpBase + BALANCE.xpPerLevel * level) * Math.min(78, 16 + level * 8));
+/** Adds XP; returns how many levels were gained. */
+export function gainXp(h: HeroSave, xp: number): number {
+  const before = h.level;
+  h.xp += xp;
+  while (h.level < BALANCE.levelMax && h.xp >= xpNeeded(h.level)) { h.xp -= xpNeeded(h.level); h.level++; }
+  if (h.level >= BALANCE.levelMax) h.xp = 0;
+  return h.level - before;
+}
+/** One point per level, for skills (first rank is free once unlocked) and talents. */
+export const pointsSpent = (h: HeroSave) => Object.values(h.ranks).reduce((a, b) => a + b, 0) + Object.values(h.talents).reduce((a, b) => a + (b ?? 0), 0);
+export const pointsFree = (h: HeroSave) => Math.max(0, h.level - 1 - pointsSpent(h));
+export function raiseSkill(h: HeroSave, id: string): boolean {
+  const skill = heroById(h.id).skills.find(s => s.id === id), rank = h.ranks[id] ?? 0;
+  if (!skill || !pointsFree(h) || rank >= RANK_MAX || h.level < skill.unlock) return false;
+  h.ranks[id] = rank + 1; return true;
+}
+export function raiseTalent(h: HeroSave, id: TalentId): boolean {
+  const rank = h.talents[id] ?? 0;
+  if (!pointsFree(h) || rank >= RANK_MAX || !TALENTS.some(t => t.id === id)) return false;
+  h.talents[id] = rank + 1; return true;
+}
+export const skillPower = (h: HeroSave, id: string) => 1 + 0.18 * (h.ranks[id] ?? 0);
+/** One number to compare items with: how much damage and toughness the hero has with them. */
+export function powerOf(h: HeroSave, item?: Item): number {
+  const s = sheetOf(item ? { ...h, worn: { ...h.worn, [slotFor(item)]: item } } : h);
+  const hit = s.damage * (1 + (s.crit / 100) * (s.critPower / 100)) * (1 + s.haste / 100) * (1 + s.skill / 250) * (1 + s.vigor / 500) * (1 + s.powers.size * 0.07);
+  return Math.round(Math.sqrt(hit * (s.health / (1 - s.reduction)) * (1 + s.speed / 200)) * 4);
+}

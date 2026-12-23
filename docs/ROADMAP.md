@@ -1,0 +1,38 @@
+# Roadmap
+
+Each milestone ends with a playable version. A milestone is done when its checks pass **and** the owner has played it and is content.
+
+## M1: The first journey (this version, 0.1)
+Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds of raiders, loot, smith, trader, saves.
+**Open:** playing on real phones, and the owner's judgement of how fighting feels. Nothing else is started before that.
+
+## M2: It feels great
+- Own walking frames and hit frames for the heroes and the raiders, instead of moving one picture (see ART_GUIDE).
+- Worn weapon and armor visible on the hero.
+- Better sounds. A practice place in camp.
+- *Done when:* a new player plays three maps without being asked to go on.
+
+## M3: Places with a character
+- Special rooms per region: bridges that break, falling rocks, sandstorms, rain, watchtowers, locked doors with keys.
+- Hidden caves, small events along the road (a caravan under attack, a race against time), secrets.
+- Small and middle leaders; second pattern for the big five.
+- *Done when:* a map can be recognised from a screenshot, without its name.
+
+## M4: Depth of loot
+- 60 legendary powers, sets of equipment, a stash, comparing builds, choosing one extra value again at the smith.
+- Skill variants: each skill gets two different forms.
+- *Done when:* three clearly different ways to play exist for each hero.
+
+## M5: Story and more regions
+- Characters in camp with a story in short scenes, rescued travelers who come to live in the camp and add something.
+- Regions 6 to 10 (sea coast, snowy mountains, old mines, great market city, the garden itself): 60 maps.
+- A fourth and fifth hero.
+
+## M6: Endless play
+- Endless Caravan: maps with changing conditions that go on as long as you can. Weekly goals without pressure to log in.
+
+## M7: App and release
+- iOS and Android with Capacitor, controller support, language choice (English, Dutch, Arabic), tests with real players, store pages.
+
+## Later, only if wanted
+Playing together (needs a server and costs money every month).

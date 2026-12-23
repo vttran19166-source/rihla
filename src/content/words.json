@@ -1,0 +1,470 @@
+[
+{
+"ar": "تَمْر",
+"tr": "tamr",
+"en": "dates",
+"pic": "🌴"
+},
+{
+"ar": "عَصِير",
+"tr": "ʿaṣīr",
+"en": "juice",
+"pic": "🧃"
+},
+{
+"ar": "خِيَار",
+"tr": "khiyār",
+"en": "cucumber",
+"pic": "🥒"
+},
+{
+"ar": "زُبْدَة",
+"tr": "zubda",
+"en": "butter",
+"pic": "🧈"
+},
+{
+"ar": "عَدَس",
+"tr": "ʿadas",
+"en": "lentils",
+"pic": "🍲"
+},
+{
+"ar": "أَرُزّ",
+"tr": "aruzz",
+"en": "rice",
+"pic": "🍚"
+},
+{
+"ar": "جُبْن",
+"tr": "jubn",
+"en": "cheese",
+"pic": "🧀"
+},
+{
+"ar": "بَيْض",
+"tr": "bayḍ",
+"en": "eggs",
+"pic": "🥚"
+},
+{
+"ar": "قَهْوَة",
+"tr": "qahwa",
+"en": "coffee",
+"pic": "☕"
+},
+{
+"ar": "حَسَاء",
+"tr": "ḥasāʾ",
+"en": "soup",
+"pic": "🥣"
+},
+{
+"ar": "سَلَطَة",
+"tr": "salaṭa",
+"en": "salad",
+"pic": "🥗"
+},
+{
+"ar": "بَطَاطِس",
+"tr": "baṭāṭis",
+"en": "fries / potatoes",
+"pic": "🍟"
+},
+{
+"ar": "دَجَاجَة",
+"tr": "dajāja",
+"en": "chicken",
+"pic": "🍗"
+},
+{
+"ar": "مَكَرُونَة",
+"tr": "makarūna",
+"en": "pasta",
+"pic": "🍝"
+},
+{
+"ar": "خَطَأ",
+"tr": "khaṭaʾ",
+"en": "mistake",
+"pic": "❌"
+},
+{
+"ar": "زَيْت",
+"tr": "zayt",
+"en": "oil",
+"pic": "🫒"
+},
+{
+"ar": "شَجَرَة",
+"tr": "shajara",
+"en": "tree",
+"pic": "🌳"
+},
+{
+"ar": "دَرَّاجَة",
+"tr": "darrāja",
+"en": "bicycle",
+"pic": "🚲"
+},
+{
+"ar": "دَرَج",
+"tr": "daraj",
+"en": "stairs",
+"pic": "🪜"
+},
+{
+"ar": "ذُرَة",
+"tr": "dhura",
+"en": "corn",
+"pic": "🌽"
+},
+{
+"ar": "ذِرَاع",
+"tr": "dhirāʿ",
+"en": "arm",
+"pic": "💪"
+},
+{
+"ar": "لِسَان",
+"tr": "lisān",
+"en": "tongue",
+"pic": "👅"
+},
+{
+"ar": "أَنْف",
+"tr": "anf",
+"en": "nose",
+"pic": "👃"
+},
+{
+"ar": "فَم",
+"tr": "fam",
+"en": "mouth",
+"pic": "👄"
+},
+{
+"ar": "أَسْنَان",
+"tr": "asnān",
+"en": "teeth",
+"pic": "🦷"
+},
+{
+"ar": "رِجْل",
+"tr": "rijl",
+"en": "leg",
+"pic": "🦵"
+},
+{
+"ar": "حَاسُوب",
+"tr": "ḥāsūb",
+"en": "computer",
+"pic": "💻"
+},
+{
+"ar": "سَاعَة",
+"tr": "sāʿa",
+"en": "clock",
+"pic": "🕰️"
+},
+{
+"ar": "هَاتِف",
+"tr": "hātif",
+"en": "phone",
+"pic": "📱"
+},
+{
+"ar": "مُنَبِّه",
+"tr": "munabbih",
+"en": "alarm clock",
+"pic": "⏰"
+},
+{
+"ar": "فَاكِهَة",
+"tr": "fākiha",
+"en": "fruit",
+"pic": "🍍"
+},
+{
+"ar": "بَاب",
+"tr": "bāb",
+"en": "door",
+"pic": "🚪"
+},
+{
+"ar": "عِنَب",
+"tr": "ʿinab",
+"en": "grapes",
+"pic": "🍇"
+},
+{
+"ar": "دَفْتَر",
+"tr": "daftar",
+"en": "notebook",
+"pic": "📓"
+},
+{
+"ar": "ثَلْج",
+"tr": "thalj",
+"en": "ice / snow",
+"pic": "🧊"
+},
+{
+"ar": "خَيْمَة",
+"tr": "khayma",
+"en": "tent",
+"pic": "⛺"
+},
+{
+"ar": "بَطَاطَا",
+"tr": "baṭāṭā",
+"en": "sweet potato",
+"pic": "🍠"
+},
+{
+"ar": "مَاء",
+"tr": "māʾ",
+"en": "water",
+"pic": "💧"
+},
+{
+"ar": "مَوْز",
+"tr": "mawz",
+"en": "bananas",
+"pic": "🍌"
+},
+{
+"ar": "كُمَّثْرَى",
+"tr": "kummathrā",
+"en": "pear",
+"pic": "🍐"
+},
+{
+"ar": "بُرْتُقَال",
+"tr": "burtuqāl",
+"en": "orange",
+"pic": "🍊"
+},
+{
+"ar": "قُفَّاز",
+"tr": "quffāz",
+"en": "gloves",
+"pic": "🧤"
+},
+{
+"ar": "نَظَّارَة",
+"tr": "naẓẓāra",
+"en": "sunglasses",
+"pic": "🕶️"
+},
+{
+"ar": "كِتَاب",
+"tr": "kitāb",
+"en": "book",
+"pic": "📖"
+},
+{
+"ar": "بِطِّيخ",
+"tr": "biṭṭīkh",
+"en": "watermelon",
+"pic": "🍉"
+},
+{
+"ar": "خَوْخ",
+"tr": "khawkh",
+"en": "peaches",
+"pic": "🍑"
+},
+{
+"ar": "ثُوم",
+"tr": "thūm",
+"en": "garlic",
+"pic": "🧄"
+},
+{
+"ar": "مَسْجِد",
+"tr": "masjid",
+"en": "mosque",
+"pic": "🕌"
+},
+{
+"ar": "سَرِير",
+"tr": "sarīr",
+"en": "bed",
+"pic": "🛏️"
+},
+{
+"ar": "جَزَر",
+"tr": "jazar",
+"en": "carrots",
+"pic": "🥕"
+},
+{
+"ar": "طَمَاطِم",
+"tr": "ṭamāṭim",
+"en": "tomatoes",
+"pic": "🍅"
+},
+{
+"ar": "بَحْر",
+"tr": "baḥr",
+"en": "sea",
+"pic": "🌊"
+},
+{
+"ar": "ضِرْس",
+"tr": "ḍirs",
+"en": "molar tooth",
+"pic": "🦷"
+},
+{
+"ar": "التَّمْر",
+"tr": "at-tamr",
+"en": "dates",
+"pic": "🌴"
+},
+{
+"ar": "التُّفَّاح",
+"tr": "at-tuffāḥ",
+"en": "apples",
+"pic": "🍏"
+},
+{
+"ar": "الذِّرَاع",
+"tr": "adh-dhirāʿ",
+"en": "arm",
+"pic": "💪"
+},
+{
+"ar": "الصُّنْبُور",
+"tr": "aṣ-ṣunbūr",
+"en": "tap / faucet",
+"pic": "🚰"
+},
+{
+"ar": "الشَّمْس",
+"tr": "ash-shams",
+"en": "sun",
+"pic": "☀️"
+},
+{
+"ar": "اللَّبَن",
+"tr": "al-laban",
+"en": "milk",
+"pic": "🥛"
+},
+{
+"ar": "الظُّفْر",
+"tr": "aẓ-ẓufr",
+"en": "fingernail",
+"pic": "💅"
+},
+{
+"ar": "الظَّرْف",
+"tr": "aẓ-ẓarf",
+"en": "envelope",
+"pic": "✉️"
+},
+{
+"ar": "الطَّائِرَة",
+"tr": "aṭ-ṭāʾira",
+"en": "airplane",
+"pic": "✈️"
+},
+{
+"ar": "اللِّسَان",
+"tr": "al-lisān",
+"en": "tongue",
+"pic": "👅"
+},
+{
+"ar": "اللَّحْم",
+"tr": "al-laḥm",
+"en": "meat",
+"pic": "🍗"
+},
+{
+"ar": "اللَّيْمُون",
+"tr": "al-laymūn",
+"en": "lemons",
+"pic": "🍋"
+},
+{
+"ar": "النَّجْم",
+"tr": "an-najm",
+"en": "star",
+"pic": "⭐"
+},
+{
+"ar": "النَّرْجِس",
+"tr": "an-narjis",
+"en": "daffodils",
+"pic": "🌼"
+},
+{
+"ar": "الصُّنْدُوق",
+"tr": "aṣ-ṣundūq",
+"en": "box",
+"pic": "📦"
+},
+{
+"ar": "خُبْز",
+"tr": "khubz",
+"en": "bread",
+"pic": "🥖"
+},
+{
+"ar": "عَظْم",
+"tr": "ʿaẓm",
+"en": "bone",
+"pic": "🦴"
+},
+{
+"ar": "شَمْعَة",
+"tr": "shamʿa",
+"en": "candle",
+"pic": "🕯️"
+},
+{
+"ar": "مِحْفَظَة",
+"tr": "miḥfaẓa",
+"en": "wallet",
+"pic": "👛"
+},
+{
+"ar": "دَلْو",
+"tr": "dalw",
+"en": "bucket",
+"pic": "🪣"
+},
+{
+"ar": "بَيْضَة",
+"tr": "bayḍa",
+"en": "egg",
+"pic": "🥚"
+},
+{
+"ar": "مِلْعَقَة",
+"tr": "milʿaqa",
+"en": "spoon",
+"pic": "🥄"
+},
+{
+"ar": "إِنَاء",
+"tr": "ināʾ",
+"en": "pot / container",
+"pic": "🍲"
+},
+{
+"ar": "طَبَق",
+"tr": "ṭabaq",
+"en": "plate",
+"pic": "🍽️"
+},
+{
+"ar": "سِكِّين",
+"tr": "sikkīn",
+"en": "knife",
+"pic": "🔪"
+}
+]

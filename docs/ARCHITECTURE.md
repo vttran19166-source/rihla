@@ -1,0 +1,29 @@
+# Architecture
+
+```
+src/content/   what exists: regions, raiders, heroes, items, words, numbers   (data only)
+src/core/      the rules: map building, fighting, loot, growth, saves         (no screen, no browser)
+src/render/    the world on screen, PixiJS and canvas
+src/ui/        loop, controls, HUD, windows
+src/platform/  sound, speech, storage, vibration
+tools/         the playing bot, balance table, picture import
+tests/         rules, 1200 random maps, saves, and the bot beating all maps
+```
+
+**The one rule:** `core` never imports from `render`, `ui` or `platform`. That is why a bot can play the story in seconds, and why the same rules can later run in an app or on a server.
+
+## One moment of play
+`App.frame` reads `Controls` → `Game.step(1/60, input)` changes the state and adds **events** (`hit`, `drop`, `level`…) → `Scene.react` and the sounds answer to events → `Scene.render` draws the state → `Hud.update`.
+
+World places are in tiles; `render/iso.ts` turns them into screen places. Random numbers come from `core/rng.ts`, so a seed always gives the same map and fight.
+
+## Adding things
+- **Map:** a line in `ACTS` (`content/acts.ts`). New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
+- **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
+- **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.
+- **Hero:** `HEROES`, weapon names in `BASES`, power crop in `art.ts`.
+- **Extra value or power:** `AFFIXES` / `POWERS`; powers need their effect in `game.ts` and a test.
+- **Word:** `content/words.json`, with vowel marks.
+
+## Saves
+`localStorage`, key `rihla-save`. `readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`: saved items point to it by number. New entries go at the end.

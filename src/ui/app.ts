@@ -1,0 +1,100 @@
+import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
+import { HEROES, type HeroId } from "../content/heroes";
+import { RARITIES } from "../content/items";
+import { Game, type GameEvent } from "../core/game";
+import { nameOf } from "../core/items";
+import { newProfile } from "../core/profile";
+import { buzz, load, speak, store } from "../platform/device";
+import { play, setSound, wakeSound, type Sound } from "../platform/sound";
+import { artUrl, pictureOf } from "../render/art";
+import { Scene } from "../render/scene";
+import { itemUrl, rarityColor } from "../render/shapes";
+import { $, esc } from "./dom";
+import { Hud } from "./hud";
+import { Controls } from "./input";
+import { Panels } from "./panels";
+
+const STEP = 1 / 60;
+/** Holds everything together: the loop, the camp, the maps and the windows. */
+export class App {
+  profile = load(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number }[] = []; private modal = false;
+  constructor(private root: HTMLElement) {
+    this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile);
+    this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
+    p.onChange = () => { this.game?.refresh(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => void this.enter(n); p.onCamp = () => void this.enter(null);
+    p.onHero = id => { this.profile.hero = id; void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
+    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyE" && !this.panels.open) this.use(); };
+    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (document.hidden) { store(this.profile); if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
+  }
+  async start() {
+    await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
+    await this.scene.start(this.root); this.applySettings(); $("#loading", this.root).remove();
+    requestAnimationFrame(t => this.frame(t));
+    if (!this.profile.hero) this.title(); else await this.enter(null);
+  }
+  private applySettings() { setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  private title() {
+    this.modal = true;
+    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${pictureOf(h.id, 118)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
+    this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); void this.enter(0); }));
+  }
+  /** Goes to a map, or to the camp. */
+  async enter(stage: number | null) {
+    if (this.busy) return; this.busy = true; this.controls.active = false; this.controls.release(); store(this.profile);
+    const s = stage === null ? null : STAGES[stage]!, act = ACTS[s?.act ?? 0]!, began = performance.now();
+    this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? act.name : ""}</p><h2>${s ? s.name : "Camp"}</h2><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
+    await new Promise(r => setTimeout(r, 30));
+    const game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1); await this.scene.show(game); this.game = game; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
+    await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - began))));
+    this.screen.innerHTML = ""; this.modal = false; this.busy = false; this.controls.active = true;
+    if (s) { this.hud.banner(s.name, GOAL_TEXT[s.goal]); if (s.index === 0 && !this.profile.cleared[s.id]) this.teach(); } else if (!Object.keys(this.profile.cleared).length) this.hud.toast("Walk to the gate to travel");
+  }
+  private teach() { const touch = matchMedia("(pointer: coarse)").matches, tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the arrow to dodge." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : "Low on health? Press Q for a potion."]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
+  private toggle(id: "bag" | "skills") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
+  private openPanel(id: Parameters<Panels["show"]>[0]) { if (this.modal || this.over || this.busy) return; this.controls.active = false; this.controls.release(); this.panels.show(id); }
+  private use() { if (this.modal || this.panels.open || !this.game) return; this.game.use(); }
+
+  private frame(now: number) {
+    requestAnimationFrame(t => this.frame(t));
+    const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now;
+    if (!g || this.busy) return;
+    if (!this.panels.open && !this.modal && !this.over) {
+      if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; } }
+    }
+    this.handle(g); this.scene.render(dt); this.hud.update(dt);
+    if ((this.saveWait -= dt) < 0) { this.saveWait = 10; store(this.profile); }
+  }
+  private handle(g: Game) {
+    const events = g.events, now = performance.now(); g.events = [];
+    for (const e of events) { const stop = this.scene.react(e); if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+  }
+  private sound(e: GameEvent) {
+    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", guard: "crit", wave: "roar" };
+    if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.shape === "arc" ? "swing" : e.skill.cost ? "skill" : "arrow"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
+  }
+  private tell(e: GameEvent, g: Game) {
+    switch (e.k) {
+      case "loot": this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span>${e.where === "scrap" ? " (scrapped)" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
+      case "say": this.hud.toast(esc(e.text)); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow."); break;
+      case "wave": this.hud.banner(`Wave ${e.n} of 5`); break; case "boss": this.hud.banner(e.name, "Watch the ground and dodge"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
+      case "place": this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": this.ask(e, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
+    }
+  }
+  /** The word chest: a right answer opens the best chest of the map. */
+  private ask(e: Extract<GameEvent, { k: "word" }>, g: Game) {
+    this.modal = true; this.controls.active = false; this.controls.release(); this.screen.innerHTML = `<section class="modal"><h2>Word chest</h2><p>What does this say? The right answer opens it all the way.</p>${this.panels.question(e.word, e.options)}</section>`; this.screen.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(e.word.ar)));
+    this.screen.querySelectorAll<HTMLElement>("[data-answer]").forEach(b => (b.onclick = () => {
+      const right = b.dataset.answer === e.word.ar; play(right ? "win" : "no"); speak(e.word.ar); this.screen.innerHTML = `<section class="modal"><h2>${right ? "Right!" : "Not quite"}</h2>${this.panels.question(e.word, e.options, b.dataset.answer!)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button></section>`;
+      $("#go", this.screen).onclick = () => { this.screen.innerHTML = ""; this.modal = false; this.controls.active = true; g.answer(b.dataset.answer!); store(this.profile); }; $("#go", this.screen).focus();
+    }));
+  }
+  private end(won: boolean, g: Game) {
+    if (this.over) return; this.over = true; this.controls.active = false; this.controls.release(); store(this.profile); buzz(80);
+    const s = g.stage!, next = STAGES[s.index + 1], best = [...this.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 8), time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won;
+    setTimeout(() => {
+      this.modal = true;
+      this.screen.innerHTML = `<section class="modal end"><h2>${last ? "The road is open again" : won ? "Map cleared" : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? s.name : "The caravan carried you back. You keep everything you found."}</p><dl class="stats"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders defeated</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Items found</dt><dd>${g.found}</dd></div></dl>${best.length ? `<ul class="finds">${best.map(l => `<li style="--c:${RARITIES[l.rarity]!.color}"><img src="${l.url}" alt=""><span>${esc(l.name)}</span></li>`).join("")}</ul>` : ""}<div class="row">${won && next ? '<button class="main" id="next">Next map</button>' : !won ? '<button class="main" id="again">Try again</button>' : ""}<button id="tocamp">Go to camp</button></div></section>`;
+      const go = (id: string, to: number | null) => { const b = this.screen.querySelector<HTMLElement>(id); if (b) b.onclick = () => { this.modal = false; void this.enter(to); }; }; go("#next", s.index + 1); go("#again", s.index); go("#tocamp", null);
+    }, won ? 700 : 1300);
+  }
+}

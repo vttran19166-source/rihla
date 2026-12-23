@@ -1,0 +1,67 @@
+import { BALANCE } from "../content/balance";
+import type { Game } from "../core/game";
+import { pointsFree, xpNeeded } from "../core/hero";
+import { tileAt } from "../core/map";
+import { faceOf } from "../render/art";
+import { sx, sy } from "../render/iso";
+import type { Controls } from "./input";
+import { $, icon } from "./dom";
+
+/** Everything on top of the world while playing. */
+export class Hud {
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; onOpen: (panel: "bag" | "skills" | "menu") => void = () => {}; onUse = () => {};
+  constructor(private root: HTMLElement, private controls: Controls) {}
+  show(game: Game) {
+    this.game = game; this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind;
+    this.root.innerHTML = `
+      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${faceOf(k.id, 50)}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
+        <div class="goal" id="goal"></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+      <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
+      <div class="banner" id="banner" hidden></div><div class="toasts" id="toasts" role="status"></div>
+      <div class="stick" id="stick" hidden><i></i></div>
+      <button class="use" id="use" hidden></button>
+      <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
+      <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button></div>
+      ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${k.basic.name}">${icon(k.basic.id)}</button>
+        ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${i + 1}</kbd><span></span></button>`).join("")}
+        <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><em id="potions"></em></button></div>` : ""}
+      <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
+    this.mini = $("#mini", this.root);
+    this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("#use", this.root).onclick = () => this.onUse();
+    this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
+    this.root.querySelectorAll<HTMLElement>("[data-tap]").forEach(b => (b.onpointerdown = () => this.controls.press(b.dataset.tap as "dodge")));
+  }
+  private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
+  private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
+  update(dt: number) {
+    const g = this.game, h = g.hero, s = g.save, near = g.nearby();
+    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; this.set("lifeN", String(Math.ceil(h.health))); this.set("vigorN", String(Math.floor(h.vigor)));
+    this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found);
+    if (g.stage) {
+      this.set("goal", g.goal.need > 1 && !g.goal.done ? `${g.goal.text} (${g.goal.have}/${g.goal.need})` : g.goal.text);
+      g.kind.skills.forEach((k, i) => { const b = $(`.s${i}`, this.root), locked = s.level < k.unlock, wait = h.waits[i]!; b.classList.toggle("locked", locked); b.classList.toggle("poor", !locked && h.vigor < k.cost); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${locked ? 1 : wait / (k.cooldown || 1)})`; const t = locked ? `Lv ${k.unlock}` : wait > 0.05 ? wait.toFixed(wait < 1 ? 1 : 0) : ""; const e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
+      this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0);
+      const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
+    } else this.set("goal", "Camp");
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", trader: "Trader", cook: "Cook", jar: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>E</kbd>`; }
+    if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
+    this.toastWait -= dt;
+  }
+  toast(html: string, color = "") { const box = $("#toasts", this.root), e = document.createElement("div"); e.innerHTML = html; if (color) e.style.borderColor = color; box.append(e); while (box.children.length > 4) box.firstChild!.remove(); setTimeout(() => e.remove(), 2600); }
+  banner(title: string, sub = "") { const b = $("#banner", this.root); b.hidden = false; b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+  /** The map turns with the camera; only places the hero has been near are drawn. */
+  private paintMini() {
+    const g = this.game, m = g.map, h = g.hero, c = this.mini.getContext("2d")!, k = 0.2, W = 300, H = 220, r = 9;
+    for (let y = Math.floor(h.y - r); y <= h.y + r; y++) for (let x = Math.floor(h.x - r); x <= h.x + r; x++) if (x >= 0 && y >= 0 && x < m.width && y < m.height && Math.hypot(x - h.x, y - h.y) < r) this.seen[y * m.width + x] = 1;
+    c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2 - sx(h.x, h.y) * k, H / 2 - sy(h.x, h.y) * k);
+    const at = (x: number, y: number) => [sx(x, y) * k, sy(x, y) * k] as const;
+    for (let y = Math.max(0, Math.floor(h.y - 26)); y < Math.min(m.height, h.y + 26); y++) for (let x = Math.max(0, Math.floor(h.x - 26)); x < Math.min(m.width, h.x + 26); x++) { const t = tileAt(m, x, y); if (!t || !this.seen[y * m.width + x]) continue; const [px, py] = at(x + 0.5, y + 0.5); c.fillStyle = t === 3 ? "#4ab2cc" : t === 2 ? "#f7dfa6" : t === 4 ? "#a98455" : "#d9b77c"; c.beginPath(); c.moveTo(px, py - 5.8); c.lineTo(px + 11, py); c.lineTo(px, py + 5.8); c.lineTo(px - 11, py); c.fill(); }
+    const dot = (x: number, y: number, color: string, size: number) => { const [px, py] = at(x, y); c.fillStyle = "#2a1a12"; c.beginPath(); c.arc(px, py, size + 2.5, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(px, py, size, 0, 7); c.fill(); }, known = (x: number, y: number) => this.seen[Math.floor(y) * m.width + Math.floor(x)];
+    for (const t of m.things) if (!t.used && known(t.x, t.y) && t.type !== "jar") dot(t.x, t.y, { exit: g.goal.done ? "#ffe14a" : "#b9a184", chest: "#ff9d2e", wordchest: "#2fc0b6", well: "#5fc9ef", cage: "#ffffff" }[t.type as "exit"] ?? "#ffffff", t.type === "exit" ? 8 : 5.5);
+    for (const f of g.foes) if (known(f.x, f.y)) dot(f.x, f.y, f.boss || f.captain ? "#ff2f2f" : "#e8553f", f.boss ? 9 : f.trait ? 6 : 3.4);
+    dot(h.x, h.y, "#ffffff", 6.5); c.restore();
+    // a pointer to where the goal is
+    const goal = !g.stage ? null : g.goal.done ? m.exit : g.stage.goal === "rescue" ? m.things.filter(t => t.type === "cage" && !t.used).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] : g.stage.goal === "hunt" ? g.foes.filter(f => f.captain).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] : g.stage.goal === "road" ? m.exit : m.arena;
+    if (goal && Math.hypot(goal.x - h.x, goal.y - h.y) > 7) { const dx = sx(goal.x, goal.y) - sx(h.x, h.y), dy = sy(goal.x, goal.y) - sy(h.x, h.y), a = Math.atan2(dy, dx), e = Math.min((W / 2 - 18) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 18) / Math.abs(Math.sin(a) || 1e-6)); c.save(); c.translate(W / 2 + Math.cos(a) * e, H / 2 + Math.sin(a) * e); c.rotate(a); c.fillStyle = "#ffe14a"; c.strokeStyle = "#2a1a12"; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); c.moveTo(14, 0); c.lineTo(-10, -11); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+  }
+}

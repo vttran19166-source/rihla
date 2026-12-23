@@ -1,0 +1,10 @@
+import { expect, it } from "vitest";
+import { HEROES } from "../src/content/heroes";
+import { play, STAGES, tidy } from "../tools/bot";
+import { player } from "./helpers";
+/** A player of normal skill must be able to beat the whole story with every hero, without fights becoming empty. */
+it.each(HEROES.map(h => h.id))("%s can beat all 30 maps", hero => {
+  const p = player(hero); let tries = 0;
+  for (const s of STAGES) { let won = false; for (let k = 0; k < 6 && !won; k++) { const r = play(s, p, 0.6, s.index * 100 + k + 1); won = r.won; if (!won && r.time >= 600) throw new Error(`stuck in ${s.name}`); tries++; tidy(p); } expect(won, s.name).toBe(true); }
+  expect(tries).toBeLessThan(30 + 22);
+}, 60000);

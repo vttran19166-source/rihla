@@ -1,0 +1,46 @@
+export type HeroId = "wanderer" | "archer" | "breaker";
+export type Shape = "arc" | "ring" | "line" | "shots" | "rain" | "dash" | "leap" | "spin" | "ward" | "flurry" | "crack";
+export interface Skill {
+  id: string; name: string; info: string; shape: Shape;
+  /** Damage as a multiple of the hero's damage, per hit. */
+  mult: number; cost: number; cooldown: number; unlock: number;
+  range?: number; angle?: number; width?: number; count?: number; spread?: number; pierce?: boolean; time?: number;
+  stun?: number; slow?: number; burn?: number; push?: number;
+  /** Seconds before the hit, and after it. */
+  wind: number; rest: number; color: string;
+}
+export interface HeroClass { id: HeroId; name: string; about: string; weapon: "blade" | "bow" | "hammer"; health: number; damage: number; speed: number; size: number; basic: Skill; skills: Skill[] }
+const S = (s: Partial<Skill> & Pick<Skill, "id" | "name" | "info" | "shape" | "mult">): Skill => ({ cost: 0, cooldown: 0, unlock: 1, wind: 0.16, rest: 0.18, color: "#fff3cf", ...s });
+
+export const HEROES: HeroClass[] = [
+  { id: "wanderer", name: "Sand Wanderer", about: "Fast blade. Stays close and never stands still.", weapon: "blade", health: 125, damage: 1, speed: 4.6, size: 1.12,
+    basic: S({ id: "cut", name: "Scimitar", info: "Cuts everything in front of you", shape: "arc", mult: 1, range: 1.75, angle: 1.05, wind: 0.13, rest: 0.19 }),
+    skills: [
+      S({ id: "crescent", name: "Flying Crescent", info: "Throws a cutting wave through all raiders in a line", shape: "shots", mult: 1.9, cost: 22, cooldown: 1.2, count: 1, pierce: true, range: 8, width: 0.95, color: "#ffd35c" }),
+      S({ id: "dash", name: "Dash Strike", info: "Dashes through raiders and cuts them", shape: "dash", mult: 2.3, cost: 20, cooldown: 4, unlock: 3, range: 4.5, width: 0.95, wind: 0.05, rest: 0.1, color: "#fff3cf" }),
+      S({ id: "whirl", name: "Sand Whirl", info: "Spins for 2 seconds; you can keep walking", shape: "spin", mult: 0.85, cost: 38, cooldown: 7, unlock: 6, range: 2.1, time: 2, slow: 0.4, color: "#f2c777" }),
+      S({ id: "hundred", name: "Hundred Cuts", info: "Strikes up to 9 raiders around you at once, one after the other", shape: "flurry", mult: 3.2, cost: 50, cooldown: 16, unlock: 10, range: 6, count: 9, color: "#ffd35c" })] },
+  { id: "archer", name: "Storm Archer", about: "Strong from afar, weak up close. Keep moving.", weapon: "bow", health: 95, damage: 0.95, speed: 4.7, size: 1.02,
+    basic: S({ id: "arrow", name: "Arrow", info: "Shoots the nearest raider", shape: "shots", mult: 1, count: 1, range: 8.5, width: 0.35, wind: 0.14, rest: 0.22, color: "#ffe14a" }),
+    skills: [
+      S({ id: "fan", name: "Arrow Fan", info: "Shoots 7 arrows in a wide fan", shape: "shots", mult: 1.05, cost: 24, cooldown: 1.6, count: 7, spread: 1.15, range: 7, width: 0.35, color: "#ffe14a" }),
+      S({ id: "pierce", name: "Piercing Shot", info: "One heavy arrow through everything; pushes back", shape: "shots", mult: 3.4, cost: 26, cooldown: 4, unlock: 3, count: 1, pierce: true, range: 11, width: 0.65, push: 1.4, wind: 0.32, color: "#fff6b0" }),
+      S({ id: "rain", name: "Arrow Rain", info: "Arrows fall on one place for 3 seconds and slow raiders", shape: "rain", mult: 0.75, cost: 38, cooldown: 8, unlock: 6, range: 2.5, time: 3, slow: 0.5, color: "#ffe14a" }),
+      S({ id: "bolt", name: "Storm Arrow", info: "Lightning jumps between up to 8 raiders and stuns them", shape: "flurry", mult: 2.9, cost: 50, cooldown: 15, unlock: 10, range: 8, count: 8, stun: 1.2, color: "#9fe7ff" })] },
+  { id: "breaker", name: "Mountain Breaker", about: "Slow and heavy. Few blows, big craters.", weapon: "hammer", health: 165, damage: 1.35, speed: 4.1, size: 1.2,
+    basic: S({ id: "smash", name: "Hammer Blow", info: "A wide, heavy swing", shape: "arc", mult: 1.15, range: 1.85, angle: 1.3, wind: 0.24, rest: 0.26, push: 0.35 }),
+    skills: [
+      S({ id: "slam", name: "Ground Slam", info: "Shakes the ground around you and stuns", shape: "ring", mult: 1.7, cost: 25, cooldown: 3, range: 2.7, stun: 0.9, wind: 0.26, color: "#ff9d3c" }),
+      S({ id: "leap", name: "Boulder Leap", info: "Jumps onto raiders and lands with a crash", shape: "leap", mult: 2.4, cost: 26, cooldown: 6, unlock: 3, range: 5.5, width: 2.2, wind: 0.05, rest: 0.2, push: 0.8, color: "#ff9d3c" }),
+      S({ id: "ward", name: "Stone Skin", info: "For 6 seconds you take half damage and hit back whoever hits you", shape: "ward", mult: 0.9, cost: 30, cooldown: 14, unlock: 6, time: 6, color: "#c8bda8" }),
+      S({ id: "crack", name: "Earthsplitter", info: "Splits the ground in a long line and leaves it burning", shape: "crack", mult: 4.2, cost: 50, cooldown: 15, unlock: 10, range: 8, width: 1.25, stun: 1, burn: 0.6, wind: 0.34, color: "#ff7a2c" })] },
+];
+export const heroById = (id: HeroId) => HEROES.find(h => h.id === id)!;
+
+export type TalentId = "vigor" | "guard" | "edge" | "haste" | "fortune" | "breath";
+/** Talents work for every hero. Each has 5 ranks. */
+export const TALENTS: { id: TalentId; name: string; info: (rank: number) => string }[] = [
+  { id: "edge", name: "Sharp Eye", info: n => `+${n * 3}% critical hits` }, { id: "guard", name: "Tough", info: n => `+${n * 6}% health` }, { id: "haste", name: "Quick Hands", info: n => `+${n * 4}% attack speed` },
+  { id: "vigor", name: "Deep Breath", info: n => `+${n * 12}% vigor recovery` }, { id: "breath", name: "Traveler's Rest", info: n => `Every defeat heals ${(n * 0.4).toFixed(1)}% health` }, { id: "fortune", name: "Good Finds", info: n => `+${n * 8}% gold and loot` },
+];
+export const RANK_MAX = 5;
