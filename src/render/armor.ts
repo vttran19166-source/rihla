@@ -1,9 +1,10 @@
 import type { HeroId } from "../content/heroes";
 import { BASES, type Slot } from "../content/items";
 import type { Look, Piece } from "../core/look";
-import { styleOf, type Item } from "../core/items";
+import { namedOf, styleOf, type Item } from "../core/items";
 import { STYLES, type Style } from "../content/styles";
 import type { WeaponId } from "../content/weapons";
+import { hasPicture, pictureLayer, tieOf, type Tone } from "./itemart";
 import { drawing, type Drawing } from "./shapes";
 
 /** Every piece of armor and every weapon as its own layer, in the drawn style of the game: thick dark outline, flat colours, two or three shades.
@@ -55,7 +56,7 @@ function torso(h: HeroId, p: Paint | null): Drawing {
     if (k === "mail") body(g, d, p.m, () => { flat(g, side, p.md); rows(g, -52, 6, 7, 40, mix(p.md, INK, 0.25), 8, 2); flat(g, `M${-w - 4} -52 L${-w + 12} -58 L${v + 4} -10 L${v + 4} 4 Z`, p.c); line(g, `M${-w - 4} -50 L${v + 4} 5 M${-w + 12} -59 L${v + 4} -10`, INK, 2.6); line(g, `M${-w + 4} -53 L${v} -5`, p.cd, 3); });
     if (k === "lamellar") body(g, d, p.m, () => { flat(g, side, p.md); for (const y of [-40, -28, -16, -4]) { line(g, `M-50 ${y} Q0 ${y + 6} 50 ${y}`, INK, 3); for (let x = -36; x < 40; x += 9) line(g, `M${x} ${y + 1} L${x} ${y + 11}`, mix(p.md, INK, 0.3), 2.2); line(g, `M-50 ${y + 5} Q0 ${y + 11} 50 ${y + 5}`, p.a, 1.8); } });
     if (k === "scale") body(g, d, p.m, () => { flat(g, side, p.md); rows(g, -50, 6, 9, 40, INK, 12, 2.4); rows(g, -53, 6, 9, 0, p.ml, 12, 2); line(g, `M${-w} -50 Q0 -36 ${w} -50`, p.c, 9); });
-    if (k === "mirror") { body(g, d, p.c, () => { flat(g, side, p.cd); rows(g, -50, 6, 7, 40, p.cd, 8, 2); line(g, `M${-w} -50 L-8 -34 M${w} -50 L16 -34 M${-v} -4 L-8 -18 M${v} -4 L16 -18`, INK, 9); line(g, `M${-w} -50 L-8 -34 M${w} -50 L16 -34 M${-v} -4 L-8 -18 M${v} -4 L16 -18`, p.t, 4); }); dot(g, 4, -26, 17 * Math.min(1.1, b.wide), p.m, 3); g.save(); g.beginPath(); g.arc(4, -26, 17 * Math.min(1.1, b.wide), 0, 7); g.clip(); flat(g, "M10 -50 Q14 -26 -4 -6 L40 0 L40 -50 Z", p.md); g.restore(); g.beginPath(); g.arc(4, -26, 11, 0, 7); g.strokeStyle = p.t; g.lineWidth = 3; g.stroke(); line(g, "M-6 -34 Q-2 -39 4 -39", "#ffffff", 3); }
+    if (k === "mirror") { body(g, d, p.c, () => { flat(g, side, p.cd); rows(g, -50, 6, 7, 40, p.cd, 8, 2); }); dot(g, 4, -26, 17 * Math.min(1.1, b.wide), p.m, 3); g.save(); g.beginPath(); g.arc(4, -26, 17 * Math.min(1.1, b.wide), 0, 7); g.clip(); flat(g, "M10 -50 Q14 -26 -4 -6 L40 0 L40 -50 Z", p.md); g.restore(); g.beginPath(); g.arc(4, -26, 11, 0, 7); g.strokeStyle = p.t; g.lineWidth = 3; g.stroke(); line(g, "M-6 -34 Q-2 -39 4 -39", "#ffffff", 3); }
     if (k === "plate") body(g, d, p.m, () => { flat(g, side, p.md); flat(g, `M${-w + 4} -48 Q-8 -50 -6 -30 Q-16 -24 ${-w + 6} -30 Z`, p.ml); line(g, `M4 -58 L5 -20 M${-w} -22 Q5 -10 ${w} -22 M-50 -10 Q5 0 50 -10`, INK, 3); line(g, `M${-w} -51 Q4 -40 ${w} -51`, p.t, 5); if (p.s.helm === "crest") line(g, "M-9 -36 L4 -27 L17 -36", p.c, 5); });
     if (k !== "mail") line(g, `M${-w * 0.55} -52 Q2 -44 ${w * 0.55} -52`, p.t, 4.5);
     if (k !== "mirror") gem(g, p, 4, -40, 4.5); else gem(g, p, 4, -26, 5);
@@ -166,7 +167,7 @@ function blade(p: Paint | null, n: number, size = 1): Drawing {
     g.scale(size, size); const tip = -len - 6, notch = n === 4 || n === 7 ? `L${wide + curve * 0.45 - 6} ${-len * 0.74} ` : "";
     body(g, `M${-wide * 0.42} -4 Q${-wide * 0.6 - curve * 0.2} ${-len * 0.5} ${curve * 0.9} ${tip} Q${curve * 0.9 + wide * 0.5} ${-len * 0.82} ${wide * 0.62 + curve * 0.4} ${-len * 0.7} ${notch}Q${wide * 0.75} ${-len * 0.35} ${wide * 0.5} -4 Z`, q.m, () => { line(g, `M${wide * 0.6} 0 Q${wide * 0.9} ${-len * 0.4} ${curve * 0.9 + wide * 0.4} ${tip}`, q.md, wide * 0.75); line(g, `M${-wide * 0.2} -10 Q${-wide * 0.3 - curve * 0.1} ${-len * 0.45} ${curve * 0.5} ${-len * 0.86}`, q.ml, 2.8); if (n === 3 || n === 6) line(g, `M1 -8 L3 ${-len * 0.6}`, q.t, 2.6); });
     body(g, "M-3.500 0 L3.500 0 L4 17 L-4 17 Z", q.a, () => line(g, "M-6 6 L6 4 M-6 12 L6 10", q.cd, 2.300), 5);
-    body(g, n % 3 === 0 ? "M-14 -5 Q0 1 14 -5 L15 2 Q0 7 -15 2 Z" : n % 3 === 1 ? "M-15 -7 L-9 -4 L9 -4 L15 1 L9 4 L-9 4 Z" : "M-12 -4 L12 -4 Q18 -4 16 3 L-12 4 Q-18 2 -12 -4 Z", q.t, () => flat(g, "M2 -10 L20 -10 L20 10 L2 10 Z", q.td), 5); dot(g, 0, 19, 4, q.t, 2.5); gem(g, q, 0, 0, 4);
+    body(g, n % 2 ? "M-16 8 L-6 -7 L6 -7 L16 8 L6 3 L-6 3 Z" : "M-15 7 Q-10 -7 0 -7 Q10 -7 15 7 Q7 1 0 2 Q-7 1 -15 7 Z", q.t, () => flat(g, "M2 -10 L20 -10 L20 10 L2 10 Z", q.td), 5); dot(g, 0, 19, 4, q.t, 2.5); gem(g, q, 0, 0, 4);
   }, 2);
 }
 /** The bow bends to the right; drawn is how far the string is pulled to the left. */
@@ -216,7 +217,7 @@ function dagger(p: Paint | null, n: number): Drawing {
   const q = p ?? PLAIN("#d8d4d8", "#918c98", "#5a2f2a", "#c8372f"), w = [6.5, 7.5, 6, 7, 9, 6, 7.5, 9][n]!, l = [38, 40, 42, 42, 42, 44, 44, 46][n]!, c = [6, 4, 10, 5, 3, 8, 2, 11][n]!;
   return drawing(56, 58, 22, g => {
     body(g, `M${-w * 0.7} -3 Q${-w - c * 0.4} ${-l * 0.55} ${c} ${-l} Q${w * 1.3 + c * 0.3} ${-l * 0.6} ${w * 0.7} -3 Z`, q.m, () => { line(g, `M${w * 0.7} 0 Q${w * 1.1} ${-l * 0.5} ${c + 2} ${-l}`, q.md, w * 0.9); line(g, `M${-w * 0.2} -8 L${c * 0.2} ${-l * 0.62}`, q.ml, 2.2); }, 5.5);
-    body(g, "M-2.800 0 L2.800 0 L3.200 13 L-3.200 13 Z", q.a, undefined, 4.500); body(g, "M-9 -3 Q0 3 9 -3 L9 2 Q0 7 -9 2 Z", q.t, undefined, 4); dot(g, 0, 14, 3, q.t, 2);
+    body(g, "M-2.800 0 L2.800 0 L3.200 13 L-3.200 13 Z", q.a, undefined, 4.500); body(g, "M-10 6 L-4 -5 L4 -5 L10 6 L4 2 L-4 2 Z", q.t, undefined, 4); dot(g, 0, 14, 3, q.t, 2);
   }, 2);
 }
 
@@ -281,7 +282,7 @@ function ringblade(p: Paint | null, n: number): Drawing {
 const steel = (p: Paint | null, k: number): Paint | null => { if (!p || p.m !== p.s.metal) return p; const m = mix(p.m, "#e8f0f2", k); return { ...p, m, md: mix(m, "#2a2038", 0.34), ml: "#ffffff" }; };
 export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | "farShin" | "farFoot" | "nearThigh" | "nearShin" | "nearFoot" | "skirt" | "torso" | "belt" | "helmet" | "weapon" | "weaponDrawn" | "dagger" | "dagger2" | "shield" | "nearUpper" | "nearFore" | "nearPad";
 const cache = new Map<string, Drawing | null>();
-const key = (p?: Piece) => (p ? `${p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
+const key = (p?: Piece) => (p ? `${p.named ?? p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
 /** The picture of a weapon in the hand; drawn is a bow that is pulled. */
 const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { switch (t) {
   case "curved": return blade(steel(p, 0.62), n); case "long": return longsword(steel(p, 0.6), n); case "twin": return blade(steel(p, 0.62), n);
@@ -289,6 +290,37 @@ const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawi
   case "spear": return spear(steel(p, 0.55), n); case "mace": return mace(steel(p, 0.4), n); case "sling": return slingstaff(p, n);
   case "crossbow": return crossbow(p, n, drawn); case "ring": return ringblade(steel(p, 0.55), n); case "knives": return dagger(steel(p, 0.55), n); default: return bow(p, n, drawn, t === "shortbow" ? 0.76 : 1);
 } };
+/* ---------- pictures from the Art Lab, in place of the drawn layers ---------- */
+const tone = (p: Piece, dark = false): Tone => ({ dye: p.dye, golden: p.style < 2 && !p.named, plain: p.rarity === 0, dark });
+/** The picture of a piece: the one of the named item when there is one, else the one of its style. second: for things of two kinds, as a mace and its shield. */
+const nameOfPicture = (set: string, p: Piece, second = false): string | null => { const own = p.named ? `${p.named}${second ? "2" : ""}` : "", n = own && hasPicture(own) ? own : `${set}_${p.style}`; return hasPicture(n) ? n : null; };
+const WEAPON_SET: Record<WeaponId, string> = { curved: "curved", long: "long", twin: "curved", great: "great", maul: "maul", axe: "axe", spear: "spear", mace: "mace", sling: "sling", bow: "bow", shortbow: "bow", daggers: "bow", crossbow: "crossbow", knives: "dagger", ring: "ring" };
+/** A bow keeps its string in code, so that it can be pulled. */
+function strung(name: string, p: Piece, drawn: boolean, size: number, cross: boolean): Drawing {
+  const d = pictureLayer(name, tone(p)), at = tieOf(name), pull = cross ? (drawn ? -12 : 14) : drawn ? -BOW_PULL / size : at.x, y = at.y, mid = cross ? -2 : 0;
+  return drawing(130 * size, 70 * size, 70 * size, g => {
+    g.scale(size, size); const s = `M${at.x} ${-y} L${pull} ${mid} L${at.x} ${y}`; line(g, s, INK, 4); line(g, s, "#fff6dc", 1.800);
+    g.imageSmoothingQuality = "high"; g.drawImage(d.canvas, (-d.canvas.width * d.ax) / d.scale, (-d.canvas.height * d.ay) / d.scale, d.canvas.width / d.scale, d.canvas.height / d.scale);
+    if (!drawn) return;
+    if (cross) { line(g, `M${pull} -7 L38 -7`, INK, 6); line(g, `M${pull} -7 L38 -7`, "#fff3b0", 2.6); body(g, "M36 -12 L48 -7 L36 -2 Z", "#ffffff", undefined, 3.500); }
+    else { line(g, `M${pull} 0 L30 0`, INK, 7); line(g, `M${pull} 0 L30 0`, "#fff3b0", 3); body(g, "M26 -7 L42 0 L26 7 Z", "#ffffff", undefined, 4); }
+  }, 2.4);
+}
+function pictured(look: Look, id: PartId): Drawing | null {
+  const s = look.pieces, b = BUILD[look.hero], w: Piece = s.weapon ?? { style: 0, rarity: 1, dye: null }, dark = id.startsWith("far"), arm = look.arm;
+  const show = (set: string, p: Piece | undefined, wide = 1, tall = 1, cut?: Parameters<typeof pictureLayer>[4], second = false) => { const n = p && nameOfPicture(set, p, second); return n ? pictureLayer(n, tone(p, dark), wide, tall, cut) : null; };
+  switch (id) {
+    case "weapon": case "weaponDrawn": { const set = WEAPON_SET[arm], n = nameOfPicture(set, w); return !n ? null : set === "bow" || set === "crossbow" ? strung(n, w, id === "weaponDrawn", arm === "shortbow" ? 0.8 : 1, set === "crossbow") : pictureLayer(n, tone(w)); }
+    case "dagger": case "dagger2": return arm === "twin" ? show("curved", w, 0.8, 0.8) : arm === "ring" && id === "dagger2" ? show("ring", w) : show("dagger", w, 1, 1, undefined, arm === "daggers");
+    case "shield": return show("shield", w, 1, 1, undefined, true);
+    case "helmet": { const z = (b.brow.w * (look.hero === "guide" ? 0.936 : look.hero === "assassin" ? 0.684 : 0.72)) / 67.68; return show("helmet", s.helmet, z, z); }
+    case "torso": return show("torso", s.armor, b.wide, 1, { to: 5 }); case "skirt": return show("torso", s.armor, b.wide, 1, { from: -4 });
+    case "belt": return show("belt", s.belt, b.wide); case "cloak": return show("cloak", s.cloak, b.wide);
+    case "farPad": case "nearPad": { const z = (0.75 + 0.3 * b.thick) / 1.05; return show("shoulder", s.shoulders, z, z); }
+    case "farFore": case "nearFore": return show("glove", s.gloves, b.thick);
+    default: return null;
+  }
+}
 /** One layer of a hero in this look, or null when there is nothing to draw. Every layer is drawn once and kept. */
 export function partOf(look: Look, id: PartId): Drawing | null {
   const s = look.pieces, h = look.hero, needs: Slot[] = { cloak: ["cloak"], torso: ["armor"], skirt: ["armor"], belt: ["belt"], helmet: ["helmet"], weapon: ["weapon"], weaponDrawn: ["weapon"], dagger: ["weapon"], dagger2: ["weapon"], shield: ["weapon"], farUpper: ["armor"], nearUpper: ["armor"], farFore: ["gloves"], nearFore: ["gloves"], farPad: ["shoulders"], nearPad: ["shoulders"], farThigh: ["legs"], nearThigh: ["legs"], farShin: ["legs", "boots"], nearShin: ["legs", "boots"], farFoot: ["boots"], nearFoot: ["boots"] }[id] as Slot[];
@@ -303,32 +335,34 @@ export function partOf(look: Look, id: PartId): Drawing | null {
       case "weapon": return weaponOf(look.arm, P("weapon"), w); case "weaponDrawn": return weaponOf(look.arm, P("weapon"), w, true); case "dagger": case "dagger2": return look.arm === "ring" && id === "dagger2" ? weaponOf("ring", P("weapon"), w) : look.arm === "twin" ? blade(steel(P("weapon"), 0.62), w, 0.8) : dagger(steel(P("weapon"), 0.55), w); case "shield": return shield(steel(P("weapon"), 0.2), w);
     }
   };
-  const d = make(); cache.set(k, d); return d;
+  const d = pictured(look, id) ?? make(); cache.set(k, d); return d;
 }
 
 /** The picture of one item, made of the same layers that the hero wears. 100 by 100, the origin in the middle at the bottom. */
 export function iconOf(base: number, p: Piece): Drawing {
-  const b = BASES[base]!, a = paintOf(p), h: HeroId = b.hero ?? "wanderer", parts: [Drawing, number, number, number?][] = [], n = p.style;
+  const b = BASES[base]!, a = paintOf(p), h: HeroId = b.hero ?? "wanderer", parts: [Drawing | null, number, number, number?][] = [], t = b.type ?? "curved";
+  const get = (id: PartId, arm: WeaponId = t) => partOf({ hero: h, arm, pieces: { [b.slot]: p } }, id), whole = b.slot === "legs" || b.slot === "boots" ? nameOfPicture(b.slot, p) : null;
   switch (b.slot) {
     case "weapon": {
-      const t = b.type!; if (t === "twin") parts.push([blade(steel(a, 0.62), n), 6, 0, -0.55], [blade(steel(a, 0.62), n), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([dagger(steel(a, 0.55), n), r * 18, 0, r]);
-      else parts.push([weaponOf(t, a, n), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0 }[t as string] ?? 0.7]);
-      if (t === "daggers") parts.push([dagger(steel(a, 0.55), n), -4, 26, 0.9], [dagger(steel(a, 0.55), n), 22, 30, -0.6]); if (t === "mace") parts.push([shield(steel(a, 0.2), n), 6, 6]); break;
+      if (t === "twin") parts.push([get("weapon"), 6, 0, -0.55], [get("weapon"), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([get("dagger"), r * 18, 0, r]);
+      else parts.push([get("weapon"), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0 }[t as string] ?? 0.7]);
+      if (t === "daggers") parts.push([get("dagger"), -4, 26, 0.9], [get("dagger"), 22, 30, -0.6]); if (t === "mace") parts.push([get("shield"), 6, 6]); break;
     }
-    case "helmet": parts.push([helmet(h, a), 0, 0]); break; case "armor": parts.push([skirt(h, a), 0, 0], [torso(h, a), 0, 0]); break; case "belt": parts.push([belt(h, a), 0, 0]); break; case "cloak": parts.push([cloak(h, a, !!p.dye), 0, 0]); break;
-    case "shoulders": parts.push([shoulder(h, a, true), 30, -4], [shoulder(h, a, false), -8, 0]); break; case "gloves": parts.push([foreArm(h, a, true), 24, -3, -0.2], [foreArm(h, a, false), 0, 0, 0.12]); break;
-    case "legs": for (const [back, x] of [[true, 13], [false, -9]] as const) parts.push([shin(h, a, null, back, "legs"), x, 25], [thigh(h, a, back), x, 0]); break;
-    case "boots": for (const [back, x] of [[true, 20], [false, -9]] as const) parts.push([shin(h, null, a, back, "boots"), x, 0], [foot(h, a, back), x, 24]); break;
+    case "helmet": parts.push([get("helmet"), 0, 0]); break; case "armor": parts.push([get("skirt"), 0, 0], [get("torso"), 0, 0]); break; case "belt": parts.push([get("belt"), 0, 0]); break; case "cloak": parts.push([get("cloak"), 0, 0]); break;
+    case "shoulders": parts.push([get("farPad"), 30, -4], [get("nearPad"), -8, 0]); break; case "gloves": parts.push([get("farFore"), 24, -3, -0.2], [get("nearFore"), 0, 0, 0.12]); break;
+    case "legs": if (whole) parts.push([pictureLayer(whole, tone(p)), 0, 0]); else for (const [back, x] of [[true, 13], [false, -9]] as const) parts.push([shin(h, a, null, back, "legs"), x, 25], [thigh(h, a, back), x, 0]); break;
+    case "boots": if (whole) parts.push([pictureLayer(whole, tone(p)), 0, 0]); else for (const [back, x] of [[true, 20], [false, -9]] as const) parts.push([shin(h, null, a, back, "boots"), x, 0], [foot(h, a, back), x, 24]); break;
   }
-  const big = document.createElement("canvas"); big.width = big.height = 480; const g = big.getContext("2d", { willReadFrequently: true })!; g.translate(240, 240);
-  for (const [d, x, y, r] of parts) { g.save(); g.translate(x * d.scale, y * d.scale); g.rotate(r ?? 0); g.drawImage(d.canvas, -d.canvas.width * d.ax, -d.canvas.height * d.ay); g.restore(); }
-  const px = g.getImageData(0, 0, 480, 480).data; let x0 = 480, y0 = 480, x1 = 0, y1 = 0;
-  for (let y = 0; y < 480; y += 2) for (let x = 0; x < 480; x += 2) if (px[(y * 480 + x) * 4 + 3]! > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const w = x1 - x0 + 4, t = y1 - y0 + 4, k = Math.min(94 / w, 94 / t, 1.15);
-  return drawing(100, 100, 0, c => { c.imageSmoothingQuality = "high"; c.drawImage(big, x0 - 2, y0 - 2, w, t, (-w * k) / 2, -50 - (t * k) / 2, w * k, t * k); });
+  // three pixels a unit, then cut to what is there
+  const N = 720, big = document.createElement("canvas"); big.width = big.height = N; const g = big.getContext("2d", { willReadFrequently: true })!; g.imageSmoothingQuality = "high"; g.translate(N / 2, N / 2); g.scale(3, 3);
+  for (const [d, x, y, r] of parts) { if (!d) continue; g.save(); g.translate(x, y); g.rotate(r ?? 0); g.scale(1 / d.scale, 1 / d.scale); g.drawImage(d.canvas, -d.canvas.width * d.ax, -d.canvas.height * d.ay); g.restore(); }
+  const px = g.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = 0, y1 = 0;
+  for (let y = 0; y < N; y += 3) for (let x = 0; x < N; x += 3) if (px[(y * N + x) * 4 + 3]! > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const w = x1 - x0 + 6, v = y1 - y0 + 6, k = Math.min(94 / w, 94 / v, 0.8);
+  return drawing(100, 100, 0, c => { c.imageSmoothingQuality = "high"; c.drawImage(big, x0 - 3, y0 - 3, w, v, (-w * k) / 2, -50 - (v * k) / 2, w * k, v * k); }, 2);
 }
 const icons = new Map<string, Drawing>(), urls = new Map<string, string>();
 export function drawIcon(base: number, p: Piece): Drawing { const k = `${base}/${key(p)}`; if (!icons.has(k)) icons.set(k, iconOf(base, p)); return icons.get(k)!; }
 export function iconUrl(base: number, p: Piece): string { const k = `${base}/${key(p)}`; if (!urls.has(k)) urls.set(k, drawIcon(base, p).canvas.toDataURL()); return urls.get(k)!; }
-export const pieceOf = (i: Item): Piece => ({ style: styleOf(i), rarity: i.rarity, dye: null });
+export const pieceOf = (i: Item): Piece => { const named = namedOf(i); return { style: styleOf(i), rarity: i.rarity, dye: null, ...(named ? { named } : {}) }; };
 export const itemUrl = (i: Item) => iconUrl(i.base, pieceOf(i));

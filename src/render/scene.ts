@@ -15,6 +15,7 @@ import { dressed, type Look } from "../core/look";
 import type { Player } from "../core/player";
 import { drawIcon, pieceOf } from "./armor";
 import { HeroFigure } from "./herofigure";
+import { loadItemArt } from "./itemart";
 import { loadHeads } from "./rig";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
@@ -55,7 +56,7 @@ export class Scene {
     const act = ACTS[game.stage?.act ?? 0]!, boss = game.map.foes.find(f => f.boss);
     const need = new Set<string>([...act.foes.map(f => FOES[f]!.art), ...(boss ? [boss.foe] : []), "trader", ...UNITS.map(u => u.art), ...(game.stage ? [] : ["cook", "hub-armory", "hub-gate"]), "hub-team"]);
     if (act.foes.includes("blueberry")) need.add(FOES.berrylet!.art);
-    await Promise.all([loadHeads(), ...[...need].map(loadSheet)]);
+    await Promise.all([loadHeads(), loadItemArt(), ...[...need].map(loadSheet)]);
     this.clear(); this.game = game; this.act = game.stage?.act ?? 0;
     const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
     this.mate(game.me);
@@ -248,7 +249,7 @@ export class Scene {
         if (d.kind === "item") {
           const it = d.item!, color = RARITIES[it.rarity]!.color, pic = drawIcon(it.base, pieceOf(it)), key = `${it.base}/${it.style}/${it.level}/${it.rarity}`; if (!this.icons.has(key)) this.icons.set(key, Texture.from(pic.canvas));
           if (it.rarity > 0) { beam = new Graphics(); const tall = [0, 60, 130, 220, 330][it.rarity]!; for (let i = 0; i < 6; i++) beam.rect(-9 - it.rarity * 1.5, -tall * ((i + 1) / 6), 18 + it.rarity * 3, tall / 6 + 0.5).fill({ color, alpha: 0.62 * (1 - i / 6) }); for (let i = 0; i < 6; i++) beam.rect(-3, -tall * ((i + 1) / 6), 6, tall / 6 + 0.5).fill({ color: "#ffffff", alpha: 0.6 * (1 - i / 6) }); box.addChild(beam); }
-          const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.34); box.addChild(s);
+          const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.272); box.addChild(s);
           if (it.rarity > 1) { const l = label(`${nameOf(it)} · Level ${it.level}`, color, 16); l.y = -52; box.addChild(l); } else { const l = label(`Level ${it.level}`, color, 14); l.y = -40; box.addChild(l); }
         } else box.addChild(d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
         this.things.addChild(box); v = { box, beam }; this.drops.set(d, v);
