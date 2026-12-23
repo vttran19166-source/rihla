@@ -12,7 +12,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Playing together, rarer finds, more Arabic~~ (done in 0.4, on request). **Open:** a party on real phones over a real connection.
 - ~~Accounts, with the journey on every device~~ (done in 0.5, on request).
 - ~~Harder, weapon chains, named items, new maps and graphics, low health on the whole screen~~ (done in 0.6, on request). 
-- ~~Levels that open the road, work on the notice board, stamina and other potions, equipment that wears out, practice with skills, traps and ambushes~~ (done in 0.7, on request). **Open:** the owner's judgement of how much grinding feels good; more to spend gold on in the last regions.
+- ~~Levels that open the road, work on the notice board, stamina and other potions, equipment that wears out, practice with skills, traps and ambushes~~ (done in 0.7, on request). **Open:** the owner's judgement of how much grinding feels good.
 - ~~Map challenges, gadgets, craftwork, kegs and runaways, five tries a day, choosing how to walk~~ (0.8, on request).
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
 - Better sounds. A practice place in camp.
@@ -20,10 +20,10 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 
 ## Next, chosen by the owner
 Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
-1. **A camp that grows (0.9).** Rescued travelers come to live there: a farmer grows herbs, a carpenter makes the storage bigger, a teacher gives Arabic lessons. Gold gets a purpose. With it **companion missions:** companions that stay at home gather herbs or scrap.
+1. ~~A camp that grows, with companion missions~~ (0.9). On request also: a slower Heavy Swordsman who stuns, and dropping items for friends.
 2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
 3. **Raider book, daily map, endless road (0.11).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
-4. **Camel to ride, trading between friends (0.12).** The camel has its own saddle and bags. Trading has a limit, so rare finds stay special, and needs the server to guard items first.
+4. **Camel to ride (0.12).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
 
 ## M3: Places with a character
 - ~~Weather, bridges, villages, towers and other places on the maps~~ (done in 0.6).
@@ -33,7 +33,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - *Done when:* a map can be recognised from a screenshot, without its name.
 
 ## M4: Depth of loot
-- 60 named items (23 since 0.6), a stash, comparing builds, choosing one extra value again at the smith.
+- 60 named items (23 since 0.6), ~~a stash~~ (0.9), comparing builds, choosing one extra value again at the smith.
 - Skill variants: each skill gets two different forms.
 - *Done when:* three clearly different ways to play exist for each hero.
 

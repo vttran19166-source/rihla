@@ -12,6 +12,7 @@ import WORDS from "../content/words.json";
 import { STOCK_MAX, SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 import { gainXp, skillPower, skillWait } from "./hero";
 import { makeItem, type Item, type LootLuck } from "./items";
+import { receive } from "./village";
 import { buildCamp, buildMap, flood, tileAt, walkable, type FoeSpot, type GameMap, type Spot, type Thing } from "./map";
 import { gather, hurtAlly, stepAllies, useAbility, type AllyState } from "./allies";
 import { addUnit } from "./merge";
@@ -39,12 +40,12 @@ export interface FoeState {
 /** An attack that can be seen coming, or a place that keeps hurting. */
 export interface Area { shape: "circle" | "cone" | "line"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt" | "keg" | "net"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
 export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring" | "barrel"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
-export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot. */ owner: number; id: number }
+export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot; 0: put down by a player, for anyone. */ owner: number; id: number; /** Who put it down, and whether that player has walked away from it since. */ by?: number; off?: boolean }
 /** p: the player it is about. own: comes straight from a move of that player, who has already seen it. */
 export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
-  | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
+  | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
   | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
@@ -71,7 +72,7 @@ export class Game {
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
   /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
   twist(id: TwistId) { return this.twists.includes(id); }
-  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { thing: Thing; slips: Set<number>; silent: Set<number> } | null = null; protected nextId = 1; private hazardWait = 6; protected crowd = 1;
+  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { thing: Thing; slips: Set<number>; silent: Set<number> } | null = null; nextId = 1; private hazardWait = 6; protected crowd = 1;
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -513,6 +514,7 @@ export class Game {
   private stepDrops(dt: number) {
     const me = this.me;
     for (const d of this.drops) {
+      if (!d.owner) { d.t += dt; if (this.shared) { const by = this.playerOf(d.by!); if (by) this.atGift(d, by); } else if (this.atGift(d, me)) this.takeGift(d.id); continue; }
       const p = this.playerOf(d.owner); if (!p) { d.done = true; continue; }
       d.t += dt; if (p.away || p.hero.dead) continue; this.me = p; const h = p.hero;
       const dx = h.x - d.x, dy = h.y - d.y, far = Math.hypot(dx, dy);
@@ -527,6 +529,22 @@ export class Game {
     }
     this.me = me;
   }
+
+  /** Takes something out of the bag and puts it on the ground, where anyone can pick it up. */
+  putDown(item: Item): boolean { const { bag } = this.profile, at = bag.indexOf(item); if (at < 0 || this.hero.dead || this.finished) return false; bag.splice(at, 1); if (this.give(item)) return true; bag.splice(at, 0, item); return false; }
+  give(item: Item): boolean {
+    if (this.finished || this.drops.filter(d => d.by === this.me.id).length >= PARTY.gifts) return false;
+    delete item.craft; const at = this.scatter(this.hero.x, this.hero.y); this.drops.push({ ...at, kind: "item", amount: 1, item, t: 0, done: false, owner: 0, by: this.me.id, off: false, id: this.nextId++ }); return true;
+  }
+  /** This player stands on it. Whoever put it down has to walk away first, so it does not jump back. */
+  protected atGift(d: Drop, p: Player): boolean { const far = Math.hypot(p.hero.x - d.x, p.hero.y - d.y); if (d.by === p.id && !d.off) { if (far > 1.6) d.off = true; return false; } return d.t > 0.45 && far < 0.8 && !p.hero.dead && p.profile.bag.length < p.profile.bagSize; }
+  /** Picks up what a player put down. */
+  takeGift(id: number): boolean {
+    const d = this.drops.find(d => d.id === id && !d.owner && !d.done), h = this.hero; if (!d || h.dead || Math.hypot(h.x - d.x, h.y - d.y) > 2.2 || (d.by === this.me.id && !d.off)) return false;
+    d.done = true; if (!this.shared) receive(this.profile, d.item!); this.emit({ k: "loot", item: d.item!, where: "bag", fresh: false, gift: true }); if (d.by !== this.me.id) this.emit({ k: "took", by: d.by!, item: d.item! }); return true;
+  }
+  /** Alone: what still lies there when the hero leaves goes back into the bag. */
+  reclaim() { for (const d of this.drops) if (!d.owner && !d.done) { d.done = true; receive(this.profile, d.item!); } }
 
   /* ---------- the hero gets hurt ---------- */
   private hurtHero(amount: number, from: FoeState | null): boolean {

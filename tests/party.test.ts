@@ -3,6 +3,7 @@ import { STAGES } from "../src/content/acts";
 import { HEROES } from "../src/content/heroes";
 import { PARTY } from "../src/content/balance";
 import { Game, noInput, type Input } from "../src/core/game";
+import { makeItem } from "../src/core/items";
 import { newProfile, type Profile } from "../src/core/profile";
 import { Mirror } from "../src/net/mirror";
 import { cleanName, fairProfile, newCode, PROTOCOL, readCode, readMessage, slim, type ToClient, type ToServer } from "../src/net/protocol";
@@ -112,4 +113,17 @@ describe("messages from outside", () => {
   it("nobody can bring impossible equipment", () => { const p = player(); p.heroes.wanderer.worn.weapon!.stats.damage = 1e9; p.heroes.wanderer.worn.weapon!.up = 999; p.heroes.wanderer.worn.weapon!.level = 1; const f = fairProfile(JSON.parse(JSON.stringify(slim(p)))); expect(f.heroes.wanderer.worn.weapon!.stats.damage).toBeLessThan(100); expect(f.heroes.wanderer.worn.weapon!.up).toBeLessThanOrEqual(10); expect(fairProfile("nonsense").heroes.wanderer.worn.weapon).toBeTruthy(); });
   it("names and codes are safe", () => { expect(cleanName("<b>Ali</b>  ٣ سَلام\u202e")).toBe("bAlib ٣ سَلام"); expect(cleanName(5)).toBe(""); const rng = seeded(1); for (let i = 0; i < 50; i++) { const c = newCode(rng); expect(readCode(c.toLowerCase())).toBe(c); } expect(readCode("AAAAA")).toBeNull(); expect(readCode("../..")).toBeNull(); });
   it("someone who floods the room is sent away", () => { const w = world(2), h = w.homes[0]!; for (let i = 0; i < 400; i++) if (h.seat) w.room.receive(h.seat, '{"k":"use"}'); expect(h.seat).toBeNull(); expect(w.room.seats[0]!.send).toBeNull(); });
+  it("an item that is put down goes to the friend who walks over it, once", () => {
+    const w = world(3, 0.05); pass(w, 0.5); const [a, b, c] = w.homes as [Home, Home, Home], item = makeItem(4, "breaker", seeded(8), { any: true, fortune: 50 }); a.profile.bag = [item]; const own = (h: Home) => h.profile.bag.length;
+    expect(a.mirror!.putDown(item)).toBe(true); expect(own(a)).toBe(0); pass(w, 1); expect(a.mirror!.giving).toHaveLength(0); const lies = w.room.game.drops.filter(d => !d.owner); expect(lies).toHaveLength(1); for (const h of w.homes) expect(h.mirror!.drops.filter(d => !d.owner)).toHaveLength(1);
+    for (const h of [b, c]) { const p = w.room.game.playerOf(h.id)!; p.hero.x = lies[0]!.x; p.hero.y = lies[0]!.y; } pass(w, 1.5); expect(own(b) + own(c)).toBe(1); expect(own(a)).toBe(0); const got = [...b.profile.bag, ...c.profile.bag][0]!; expect(got.base).toBe(item.base); expect(got.stats).toEqual(item.stats); expect(got.uid).not.toBe(item.uid);
+  });
+  it("what nobody picks up comes back when the party moves on", () => {
+    const w = world(2, 0.05); pass(w, 0.5); const a = w.homes[0]!, item = makeItem(4, "breaker", seeded(9), { any: true }); a.profile.bag = [item]; a.mirror!.putDown(item); pass(w, 0.6); expect(a.profile.bag).toHaveLength(0);
+    a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 1); expect(w.room.game.stage).not.toBeNull(); expect(a.profile.bag).toHaveLength(1);
+  });
+  it("an impossible item is refused", () => {
+    const item = makeItem(4, "breaker", seeded(8), { any: true }); expect(readMessage(JSON.stringify({ k: "give", item }))).toMatchObject({ k: "give" }); expect(readMessage(JSON.stringify({ k: "give", item: { ...item, base: 9999 } }))).toBeNull(); expect(readMessage(JSON.stringify({ k: "give", item: { ...item, junk: "x".repeat(5000) } }))).toBeNull();
+    const m = readMessage(JSON.stringify({ k: "give", item: { ...item, stats: { damage: 1e9 }, junk: 1 } })) as Extract<ToServer, { k: "give" }>; expect(m.item.stats.damage ?? 0).toBeLessThan(1e5); expect(m.item).not.toHaveProperty("junk");
+  });
 });

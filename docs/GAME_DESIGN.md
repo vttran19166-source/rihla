@@ -1,4 +1,4 @@
-# Game design (version 0.8)
+# Game design (version 0.9)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
@@ -33,7 +33,7 @@ There is no magic, so there are no mages. Every class starts in plain gear that 
 |---|---|---|---|
 | Swordsman | Fast blade. Stays close and never stands still. | Rhythm: every hit with the sword makes the next ones 3% faster, up to 24% | Flying Crescent, Dash Strike, Sand Whirl, Hundred Cuts |
 | Archer | Strong from afar, weak up close. Keep moving. | Long shot: +25% damage to raiders more than 5 steps away | Arrow Fan, Piercing Shot, Arrow Rain, Storm Arrow |
-| Heavy Swordsman | Slow, tough, with a sword as big as he is. | Sturdy: takes 12% less damage and breaks guards twice as fast | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
+| Heavy Swordsman | Slow and tough. Every blow with his huge sword stuns. | Sturdy: takes 12% less damage and breaks guards twice as fast | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
 | Support | Keeps the caravan alive and makes companions fierce. | Leader of the caravan: companions hit 45% harder and have 45% more health | Bandages, Pushing Charge, Rally Banner, Caravan Charge |
 | Assassin | Bow from afar, two daggers up close. Quick in, quick out. | First strike: +40% damage to raiders that are still unhurt, and to stunned ones | Shadow Step, Ring of Knives, Smoke Pot, Ten Marks |
 
@@ -49,9 +49,9 @@ Each class has three types of weapon. The type decides the basic attack and the 
 | Swordsman | Curved sword | Cut, cut back, full turn | **Sweep:** +8% damage for every extra raider in the same cut, up to five |
 | Swordsman | Long sword | Cut, long thrust, cut from above | **Pommel:** Every 4th hit stuns for 0.8 seconds |
 | Swordsman | Twin swords | Left, right, lunge, crossed blades | **Second wind:** Every cut that hits heals 0.5% health |
-| Heavy Swordsman | Greatsword | Swing, swing back, crash | **Unbroken:** +25% damage while you are below half health |
-| Heavy Swordsman | Hammer | Crash, crash, shake everything around | **Echo:** Every 3rd blow shakes the ground again for 50% damage |
-| Heavy Swordsman | Battle axe | Full turn, full turn, split | **Harvest:** Every defeat adds 5% damage for 5 seconds, up to five times |
+| Heavy Swordsman | Greatsword | Slow swing, swing back, crash; all of them stun | **Unbroken:** +25% damage while you are below half health |
+| Heavy Swordsman | Hammer | Crash, crash, shake everything around; the slowest, and stuns the longest | **Echo:** Every 3rd blow shakes the ground again for 50% damage |
+| Heavy Swordsman | Battle axe | Full turn, full turn, split; short stuns | **Harvest:** Every defeat adds 5% damage for 5 seconds, up to five times |
 | Support | Spear | Thrust, thrust, wide sweep, far thrust | **Reach:** +30% damage to raiders at the tip of the spear |
 | Support | Mace and shield | Blow, blow, shield bash | **Shield:** You take 15% less damage |
 | Support | Sling staff | Stone, stone, three stones | **Supplies:** Every hit heals your companions 2% health |
@@ -94,6 +94,20 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 | White Tiger | Fighter | +3% walking speed for you | **Pounce:** Jumps on the strongest raider nearby and stuns it |
 | Lion | Fighter | +5% damage for you | **Roar:** Stuns and hurts all raiders around him |
 | Tower Elephant | Guard | +6% skill damage for you | **Stampede:** Runs straight through the raiders and throws them aside |
+
+## The camp
+Travelers who were freed come to live in the camp. After the first map with captured travelers there is a farmer and a teacher, after the second a carpenter and a stable keeper. Everyone has a place with five levels, paid with gold and scrap; a place can be raised as far as the number of different rescue maps that were beaten (there are five). A yellow sign shows where something waits. In a party everyone sees their own village.
+
+| Place | What it does | From level 1 to 5 |
+|---|---|---|
+| Field, farmer | Grows herbs for every map that is beaten, and holds those of four maps. From level 3 also a meal | 4, 7, 10, 14, 18 herbs |
+| School, teacher | A lesson of five words after every beaten map, two can wait. All right: experience | 3%, 3.5%, 4%, 5%, 6% of a level |
+| Workshop, carpenter | A store for items; nothing in it becomes scrap | 12, 20, 30, 40, 50 places |
+| Stable, stable keeper | Sends companions on missions | 1, 1, 2, 2, 3 at a time, and they carry up to 75% more |
+
+**Price of a level:** 150, 1,500, 5,000, 14,000 and 30,000 gold with 3, 10, 25, 50 and 90 scrap.
+
+**Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
 
 ## Raiders
 Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
@@ -250,6 +264,7 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 Up to six players in one party, through a code or a link. One map, one server that decides everything.
 
 - Everyone has an own bag, own loot, own gold and own companions (3 each alone or with two, 2 with three or four, 1 with five or six). Nobody can take another player's find.
+- **Giving something away:** an item that is dragged out of the bag lies on the ground, for everyone to see. Whoever walks over it takes it, once, if there is room in the bag. The one who dropped it has to walk away first to take it back. What nobody takes goes back to its owner when the party moves on. Each player can have twelve items lying there.
 - Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
 - Low levels are lifted to the level of the map, so friends of any level can play together.
 - Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down.

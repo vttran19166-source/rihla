@@ -1,3 +1,5 @@
+import { plotById, PLOTS } from "../content/village";
+import { lives, villageProps, waits } from "../core/village";
 import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
 import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
@@ -60,7 +62,7 @@ export class Scene {
     this.clear(); this.game = game; this.act = game.stage?.act ?? 0;
     const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
     this.mate(game.me);
-    for (const p of game.map.props) this.prop(p);
+    for (const p of game.map.props) this.prop(p); if (!game.stage) this.village();
     for (const t of game.map.things) this.thing(t);
     this.camX = sx(game.hero.x, game.hero.y); this.camY = sy(game.hero.x, game.hero.y);
     const light = (this.night() && act.theme.night) || mood?.light; this.shade.visible = !!light; this.shade.tint = light ?? "#ffffff"; this.shade.blendMode = "multiply";
@@ -95,7 +97,7 @@ export class Scene {
     for (const s of this.chunks.values()) s.destroy({ texture: true, textureSource: true }); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = [];
+    this.heroes.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -115,6 +117,12 @@ export class Scene {
     const wide = (S.SHADOWS[p.type] ?? 0) * p.size, dark = wide ? this.shadow(p.x, p.y, wide) : null; if (dark) this.shadows.addChild(dark);
     this.propViews.push({ s, x: p.x, y: p.y, dark, sway: { tree: 0.022, reeds: 0.07, flowers: 0.05, crop: 0.05, banner: 0.03, bush: 0.02 }[p.type as string] ?? 0 });
   }
+  /** What stands on the places of the camp now. Everyone in a party sees their own village. */
+  village() {
+    if (this.game.stage) return; for (const v of this.propViews.splice(this.homes < 0 ? this.propViews.length : this.homes)) { v.s.destroy(); v.dark?.destroy(); }
+    this.homes = this.propViews.length; for (const p of villageProps(this.game.profile)) this.prop(p); for (const { id } of PLOTS) this.repaint(id);
+  }
+  private homes = -1;
   private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
     const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
@@ -129,6 +137,10 @@ export class Scene {
       else if (t.type === "cage") { box.addChild(this.draw("cage0", () => S.drawCage(false))); person("trader", 1); if (!t.used) box.addChild(this.draw("cage1", () => S.drawCage(true))); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
       else if (t.type === "trader") person("trader", 1.05, "Trader"); else if (t.type === "cook") person("cook", 1.05, "Cook: words"); else if (t.type === "units") person("u_crossbow", 1, "Companions");
+      else if (t.type === "farm" || t.type === "wood" || t.type === "school" || t.type === "stable") {
+        const p = this.game.profile, plot = plotById(t.type); if (!lives(p, t.type)) { const l = label("Empty place", "#e6d3a8", 15); l.y = -30; box.addChild(l); return; }
+        person("trader", 1, plot.who); if (waits(p, t.type)) { const l = label("!", "#ffe14a", 34); l.y = -TALL - 30; box.addChild(l); }
+      }
       else { const l = label({ smith: "Smithy", camp: "Hero tent", travel: "Travel" }[t.type as "smith"], "#fff3cf", 19); l.y = t.type === "travel" ? -190 : -176; l.x = t.type === "travel" ? 0 : t.type === "smith" ? 26 : -26; box.zIndex += 200; box.addChild(l); }
     };
     paint(); this.objects.set(t, { box, paint });

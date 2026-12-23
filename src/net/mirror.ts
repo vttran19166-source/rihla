@@ -1,4 +1,6 @@
 import { STAGES } from "../content/acts";
+import { PARTY } from "../content/balance";
+import { receive } from "../core/village";
 import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
 import { UNITS } from "../content/units";
 import type { AllyState } from "../core/allies";
@@ -72,7 +74,7 @@ export class Mirror extends Game {
     if (s.shx) for (const x of this.shots) if (s.shx.includes(x.id)) x.done = true;
     if (s.u) for (const i of s.u) if (this.map.things[i]) this.map.things[i]!.used = true;
     if (s.g) { const { wave, leaving, ...goal } = s.g; this.goal = goal; this.wave = wave; this.leaving = leaving; } if (s.n !== undefined) this.defeated = s.n;
-    for (const [id, x, y, kind, amount, item, t] of (o.d ?? []) as Row[]) this.drops.push({ id: id as number, x: x as number, y: y as number, kind: kind as "gold", amount: amount as number, ...(item ? { item: JSON.parse(item as string) as Item } : {}), t: t as number, done: false, owner: this.id });
+    for (const [id, x, y, kind, amount, item, t, by] of (o.d ?? []) as Row[]) this.drops.push({ id: id as number, x: x as number, y: y as number, kind: kind as "gold", amount: amount as number, ...(item ? { item: JSON.parse(item as string) as Item } : {}), t: t as number, done: false, ...(by ? { owner: 0, by: by as number } : { owner: this.id }) });
     if (o.dx) for (const d of this.drops) if (o.dx.includes(d.id)) d.done = true;
     if (o.m) this.mine(o.m, s.t);
     for (const e of [...(s.e ?? []), ...(o.e ?? [])]) this.hear(e as GameEvent & { i?: number }, s.t);
@@ -96,7 +98,8 @@ export class Mirror extends Game {
     if (mine && e.k === "potion" && e.paid) this.profile.stock[e.id] = Math.max(0, this.profile.stock[e.id] - 1); if (e.k === "supply") this.profile.stock[e.id] = Math.min(STOCK_MAX, this.profile.stock[e.id] + 1); if (e.k === "herb") this.profile.herbs += e.n;
     if (e.k === "gadget") addGadget(this.profile, e.id); if (e.k === "stars" && this.stage) this.profile.stars[this.stage.id] = Math.max(this.profile.stars[this.stage.id] ?? 0, e.n);
     if (e.k === "unit") { addUnit(this.profile, e.id); this.me.measure(this.level); }
-    if (e.k === "loot") { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, e.item); e = { ...e, where, fresh: this.profile.looks.length > known }; }
+    if (e.k === "gave") { const { uid } = e; this.giving = this.giving.filter(x => String(x.item.uid) !== uid); return; }
+    if (e.k === "loot" && e.gift) receive(this.profile, e.item); else if (e.k === "loot") { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, e.item); e = { ...e, where, fresh: this.profile.looks.length > known }; }
     if (e.k === "finish" || e.k === "dead") { if (!this.over) { tire(this.profile, e.k === "finish"); const s = this.stage; if (e.k === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); } this.over = e.k; this.order = null; }
     // what others do is shown as late as they are
     if (!mine && (e.k === "begin" || e.k === "cast")) this.helds.push({ t, e }); else this.events.push(e);
@@ -115,7 +118,8 @@ export class Mirror extends Game {
     for (const f of this.foes as FoeState[]) { if (f.state !== "sleep") this.slide(f, now); f.flash = Math.max(0, f.flash - dt); f.t -= dt; }
     for (const a of this.areas) { a.t += dt; if (a.t >= a.wait + a.life) a.done = true; }
     for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
-    for (const d of this.drops) { d.t += dt; const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
+    for (const x of [...this.giving]) if ((x.t += dt) > 8) { this.giving.splice(this.giving.indexOf(x), 1); receive(this.profile, x.item); }
+    this.askWait -= dt; for (const d of this.drops) { d.t += dt; if (!d.owner) { if (this.atGift(d, me) && this.askWait <= 0 && !this.over) { this.askWait = 0.4; this.send({ k: "take", id: d.id }); } continue; } const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
     this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
   private slide(e: Spot & object, now: number) {
@@ -131,6 +135,10 @@ export class Mirror extends Game {
   }
   /** The hero stops: the page is hidden or a window is open. */
   still() { this.order = null; this.sent = null; this.send({ k: "i", n: this.count_, x: 0, y: 0, a: false, s: -1, d: false, p: false, q: -1, g: -1, u: -1, aim: null, foe: 0 }); }
-  override use() { const t = this.nearby(); if (!t || this.hero.dead) return; if (["smith", "camp", "travel", "trader", "cook", "units"].includes(t.type)) this.events.push({ k: "place", type: t.type as Thing["type"], p: this.id }); else this.send({ k: "use" }); }
+  override use() { const t = this.nearby(); if (!t || this.hero.dead) return; if (!this.stage) this.events.push({ k: "place", type: t.type as Thing["type"], p: this.id }); else this.send({ k: "use" }); }
+  /** Put down, and not yet heard of from the room: after a while it comes back. */
+  giving: { item: Item; t: number }[] = []; private askWait = 0;
+  override give(item: Item) { if (this.over || this.drops.filter(d => d.by === this.id).length + this.giving.length >= PARTY.gifts) return false; delete item.craft; this.giving.push({ item, t: 0 }); this.send({ k: "give", item }); return true; }
+  override reclaim() { for (const x of this.giving.splice(0)) receive(this.profile, x.item); }
   override answer(ar: string) { this.send({ k: "word", a: ar }); return false; }
 }

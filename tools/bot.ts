@@ -12,6 +12,8 @@ import { choicesOf, craftAt, raiseCraft } from "../src/core/crafts";
 import { gadgetLevel, toggleGadget } from "../src/core/gadgets";
 import { countPlay, playsLeft } from "../src/core/plays";
 import { fits } from "../src/core/items";
+import { build, endLesson, greet, harvest, passMap, send, tripSlots } from "../src/core/village";
+import { PLOTS } from "../src/content/village";
 import { claim, fillBoard, track } from "../src/core/bounties";
 import { heroById, TALENTS } from "../src/content/heroes";
 
@@ -65,6 +67,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
 /** Between maps: wear the best, spend points, visit the smith. */
 export function tidy(p: Profile) {
   const h = heroOf(p); for (const i of p.bag) unseal(p, i, 0);
+  for (const { id } of PLOTS) if (p.gold > 400) build(p, id); harvest(p); while (endLesson(p) >= 0); for (let n = p.village.trips.length - 1; n >= 0; n--) greet(p, n, seeded(p.gold + n));
   repairAll(p); for (let n = 0; n < 3; n++) { claim(p, n, seeded(p.gold)); }
   for (const id of ["health", "stamina", "power", "guard"] as const) while (p.stock[id] < (id === "health" ? 6 : id === "stamina" ? 5 : 2) && cookOne(p, id));
   for (const i of [...p.bag]) if (canWear(p, i) && powerOf(h, i) > powerOf(h)) wearItem(p, i);
@@ -73,6 +76,7 @@ export function tidy(p: Profile) {
   for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => fits(g[0]!, h.id) && g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
   scrapAll(p, 1); if (p.bag.length > p.bagSize - 10) scrapAll(p, 2); if (p.bag.length > p.bagSize - 6) scrapAll(p, 4); if (p.gold > 1500) biggerBag(p);
   mergeAllUnits(p); p.team = UNITS.filter(u => starOf(p, u.id)).sort((a, b) => starOf(p, b.id) - starOf(p, a.id) || b.region - a.region).slice(0, teamSize(p)).map(u => u.id);
+  for (const u of UNITS) for (let s = 1; s < 4; s++) if (p.village.trips.length < tripSlots(p)) send(p, u.id, s, "scrap");
   const skills = heroById(h.id).skills;
   for (let k = 0; pointsFree(h) && k < 60; k++) if (k % 2 ? !raiseTalent(h, TALENTS[(k >> 1) % TALENTS.length]!.id) : !raiseSkill(h, skills[(k >> 1) % 4]!.id)) continue;
   for (const i of Object.values(h.worn)) for (let n = 0; n < choicesOf(i).length; n++) if (!craftAt(i, n)) raiseCraft(h, i, n, 0);
@@ -85,7 +89,7 @@ export function tidy(p: Profile) {
 export function beat(stage: Stage, p: Profile, skill: number, most = 40) {
   let visits = 0, lost = 0, last: ReturnType<typeof play> | null = null; const older = () => STAGES.filter(s => s.index < stage.index && (p.cleared[s.id] ?? 0) > p.tier).slice(-4);
   const left = (s: Stage) => playsLeft(p, s.id, p.plays.day), sleep = () => { p.plays = { day: p.plays.day + 1, n: {} }; };
-  const go = (s: Stage) => { countPlay(p, s.id, p.plays.day); const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); tidy(p); return r; };
+  const go = (s: Stage) => { countPlay(p, s.id, p.plays.day); const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); if (r.won) passMap(p); tidy(p); return r; };
   while (visits < most) {
     const list = older(); while (list.length && visits < most && tooLow(p, stage.index)) { const free = STAGES.filter(s => (p.cleared[s.id] ?? 0) > p.tier && left(s)).slice(-4); if (free.length) go(free[visits % free.length]!); else sleep(); }
     if (!left(stage)) sleep();

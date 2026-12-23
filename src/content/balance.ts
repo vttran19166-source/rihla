@@ -2,7 +2,7 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 82, foeDamage: 72, bossHealth: 7200, bossDamage: 70,
+  foeHealth: 84, foeDamage: 74, bossHealth: 7200, bossDamage: 70,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
   foeHealthMore: 0.036, bossHealthMore: 0.055, foeDamageMore: 0.006,
   /** The first map teaches the game. */
@@ -41,7 +41,7 @@ export const BALANCE = {
   /** Herbs: how often raiders and jars have some. */
   herbFoe: 0.09, herbJar: 0.35,
   /** So much slower levels come than one for every map: the road asks for work on older maps. */
-  xpSlow: 2.7,
+  xpSlow: 2.85,
   /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
   longRoad: 0.6,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
@@ -66,6 +66,8 @@ export const PARTY = {
   aidShare: 0.7,
   /** Friends below the level of a map find loot of at most this many levels above their own. */
   lootAhead: 3,
+  /** Items of one player that can lie on the ground for the others. */
+  gifts: 12,
   /** Seconds without an answer at a chest until the others stop waiting for a player, and until everyone leaves through the gate. */
   wordTime: 60, gateTime: 20,
 } as const;

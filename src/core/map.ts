@@ -1,3 +1,5 @@
+import { PLOTS } from "../content/village";
+import { PLOT_AT } from "./village";
 import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
 import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
 import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
@@ -8,7 +10,7 @@ export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg"; used: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable"; used: boolean }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 /** Road signs on a map: one for every word of a lesson. */
@@ -221,16 +223,17 @@ function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal !== "waves" && mains > 3 && rng() < 0.22) { const q = pick(rooms.slice(2, mains - 1), rng); if (way[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0) map.foes.push({ x: q.x, y: q.y, foe: pick(ACTS[stage.act]!.foes.slice(0, 2), rng), pack: 3000, sack: true }); }
 }
 
-/** The camp between the maps. */
+/** The camp between the maps. The four places of the village are always solid; what stands on them comes from core/village.ts. */
 export function buildCamp(): GameMap {
-  const width = 26, height = 26, tiles = new Uint8Array(width * height), mid = 13;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const d = Math.hypot(x + 0.5 - mid, y + 0.5 - mid); if (d < 8.6 + Math.sin(x * 1.3 + y) * 0.5) tiles[y * width + x] = d < 1.8 || Math.abs(x - y) < 1.1 || Math.abs(x + y - 25) < 1.1 ? 2 : 1; }
-  const map: GameMap = { width, height, tiles, start: { x: 14.2, y: 14.2 }, arena: { x: 13, y: 13 }, exit: { x: 8, y: 8 }, rooms: [{ x: mid, y: mid, r: 8 }], props: [], foes: [], things: [], packs: 0 };
+  const width = 36, height = 36, tiles = new Uint8Array(width * height), mid = 18;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const d = Math.hypot(x + 0.5 - mid, y + 0.5 - mid); if (d < 13 + Math.sin(x * 1.3 + y) * 0.5) tiles[y * width + x] = d < 1.8 || Math.abs(x - y) < 1.1 || Math.abs(x + y - 35) < 1.1 || (d > 8 && d < 9.1 && x + y > 33) ? 2 : 1; }
+  const map: GameMap = { width, height, tiles, start: { x: 19.2, y: 19.2 }, arena: { x: 18, y: 18 }, exit: { x: 13, y: 13 }, rooms: [{ x: mid, y: mid, r: 12 }], props: [], foes: [], things: [], packs: 0 };
   const solid = (x: number, y: number, r: number) => { for (let ty = 0; ty < height; ty++) for (let tx = 0; tx < width; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) tiles[ty * width + tx] = 4; };
-  map.props.push({ x: 7, y: 7, type: "gate", size: 1, look: 0, solid: true }, { x: 17.5, y: 7.6, type: "house", size: 1, look: 0, solid: true }, { x: 7.6, y: 17.5, type: "tent", size: 1, look: 0, solid: true });
-  solid(7, 7, 1.7); solid(17.5, 7.6, 1.9); solid(7.6, 17.5, 1.9);
-  map.things.push({ x: 8.9, y: 8.9, type: "travel", used: false }, { x: 16.4, y: 9.9, type: "smith", used: false }, { x: 9.9, y: 16.4, type: "camp", used: false }, { x: 18.2, y: 13.4, type: "trader", used: false }, { x: 13.4, y: 18.4, type: "cook", used: false }, { x: 8.3, y: 12.7, type: "units", used: false });
-  for (const [x, y, type] of [[19.6, 10.5, "tree"], [10.4, 19.8, "tree"], [18.6, 17.8, "tree"], [5.2, 13.4, "rock"], [13.2, 5.2, "tree"], [16.5, 19, "bush"], [19.5, 15.5, "bush"], [11.3, 11, "lamp"], [15.9, 15.3, "lamp"]] as const) { map.props.push({ x, y, type, size: 1, look: 1, solid: type !== "bush" }); if (type !== "bush") solid(x, y, 0.6); }
+  map.props.push({ x: 12, y: 12, type: "gate", size: 1, look: 0, solid: true }, { x: 22.5, y: 12.6, type: "house", size: 1, look: 0, solid: true }, { x: 12.6, y: 22.5, type: "tent", size: 1, look: 0, solid: true });
+  solid(12, 12, 1.7); solid(22.5, 12.6, 1.9); solid(12.6, 22.5, 1.9);
+  map.things.push({ x: 13.9, y: 13.9, type: "travel", used: false }, { x: 21.4, y: 14.9, type: "smith", used: false }, { x: 14.9, y: 21.4, type: "camp", used: false }, { x: 23.2, y: 18.4, type: "trader", used: false }, { x: 18.4, y: 23.4, type: "cook", used: false }, { x: 13.3, y: 17.7, type: "units", used: false });
+  for (const { id } of PLOTS) { const at = PLOT_AT[id]; solid(at.x, at.y, 1.25); map.things.push({ ...at.who, type: id, used: false }); }
+  for (const [x, y, type] of [[25.4, 9.6, "tree"], [9.6, 25.4, "tree"], [25.6, 25.2, "tree"], [7.4, 15.4, "tree"], [8, 19.4, "rock"], [16.4, 7.6, "tree"], [19.8, 8, "bush"], [28.8, 17.4, "bush"], [17.4, 29.2, "bush"], [16.3, 16, "lamp"], [20.9, 20.3, "lamp"]] as const) { map.props.push({ x, y, type, size: 1, look: 1, solid: type !== "bush" }); if (type !== "bush") solid(x, y, 0.6); }
   return map;
 }
 

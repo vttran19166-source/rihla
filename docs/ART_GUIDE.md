@@ -27,6 +27,8 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 2. **Travelers** to rescue: 4 different people. The trader stands in for them now.
 3. **Smith and gatekeeper** for the camp.
 
+**For the camp (0.9):** the four villagers all use the traveler with the straw hat now. Figures of their own from the Art Lab would help most here: a farmer (فَلَّاح), a teacher (مُعَلِّم), a carpenter (نَجَّار) and a stable keeper (سَائِس), standing, seen like the cook and the trader.
+
 ## Armor
 - Each piece is one layer, drawn around the joint it turns on. All five heroes use the same drawings; `BUILD` gives their width.
 - A style has its own silhouette first, its own colour second: someone must recognise it in one colour.

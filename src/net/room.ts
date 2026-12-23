@@ -57,6 +57,8 @@ export class Room {
         const full = this.seats.filter(s => s.send).length > 1 ? TIMES.travel : 0.01; for (const s of this.seats) s.held = 0;
         this.travel = { by: seat.id, stage: m.stage, tier: m.tier, tw, left: full, full, wait: [] }; this.travel.wait = this.behind(); this.road(); break;
       }
+      case "give": { const g = this.game, uid = String(m.item.uid); g.me = p; const ok = !p.away && !p.hero.dead && g.give(m.item); g.emit({ k: "gave", uid }); if (!ok) g.emit({ k: "loot", item: m.item, where: "bag", fresh: false, gift: true }); break; }
+      case "take": this.game.me = p; if (!p.away) this.game.takeGift(m.id); break;
       case "words": seat.words = m.n; seat.held = 0; break;
       case "wait": if (this.travel) { this.travel = null; this.all({ k: "stay", by: seat.id }); } break;
     }
@@ -95,11 +97,13 @@ export class Room {
     return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, supply: t.q, tool: t.g, unit: t.u, aim };
   }
   start(stage: number | null, tier: number, tw: TwistId[] = []) {
-    this.taught = false;
+    if (this.game.events.length) this.broadcast(); this.taught = false; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
     this.game = new Game(stage === null ? null : STAGES[stage]!, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
     for (const s of this.seats) { s.input = null; s.lastOwn = ""; s.drops.clear(); this.game.enter(s.id, s.profile, s.name); if (!s.send) this.game.leave(s.id, true); }
     for (const m of Object.values(this.rows)) m.clear(); for (const k of Object.values(this.known)) k.clear(); this.goal = ""; this.count = -1; this.left = 0;
-    this.changes(); this.party(); for (const s of this.seats) this.show(s);
+    // what nobody picked up goes back to its owner; without one it lies at the start of the next map
+    const home = new Map<Seat, WireEvent[]>(); for (const d of gifts) { const s = this.seats.find(s => s.id === d.by && s.send); if (s) home.set(s, [...(home.get(s) ?? []), { k: "loot", item: d.item!, where: "bag", fresh: false, gift: true, p: s.id }]); else this.game.drops.push({ ...d, x: this.game.map.start.x, y: this.game.map.start.y, id: this.game.nextId++, t: 0 }); }
+    this.changes(); this.party(); for (const s of this.seats) this.show(s); for (const [s, e] of home) this.tell(s, { k: "s", s: { t: r2(this.game.time) }, o: { e } });
   }
 
   /* ---------- telling the players ---------- */
@@ -132,8 +136,8 @@ export class Room {
     const g = this.game, p = g.playerOf(s.id), o: Own = {}; if (!p) return o;
     const m = ownRow(p, g.time, s.input ? s.input.n + s.age - 1 : -1), text = m.slice(1).join(); if (text !== s.lastOwn || (s.input && s.age < 4)) { s.lastOwn = text; o.m = m; }
     if (events.length) o.e = events;
-    const mine = g.drops.filter(d => d.owner === s.id), now = new Set(mine.map(d => d.id)), d = mine.filter(d => !s.drops.has(d.id)), dx = [...s.drops].filter(id => !now.has(id)); s.drops = now;
-    if (d.length) o.d = d.map(d => [d.id, r2(d.x), r2(d.y), d.kind, d.amount, d.item ? JSON.stringify(d.item) : null, r2(d.t)]); if (dx.length) o.dx = dx; return o;
+    const mine = g.drops.filter(d => d.owner === s.id || !d.owner), now = new Set(mine.map(d => d.id)), d = mine.filter(d => !s.drops.has(d.id)), dx = [...s.drops].filter(id => !now.has(id)); s.drops = now;
+    if (d.length) o.d = d.map(d => [d.id, r2(d.x), r2(d.y), d.kind, d.amount, d.item ? JSON.stringify(d.item) : null, r2(d.t), d.by ?? 0]); if (dx.length) o.dx = dx; return o;
   }
   private broadcast() {
     const g = this.game, events = g.events.filter(e => e.k !== "shot"); g.events = []; const s = this.changes(), open = events.filter(e => !PRIVATE.has(e.k)).map(e => wire(g, e)); if (open.length) s.e = open;

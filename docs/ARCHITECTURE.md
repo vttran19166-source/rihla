@@ -46,6 +46,11 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 ## Gadgets, craftwork, challenges, tries
 Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the rules around the save in `core/gadgets.ts`, `core/crafts.ts` and `core/plays.ts`; what they do in a fight is in `game.ts` (`useTool`, `twist`, `sheet.craft`). The two choices on an item come from its `uid` and are never saved, only what was chosen (`Item.craft`). Tries are counted in `app.ts` when a map begins, on the clock of the player.
 
+## The camp and items on the ground
+`src/content/village.ts` has the places, prices and missions; `src/core/village.ts` the rules. Who lives in the camp follows from the beaten rescue maps and is never stored; the levels, the harvest, the lessons, the missions and the store are in the save (`village`, `store`). `passMap` runs once after every beaten map. The tiles of the four places are the same for everyone, so a party shares one camp; `villageProps` gives what stands on them, from the player's own save, and the scene draws it locally.
+
+An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party the bag is on the player's side: `give` sends the item, which waits in `Mirror.giving` until the room says `gave`; without an answer it comes back after 8 seconds. `take` asks for one; the room checks the distance and gives it to the first who asks. `fairItem` cuts impossible values.
+
 ## Adding things
 - **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.

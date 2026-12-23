@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+- **The camp grows.** Free the captured travelers on the road and they come to live with you: a farmer, a teacher, a carpenter and a stable keeper. Each has a place that you build with gold and scrap, in five levels, and you see it grow. Whoever has already freed travelers finds them in camp at once.
+- **Field:** herbs grow with every map you beat; later also dates of strength and lentil soup.
+- **School:** a lesson of five Arabic words after every map you beat, for experience.
+- **Workshop:** a store of 12 to 50 places, for items you want to keep.
+- **Companion missions:** companions at home gather herbs, collect scrap or search for equipment, and are back after two to four maps you beat.
+- **Drop items for your friends.** Drag an item out of your bag (on a phone: hold it a moment first), or use its Drop button. It lies on the ground and whoever walks over it takes it. What nobody takes comes back to you when you travel on.
+- **Heavy Swordsman:** his blows are much slower, and nearly all of them stun. He has a little less health and damage. Hammer and axe follow the same idea.
+- **Swordsman:** more health and damage; **Assassin:** a little more health. All raiders are slightly tougher.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.8.2
 - **Much bigger and longer maps:** nearly twice as many places, each of them larger, so the way is more than twice as long, with twice the raiders. More wells, more road signs with Arabic words, more ambushes, and raiders on the way to the maps with waves.
 - **Friends open chests together.** Every player answers an Arabic word, and the chest opens when all are right. A mistake brings another word. The fight stands still meanwhile.

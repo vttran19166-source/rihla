@@ -14,7 +14,7 @@ export interface HeroClass { id: HeroId; name: string; about: string; /** What o
 const S = (s: Partial<Skill> & Pick<Skill, "id" | "name" | "info" | "shape" | "mult">): Skill => ({ cost: 0, cooldown: 0, unlock: 1, wind: 0.16, rest: 0.18, color: "#fff3cf", ...s });
 
 export const HEROES: HeroClass[] = [
-  { id: "wanderer", name: "Swordsman", about: "Fast blade. Stays close and never stands still.", passive: "Rhythm: every hit with the sword makes the next ones 3% faster, up to 24%", weapon: "blade", health: 125, damage: 1, speed: 4.6, size: 1.12,
+  { id: "wanderer", name: "Swordsman", about: "Fast blade. Stays close and never stands still.", passive: "Rhythm: every hit with the sword makes the next ones 3% faster, up to 24%", weapon: "blade", health: 144, damage: 1.1, speed: 4.6, size: 1.12,
     basic: S({ id: "cut", name: "Scimitar", info: "Cuts everything in front of you", shape: "arc", mult: 1, range: 1.75, angle: 1.05, wind: 0.13, rest: 0.19 }),
     skills: [
       S({ id: "crescent", name: "Flying Crescent", ar: "هِلَال طَائِر", info: "Throws a cutting wave through all raiders in a line", shape: "shots", mult: 1.9, cost: 22, cooldown: 1.2, count: 1, pierce: true, range: 8, width: 0.95, color: "#ffd35c" }),
@@ -28,13 +28,13 @@ export const HEROES: HeroClass[] = [
       S({ id: "pierce", name: "Piercing Shot", ar: "سَهْم ثَاقِب", info: "One heavy arrow through everything; pushes back", shape: "shots", mult: 3.4, cost: 26, cooldown: 4, unlock: 3, count: 1, pierce: true, range: 11, width: 0.65, push: 1.4, wind: 0.32, color: "#fff6b0" }),
       S({ id: "rain", name: "Arrow Rain", ar: "مَطَر السِّهَام", info: "Arrows fall on one place for 3 seconds and slow raiders", shape: "rain", mult: 0.75, cost: 38, cooldown: 8, unlock: 6, range: 2.5, time: 3, slow: 0.5, color: "#ffe14a" }),
       S({ id: "bolt", name: "Storm Arrow", ar: "سَهْم الْعَاصِفَة", info: "Lightning jumps between up to 8 raiders and stuns them", shape: "flurry", mult: 2.9, cost: 50, cooldown: 15, unlock: 10, range: 8, count: 8, stun: 1.2, color: "#9fe7ff" })] },
-  { id: "breaker", name: "Heavy Swordsman", about: "Slow, tough, with a sword as big as he is.", passive: "Sturdy: takes 12% less damage and breaks guards twice as fast", weapon: "greatsword", health: 165, damage: 1.35, speed: 4.1, size: 1.2,
-    basic: S({ id: "smash", name: "Greatsword", info: "A wide, heavy swing", shape: "arc", mult: 1.15, range: 1.85, angle: 1.3, wind: 0.24, rest: 0.26, push: 0.35 }),
+  { id: "breaker", name: "Heavy Swordsman", about: "Slow and tough. Every blow with his huge sword stuns.", passive: "Sturdy: takes 12% less damage and breaks guards twice as fast", weapon: "greatsword", health: 148, damage: 1.04, speed: 4.1, size: 1.2,
+    basic: S({ id: "smash", name: "Greatsword", info: "A wide, heavy swing", shape: "arc", mult: 1.5, range: 1.85, angle: 1.3, wind: 0.38, rest: 0.42, push: 0.35, stun: 0.35 }),
     skills: [
-      S({ id: "slam", name: "Ground Slam", ar: "رَجَّة الْأَرْض", info: "Shakes the ground around you and stuns", shape: "ring", mult: 1.7, cost: 25, cooldown: 3, range: 2.7, stun: 0.9, wind: 0.26, color: "#ff9d3c" }),
-      S({ id: "leap", name: "Boulder Leap", ar: "قَفْزَة", info: "Jumps onto raiders and lands with a crash", shape: "leap", mult: 2.4, cost: 26, cooldown: 6, unlock: 3, range: 5.5, width: 2.2, wind: 0.05, rest: 0.2, push: 0.8, color: "#ff9d3c" }),
+      S({ id: "slam", name: "Ground Slam", ar: "رَجَّة الْأَرْض", info: "Shakes the ground around you and stuns", shape: "ring", mult: 1.5, cost: 25, cooldown: 4, range: 2.8, stun: 1.6, wind: 0.32, color: "#ff9d3c" }),
+      S({ id: "leap", name: "Boulder Leap", ar: "قَفْزَة", info: "Jumps onto raiders and lands with a crash that stuns", shape: "leap", mult: 2.1, cost: 26, cooldown: 7, unlock: 3, range: 5.5, width: 2.2, wind: 0.05, rest: 0.3, push: 0.8, stun: 1, color: "#ff9d3c" }),
       S({ id: "ward", name: "Stone Skin", ar: "جِلْد الْحَجَر", info: "For 6 seconds you take half damage and hit back whoever hits you", shape: "ward", mult: 0.9, cost: 30, cooldown: 14, unlock: 6, time: 6, color: "#c8bda8" }),
-      S({ id: "crack", name: "Earthsplitter", ar: "شَقّ الْأَرْض", info: "Splits the ground in a long line and leaves it burning", shape: "crack", mult: 4.2, cost: 50, cooldown: 15, unlock: 10, range: 8, width: 1.25, stun: 1, burn: 0.6, wind: 0.34, color: "#ff7a2c" })] },
+      S({ id: "crack", name: "Earthsplitter", ar: "شَقّ الْأَرْض", info: "Splits the ground in a long line, stuns and leaves it burning", shape: "crack", mult: 3.8, cost: 50, cooldown: 16, unlock: 10, range: 8, width: 1.25, stun: 2, burn: 0.6, wind: 0.34, color: "#ff7a2c" })] },
   { id: "guide", name: "Support", about: "Keeps the caravan alive and makes companions fierce.", passive: "Leader of the caravan: companions hit 45% harder and have 45% more health", weapon: "spear", health: 135, damage: 0.95, speed: 4.5, size: 1.1,
     basic: S({ id: "thrust", name: "Spear", info: "A long thrust through everything in front of you", shape: "arc", mult: 0.95, range: 2.5, angle: 0.5, wind: 0.15, rest: 0.22 }),
     skills: [
@@ -42,7 +42,7 @@ export const HEROES: HeroClass[] = [
       S({ id: "charge", name: "Pushing Charge", ar: "هُجُوم", info: "Runs forward with the spear and stuns everyone in the way", shape: "dash", mult: 2, cost: 22, cooldown: 5, unlock: 3, range: 4, width: 1, stun: 0.8, wind: 0.06, rest: 0.12, color: "#d9f0b0" }),
       S({ id: "banner", name: "Rally Banner", ar: "رَايَة", info: "For 8 seconds everyone near the banner hits 35% harder and heals", shape: "banner", mult: 0, cost: 36, cooldown: 14, unlock: 6, range: 3.6, time: 8, heal: 0.02, color: "#8fd66f" }),
       S({ id: "herd", name: "Caravan Charge", ar: "قَافِلَة", info: "Five camels run through the raiders", shape: "shots", mult: 2.6, cost: 50, cooldown: 16, unlock: 10, count: 5, spread: 0.5, pierce: true, range: 11, width: 1.2, push: 1.2, shot: "camel", flight: 9, wind: 0.3, color: "#f2c777" })] },
-  { id: "assassin", name: "Assassin", about: "Bow from afar, two daggers up close. Quick in, quick out.", passive: "First strike: +40% damage to raiders that are still unhurt, and to stunned ones", weapon: "daggers", health: 100, damage: 0.92, speed: 5, size: 1.04,
+  { id: "assassin", name: "Assassin", about: "Bow from afar, two daggers up close. Quick in, quick out.", passive: "First strike: +40% damage to raiders that are still unhurt, and to stunned ones", weapon: "daggers", health: 107, damage: 0.92, speed: 5, size: 1.04,
     basic: S({ id: "quickshot", name: "Bow and daggers", info: "Shoots from afar and stabs up close", shape: "shots", mult: 0.85, count: 1, range: 6.5, width: 0.35, wind: 0.13, rest: 0.22, color: "#ff8d7a" }),
     near: S({ id: "stab", name: "Daggers", info: "Two quick stabs", shape: "arc", mult: 0.98, range: 1.6, angle: 0.85, wind: 0.09, rest: 0.14, color: "#ffd0c4" }),
     skills: [
