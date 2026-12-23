@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+- **New pictures for all equipment,** made with the Art Lab of Qal'a Defense: every weapon and every piece of armor in all eight styles. The hero wears and holds what the picture in the bag shows.
+- **Each of the 23 named legendary items has a look of its own,** such as an axe with a mill wheel, knives of palm leaves and armor like a fortress.
+- **Epic and legendary items shine** in the bag; common ones look a little worn. Dyes work on the new pictures too.
+- **Fixed:** guards of curved swords and daggers now slope down, and the mirror armor has no crossing straps any more.
+
 ## 0.7.0
 - **Levels open the road.** Every map after the first asks for a hero level, and levels come slower. Playing older maps again is part of the journey. Maps that were already beaten stay open.
 - **Notice board** with three pieces of work at a time, for experience, gold and herbs.

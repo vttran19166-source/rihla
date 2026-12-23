@@ -148,3 +148,9 @@ kbd{display:none}
 @media(prefers-reduced-motion:reduce){.vigor.tired{animation:none}}
 .note{margin-bottom:10px}.prac span{white-space:nowrap}.row button{display:inline-flex;align-items:center;justify-content:center;gap:7px}.note+.row{margin-top:10px}
 @media(max-height:480px) and (pointer:coarse){.pad .u1{right:250px;bottom:14px}.pad .u2{right:250px;bottom:70px}.pad .u3{right:250px;bottom:126px}}
+/* the finer an item, the more its place shines */
+.cell img,.ttl img,.reveal img,.tile img{filter:drop-shadow(0 2px 1px rgba(30,14,6,.45))}
+.cell.r0{background:radial-gradient(circle at 38% 28%,#f0e2c2,#a98a63 80%)}
+.cell.r3,.cell.r4{box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 4.5px rgba(255,255,255,.55),0 0 9px var(--c)}
+.cell.r3{background:linear-gradient(125deg,transparent 40%,rgba(255,255,255,.38) 41% 52%,transparent 53%),radial-gradient(circle at 42% 34%,#dcb4f7,#5e2f8c 78%)}
+.cell.r4{background:repeating-conic-gradient(from 8deg,rgba(255,244,190,.5) 0 12deg,transparent 12deg 30deg),radial-gradient(circle,#ffd98a,#c65f10 85%)}

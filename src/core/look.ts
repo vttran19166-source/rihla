@@ -1,19 +1,21 @@
 import type { HeroId } from "../content/heroes";
-import { SLOTS, type Slot } from "../content/items";
+import { SLOTS, type PowerId, type Slot } from "../content/items";
 import { DYES } from "../content/styles";
 import type { HeroSave } from "./hero";
 import type { WeaponId } from "../content/weapons";
 import { armOf } from "./hero";
-import { styleOf } from "./items";
+import { namedOf, styleOf } from "./items";
 
 /** What a hero looks like: the picture of every piece, apart from what it does. */
-export interface Piece { style: number; rarity: number; dye: string | null }
+export interface Piece { style: number; rarity: number; dye: string | null; /** The named item it is, when it shows its own look. */ named?: PowerId }
 export interface Look { hero: HeroId; /** The type of weapon. */ arm: WeaponId; pieces: Partial<Record<Slot, Piece>> }
 export function dressed(h: HeroSave): Look {
   const pieces: Look["pieces"] = {};
   for (const s of SLOTS) {
     const item = h.worn[s], style = h.look[s] ?? (item ? styleOf(item) : -1);
-    if (style >= 0) pieces[s] = { style, rarity: item?.rarity ?? 1, dye: DYES[h.dye[s] ?? 0]!.color };
+    if (style < 0) continue;
+    const named = item && h.look[s] === undefined ? namedOf(item) : undefined;
+    pieces[s] = { style, rarity: item?.rarity ?? 1, dye: DYES[h.dye[s] ?? 0]!.color, ...(named ? { named } : {}) };
   }
   return { hero: h.id, arm: armOf(h).id, pieces };
 }
