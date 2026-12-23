@@ -22,19 +22,20 @@ import { Effects } from "./fx";
 import { CHUNK, Ground } from "./ground";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
+import { GADGET } from "../content/gadgets";
 import * as S from "./shapes";
 
 /** One to ten, said when raiders fall quickly. */
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 /** Pixels that a figure of size 1 stands tall. */
 const TALL = 92;
-interface Figure { box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { sack?: Sprite; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set(size / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
 const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
 /** Colours of the bits that fly off when something breaks. */
 const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
-const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"] };
+const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"] };
 
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Graphics>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
@@ -116,11 +117,12 @@ export class Scene {
   }
   private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
-    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
+    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
     const person = (key: string, size: number, text?: string) => { const a = sheet(key), s = new Sprite(a.frames[0]); s.anchor.set(a.ax, a.ay); s.scale.set((size * TALL) / a.tall); box.addChild(s); if (text) { const l = label(text, "#fff3cf", 17); l.y = -size * TALL - 8; box.addChild(l); } return s; };
     const paint = () => {
       box.removeChildren().forEach(c => c.destroy({ children: true }));
       if (t.type === "jar") { if (!t.used) box.addChild(this.draw("jar", S.drawJar, 0.85)); }
+      else if (t.type === "keg") { if (!t.used || this.lit.has(t)) box.addChild(this.draw("keg", S.drawKeg, 0.95)); }
       else if (t.type === "chest" || t.type === "wordchest") box.addChild(this.draw(`${t.type}${t.used}`, () => S.drawChest(t.used, t.type === "wordchest"), 0.95));
       else if (t.type === "sign") box.addChild(this.draw(`sign${t.used}`, () => S.drawSign(t.used), 0.9));
       else if (t.type === "well") box.addChild(this.draw(`well${t.used}`, () => S.drawWell(t.used)));
@@ -131,6 +133,7 @@ export class Scene {
     };
     paint(); this.objects.set(t, { box, paint });
   }
+  /** Kegs that burn and have not burst yet. */ private lit = new Set<Thing>();
   repaint(type?: Thing["type"]) { for (const [t, o] of this.objects) if (!type || t.type === type) o.paint(); }
   private figure(art: Sheet, size: number): Figure {
     const box = new Container(), body = new Sprite(art.frames[0]), flash = new Sprite(art.frames[0]); body.anchor.set(art.ax, art.ay); flash.anchor.set(art.ax, art.ay); flash.blendMode = "add"; flash.visible = false; box.addChild(this.shadow(0, 0, 30 + size * 16), body, flash); this.things.addChild(box);
@@ -175,6 +178,8 @@ export class Scene {
       if (!v) { v = this.figure(sheet(f.boss ? f.boss.id : f.def.art), f.size); this.figures.set(f.id, v); }
       v.box.visible = seen(f.x, f.y); if (!v.box.visible) continue;
       this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: f.speed / 2.8, flash: f.flash > 0, dizzy: f.stun > 0, tint: f.slow > 0 ? 0xbfdcff : f.angry ? 0xffc8b4 : 0xffffff });
+      if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
+      if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
       if (f.state === "sleep" && !f.boss) v.body.y += Math.sin(v.phase) * 1.5;
       this.bar(v, f);
     }
@@ -202,7 +207,7 @@ export class Scene {
   }
   private bar(v: Figure, f: FoeState) {
     const part = Math.max(0, f.health / f.max), guard = f.guard > 0 ? 1 : 0, key = Math.round(part * 60) + guard * 100;
-    if ((f.trait) && !v.label) { v.label = nameLabel(`${f.name} · ${f.def.ar}`, f.captain ? "#ffb13d" : "#8fd0ff", 17); v.label.y = -f.size * TALL - 20; v.box.addChild(v.label); }
+    if ((f.trait || f.sack) && !v.label) { v.label = nameLabel(`${f.name} · ${f.def.ar}`, f.sack ? "#ffe14a" : f.captain ? "#ffb13d" : "#8fd0ff", 17); v.label.y = -f.size * TALL - 20; v.box.addChild(v.label); }
     if (v.shown === key || f.boss) return;
     v.shown = key; const b = v.bar, w = f.trait ? 84 : 52; b.clear(); if (part >= 1 && !f.trait) return;
     b.roundRect(-w / 2 - 3, -3, w + 6, 13, 6).fill("#2a1a12"); b.roundRect(-w / 2, 0, w, 7, 3).fill("#6b4a38"); if (part > 0) b.roundRect(-w / 2, 0, Math.max(5, w * part), 7, 3).fill(guard ? "#b9c6cf" : f.trait ? "#ff9d2e" : "#ef4a3c");
@@ -233,6 +238,7 @@ export class Scene {
     }
     const h = this.game.hero, told = this.game.order?.foe, aim = (told && this.game.foes.find(f => f.id === told)) || this.game.target(this.game.basic.range! + 1), at = this.mouse && this.pointAt(this.mouse.x, this.mouse.y), over = at && orderAt(this.game, at.x, at.y, true); this.overFoe = !!over;
     if (over && over.foe !== told) m.ellipse(sx(over.x, over.y), sy(over.x, over.y), 40, 20).stroke({ color: "#ff6a4a", width: 4, alpha: 0.9 }); for (const p of this.game.players) if (p !== this.game.me && !p.away) m.ellipse(sx(p.hero.x, p.hero.y), sy(p.hero.x, p.hero.y), 28, 14).stroke({ color: Scene.colorOf(p.id), width: p.hero.ward > 0 ? 6 : 3, alpha: 0.7 }); m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 30, 15).stroke({ color: h.ward > 0 ? "#fff0c4" : "#ffffff", width: h.ward > 0 ? 6 : 2.5, alpha: 0.65 });
+    if (h.safe > 0.5 && !h.dead) m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 42, 21).stroke({ color: "#dff4ff", width: 5, alpha: 0.6 + Math.sin(this.time * 10) * 0.25 });
     if (aim) m.ellipse(sx(aim.x, aim.y), sy(aim.x, aim.y), aim.r * 72, aim.r * 36).stroke({ color: told === aim.id ? "#ff5a3c" : "#ffd35c", width: told === aim.id ? 5 : 3, alpha: 0.9 });
   }
   private paintDrops() {
@@ -263,6 +269,7 @@ export class Scene {
         else if (s.look === "seed") { g.circle(0, 0, 11).fill("#2a1a12"); g.circle(0, 0, 8).fill(col); g.circle(-2, -3, 3).fill("#ffe2c4"); }
         else if (s.look === "stone") { g.circle(0, 0, 10).fill("#2a1a12"); g.circle(0, 0, 7).fill("#a39a8e"); g.circle(-2, -2, 2.5).fill("#dcd5ca"); }
         else if (s.look === "ring") { g.circle(0, 0, 19).stroke({ color: "#2a1a12", width: 15 }); g.circle(0, 0, 19).stroke({ color: "#dfe4ea", width: 8 }); g.circle(0, 0, 22).stroke({ color: "#ffffff", width: 2 }); }
+        else if (s.look === "barrel") { g.roundRect(-30, -24, 60, 48, 15).fill("#a86a38").stroke({ color: "#2a1a12", width: 6 }); g.rect(-19, -23, 7, 46).fill("#4d4a4c"); g.rect(12, -23, 7, 46).fill("#4d4a4c"); g.rect(-8, -14, 16, 4).fill("#cf9457"); g.rect(-8, 6, 16, 4).fill("#7f4c26"); }
         else if (s.look === "dagger") { g.poly([-4, -6, 24, 0, -4, 6]).fill("#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); g.poly([-18, -3, -4, -3, -4, 3, -18, 3]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
         else if (s.look === "thorn") g.poly([-9, -5, 13, 0, -9, 5]).fill(s.by === "foe" ? "#c23a2a" : "#7fae4a").stroke({ color: "#2a1a12", width: 3 });
         else { const w = s.look === "heavy" ? 1.7 : 1; g.poly([-64 * w, 0, -8, -5 * w, -8, 5 * w]).fill({ color: s.look === "spear" ? "#ffb3a0" : (metal ?? "#fff6b0"), alpha: 0.6 }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: "#2a1a12", width: 9 * w }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: s.look === "spear" ? "#a86a3a" : col, width: 4 * w }); g.poly([8, -9 * w, 27 * w, 0, 8, 9 * w]).fill(s.look === "spear" ? "#d5dde2" : "#ffffff").stroke({ color: "#2a1a12", width: 3 }); }
@@ -270,6 +277,7 @@ export class Scene {
       }
       v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
       if (s.look === "wave") v.scale.set(1.15);
+      if (s.look === "barrel") { v.position.y += 14; v.rotation = this.time * (s.vx - s.vy > 0 ? 13 : -13); if (Math.random() < 0.4) this.fx.dust(s.x, s.y, 1, "#f3e2bd", 0.7); }
     }
     for (const [s, v] of this.shots) if (s.done || !this.game.shots.includes(s)) { v.destroy(); this.shots.delete(s); }
   }
@@ -307,7 +315,10 @@ export class Scene {
       case "up": this.fx.pillar(h.x, h.y, "#8fe07a"); return 0;
       case "down": this.fx.dust(h.x, h.y, 9, "#fff3da", 1.2); return 0;
       case "level": this.fx.pillar(h.x, h.y, "#ffd35c"); return 0;
-      case "open": this.repaint(); if (e.type === "jar") this.fx.chips(e.x, e.y, "#d67a43", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
+      case "tool": { const c = GADGET[e.id].color; this.fx.word(e.x, e.y, GADGET[e.id].ar, "#fff3cf", 27); if (e.id === "wind" || e.id === "rope") { this.fx.slam(e.x, e.y, e.id === "wind" ? 4.5 : 3, c, "#5a3421"); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.6); } else if (e.id === "skin" || e.id === "shield" || e.id === "whetstone") { this.fx.sparks(e.x, e.y, c, 22); this.fx.slam(e.x, e.y, 1.6, c, "#5a3421"); } else this.fx.dust(e.to.x, e.to.y, 8, c, 1.2); return 0; }
+      case "gadget": this.fx.pillar(h.x, h.y, GADGET[e.id].color); return 0;
+      case "open": if (e.type === "keg") { const t = this.game.map.things.find(t => t.type === "keg" && Math.hypot(t.x - e.x, t.y - e.y) < 0.1); if (t) { this.lit.add(t); setTimeout(() => { if (this.lit.delete(t) && this.objects.has(t)) { this.objects.get(t)!.paint(); this.fx.chips(e.x, e.y, "#c2452f", 18, 1.6, 30); this.fx.sparks(e.x, e.y, "#ffb04a", 26, 160); } }, 900); } this.repaint("keg"); this.fx.sparks(e.x, e.y, "#ffd35c", 12); return 0; }
+      this.repaint(); if (e.type === "jar") this.fx.chips(e.x, e.y, "#d67a43", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
       case "goal": this.repaint("exit"); { const { x, y } = this.game.map.exit; this.fx.pillar(x, y, "#ffd35c"); } return 0;
       case "drop": if (e.rarity >= 3) { this.fx.sparks(e.x, e.y, RARITIES[e.rarity]!.color, 30); this.fx.slam(e.x, e.y, 2.4, RARITIES[e.rarity]!.color, "#5a3421"); this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
       case "potion": { const s = SUPPLY[e.id]; this.fx.sparks(h.x, h.y, s.color, 16); this.fx.word(h.x, h.y, s.ar, "#fff3cf", 25); return 0; }

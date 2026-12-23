@@ -50,7 +50,7 @@ export function follow(g: Game, dt: number, input: Input): Input {
     let f = g.foes.find(x => x.id === o.foe && !x.gone);
     if (!f) { f = g.foes.filter(x => !x.gone && x.state !== "sleep").map(x => ({ x, d: Math.hypot(x.x - h.x, x.y - h.y) })).filter(e => e.d < 4.5 && g.sees(h, e.x)).sort((a, b) => a.d - b.d)[0]?.x; if (!f) { g.order = null; return input; } o.foe = f.id; }
     o.x = f.x; o.y = f.y; const far = Math.hypot(f.x - h.x, f.y - h.y), reach = g.basic.range! * 0.92 + f.r;
-    if (far < reach && g.sees(h, f)) return { ...input, attack: true, aim: (input.skill >= 0 || input.dodge) && input.aim ? input.aim : { x: f.x, y: f.y } };
+    if (far < reach && g.sees(h, f)) return { ...input, attack: true, aim: (input.skill >= 0 || input.tool >= 0 || input.dodge) && input.aim ? input.aim : { x: f.x, y: f.y } };
   } else if (Math.hypot(o.x - h.x, o.y - h.y) < (o.thing ? 1.3 : 0.16)) { const t = o.thing; g.order = null; if (t && g.nearby() === t) g.use(); return input; }
   let to: Spot | null = o;
   if (!clear(g, h, o)) {

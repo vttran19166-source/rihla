@@ -9,6 +9,10 @@ import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../content/items";
 import { DYES, STYLES } from "../content/styles";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
+import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../content/gadgets";
+import { starsOf, TWISTS } from "../content/twists";
+import { readCrafts } from "./crafts";
+import { PLAYS } from "./plays";
 import { baseFor, fits, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
 /** Everything that is remembered between visits. */
@@ -30,19 +34,21 @@ export interface Profile {
   herbs: number; stock: Record<SupplyId, number>;
   /** Places in the bag, and the work on the notice board. */
   bagSize: number; bounties: Bounty[];
+  /** Gadgets: how often each was found. Stars: the hardest challenge beaten on each map. Plays: tries on one day. */
+  gadgets: Partial<Record<GadgetId, number>>; stars: Record<string, number>; plays: { day: number; n: Record<string, number> };
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number;
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
   units: Record<string, number[]>; team: string[];
   /** click: right mouse button walks and attacks, QWER are skills. keys: WASD walks. */
-  controls: "click" | "keys"; sound: boolean; shake: boolean;
+  controls: "click" | "keys"; /** The player chose how to walk. */ asked: boolean; sound: boolean; shake: boolean;
 }
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
 export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", sound: true, shake: true });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -65,6 +71,7 @@ export function setLook(p: Profile, slot: Slot, style: number | null): boolean {
 }
 export function setDye(p: Profile, slot: Slot, dye: number): boolean { if (!DYES[dye]) return false; if (dye) heroOf(p).dye[slot] = dye; else delete heroOf(p).dye[slot]; return true; }
 
+const MOST_STARS = starsOf(TWISTS.map(t => t.id));
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Loose) : {});
 const num = (x: unknown, or: number, max = 1e9) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.min(max, Math.floor(x)) : or);
@@ -83,17 +90,21 @@ export function readProfile(raw: unknown): Profile {
     const practice = nums(h.practice, BALANCE.practice.at(-1)!); for (const s of skills) { if (ranks[s.id]) hero.ranks[s.id] = ranks[s.id]!; if (practice[s.id]) hero.practice[s.id] = practice[s.id]!; }
     for (const t of TALENTS) if (talents[t.id]) hero.talents[t.id] = talents[t.id]!;
     for (const s of SLOTS) { const l = obj(h.look)[s], d = obj(h.dye)[s]; if (typeof l === "number" && (STYLES[l] || (l === -1 && canHide(s)))) hero.look[s] = l; if (typeof d === "number" && d > 0 && DYES[d]) hero.dye[s] = d; }
+    readCrafts(hero); hero.tools = [...new Set((Array.isArray(h.tools) ? h.tools : []).filter((x): x is GadgetId => typeof x === "string" && x in GADGET))].slice(0, TOOL_PLACES.length);
     if (pointsSpent(hero) > hero.level - 1) { hero.ranks = {}; hero.talents = {}; }
   }
   const p: Profile = {
     ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: (Array.isArray(r.bag) ? r.bag : []).filter(validItem).slice(0, BAG_MAX),
-    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", sound: r.sound !== false, shake: r.shake !== false,
+    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false,
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
   p.bounties = (Array.isArray(r.bounties) ? r.bounties : []).map(obj).filter(b => typeof b.kind === "string" && b.kind in BOUNTY_KINDS && num(b.need, 0) > 0 && (b.kind !== "again" || STAGES.some(s => s.id === b.stage))).slice(0, BOUNTIES).map(b => ({ kind: b.kind as Bounty["kind"], have: num(b.have, 0, num(b.need, 1, 999)), need: num(b.need, 1, 999), level: Math.max(1, num(b.level, 1, BALANCE.levelMax)), ...(b.kind === "again" ? { stage: b.stage as string } : {}) }));
+  for (const g of GADGETS) { const n = num(obj(r.gadgets)[g.id], 0, GADGET_STEPS.at(-1)!); if (n) p.gadgets[g.id] = n; } for (const { id } of HEROES) p.heroes[id].tools = p.heroes[id].tools.filter(t => p.gadgets[t]).slice(0, TOOL_PLACES.filter(n => p.heroes[id].level >= n).length);
+  const plays = obj(r.plays), known = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v && STAGES.some(s => s.id === k))); p.stars = known(nums(r.stars, MOST_STARS)); p.plays = { day: num(plays.day, 0), n: known(nums(plays.n, PLAYS)) };
+  for (const i of p.bag) delete i.craft;
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) if (i.wear !== undefined) i.wear = num(i.wear, 0, 100);
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
@@ -128,7 +139,8 @@ export function wearItem(p: Profile, item: Item): boolean {
   const old = hero.worn[slot];
   if (old && old.base !== item.base) delete hero.look[slot];
   hero.worn[slot] = item;
-  if (old) p.bag[at] = old; else p.bag.splice(at, 1);
+  // points of craftwork come back when an item is taken off
+  if (old) delete old.craft; if (old) p.bag[at] = old; else p.bag.splice(at, 1);
   return true;
 }
 /** The words were right: the item can be used, and goes into the treasure hall. */
@@ -152,6 +164,10 @@ export function buyItem(p: Profile, item: Item): boolean {
   p.gold -= priceOf(item); collect(p, item); p.bag.push(item); return true;
 }
 
+/** Back into the bag, without its craftwork. */
+export function takeOff(p: Profile, slot: Slot): boolean { const w = heroOf(p).worn, i = w[slot]; if (!i || p.bag.length >= p.bagSize) return false; delete w[slot]; delete i.craft; p.bag.push(i); return true; }
+/** Challenges are for maps that were beaten before, on this difficulty. */
+export const canTwist = (p: Profile, index: number, tier = p.tier) => (p.cleared[STAGES[index]!.id] ?? 0) > tier;
 export const bagPrice = (p: Profile) => Math.round(BALANCE.bagGold * 1.9 ** ((p.bagSize - BALANCE.bagStart) / BALANCE.bagStep));
 export function biggerBag(p: Profile): boolean { const cost = bagPrice(p); if (p.bagSize >= BAG_MAX || p.gold < cost) return false; p.gold -= cost; p.bagSize = Math.min(BAG_MAX, p.bagSize + BALANCE.bagStep); return true; }
 /** After a map the equipment that was worn is a bit older, after a lost one a lot. */

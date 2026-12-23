@@ -40,7 +40,11 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
 
+## Gadgets, craftwork, challenges, tries
+Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the rules around the save in `core/gadgets.ts`, `core/crafts.ts` and `core/plays.ts`; what they do in a fight is in `game.ts` (`useTool`, `twist`, `sheet.craft`). The two choices on an item come from its `uid` and are never saved, only what was chosen (`Item.craft`). Tries are counted in `app.ts` when a map begins, on the clock of the player.
+
 ## Adding things
+- **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
 - **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
 - **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.

@@ -2,7 +2,7 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 72, foeDamage: 62, bossHealth: 5900, bossDamage: 60,
+  foeHealth: 82, foeDamage: 72, bossHealth: 7200, bossDamage: 70,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
   foeHealthMore: 0.036, bossHealthMore: 0.055, foeDamageMore: 0.006,
   /** The first map teaches the game. */
@@ -26,6 +26,10 @@ export const BALANCE = {
   trapDamage: 0.75, trapEvery: 3.4,
   /** Part of all raiders that has to go before the gate of a road map opens. */
   roadPart: 0.65,
+  /** A raider that runs away with a sack: health, speed, seconds until it is gone, and how often it or a leader has a gadget. */
+  sackHealth: 2.4, sackSpeed: 3.7, sackTime: 24, gadgetSack: 0.5, gadgetBoss: 0.5,
+  /** A keg of pepper, as a part of the hit of a raider. */
+  kegDamage: 1.1,
   /** Uses of a skill for each step of practice; every step adds damage and takes off waiting time. */
   practice: [40, 130, 300, 600, 1000], practicePower: 0.06, practiceHaste: 0.04,
   /** Equipment gets worn: for every map won and lost, in percent. Up to wearFree nothing happens, then the main values drop to wearLeast. */

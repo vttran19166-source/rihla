@@ -6,13 +6,18 @@ import { biggerBag, canWear, cookOne, heroOf, repairAll, scrapAll, tooLow, unsea
 import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, mergeNeed, starOf, teamSize } from "../src/core/merge";
 import { UNITS } from "../src/content/units";
 import { seeded } from "../src/core/rng";
+import { GADGET, GADGETS } from "../src/content/gadgets";
+import type { TwistId } from "../src/content/twists";
+import { choicesOf, craftAt, raiseCraft } from "../src/core/crafts";
+import { gadgetLevel, toggleGadget } from "../src/core/gadgets";
+import { countPlay, playsLeft } from "../src/core/plays";
 import { fits } from "../src/core/items";
 import { claim, fillBoard, track } from "../src/core/bounties";
 import { heroById, TALENTS } from "../src/content/heroes";
 
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
-export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 600) {
-  const g = new Game(stage, profile, profile.tier, seed), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
+export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 600, twists: TwistId[] = []) {
+  const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
   let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1;
   const input = noInput();
   fillBoard(profile, rng); const hear = () => { for (const e of g.events) track(profile, e, stage.id); g.events.length = 0; };
@@ -24,6 +29,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (danger && !seen.has(danger)) seen.set(danger, rng() < skill);
     if (h.health < g.sheet.health * 0.4) { const before = h.potions; input.potion = true; g.step(0, input); potions += before - h.potions; input.potion = false; }
     if (awake && h.vigor < 30) input.supply = 1; else if (awake && (foe.boss || foe.captain)) input.supply = h.strong > 0 ? 3 : 2;
+    if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
     if (danger && seen.get(danger)) {
       const a = danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
       input.x = Math.cos(a); input.y = Math.sin(a); input.dodge = h.dodges > 0 && danger.wait - danger.t < 0.2;
@@ -44,7 +50,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
         if (!wayTo || wayTo.x !== to.x || wayTo.y !== to.y) { wayTo = { x: to.x, y: to.y }; way = flood(m, to); }
       }
       const near = g.nearby();
-      if (near && near.type !== "exit" || (near?.type === "exit" && g.goal.done)) { g.use(); const w = g.events.find(e => e.k === "word"); if (w?.k === "word") g.answer(rng() < 0.6 ? w.word.ar : "?"); }
+      if (near && near.type !== "exit" && near.type !== "keg" || (near?.type === "exit" && g.goal.done)) { g.use(); const w = g.events.find(e => e.k === "word"); if (w?.k === "word") g.answer(rng() < 0.6 ? w.word.ar : "?"); }
       const cx = Math.floor(h.x), cy = Math.floor(h.y); let best = way![cy * m.width + cx]!, tx = wayTo!.x, ty = wayTo!.y;
       if (best > 1) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const d = way![(cy + j) * m.width + cx + i]!; if (d >= 0 && d < best) { best = d; tx = cx + i + 0.5; ty = cy + j + 0.5; } }
       const n = Math.hypot(tx - h.x, ty - h.y); if (n > 0.05) { input.x = (tx - h.x) / n; input.y = (ty - h.y) / n; }
@@ -69,15 +75,20 @@ export function tidy(p: Profile) {
   mergeAllUnits(p); p.team = UNITS.filter(u => starOf(p, u.id)).sort((a, b) => starOf(p, b.id) - starOf(p, a.id) || b.region - a.region).slice(0, teamSize(p)).map(u => u.id);
   const skills = heroById(h.id).skills;
   for (let k = 0; pointsFree(h) && k < 60; k++) if (k % 2 ? !raiseTalent(h, TALENTS[(k >> 1) % TALENTS.length]!.id) : !raiseSkill(h, skills[(k >> 1) % 4]!.id)) continue;
+  for (const i of Object.values(h.worn)) for (let n = 0; n < choicesOf(i).length; n++) if (!craftAt(i, n)) raiseCraft(h, i, n, 0);
+  for (let k = 0; k < 40; k++) if (!Object.values(h.worn).some(i => choicesOf(i).some((_, n) => { const c = craftAt(i, n); return c && c.level < 3 && raiseCraft(h, i, n, c.choice as 0 | 1); }))) break;
+  for (const g of [...GADGETS].sort((a, b) => gadgetLevel(p, b.id) - gadgetLevel(p, a.id))) if (!h.tools.includes(g.id)) toggleGadget(p, g.id);
   for (let k = 0; k < 60; k++) { const worn = Object.values(h.worn).sort((a, b) => a.up - b.up); if (!worn.some(i => upgradeItem(p, i))) break; }
   return sheetOf(h);
 }
-/** Beats one map like a patient player: a map that asks for a higher level, or that was lost twice, is prepared for on older ones. Gives how many visits that took. */
+/** Beats one map like a patient player: a map that asks for a higher level, or that was lost twice, is prepared for on older ones. Gives how many visits that took. When all tries of a day are used it waits for the next one: p.plays.day counts the days. */
 export function beat(stage: Stage, p: Profile, skill: number, most = 40) {
   let visits = 0, lost = 0, last: ReturnType<typeof play> | null = null; const older = () => STAGES.filter(s => s.index < stage.index && (p.cleared[s.id] ?? 0) > p.tier).slice(-4);
-  const go = (s: Stage) => { const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); tidy(p); return r; };
+  const left = (s: Stage) => playsLeft(p, s.id, p.plays.day), sleep = () => { p.plays = { day: p.plays.day + 1, n: {} }; };
+  const go = (s: Stage) => { countPlay(p, s.id, p.plays.day); const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); tidy(p); return r; };
   while (visits < most) {
-    const list = older(); while (list.length && visits < most && tooLow(p, stage.index)) go(list[visits % list.length]!);
+    const list = older(); while (list.length && visits < most && tooLow(p, stage.index)) { const free = STAGES.filter(s => (p.cleared[s.id] ?? 0) > p.tier && left(s)).slice(-4); if (free.length) go(free[visits % free.length]!); else sleep(); }
+    if (!left(stage)) sleep();
     last = go(stage); if (last.won) break; if (++lost % 2 === 0 && list.length) go(list[list.length - 1]!);
   }
   return { ...last!, visits, lost };

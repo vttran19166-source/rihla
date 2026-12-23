@@ -13,9 +13,17 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Accounts, with the journey on every device~~ (done in 0.5, on request).
 - ~~Harder, weapon chains, named items, new maps and graphics, low health on the whole screen~~ (done in 0.6, on request). 
 - ~~Levels that open the road, work on the notice board, stamina and other potions, equipment that wears out, practice with skills, traps and ambushes~~ (done in 0.7, on request). **Open:** the owner's judgement of how much grinding feels good; more to spend gold on in the last regions.
+- ~~Map challenges, gadgets, craftwork, kegs and runaways, five tries a day, choosing how to walk~~ (0.8, on request).
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.
+
+## Next, chosen by the owner
+Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
+1. **A camp that grows (0.9).** Rescued travelers come to live there: a farmer grows herbs, a carpenter makes the storage bigger, a teacher gives Arabic lessons. Gold gets a purpose. With it **companion missions:** companions that stay at home gather herbs or scrap.
+2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
+3. **Raider book, daily map, endless road (0.11).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
+4. **Camel to ride, trading between friends (0.12).** The camel has its own saddle and bags. Trading has a limit, so rare finds stay special, and needs the server to guard items first.
 
 ## M3: Places with a character
 - ~~Weather, bridges, villages, towers and other places on the maps~~ (done in 0.6).
@@ -40,4 +48,4 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - iOS and Android with Capacitor, controller support, language choice (English, Dutch, Arabic), tests with real players, store pages.
 
 ## Later, only if wanted
-Random parties with strangers, trading between players, a party that outlives a restart of the server.
+Random parties with strangers, a party that outlives a restart of the server.
