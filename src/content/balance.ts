@@ -2,18 +2,22 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 36, foeDamage: 16, bossHealth: 2600, bossDamage: 26,
+  foeHealth: 63, foeDamage: 50, bossHealth: 5200, bossDamage: 51,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
-  foeHealthMore: 0.066, bossHealthMore: 0.115, foeDamageMore: 0.052,
+  foeHealthMore: 0.046, bossHealthMore: 0.07, foeDamageMore: 0.013,
   /** The first map teaches the game. */
-  firstMapDamage: 0.6,
+  firstMapDamage: 0.38,
   weaponDamage: 9, gearHealth: 8.2, gearArmor: 5.8,
   heroHealthPerLevel: 0.06, heroDamagePerLevel: 0.03,
   /** armor / (armor + this × growth) is taken off every hit, at most armorMax. */
   armorHalf: 75, armorMax: 0.7,
   vigorMax: 100, vigorPerSecond: 5, vigorPerHit: 7,
   dodgeTime: 0.32, dodgeSpeed: 13, dodgeCharges: 2, dodgeRecharge: 2.4,
-  potions: 4, potionHeal: 0.45, potionCooldown: 3,
+  /** So many raiders may strike at the same moment; half a raider more with every region. */
+  strikers: 3.5,
+  potions: 3, potionHeal: 0.4, potionCooldown: 5,
+  /** After each loss on the same map the next try starts with one more potion, up to this many. */
+  mercyPotions: 3,
   eliteHealth: 3.6, eliteDamage: 1.35, championChance: 0.16,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,

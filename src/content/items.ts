@@ -55,9 +55,14 @@ export const AFFIXES: { id: StatId; min: number; max: number; grows?: boolean; s
   { id: "skill", min: 4, max: 10, text: n => `+${n}% skill damage` },
   { id: "fortune", min: 4, max: 11, text: n => `+${n}% gold and loot` },
 ];
-export type PowerId = "wave" | "sandstep" | "chain" | "thorns" | "aftershock" | "momentum" | "giant" | "spring" | "coins" | "rush";
-/** Every legendary item has one of these. They change how you play; the effect is in core/game.ts. */
-export const POWERS: Record<PowerId, { name: string; info: string; slots: Slot[] }> = {
+export type PowerId = "wave" | "sandstep" | "chain" | "thorns" | "aftershock" | "momentum" | "giant" | "spring" | "coins" | "rush"
+  | "cold" | "embers" | "whirl" | "hunter" | "bulwark" | "shade" | "deflect" | "echo" | "feast" | "landing" | "falling" | "second" | "gust" | "saddle" | "duel" | "crowd" | UniqueId;
+/** Abilities that only one item in the game has. */
+export type UniqueId = "u-crescent" | "u-road" | "u-streams" | "u-mountain" | "u-forge" | "u-mill" | "u-anchor" | "u-gate" | "u-quarry" | "u-falcon" | "u-siege" | "u-locust" | "u-dusk" | "u-palm" | "u-moons" | "u-watch" | "u-caravan" | "u-fort" | "u-smith" | "u-pouch" | "u-goat" | "u-dune" | "u-night";
+export interface Power { name: string; info: string; slots: Slot[]; /** Only on this one named item: which kind of weapon, its Arabic name and its style. */ unique?: { type?: WeaponId; ar: string; tr: string; style: number } }
+/** What sets an item apart. Rare items sometimes have one, epic items always; a legendary item is one of the named ones at the end.
+ *  They change how you play; the effect is in core/game.ts. Append only: saved items name them. */
+export const POWERS: Record<PowerId, Power> = {
   wave: { name: "of the Fourth Wave", info: "Every 4th basic attack also sends out a cutting wave", slots: ["weapon"] },
   chain: { name: "of Jumping Sparks", info: "Critical hits jump to 2 more raiders", slots: ["weapon", "gloves"] },
   giant: { name: "of the Giant Slayer", info: "+35% damage against captains and leaders", slots: ["weapon", "belt"] },
@@ -68,4 +73,49 @@ export const POWERS: Record<PowerId, { name: string; info: string; slots: Slot[]
   momentum: { name: "of Momentum", info: "After a dodge, +40% attack speed for 3 seconds", slots: ["boots", "gloves", "legs"] },
   coins: { name: "of the Caravan", info: "Picking up gold heals you", slots: ["belt", "boots", "legs"] },
   rush: { name: "of the Open Road", info: "Every defeat makes you 4% faster for 4 seconds, up to 40%", slots: ["armor", "boots", "helmet", "cloak"] },
+  cold: { name: "of the Deep Well", info: "Basic attacks slow raiders by 25%", slots: ["weapon", "gloves"] },
+  embers: { name: "of Embers", info: "Critical hits set raiders on fire", slots: ["weapon", "gloves"] },
+  whirl: { name: "of the Whirlwind", info: "Every 6th basic attack also cuts everything around you", slots: ["weapon", "shoulders"] },
+  hunter: { name: "of the Hunter", info: "+30% damage to raiders below a third of their health", slots: ["weapon", "helmet", "cloak"] },
+  bulwark: { name: "of the Bulwark", info: "You take 25% less damage while you stand still", slots: ["armor", "legs", "shoulders"] },
+  shade: { name: "of the Palm Shade", info: "Below a third of your health you recover 2.5% per second", slots: ["cloak", "helmet", "armor"] },
+  deflect: { name: "of the Turned Blade", info: "One hit in six does nothing to you", slots: ["gloves", "shoulders", "armor"] },
+  echo: { name: "of the Echo", info: "One skill in four is ready again at once", slots: ["helmet", "belt", "gloves"] },
+  feast: { name: "of the Feast", info: "Every 8th defeat heals 12% of your health", slots: ["belt", "legs", "armor"] },
+  landing: { name: "of the Hard Landing", info: "A dodge ends with a blow that shakes the ground", slots: ["boots", "legs"] },
+  falling: { name: "of Falling Stones", info: "In a fight, a stone falls on the nearest raider every 4 seconds", slots: ["shoulders", "helmet"] },
+  second: { name: "of the Second Breath", info: "Once per map, a deadly hit leaves you with 40% health instead", slots: ["armor", "cloak"] },
+  gust: { name: "of the East Wind", info: "A perfect dodge makes all skills ready", slots: ["boots", "cloak"] },
+  saddle: { name: "of the Saddlebag", info: "You carry 2 more potions", slots: ["belt", "legs"] },
+  duel: { name: "of the Duel", info: "+30% damage while only one raider is near", slots: ["weapon", "gloves", "cloak"] },
+  crowd: { name: "of the Crowd", info: "+6% damage for every raider near you, up to 36%", slots: ["weapon", "legs", "belt"] },
+  // named items: one for every kind of weapon and every piece of armor
+  "u-crescent": { name: "New Crescent", info: "The last cut of a chain throws three crescents that cut through everyone", slots: ["weapon"], unique: { type: "curved", ar: "الْهِلَال", tr: "al-hilāl", style: 3 } },
+  "u-road": { name: "The Long Road", info: "Thrusts reach twice as far and stun", slots: ["weapon"], unique: { type: "long", ar: "الطَّرِيق الطَّوِيل", tr: "aṭ-ṭarīq aṭ-ṭawīl", style: 7 } },
+  "u-streams": { name: "Two Rivers", info: "Every cut strikes a second time for half damage", slots: ["weapon"], unique: { type: "twin", ar: "النَّهْرَانِ", tr: "an-nahrān", style: 1 } },
+  "u-mountain": { name: "Mountain Edge", info: "The crash at the end of a chain runs on through the ground, three times", slots: ["weapon"], unique: { type: "great", ar: "حَافَّة الْجَبَل", tr: "ḥāffat al-jabal", style: 4 } },
+  "u-forge": { name: "The Forge", info: "Every crash leaves burning ground", slots: ["weapon"], unique: { type: "maul", ar: "الْكُور", tr: "al-kūr", style: 6 } },
+  "u-mill": { name: "Mill Wheel", info: "The last blow of a chain throws a spinning blade that comes back", slots: ["weapon"], unique: { type: "axe", ar: "الرَّحَى", tr: "ar-raḥā", style: 4 } },
+  "u-anchor": { name: "Harbor Anchor", info: "Thrusts pull raiders towards you", slots: ["weapon"], unique: { type: "spear", ar: "الْمِرْسَاة", tr: "al-mirsāh", style: 5 } },
+  "u-gate": { name: "City Gate", info: "The shield stops every 4th hit completely and strikes back all around", slots: ["weapon"], unique: { type: "mace", ar: "بَاب الْمَدِينَة", tr: "bāb al-madīna", style: 7 } },
+  "u-quarry": { name: "Quarry Rain", info: "The last throw of a chain makes stones rain for 2 seconds", slots: ["weapon"], unique: { type: "sling", ar: "مَطَر الْحِجَارَة", tr: "maṭar al-ḥijāra", style: 2 } },
+  "u-falcon": { name: "Three Falcons", info: "Two lighter arrows fly along with every arrow", slots: ["weapon"], unique: { type: "bow", ar: "الصُّقُور الثَّلَاثَة", tr: "aṣ-ṣuqūr ath-thalātha", style: 5 } },
+  "u-siege": { name: "Tower Breaker", info: "Every bolt bursts", slots: ["weapon"], unique: { type: "crossbow", ar: "كَاسِر الْبُرْج", tr: "kāsir al-burj", style: 4 } },
+  "u-locust": { name: "Swarm of Locusts", info: "Arrows jump on to one more raider", slots: ["weapon"], unique: { type: "shortbow", ar: "الْجَرَاد", tr: "al-jarād", style: 2 } },
+  "u-dusk": { name: "Dawn and Dusk", info: "After changing between bow and daggers, every hit is critical for 2 seconds", slots: ["weapon"], unique: { type: "daggers", ar: "الْفَجْر وَالْغُرُوب", tr: "al-fajr wa-l-ghurūb", style: 6 } },
+  "u-palm": { name: "Palm Leaves", info: "The last throw of a chain sends knives in all directions", slots: ["weapon"], unique: { type: "knives", ar: "سَعَف النَّخْل", tr: "saʿaf an-nakhl", style: 1 } },
+  "u-moons": { name: "Full Moon", info: "Rings are twice as large and hit 40% harder", slots: ["weapon"], unique: { type: "ring", ar: "الْبَدْر", tr: "al-badr", style: 7 } },
+  "u-watch": { name: "The Night Watch", info: "Raiders within 5 steps move and strike 20% slower", slots: ["helmet"], unique: { ar: "الْحَارِس", tr: "al-ḥāris", style: 7 } },
+  "u-caravan": { name: "Caravan Master", info: "+15% damage for every companion that stands", slots: ["shoulders"], unique: { ar: "قَائِد الْقَافِلَة", tr: "qāʾid al-qāfila", style: 2 } },
+  "u-fort": { name: "The Fortress", info: "Below half your health you take 35% less damage", slots: ["armor"], unique: { ar: "الْحِصْن", tr: "al-ḥiṣn", style: 4 } },
+  "u-smith": { name: "Hands of the Smith", info: "Critical hits make all skills ready half a second sooner", slots: ["gloves"], unique: { ar: "يَد الْحَدَّاد", tr: "yad al-ḥaddād", style: 6 } },
+  "u-pouch": { name: "The Water Seller", info: "Potions burst: raiders around you are pushed back and stunned, companions healed", slots: ["belt"], unique: { ar: "السَّقَّاء", tr: "as-saqqāʾ", style: 1 } },
+  "u-goat": { name: "Mountain Goat", info: "One more dodge", slots: ["legs"], unique: { ar: "الْوَعْل", tr: "al-waʿl", style: 3 } },
+  "u-dune": { name: "Dune Walker", info: "Walking leaves burning sand behind you", slots: ["boots"], unique: { ar: "مَاشِي الْكُثْبَان", tr: "māshī l-kuthbān", style: 2 } },
+  "u-night": { name: "Cloak of the Night", info: "After a dodge nothing hurts you for one more second", slots: ["cloak"], unique: { ar: "عَبَاءَة اللَّيْل", tr: "ʿabāʾat al-layl", style: 7 } },
 };
+/** Abilities an epic item of this kind can have, and the named item of a place. */
+export const powersFor = (slot: Slot) => (Object.keys(POWERS) as PowerId[]).filter(p => !POWERS[p].unique && POWERS[p].slots.includes(slot));
+export const uniqueFor = (slot: Slot, type?: WeaponId) => (Object.keys(POWERS) as PowerId[]).find(p => POWERS[p].unique && POWERS[p].slots.includes(slot) && POWERS[p].unique!.type === type)!;
+/** Part of the rare items that have an ability. */
+export const RARE_POWER = 0.35;

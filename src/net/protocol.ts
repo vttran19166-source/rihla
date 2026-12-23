@@ -1,7 +1,7 @@
 import { BALANCE, growth } from "../content/balance";
 import { FOES, BOSSES } from "../content/foes";
 import type { Skill } from "../content/heroes";
-import type { Area, GameEvent, Shot } from "../core/game";
+import { stepCode, type Area, type GameEvent, type Shot } from "../core/game";
 import { newHero } from "../core/hero";
 import type { Item } from "../core/items";
 import { dressed, type Look } from "../core/look";
@@ -10,7 +10,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -85,9 +85,9 @@ export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear",
 export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
 export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];
 export const r2 = (n: number) => Math.round(n * 100) / 100;
-/** Which move of a player a skill is: 0 to 3, -1 the basic attack, -2 the second one for close by. */
-export const skillIndex = (p: Player, s: Skill) => (s === p.basic ? -1 : s === p.near ? -2 : p.kind.skills.indexOf(s));
-export const skillAt = (p: Player, i: number): Skill | undefined => (i === -1 ? p.basic : i === -2 ? p.near ?? p.basic : p.kind.skills[i]);
+/** Which move of a player a skill is: 0 to 3, or the number of an attack in the chain. */
+export const skillIndex = (p: Player, s: Skill) => { const i = p.kind.skills.indexOf(s); return i >= 0 ? i : stepCode(p, s); };
+export const skillAt = (p: Player, i: number): Skill | undefined => (i <= -20 ? p.nearSteps[-20 - i] ?? p.basic : i <= -10 ? p.steps[-10 - i] ?? p.basic : p.kind.skills[i]);
 export const memberOf = (id: number, name: string, here: boolean, profile: Profile): Member => { const h = heroOf(profile), look = dressed(h); return { id, name, look, level: h.level, here, hero: h.id, arm: look.arm }; };
 export const packMap = (m: GameMap): WireMap => ({ width: m.width, height: m.height, tiles: m.tiles.join(""), start: m.start, arena: m.arena, exit: m.exit, rooms: m.rooms, packs: m.packs, things: m.things, props: m.props.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), size: r2(p.size) })) });
 export const unpackMap = (m: WireMap): GameMap => ({ ...m, tiles: Uint8Array.from(m.tiles, Number), foes: [] });

@@ -2,6 +2,7 @@ import { ACTS, GOAL_TEXT, type Stage } from "../content/acts";
 import { BALANCE, growth, PARTY } from "../content/balance";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
 import type { Skill } from "../content/heroes";
+import { CHAIN_TIME, EDGES } from "../content/weapons";
 import type { PowerId } from "../content/items";
 import WORDS from "../content/words.json";
 import { gainXp, skillPower } from "./hero";
@@ -28,7 +29,7 @@ export interface HeroState {
 export interface FoeState {
   id: number; def: Foe; boss: Boss | null; name: string; x: number; y: number; health: number; max: number; damage: number; speed: number; r: number; size: number; face: 1 | -1;
   state: "sleep" | "walk" | "wind" | "dash" | "rest"; t: number; angle: number; guard: number; trait: Trait | null; captain: boolean; pack: number;
-  stun: number; slow: number; slowTime: number; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number;
+  stun: number; slow: number; slowTime: number; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number; /** Where a leader lands. */ leapX: number; leapY: number;
 }
 /** An attack that can be seen coming, or a place that keeps hurting. */
 export interface Area { shape: "circle" | "cone" | "line"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
@@ -40,7 +41,7 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion" } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
-  | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number });
+  | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
 const TAU = Math.PI * 2;
 /** Everyone takes this much room between solid things, so every raider fits wherever the hero fits. */
@@ -53,6 +54,9 @@ const inArea = (a: Pick<Area, "shape" | "x" | "y" | "angle" | "r" | "width">, x:
   const along = dx * Math.cos(a.angle) + dy * Math.sin(a.angle), across = Math.abs(-dx * Math.sin(a.angle) + dy * Math.cos(a.angle));
   return along > -r && along < a.r + r && across < a.width / 2 + r;
 };
+
+/** Number of an attack in a chain: -10 and down, -20 and down for the attacks close by. */
+export const stepCode = (p: Player, s: Skill) => { const i = p.steps.indexOf(s); return i >= 0 ? -10 - i : -20 - Math.max(0, p.nearSteps.indexOf(s)); };
 
 /** One visit to a map. Nothing here knows about the screen: call step() and read the state and the events. */
 export class Game {
@@ -85,7 +89,7 @@ export class Game {
     p.name = name; p.measure(this.shared ? this.level : 0); this.players.push(p);
     // whoever comes later starts next to a friend
     if (near) { at.x = near.x; at.y = near.y; const a = id * 1.1; this.go(at, Math.cos(a) * 1.2, Math.sin(a) * 1.2, BODY); }
-    p.hero = newHeroState(at, p.sheet.health); if (this.shared) p.hero.safe = 3;
+    p.hero = newHeroState(at, p.sheet.health); p.hero.potions = p.carry + (this.shared || !this.stage || p.profile.fell?.stage !== this.stage.id ? 0 : Math.min(BALANCE.mercyPotions, p.profile.fell.n)); p.hero.dodges = p.charges; if (this.shared) p.hero.safe = 3;
     this.me ??= p; this.count(); return p;
   }
   /** away: the player may still come back. */
@@ -114,8 +118,8 @@ export class Game {
     const longer = 1 + (this.level - 1) * (boss ? BALANCE.bossHealthMore : BALANCE.foeHealthMore), health = Math.round((boss ? BALANCE.bossHealth : BALANCE.foeHealth * def.hp * (special ? BALANCE.eliteHealth : 1)) * k * longer);
     const f: FoeState = {
       id: this.nextId++, def, boss, name: boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage : BALANCE.foeDamage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1),
-      speed: def.speed * (s.trait === "swift" ? 1.35 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
-      stun: 0, slow: 0, slowTime: 0, burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0,
+      speed: def.speed * (s.trait === "swift" ? 1.35 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
+      stun: 0, slow: 0, slowTime: 0, burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0,
     };
     if (this.crowd > 1) { const m = 1 + (boss ? PARTY.bossHealth : PARTY.foeHealth) * (this.crowd - 1); f.health = f.max = Math.round(health * m); f.guard *= m; f.damage *= 1 + PARTY.foeDamage * (this.crowd - 1); }
     this.foes.push(f); return f;
@@ -176,6 +180,9 @@ export class Game {
   }
   sees(a: Spot, b: Spot) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2); for (let i = 1; i < n; i++) if (!walkable(tileAt(this.map, a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n))) return false; return true; }
 
+  /** Like sees, but wide enough for a body: nobody gets caught on a corner. */
+  private clear(a: Spot, b: Spot) { const n = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (-(b.y - a.y) / n) * 0.3, y = ((b.x - a.x) / n) * 0.3; return this.sees({ x: a.x + x, y: a.y + y }, { x: b.x + x, y: b.y + y }) && this.sees({ x: a.x - x, y: a.y - y }, { x: b.x - x, y: b.y - y }); }
+
   /* ---------- the hero ---------- */
   target(range: number): FoeState | null {
     let best: FoeState | null = null, score = range;
@@ -186,25 +193,27 @@ export class Game {
     const h = this.hero, s = this.sheet;
     for (let i = 0; i < 4; i++) h.waits[i] = Math.max(0, h.waits[i]! - dt);
     h.potionWait = Math.max(0, h.potionWait - dt); h.safe = Math.max(0, h.safe - dt); h.ward = Math.max(0, h.ward - dt); h.momentum = Math.max(0, h.momentum - dt); h.flash = Math.max(0, h.flash - dt); h.focus = Math.max(0, h.focus - dt); h.rally = Math.max(0, h.rally - dt); if ((h.rhythmTime -= dt) <= 0) h.rhythm = 0;
-    if ((h.rushTime -= dt) <= 0) h.rush = 0;
+    if ((h.rushTime -= dt) <= 0) h.rush = 0; if (!h.cast) this.me.stepTime -= dt;
     if ((this.me.harvestTime -= dt) <= 0) this.me.harvest = 0;
     h.vigor = Math.min(BALANCE.vigorMax, h.vigor + BALANCE.vigorPerSecond * (1 + s.vigor / 100) * dt);
     h.health = Math.min(s.health, h.health + s.regen * dt);
-    if (h.dodges < BALANCE.dodgeCharges && (h.dodgeWait -= dt) <= 0) { h.dodges++; h.dodgeWait = BALANCE.dodgeRecharge; }
+    if (h.health < s.health * 0.33 && this.has("shade")) h.health = Math.min(s.health, h.health + s.health * 0.025 * dt);
+    if (this.has("falling") && (this.me.stoneWait -= dt) <= 0) { const f = this.target(6.5); if (f && f.state !== "sleep") { this.me.stoneWait = 4; this.addArea({ shape: "circle", x: f.x, y: f.y, r: 1.3, wait: 0.5, damage: s.damage * 1.6, look: "rock", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); } }
+    if (h.dodges < this.me.charges && (h.dodgeWait -= dt) <= 0) { h.dodges++; h.dodgeWait = BALANCE.dodgeRecharge; }
     if (input.potion) this.drink();
 
     const size = Math.hypot(input.x, input.y), mx = size > 1 ? input.x / size : input.x, my = size > 1 ? input.y / size : input.y;
     if (input.dodge && h.dodge <= 0 && h.dodges > 0) {
       const a = input.aim && (this.order || size <= 0.2) ? Math.atan2(input.aim.y - h.y, input.aim.x - h.x) : size > 0.2 ? Math.atan2(my, mx) : h.angle;
       // rolling away at the last moment, right out of a hit
-      if (this.areas.some(q => q.by === "foe" && q.damage > 0 && !q.life && !q.done && q.wait - q.t < 0.32 && inArea(q, h.x, h.y, 0.22)) || this.shots.some(q => q.by === "foe" && Math.hypot(q.x - h.x, q.y - h.y) < 1.5)) { h.focus = 1.8; h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 25); this.emit({ k: "perfect" }); }
-      if (h.dodges === BALANCE.dodgeCharges) h.dodgeWait = BALANCE.dodgeRecharge;
-      h.dodges--; h.dodge = BALANCE.dodgeTime; h.dodgeX = Math.cos(a); h.dodgeY = Math.sin(a); h.cast = null; h.safe = Math.max(h.safe, BALANCE.dodgeTime + 0.05); this.turn(a);
+      if (this.areas.some(q => q.by === "foe" && q.damage > 0 && !q.life && !q.done && q.wait - q.t < 0.32 && inArea(q, h.x, h.y, 0.22)) || this.shots.some(q => q.by === "foe" && Math.hypot(q.x - h.x, q.y - h.y) < 1.5)) { h.focus = 1.8; h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 25); this.emit({ k: "perfect" }); if (this.has("gust")) h.waits.fill(0); }
+      if (h.dodges === this.me.charges) h.dodgeWait = BALANCE.dodgeRecharge;
+      h.dodges--; h.dodge = BALANCE.dodgeTime; h.dodgeX = Math.cos(a); h.dodgeY = Math.sin(a); h.cast = null; h.safe = Math.max(h.safe, BALANCE.dodgeTime + (this.has("u-night") ? 1 : 0.05)); this.turn(a);
       if (this.has("sandstep")) this.field(h.x, h.y, 1.3, 3, s.damage * 0.45, 0.5, "sand");
       if (this.has("momentum")) h.momentum = 3;
       this.emit({ k: "dodge" });
     }
-    if (h.dodge > 0) { h.dodge -= dt; this.go(h, h.dodgeX * BALANCE.dodgeSpeed * dt, h.dodgeY * BALANCE.dodgeSpeed * dt, 0.28); h.moving = true; return; }
+    if (h.dodge > 0) { h.dodge -= dt; this.go(h, h.dodgeX * BALANCE.dodgeSpeed * dt, h.dodgeY * BALANCE.dodgeSpeed * dt, 0.28); h.moving = true; if (h.dodge <= 0 && this.has("landing")) this.addArea({ shape: "circle", x: h.x, y: h.y, r: 1.8, wait: 0.02, damage: s.damage * 0.9, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); return; }
 
     if (h.spin > 0) this.spin(dt);
     let pace = 1;
@@ -220,6 +229,7 @@ export class Game {
       const v = this.kind.speed * (1 + (s.speed + Math.min(40, h.rush * 4)) / 100) * pace;
       this.go(h, mx * v * dt, my * v * dt, 0.28);
       if (!h.cast) this.turn(Math.atan2(my, mx));
+      if (this.has("u-dune") && (this.me.trailWait -= dt) <= 0) { this.me.trailWait = 0.4; this.field(h.x, h.y, 0.85, 1.6, s.damage * 0.25, 0.2, "fire"); }
     }
   }
   /** Left and right on the screen, which looks at the world from a corner. */
@@ -229,17 +239,18 @@ export class Game {
   /** Bow or daggers: whoever has a second basic attack uses it for raiders that stand close. */
   private basicNow(input: Input): Skill {
     const { near, basic } = this; if (!near) return basic;
-    const f = input.aim && this.order?.foe ? this.foes.find(o => o.id === this.order!.foe) : this.target(near.range! + 0.4); const was = this.hero.close; this.hero.close = !!f && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) - f.r < near.range! + 0.3; if (was !== this.hero.close) this.me.switched = true; return this.hero.close ? near : basic;
+    const f = input.aim && this.order?.foe ? this.foes.find(o => o.id === this.order!.foe) : this.target(near.range! + 0.4); const was = this.hero.close; this.hero.close = !!f && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) - f.r < near.range! + 0.3; if (was !== this.hero.close) { this.me.switched = true; this.me.step = 0; if (this.has("u-dusk")) this.hero.focus = 2; } return this.hero.close ? near : basic;
   }
   private startCast(skill: Skill, index: number, input: Input) {
+    if (index < 0) { const me = this.me, list = skill === this.near ? me.nearSteps : me.steps; if (me.stepTime <= 0 || me.step >= list.length) me.step = 0; skill = list[me.step++]!; me.stepTime = CHAIN_TIME; }
     const h = this.hero, reach = skill.range ?? 3, aimed = this.target(index < 0 ? reach + (skill.shape === "arc" ? 1.2 : 0) : reach + 1.5);
     const to = input.aim ?? (aimed ? { x: aimed.x, y: aimed.y } : { x: h.x + Math.cos(h.angle) * Math.min(reach, 4), y: h.y + Math.sin(h.angle) * Math.min(reach, 4) });
     const angle = Math.atan2(to.y - h.y, to.x - h.x), fast = 1 + (this.sheet.haste + (h.momentum > 0 ? 40 : 0) + h.rhythm * 3) / 100;
     if (index >= 0 && this.near) h.close = true;
     this.turn(angle);
-    if (index >= 0) { h.vigor -= skill.cost; h.waits[index] = skill.cooldown; }
+    if (index >= 0) { h.vigor -= skill.cost; h.waits[index] = skill.cooldown; if (!this.ghost && this.has("echo") && this.rng() < 0.25) h.waits[index] = 0.2; }
     h.cast = { skill, index, t: 0, hit: false, angle, to, wind: skill.wind / fast, total: (skill.wind + skill.rest) / fast };
-    this.emit({ k: "begin", index: index < 0 && skill === this.near ? -2 : index, angle, wind: h.cast.wind, total: h.cast.total });
+    this.emit({ k: "begin", index: index < 0 ? stepCode(this.me, skill) : index, angle, wind: h.cast.wind, total: h.cast.total });
   }
   private stepCast(dt: number) {
     const h = this.hero, c = h.cast!;
@@ -248,16 +259,19 @@ export class Game {
     if (c.t >= c.total && h.cast === c) h.cast = null;
   }
   private release(k: Skill, index: number, angle: number, to: Spot) {
-    const h = this.hero, basic = index < 0, damage = this.sheet.damage * k.mult * (basic ? 1 : skillPower(this.save, k.id) * (1 + this.sheet.skill / 100)), range = k.range ?? 2;
+    const h = this.hero, basic = index < 0, damage = this.sheet.damage * k.mult * (basic ? 1 : skillPower(this.save, k.id) * (1 + this.sheet.skill / 100)), range = (k.range ?? 2) * (basic && k.shape === "line" && this.has("u-road") ? 2 : 1), last = basic && (k === this.me.steps.at(-1) || k === this.me.nearSteps.at(-1)), edge = this.me.edge.id;
+    const around = this.foes.reduce((n, f) => n + Number(!f.gone && Math.hypot(f.x - h.x, f.y - h.y) < 5), 0); this.me.press = (around === 1 && this.has("duel") ? 1.3 : 1) * (this.has("crowd") ? 1 + 0.06 * Math.min(6, around) : 1);
     this.emit({ k: "cast", skill: k, x: h.x, y: h.y, angle, to, own: true });
     const arm = basic ? this.arm.id : null, v = this.armPower; if (basic) this.me.blows++;
     let power = 1; if (arm === "daggers" && this.me.switched) { power += v / 100; this.me.switched = false; }
+    if (last && edge === "steel") power += 0.25;
+    const extra: Partial<Skill> = basic && this.has("u-road") && k.shape === "line" ? { stun: 0.7 } : basic && this.has("u-anchor") ? { push: -0.45 } : {};
     const strike = (a: Pick<Area, "shape" | "x" | "y" | "angle" | "r" | "width">) => {
       let hits = 0; const struck = this.foes.filter(f => !f.gone && inArea(a, f.x, f.y, f.r));
       if (arm === "curved") power += (v / 100) * Math.min(5, Math.max(0, struck.length - 1));
       for (const f of struck) {
         const tip = arm === "spear" && Math.hypot(f.x - h.x, f.y - h.y) - f.r > range * 0.5 ? 1 + v / 100 : 1;
-        this.hitFoe(f, damage * power * tip, arm === "long" && this.me.blows % 4 === 0 ? { ...k, stun: v } : arm === "knives" ? { ...k, slow: v / 100 } : k, !basic); hits++;
+        this.hitFoe(f, damage * power * tip, { ...k, ...extra, ...(arm === "long" && this.me.blows % 4 === 0 && { stun: v }), ...(arm === "knives" && { slow: v / 100 }) }, !basic); hits++;
       }
       if (hits && arm === "twin") this.heal(this.sheet.health * v / 100, false);
       if (hits && basic) { this.gainVigor(); if (this.kind.id === "wanderer") { h.rhythm = Math.min(8, h.rhythm + 1); h.rhythmTime = 2.5; } }
@@ -265,18 +279,20 @@ export class Game {
     };
     const here = { x: h.x, y: h.y, angle };
     switch (k.shape) {
-      case "arc": strike({ shape: "cone", ...here, r: range, width: k.angle! }); break;
-      case "blow": { const at = { x: h.x + Math.cos(angle) * range * 0.75, y: h.y + Math.sin(angle) * range * 0.75 }; strike({ shape: "circle", ...at, angle, r: k.width!, width: 0 }); this.emit({ k: "ground", ...at, r: k.width!, by: "hero", own: true }); if (this.me.blows % 3 === 0) this.addArea({ shape: "circle", ...at, angle: 0, r: k.width! * 1.45, width: 0, t: 0, wait: 0.35, damage: damage * v / 100, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0 }); break; }
-      case "ring": strike({ shape: "circle", ...here, r: range, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: range, by: "hero", own: true }); break;
+      case "arc": strike({ shape: "cone", ...here, r: range, width: k.angle! }); if (basic && this.has("u-streams")) this.addArea({ shape: "cone", ...here, r: range, width: k.angle!, wait: 0.16, damage: damage * power * 0.5, look: "sand", t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break;
+      case "line": strike({ shape: "line", ...here, r: range, width: k.width! * 1.8 }); break;
+      case "blow": { const at = { x: h.x + Math.cos(angle) * range * 0.75, y: h.y + Math.sin(angle) * range * 0.75 }; strike({ shape: "circle", ...at, angle, r: k.width!, width: 0 }); this.emit({ k: "ground", ...at, r: k.width!, by: "hero", own: true }); if (this.has("u-forge")) this.field(at.x, at.y, 1.2, 2.5, damage * 0.16, 0, "fire"); if (this.has("u-mountain")) for (let i = 1; i <= 3; i++) this.addArea({ shape: "circle", r: 1.35, wait: 0.17 * i, damage: damage * 0.6, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0, x: at.x + Math.cos(angle) * 1.6 * i, y: at.y + Math.sin(angle) * 1.6 * i }); if (arm === "maul" && this.me.blows % 3 === 0) this.addArea({ shape: "circle", ...at, angle: 0, r: k.width! * 1.45, width: 0, t: 0, wait: 0.35, damage: damage * v / 100, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0 }); break; }
+      case "ring": strike({ shape: "circle", ...here, r: range, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: range, by: "hero", own: true }); if (basic && this.has("u-forge")) this.field(h.x, h.y, 1.6, 2.5, damage * 0.16, 0, "fire"); if (arm === "maul" && this.me.blows % 3 === 0) this.addArea({ shape: "circle", x: h.x, y: h.y, r: range * 1.3, wait: 0.35, damage: damage * v / 100, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break;
       case "shots": {
         const n = k.count ?? 1, spread = k.spread ?? 0, heavy = arm === "bow" && this.me.blows % 5 === 0; if (heavy) power += v / 100;
-        for (let i = 0; i < n; i++) { const a = angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); const side = k.shot === "camel" ? (i - (n - 1) / 2) * 1.1 : 0, back = side || k.shot === "camel" ? 2 : 0; this.shoot(h.x - Math.sin(angle) * side - Math.cos(angle) * back, h.y + Math.cos(angle) * side - Math.sin(angle) * back, a, k.flight ?? (k.pierce && !basic && this.kind.id === "wanderer" ? 11 : 15), range, k.width! / 2 + 0.1, damage * power, "hero", heavy ? "heavy" : k.shot ?? (k.pierce ? (this.kind.id === "archer" ? "heavy" : "wave") : "arrow"), !!k.pierce || heavy, k.push ?? 0, !basic, k.splash ?? 0); const shot = this.ghost ? null : this.shots.at(-1)!; if (shot) { shot.basic = basic; shot.back = !!k.back; shot.slow = arm === "knives" ? v / 100 : 0; } }
+        for (let i = 0; i < n; i++) { const a = angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); const side = k.shot === "camel" ? (i - (n - 1) / 2) * 1.1 : 0, back = side || k.shot === "camel" ? 2 : 0; this.shoot(h.x - Math.sin(angle) * side - Math.cos(angle) * back, h.y + Math.cos(angle) * side - Math.sin(angle) * back, a, k.flight ?? (k.pierce && !basic && this.kind.id === "wanderer" ? 11 : 15), range, (k.width! / 2 + 0.1) * (basic && this.has("u-moons") ? 2 : 1), damage * power * (basic && this.has("u-moons") ? 1.4 : 1), "hero", heavy ? "heavy" : k.shot ?? (k.pierce ? (this.kind.id === "archer" ? "heavy" : "wave") : "arrow"), !!k.pierce || heavy, k.push ?? 0, !basic, Math.max(k.splash ?? 0, basic && this.has("u-siege") ? 1.3 : 0)); const shot = this.ghost ? null : this.shots.at(-1)!; if (shot) { shot.basic = basic; shot.back = !!k.back; shot.slow = arm === "knives" ? v / 100 : 0; } }
+        if (basic && this.has("u-falcon") && k !== this.near) for (const a of [-0.17, 0.17]) this.shoot(h.x, h.y, angle + a, 15, range, 0.25, damage * 0.4, "hero", "arrow");
         break;
       }
       case "dash": {
-        const from = { x: h.x, y: h.y }; h.safe = Math.max(h.safe, 0.3);
-        this.go(h, Math.cos(angle) * range, Math.sin(angle) * range, 0.28);
-        strike({ shape: "line", ...from, angle, r: Math.hypot(h.x - from.x, h.y - from.y) + 0.6, width: k.width! * 1.6 });
+        const from = { x: h.x, y: h.y }, far = basic ? Math.max(0, Math.min(range, Math.hypot(to.x - h.x, to.y - h.y) - 0.7)) : range; if (!basic) h.safe = Math.max(h.safe, 0.3);
+        this.go(h, Math.cos(angle) * far, Math.sin(angle) * far, 0.28);
+        strike({ shape: "line", ...from, angle, r: Math.hypot(h.x - from.x, h.y - from.y) + (basic ? 1.5 : 0.6), width: k.width! * 1.6 });
         break;
       }
       case "leap": {
@@ -303,8 +319,27 @@ export class Game {
         h.safe = Math.max(h.safe, 0.4); break;
       }
     }
+    if (last) this.finishChain(damage, angle, k.shape === "shots" ? Math.min(range, Math.hypot(to.x - h.x, to.y - h.y)) : Math.min(1.5, range * 0.7), to);
+    if (basic && this.me.blows % 6 === 0 && this.has("whirl")) { strike({ shape: "circle", ...here, r: 2.2, width: 0 }); this.emit({ k: "edge", e: -1, x: h.x, y: h.y, angle, own: true }); }
     if (basic && ++h.combo % 4 === 0 && this.has("wave")) this.shoot(h.x, h.y, angle, 11, 7, 0.55, damage * 1.3, "hero", "wave", true, 0, false);
     if (!basic && this.has("aftershock") && k.shape !== "ward") { const at = k.shape === "rain" ? to : h; this.addArea({ shape: "circle", x: at.x, y: at.y, angle: 0, r: 2.2, width: 0, t: 0, wait: 0.45, damage: damage * 0.5, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0 }); }
+  }
+  /** The last attack of a chain: what the metal of the weapon adds, and what a named weapon does. */
+  private finishChain(damage: number, angle: number, far: number, to: Spot) {
+    const h = this.hero, id = this.me.edge.id, at = { x: h.x + Math.cos(angle) * far, y: h.y + Math.sin(angle) * far }, near = (r: number, n: number) => this.foes.filter(f => !f.gone && Math.hypot(f.x - at.x, f.y - at.y) < r + f.r).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).slice(0, n);
+    const calm = { angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 } as const;
+    this.emit({ k: "edge", e: EDGES.indexOf(this.me.edge), ...at, angle, own: true });
+    if (id === "water") { for (const f of near(1.6, 9)) this.hitFoe(f, damage * 0.3, { slow: 0.4 }, true, true); this.heal(this.sheet.health * 0.008, false); }
+    if (id === "sand") this.field(at.x, at.y, 1.25, 1.8, damage * 0.12, 0.35, "sand");
+    if (id === "mirror") this.shoot(h.x, h.y, angle, 13, 6.5, 0.5, damage * 0.5, "hero", "wave", true, 0, true);
+    if (id === "stone") this.addArea({ ...calm, shape: "circle", ...at, r: 1.5, wait: 0.32, damage: damage * 0.5, look: "sand" });
+    if (id === "spark") { let last: Spot = at; for (const f of near(4, 3)) { this.emit({ k: "chain", from: last, to: { x: f.x, y: f.y }, color: this.me.edge.color, own: true }); last = { x: f.x, y: f.y }; this.hitFoe(f, damage * 0.35, null, true, true); } }
+    if (id === "thunder") { const f = near(3, 1)[0]; if (f) this.addArea({ ...calm, shape: "circle", x: f.x, y: f.y, r: 0.95, wait: 0.14, damage: damage * 0.55, look: "bolt", stun: 0.5 }); }
+    if (id === "shards") for (let i = 0; i < 6; i++) this.shoot(h.x, h.y, angle + (i / 6) * TAU, 12, 3.2, 0.22, damage * 0.3, "hero", "dagger", true, 0, true);
+    if (this.has("u-crescent")) for (const a of [-0.35, 0, 0.35]) this.shoot(h.x, h.y, angle + a, 12, 7, 0.55, damage * 0.6, "hero", "wave", true, 0, true);
+    if (this.has("u-mill")) { this.shoot(h.x, h.y, angle, 11, 5.5, 0.6, damage * 0.8, "hero", "ring", true, 0, true); const s = this.ghost ? null : this.shots.at(-1)!; if (s) s.back = true; }
+    if (this.has("u-quarry")) this.field(to.x, to.y, 1.9, 2, damage * 0.35, 0.2, "stones");
+    if (this.has("u-palm")) for (let i = 0; i < 12; i++) this.shoot(h.x, h.y, (i / 12) * TAU, 13, 4.5, 0.25, damage * 0.8, "hero", "dagger", true, 0, true);
   }
   private spin(dt: number) {
     const h = this.hero, k = this.kind.skills.find(s => s.shape === "spin")!;
@@ -322,6 +357,7 @@ export class Game {
     const h = this.hero;
     if (!h.potions || h.potionWait > 0 || h.health >= this.sheet.health) return;
     h.potions--; h.potionWait = BALANCE.potionCooldown; this.heal(this.sheet.health * BALANCE.potionHeal); this.emit({ k: "potion" });
+    if (this.has("u-pouch")) { for (const f of this.foes) if (!f.gone && Math.hypot(f.x - h.x, f.y - h.y) < 3 + f.r) this.hitFoe(f, this.sheet.damage * 0.8, { push: 1.2, stun: 1.2 }, true); for (const a of this.allies) if (a.down <= 0) a.health = a.max; this.emit({ k: "edge", e: 1, x: h.x, y: h.y, angle: 0 }); }
     if (this.has("spring")) { h.vigor = BALANCE.vigorMax; h.safe = 3; }
   }
 
@@ -339,10 +375,13 @@ export class Game {
       if (this.arm.id === "axe") n *= 1 + (this.me.harvest * this.armPower) / 100;
     }
     if ((f.boss || f.captain || f.trait) && this.has("giant")) n *= 1.35;
+    if (!ally) { n *= this.me.press; if (this.has("u-caravan")) n *= 1 + 0.15 * this.allies.filter(a => a.down <= 0).length; if (f.health < f.max / 3 && this.has("hunter")) n *= 1.3; }
     if (f.trait === "stone") n *= 0.65;
     if (f.guard > 0) { f.guard -= n * (!ally && this.kind.id === "breaker" ? 2 : 1); n *= 0.5; if (f.guard <= 0) { f.stun = Math.max(f.stun, 1.1); this.emit({ k: "guard", x: f.x, y: f.y }); } }
     n = Math.max(1, Math.round(n)); f.health -= n; f.flash = 0.12;
     this.emit({ k: "hit", x: f.x, y: f.y, n, crit, foe: f.id });
+    if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25 };
+    if (crit && !ally && !chained) { if (this.has("embers")) k = { ...k, burn: Math.max(0.5, k?.burn ?? 0) }; if (this.has("u-smith")) for (let i = 0; i < 4; i++) this.hero.waits[i] = Math.max(0, this.hero.waits[i]! - 0.5); }
     if (k) {
       const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1;
       if (k.stun) { f.stun = Math.max(f.stun, k.stun * tough); if (f.state === "wind" && !f.boss) this.stopFoe(f); }
@@ -361,6 +400,7 @@ export class Game {
     f.gone = true; this.defeated++;
     for (const a of this.areas) if (a.from === f.id && a.look === "warn") a.done = true;
     this.emit({ k: "defeat", x: f.x, y: f.y, size: f.size, art: f.boss ? f.boss.id : f.def.art, big: !!f.boss || !!f.trait });
+    if (f.trait === "bursting") this.addArea({ shape: "circle", x: f.x, y: f.y, r: 2.3, wait: 0.9, damage: f.damage * 1.3, by: "foe", from: 0, look: "warn", angle: 0, width: 0, t: 0, life: 0, tick: 0, slow: 0, push: 0 });
     if (f.def.split) for (let i = 0; i < 2; i++) { const a = this.rng() * TAU, at = { x: f.x, y: f.y }; this.go(at, Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.25); this.addFoe({ ...at, foe: f.def.split, pack: f.pack }, true); }
     if (f.captain && this.stage?.goal === "hunt") this.progress();
     if (f.boss) this.progress();
@@ -368,7 +408,7 @@ export class Game {
     if (this.stage) this.share(() => { if (f.boss || (f.captain && this.rng() < BALANCE.captainUnit)) this.join(); });
     const h = this.hero, s = this.sheet;
     if (this.arm.id === "axe") { this.me.harvest = Math.min(5, this.me.harvest + 1); this.me.harvestTime = 5; }
-    if (s.onDefeat) this.heal(s.health * s.onDefeat, false);
+    if (s.onDefeat) this.heal(s.health * s.onDefeat, false); if (this.has("feast") && ++this.me.eaten % 8 === 0) this.heal(s.health * 0.12);
     h.rush = Math.min(10, h.rush + (this.has("rush") ? 1 : 0)); h.rushTime = 4;
     this.share(() => this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * (f.boss ? 14 : f.trait ? 4 : f.def.weight ? Math.max(0.8, f.def.hp * 0.7) : 0.3)));
     this.share(() => this.lootFrom(f));
@@ -391,7 +431,7 @@ export class Game {
 
   /* ---------- loot ---------- */
   dropItem(x: number, y: number, luck: LootLuck = {}) {
-    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100, ...luck }); if (item.rarity >= 3) item.sealed = true;
+    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100, ...luck }); if (item.rarity >= 3) item.sealed = true;
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + this.sheet.fortune / 100))), t: 0 }); }
@@ -410,7 +450,7 @@ export class Game {
       const p = this.playerOf(d.owner); if (!p) { d.done = true; continue; }
       d.t += dt; if (p.away || p.hero.dead) continue; this.me = p; const h = p.hero;
       const dx = h.x - d.x, dy = h.y - d.y, far = Math.hypot(dx, dy);
-      if (d.t < 0.45 || (d.kind === "potion" && h.potions >= BALANCE.potions + 2)) continue;
+      if (d.t < 0.45 || (d.kind === "potion" && h.potions >= this.me.carry + 2)) continue;
       if (far < (d.kind === "gold" ? 3 : 1.6)) { const v = Math.min(far, 12 * dt); d.x += (dx / (far || 1)) * v; d.y += (dy / (far || 1)) * v; }
       if (far > 0.45) continue;
       d.done = true;
@@ -429,10 +469,15 @@ export class Game {
     if (this.kind.id === "breaker") n *= 0.88;
     if (this.arm.id === "mace") n *= 1 - this.armPower / 100;
     if (h.ward > 0) { n *= 0.5; const k = this.kind.skills.find(s => s.shape === "ward")!; if (from) this.hitFoe(from, this.sheet.damage * k.mult * skillPower(this.save, k.id), null, true); }
+    if (!h.moving && this.has("bulwark")) n *= 0.75;
+    if (h.health < this.sheet.health / 2 && this.has("u-fort")) n *= 0.65;
+    if (this.has("deflect") && this.rng() < 1 / 6) { h.safe = 0.3; this.emit({ k: "blocked", x: h.x, y: h.y }); return false; }
+    if (this.has("u-gate") && ++this.me.taken % 4 === 0) { h.safe = 0.3; this.emit({ k: "blocked", x: h.x, y: h.y }, { k: "ground", x: h.x, y: h.y, r: 2.2, by: "hero" }); for (const f of [...this.foes]) if (!f.gone && Math.hypot(f.x - h.x, f.y - h.y) < 2.2 + f.r) this.hitFoe(f, this.sheet.damage, { push: 0.8 }, true, true); return false; }
     n = Math.max(1, Math.round(n)); h.health -= n; h.flash = 0.18; h.safe = 0.12;
     this.emit({ k: "hurt", n });
     if (this.has("thorns")) for (let i = 0; i < 8; i++) this.shoot(h.x, h.y, (i / 8) * TAU, 9, 5, 0.25, this.sheet.damage * 0.7, "hero", "thorn", true);
-    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; if (this.shared) { h.down = PARTY.downTime; h.help = 0; this.order = null; this.emit({ k: "down" }); } else this.emit({ k: "dead" }); }
+    if (h.health <= 0 && this.me.breath && this.has("second")) { this.me.breath = false; h.health = Math.round(this.sheet.health * 0.4); h.safe = 2; this.emit({ k: "say", text: "Second breath!" }, { k: "up" }); }
+    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; if (this.shared) { h.down = PARTY.downTime; h.help = 0; this.order = null; this.emit({ k: "down" }); } else { const p = this.profile, id = this.stage?.id; if (id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; this.emit({ k: "dead" }); } }
     return true;
   }
 
@@ -453,10 +498,12 @@ export class Game {
     if ((f.slowTime -= dt) <= 0) f.slow = 0;
     if (Math.abs(f.pushX) + Math.abs(f.pushY) > 0.1) { this.go(f, f.pushX * dt, f.pushY * dt, BODY); const keep = 0.0008 ** dt; f.pushX *= keep; f.pushY *= keep; }
     if (f.stun > 0) { f.stun -= dt; return; }
-    const pace = (1 - f.slow) * (f.angry ? 1.25 : 1) * (this.foes.some(o => o.trait === "leader" && o !== f && !o.gone && o.pack === f.pack) ? 1.2 : 1);
+    const pace = (1 - f.slow) * (this.has("u-watch") && Math.hypot(this.hero.x - f.x, this.hero.y - f.y) < 5 ? 0.8 : 1) * (f.angry ? 1.25 : 1) * (this.foes.some(o => o.trait === "leader" && o !== f && !o.gone && o.pack === f.pack) ? 1.2 : 1);
     f.t -= dt * pace * (f.trait === "swift" ? 1.25 : 1);
     if (f.trait === "fiery" && (f.oil -= dt) <= 0) { f.oil = 1.1; this.addArea({ shape: "circle", x: f.x, y: f.y, angle: 0, r: 0.75, width: 0, t: 0, wait: 0.5, damage: f.damage * 0.35, by: "foe", from: f.id, life: 2.6, tick: 0, slow: 0, look: "oil", push: 0 }); }
     if (f.boss && !f.angry && f.health < f.max / 2) { f.angry = true; this.emit({ k: "say", text: `${f.name} is furious!` }); }
+
+    if (f.trait === "caller" && !f.angry && f.health < f.max / 2) { f.angry = true; const kinds = ACTS[this.stage!.act]!.foes; this.emit({ k: "say", text: `${f.name} calls for help!` }); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
 
     if (f.state === "wind") { if (f.t <= 0) this.strike(f); return; }
     if (f.state === "dash") {
@@ -472,7 +519,7 @@ export class Game {
     if (far > 22) return;
     if (f.boss) { if (f.state === "walk" && f.t <= 0 && far < 7.5) { this.bossMove(f, Math.atan2(dy, dx), far); return; } if (far > 1.6 + f.r && f.state === "walk") this.chase(f, dt, pace, far, h); return; }
     const reach = f.def.range + f.r, ranged = f.def.ai === "shoot", sees = far < reach + 0.5 && this.sees(f, h);
-    if (f.state === "walk" && far < reach + (ranged || f.def.ai === "charge" ? 0 : 0.25) && sees && (ranged || this.busy() < (3 + this.stage!.act * 0.5) * (1 + (this.crowd - 1) * 0.5))) { this.wind(f, Math.atan2(dy, dx)); return; }
+    if (f.state === "walk" && far < reach + (ranged || f.def.ai === "charge" ? 0 : 0.25) && sees && (ranged || this.busy() < (BALANCE.strikers + this.stage!.act * 0.5) * (1 + (this.crowd - 1) * 0.5))) { this.wind(f, Math.atan2(dy, dx)); return; }
     if (ranged && far < 3.2) { f.moving = this.go(f, (-dx / far) * f.speed * 0.8 * dt * pace, (-dy / far) * f.speed * 0.8 * dt * pace, BODY); return; }
     if (far > (ranged ? reach * 0.85 : f.r + 0.55) || !sees) this.chase(f, dt, pace, far, h);
   }
@@ -480,11 +527,12 @@ export class Game {
   private busy() { return this.foes.reduce((n, f) => n + Number((f.state === "wind" || f.state === "dash") && f.def.ai !== "shoot" && !f.boss), 0); }
   private chase(f: FoeState, dt: number, pace: number, far: number, h: Spot) {
     const m = this.map; let ax = h.x - f.x, ay = h.y - f.y;
-    if (far > 1.5 && !(far < 9 && this.sees(f, h))) {
+    if (far > 1.5 && !(far < 9 && this.clear(f, h))) {
       const cx = Math.floor(f.x), cy = Math.floor(f.y), here = this.flow[cy * m.width + cx]!;
       if (here < 0) return;
       let best = here; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const d = this.flow[(cy + j) * m.width + cx + i]!; if (d >= 0 && d < best) { best = d; ax = cx + i + 0.5 - f.x; ay = cy + j + 0.5 - f.y; } }
     }
+    else if (far > 2 && far < 7 && f.def.ai !== "shoot" && !f.boss) { const side = (f.id % 3) - 1; const px = -ay * 0.45 * side, py = ax * 0.45 * side; ax += px; ay += py; } // from the sides, not in one line
     let n = Math.hypot(ax, ay) || 1; ax /= n; ay /= n;
     for (const o of this.foes) { if (o === f || o.gone) continue; const ox = f.x - o.x, oy = f.y - o.y, d = Math.hypot(ox, oy), want = f.r + o.r; if (d < want && d > 0.001) { ax += (ox / d) * (1 - d / want) * 2.2; ay += (oy / d) * (1 - d / want) * 2.2; } }
     n = Math.max(1, Math.hypot(ax, ay));
@@ -503,17 +551,22 @@ export class Game {
     const { ai, rest, range } = f.def;
     if (f.boss) { this.bossStrike(f); return; }
     const p = this.prey(f);
-    if (ai === "shoot") this.shoot(f.x, f.y, Math.atan2(p.y - f.y, p.x - f.x), 6.2, range + 3, 0.22, f.damage, "foe", f.def.id === "chili" ? "spear" : "seed");
+    if (ai === "shoot") this.shoot(f.x, f.y, this.lead(f, p), 6.2, range + 3, 0.22, f.damage, "foe", f.def.id === "chili" ? "spear" : "seed");
     if (ai === "charge") { f.state = "dash"; f.t = (range + 0.8) / 11; f.hitHero = false; return; }
     if (ai === "burst") { this.defeat(f); return; }
     f.state = "rest"; f.t = rest;
   }
-  private bossRest(f: FoeState) { return f.angry ? 0.55 : 1; }
+  /** From the second region on, throwers aim at where the hero is going. */
+  private lead(f: FoeState, p: Spot) { const h = this.hero, t = p === h && h.moving && this.stage!.act ? Math.min(1, Math.hypot(p.x - f.x, p.y - f.y) / 6.2) * 0.75 * this.kind.speed : 0; return Math.atan2(p.y + Math.sin(h.angle) * t - f.y, p.x + Math.cos(h.angle) * t - f.x); }
+  /** A leader strikes faster below half its health, and faster again below a quarter. */
+  private bossRest(f: FoeState) { return f.health < f.max / 4 ? 0.3 : f.angry ? 0.5 : 0.9; }
   private bossMove(f: FoeState, angle: number, far: number) {
     let move = f.boss!.moves[f.step++ % f.boss!.moves.length]!;
     if (move === "cone" && far > 4.2) move = "charge";
     if (move === "summon" && this.foes.length > 12) move = "volley";
-    f.move = move; f.state = "wind"; f.angle = angle; f.t = { cone: 0.75, slam: 0.95, charge: 0.8, volley: 0.7, quake: 0.9, summon: 0.8 }[move];
+    f.move = move; f.state = "wind"; f.angle = angle; f.t = { cone: 0.75, slam: 0.95, charge: 0.8, volley: 0.7, quake: 0.9, summon: 0.8, leap: 0.95, rings: 0.8, lanes: 1.05 }[move];
+    if (move === "leap") { f.leapX = this.hero.x; f.leapY = this.hero.y; this.warn(f, { shape: "circle", x: f.leapX, y: f.leapY, r: 2.5, damage: f.damage * 1.3, push: 1.2 }); }
+    if (move === "lanes") for (let i = f.angry ? -3 : -2; i <= (f.angry ? 3 : 2); i++) this.warn(f, { shape: "line", x: f.x - Math.sin(angle) * i * 2.1, y: f.y + Math.cos(angle) * i * 2.1, r: 11, width: 1.15, wait: f.t + Math.abs(i % 2) * 0.45, damage: f.damage * 0.95 });
     if (move === "cone") this.warn(f, { shape: "cone", r: 3.7, width: 0.85, push: 1 });
     if (move === "slam") this.warn(f, { shape: "circle", r: 3.1, damage: f.damage * 1.4, push: 1 });
     if (move === "charge") this.warn(f, { shape: "line", r: 8, width: 1.7, damage: 0 });
@@ -523,6 +576,9 @@ export class Game {
   private bossStrike(f: FoeState) {
     const at = Math.atan2(this.hero.y - f.y, this.hero.x - f.x);
     if (f.move === "charge") { f.state = "dash"; f.t = 8 / 11; f.hitHero = false; return; }
+    // jumps to the place it looked at; whoever stayed there is hit
+    if (f.move === "leap") { const dx = f.leapX - f.x, dy = f.leapY - f.y, d = Math.max(0, Math.hypot(dx, dy) - 0.4); this.go(f, (dx / (Math.hypot(dx, dy) || 1)) * d, (dy / (Math.hypot(dx, dy) || 1)) * d, BODY); }
+    if (f.move === "rings") for (let k = 0; k < (f.angry ? 3 : 2); k++) for (let i = 0; i < 14; i++) this.shoot(f.x, f.y, ((i + k / 2) / 14) * TAU + at, 5.4 - k * 1.3, 9, 0.24, f.damage * 0.7, "foe", "seed");
     if (f.move === "volley") for (let i = 0; i < (f.angry ? 13 : 9); i++) this.shoot(f.x, f.y, at + (i - (f.angry ? 6 : 4)) * 0.17, 5.6, 9, 0.24, f.damage * 0.75, "foe", "seed");
     if (f.move === "summon") { const kinds = ACTS[this.stage!.act]!.foes; for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
     f.state = "rest"; f.t = this.bossRest(f);
@@ -575,6 +631,7 @@ export class Game {
         if (f.gone || s.hits.has(f.id) || Math.hypot(f.x - s.x, f.y - s.y) > s.r + f.r) continue;
         s.hits.add(f.id); this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
         if (s.basic && this.arm.id === "sling") for (const a of this.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + (a.max * this.armPower) / 100);
+        if (s.basic && this.has("u-locust")) { const o = this.foes.find(o => o !== f && !o.gone && !s.hits.has(o.id) && Math.hypot(o.x - s.x, o.y - s.y) < 4); if (o) { this.emit({ k: "chain", from: { x: s.x, y: s.y }, to: { x: o.x, y: o.y }, color: "#f7bf5a" }); this.hitFoe(o, s.damage * 0.6, null, true, true); } }
         if (s.splash) { for (const o of this.foes) if (o !== f && !o.gone && Math.hypot(o.x - s.x, o.y - s.y) < s.splash + o.r) this.hitFoe(o, s.damage * 0.7, null, true, false, true); this.emit({ k: "ground", x: s.x, y: s.y, r: s.splash, by: "hero" }); }
         if (!s.skill && s.hits.size === 1 && s.look !== "thorn") this.gainVigor();
         if (!s.pierce) { s.done = true; break; }
@@ -633,7 +690,7 @@ export class Game {
     const guards = this.foes.some(f => f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) < 7 && this.sees(h, f));
     switch (t.type) {
       case "chest": this.openChest(t, 2, 1); break;
-      case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; h.potions = Math.max(h.potions, BALANCE.potions); this.emit({ k: "say", text: "Fresh water: health and potions refilled" }); }); break;
+      case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; h.potions = Math.max(h.potions, this.me.carry); this.emit({ k: "say", text: "Fresh water: health and potions refilled" }); }); break;
       case "cage": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "cage" }); this.share(() => { this.join(); this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * 6); this.dropItem(t.x, t.y, { least: 1 }); }); this.progress(); break;
       case "wordchest": {
         if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; }
@@ -659,6 +716,7 @@ export class Game {
     this.finished = true; const { id, index } = this.stage!;
     this.share(() => {
       // with friends a map counts for everyone who could have gone there alone
+      if (this.profile.fell?.stage === id) delete this.profile.fell;
       if (!this.shared || isOpen(this.profile, index, this.tier)) this.profile.cleared[id] = Math.max(this.profile.cleared[id] ?? 0, this.tier + 1);
       // what still lies on the ground comes along
       for (const d of this.drops) if (d.owner !== this.me.id) continue; else if (d.item) { this.me.found++; const where = takeItem(this.profile, d.item); if (this.shared) this.emit({ k: "loot", item: d.item, where, fresh: false }); } else if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; if (this.shared) this.emit({ k: "gold", n: d.amount }); }
@@ -667,4 +725,4 @@ export class Game {
   }
 }
 /** A leader uses the same body as a raider, with its own moves. */
-const BOSS_BODY = (b: Boss): Foe => ({ id: b.id, art: b.id, name: b.name, ai: "melee", hp: 1, dmg: 1, speed: b.speed, r: 0.75, size: b.size, range: 2, wind: 1, rest: 1, weight: 0 });
+const BOSS_BODY = (b: Boss): Foe => ({ id: b.id, art: b.id, name: b.name, ar: b.ar, ai: "melee", hp: 1, dmg: 1, speed: b.speed, r: 0.75, size: b.size, range: 2, wind: 1, rest: 1, weight: 0 });

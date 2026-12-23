@@ -3,7 +3,7 @@ import { STAGES } from "../src/content/acts";
 import { FOES } from "../src/content/foes";
 import { HEROES } from "../src/content/heroes";
 import { Game, noInput, type Input } from "../src/core/game";
-import { tileAt } from "../src/core/map";
+import { tileAt, walkable } from "../src/core/map";
 import { makeItem } from "../src/core/items";
 import { seeded } from "../src/core/rng";
 import { empty, player } from "./helpers";
@@ -21,7 +21,7 @@ describe("fighting", () => {
   it("a skill stays closed until its level", () => { const g = empty(); foe(g); expect(g.canCast(0)).toBe(true); expect(g.canCast(1)).toBe(false); });
   it("guards block half until their guard breaks", () => { const g = empty(), f = foe(g, "carrot"); f.health = f.max = 1000; f.guard = 50; g.sheet.crit = 0; g.hitFoe(f, 40, null, false); const first = 1000 - f.health; f.guard = 0; const now = f.health; g.hitFoe(f, 40, null, false); expect(now - f.health).toBeGreaterThan(first * 1.5); });
   it("a raider that stands against a rock still comes", () => { const g = empty(3), m = g.map; for (let y = 2; y < m.height - 2; y++) for (let x = 2; x < m.width - 2; x++) if (tileAt(m, x, y) === 1 && tileAt(m, x, y + 1) === 4) { const f = g.addFoe({ x: x + 0.5, y: y + 0.97, foe: "tomato", pack: 1 }, true), from = f.y; for (let i = 0; i < 40; i++) (g as unknown as { go(e: object, x: number, y: number, r: number): boolean }).go(f, 0, -0.05, 0.28); expect(f.y).toBeLessThan(from - 0.2); return; } throw new Error("no rock found"); });
-  it("nobody walks out of the land", () => { const rng = seeded(4); for (const s of [0, 8, 14, 28]) { const g = empty(s); for (let i = 0; i < 900; i++) { g.step(1 / 30, { ...noInput(), x: rng() * 2 - 1, y: rng() * 2 - 1, dodge: rng() < 0.05 }); if (![1, 2].includes(tileAt(g.map, g.hero.x, g.hero.y))) throw new Error("outside"); } } });
+  it("nobody walks out of the land", () => { const rng = seeded(4); for (const s of [0, 8, 14, 28]) { const g = empty(s); for (let i = 0; i < 900; i++) { g.step(1 / 30, { ...noInput(), x: rng() * 2 - 1, y: rng() * 2 - 1, dodge: rng() < 0.05 }); if (!walkable(tileAt(g.map, g.hero.x, g.hero.y))) throw new Error("outside"); } } });
   it("legendary powers do what they say", () => {
     let g = empty(); wear(g, "weapon", "wave"); foe(g).health = 1e6; g.sheet.health = g.hero.health = 9999; run(g, 3, { attack: true }); expect(g.events.some(e => e.k === "shot" && e.look === "wave")).toBe(true);
     g = empty(); wear(g, "boots", "sandstep"); run(g, 0.05, { dodge: true }); expect(g.areas.some(a => a.look === "sand")).toBe(true);

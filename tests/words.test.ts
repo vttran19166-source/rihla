@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { RARITIES } from "../src/content/items";
-import { buildMap } from "../src/core/map";
+import { buildMap, SIGNS } from "../src/core/map";
 import { makeItem, nameOf } from "../src/core/items";
 import { mergeGroups } from "../src/core/merge";
 import { mustLearn, newProfile, readProfile, scrapItem, unseal, wearItem } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
-import { answered, knows, LESSON, LESSON_MAX, lessonOf, lettersOf, meet, metWords, questionFor, REVIEW, sealOf, sealWords, setLesson, WORDS } from "../src/core/words";
+import { answered, isPhrase, partsOf, PHRASE_FROM, PHRASES, knows, LESSON, LESSON_MAX, lessonOf, lettersOf, meet, metWords, questionFor, REVIEW, sealOf, sealWords, setLesson, WORDS } from "../src/core/words";
 import { noInput } from "../src/core/game";
 import { empty, player } from "./helpers";
 
 describe("words", () => {
   it("every word is complete, once, with vowel marks", () => { expect(WORDS.length).toBeGreaterThan(150); expect(new Set(WORDS.map(w => w.ar)).size).toBe(WORDS.length); for (const w of WORDS) { expect(w.ar, w.en).toMatch(/^[\u0621-\u0652\u0670\u0671 ]+$/); expect(w.ar, w.en).toMatch(/[\u064b-\u0652]/); expect(w.tr && w.en && w.pic).toBeTruthy(); expect(lettersOf(w.ar).join(""), w.en).toBe(w.ar.replace(/ /g, "")); } });
-  it("every map teaches new words until all have been met", () => { const p = newProfile(), seen = new Set<string>(); for (let i = 0; i < 30; i++) { const l = lessonOf(p); expect(l).toHaveLength(LESSON); for (const w of l) { expect(seen.has(w.ar)).toBe(false); seen.add(w.ar); } setLesson(p, l, seeded(i)); p.lesson = []; } expect(metWords(p).length).toBe(90); for (const w of WORDS) meet(p, w); expect(lessonOf(p)).toHaveLength(LESSON); });
+  it("every map teaches new words until all have been met", () => { const p = newProfile(), seen = new Set<string>(); for (let i = 0; i < 30; i++) { const l = lessonOf(p); expect(l.filter(w => !isPhrase(w))).toHaveLength(LESSON); expect(l.filter(isPhrase)).toHaveLength(i * LESSON >= PHRASE_FROM ? 1 : 0); for (const w of l) { expect(seen.has(w.ar)).toBe(false); seen.add(w.ar); } setLesson(p, l, seeded(i)); p.lesson = []; } expect(metWords(p).filter(w => !isPhrase(w)).length).toBe(30 * LESSON); for (const w of [...WORDS, ...PHRASES]) meet(p, w); expect(lessonOf(p)).toHaveLength(LESSON); });
   it("the gate asks the new words and some weak old ones, and closes new maps until they are answered", () => {
     const p = newProfile(), first = lessonOf(p); setLesson(p, first, seeded(1)); expect(p.lesson).toHaveLength(LESSON); expect(mustLearn(p, 1)).toBe(true); p.cleared[STAGES[0]!.id] = 1; expect(mustLearn(p, 0)).toBe(false);
     answered(p, first[0]!, false); expect(p.lesson).toHaveLength(LESSON); for (const w of first) answered(p, w, true); expect(p.lesson).toHaveLength(0); expect(mustLearn(p, 1)).toBe(false); setLesson(p, lessonOf(p), seeded(2)); expect(p.lesson).toHaveLength(LESSON + REVIEW); for (let i = 0; i < 9; i++) setLesson(p, lessonOf(p), seeded(i)); expect(p.lesson).toHaveLength(LESSON_MAX);
   });
-  it("questions get harder and always have one right answer", () => { const p = newProfile(), rng = seeded(4), kinds = new Set<string>(); for (const w of WORDS) for (const n of [0, 1, 2, 5]) { p.words[w.ar] = n; const q = questionFor(p, w, rng, true); kinds.add(q.ask); if (n === 0) expect(q.ask).toBe("mean"); expect(q.options.filter(o => o.en === w.en)).toHaveLength(1); expect(new Set(q.options.map(o => o.pic)).size).toBe(4); if (q.ask === "spell") expect([...q.letters].sort()).toEqual([...lettersOf(w.ar)].sort()); } expect([...kinds].sort()).toEqual(["hear", "mean", "spell", "write"]); });
+  it("questions get harder and always have one right answer", () => { const p = newProfile(), rng = seeded(4), kinds = new Set<string>(); for (const w of [...WORDS, ...PHRASES]) for (const n of [0, 1, 2, 5]) { p.words[w.ar] = n; const q = questionFor(p, w, rng, true); kinds.add(q.ask); if (n === 0) expect(q.ask).toBe("mean"); expect(q.options.filter(o => o.en === w.en)).toHaveLength(1); expect(new Set(q.options.map(o => o.pic)).size).toBe(4); if (q.ask === "spell") { const left = [...q.letters]; for (const l of partsOf(w)) { expect(left).toContain(l); left.splice(left.indexOf(l), 1); } expect(q.need).toBe(partsOf(w).length); } } expect([...kinds].sort()).toEqual(["hear", "mean", "read", "spell", "write"]); }, 30000);
   it("a mistake lowers a word but never below nothing", () => { const p = newProfile(), w = WORDS[0]!; answered(p, w, false); expect(knows(p, w)).toBe(0); answered(p, w, true); answered(p, w, true); answered(p, w, false); expect(knows(p, w)).toBe(1); });
-  it("every map has three signs that can be walked to, and each shows its word once", () => {
-    for (const s of STAGES) for (const seed of [1, 2]) expect(buildMap(s, seed).things.filter(t => t.type === "sign").length, s.name).toBe(3);
+  it("every map has five signs that can be walked to, and each shows its word once", () => {
+    for (const s of STAGES) for (const seed of [1, 2]) expect(buildMap(s, seed).things.filter(t => t.type === "sign").length, s.name).toBe(SIGNS);
     const g = empty(), t = g.map.things.find(t => t.type === "sign")!; g.hero.x = t.x; g.hero.y = t.y; expect(g.nearby()?.type).not.toBe("sign"); g.step(1 / 60, noInput()); g.step(1 / 60, noInput()); expect(g.events.filter(e => e.k === "sign")).toHaveLength(1);
   });
-  it("the save keeps lessons and treasures, and old saves have none", () => { const p = newProfile(); setLesson(p, lessonOf(p), seeded(1)); const i = makeItem(3, "archer", seeded(2), { exact: 4 }); i.sealed = true; p.bag.push(i); const q = readProfile(JSON.parse(JSON.stringify(p))); expect(q.lesson).toEqual(p.lesson); expect(q.bag[0]!.sealed).toBe(true); expect(q.words).toEqual(p.words); unseal(q, q.bag[0]!, 5); expect(readProfile(JSON.parse(JSON.stringify(q))).treasures).toEqual(q.treasures); const { lesson: _, treasures: __, ...old } = p; expect(readProfile(old)).toMatchObject({ lesson: [], treasures: [] }); });
+  it("the save keeps lessons and treasures, and old saves have none", () => { const p = newProfile(); meet(p, PHRASES[0]!); setLesson(p, [...lessonOf(p), PHRASES[0]!], seeded(1)); const i = makeItem(3, "archer", seeded(2), { exact: 4 }); i.sealed = true; p.bag.push(i); const q = readProfile(JSON.parse(JSON.stringify(p))); expect(q.lesson).toEqual(p.lesson); expect(q.bag[0]!.sealed).toBe(true); expect(q.words).toEqual(p.words); unseal(q, q.bag[0]!, 5); expect(readProfile(JSON.parse(JSON.stringify(q))).treasures).toEqual(q.treasures); const { lesson: _, treasures: __, ...old } = p; expect(readProfile(old)).toMatchObject({ lesson: [], treasures: [] }); });
 });
 describe("great finds", () => {
   it("are rare: about 1 in 200 epic, 1 in 1250 legendary", () => { const rng = seeded(8), n = [0, 0, 0, 0, 0], all = 60_000; for (let i = 0; i < all; i++) n[makeItem(5, "archer", rng).rarity]!++; expect(n[4]! / all).toBeLessThan(0.0015); expect(n[4]).toBeGreaterThan(10); expect(n[3]! / all).toBeLessThan(0.008); expect(n[2]! / all).toBeLessThan(0.06); });

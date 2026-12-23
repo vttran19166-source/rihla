@@ -1,5 +1,5 @@
 import { BALANCE, growth } from "../content/balance";
-import { BASES, POWERS, RARITIES, type PowerId, type Rarity } from "../content/items";
+import { BASES, powersFor, RARITIES, type Rarity } from "../content/items";
 import { STARS, unitById, UNITS, type TeamStat, passiveTimes } from "../content/units";
 import { makeItem, slotOf, styleOf, type Item } from "./items";
 import { collect, heroOf, type Profile } from "./profile";
@@ -32,9 +32,11 @@ export function mergeItems(p: Profile, items: Item[], rng: Rng): Item | null {
   // nothing that was good gets lost: every value is at least as high as the best of the three
   for (const i of items) for (const [k, v] of Object.entries(i.stats) as [keyof Item["stats"], number][]) if (made.stats[k] !== undefined || k === "damage" || k === "health" || k === "armor") made.stats[k] = Math.max(made.stats[k] ?? 0, k === "damage" || k === "health" || k === "armor" ? Math.round(v * RARITIES[rarity]!.strength / RARITIES[first.rarity]!.strength * growth(level) / growth(i.level) * 1.04) : v);
   made.up = Math.max(...items.map(i => i.up));
+  // an ability that was there stays
+  if (rarity < 4) made.power = items.map(i => i.power).find(x => x) ?? made.power;
   if (first.rarity === 4) {
-    made.power = first.power; const others = (Object.keys(POWERS) as PowerId[]).filter(x => x !== first.power && POWERS[x].slots.includes(slotOf(first)));
-    made.power2 = items.slice(1).map(i => i.power).find(x => x && x !== first.power) ?? pick(others, rng);
+    made.power = first.power; made.style = styleOf(first);
+    made.power2 = items.slice(1).map(i => i.power).find(x => x && x !== first.power) ?? pick(powersFor(slotOf(first)).filter(x => x !== first.power), rng);
   }
   p.gold -= mergeCost(first); p.bag = p.bag.filter(i => !items.includes(i)); p.bag.push(made); collect(p, made); return made;
 }

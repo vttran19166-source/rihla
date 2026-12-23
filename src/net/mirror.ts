@@ -3,7 +3,8 @@ import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
 import { UNITS } from "../content/units";
 import type { AllyState } from "../core/allies";
 import { Game, type FoeState, type GameEvent, type Input } from "../core/game";
-import type { Item } from "../core/items";
+import { BASES } from "../content/items";
+import { styleOf, type Item } from "../core/items";
 import { flood, type Spot, type Thing } from "../core/map";
 import { addUnit } from "../core/merge";
 import { follow } from "../core/orders";
@@ -29,7 +30,9 @@ export class Mirror extends Game {
       if (m.id === this.id) continue; let p = this.playerOf(m.id);
       if (!p) { const q = newProfile(); q.hero = m.hero as Profile["hero"]; p = this.enter(m.id, q); p.away = true; }
       if (p.save.id !== m.hero) { p.profile.hero = m.hero as Profile["hero"]; p.takeArm(); }
-      p.name = m.name; p.save.level = m.level; (p as Player & { look?: Member["look"] }).look = m.look; if (!m.here) p.away = true;
+      p.name = m.name; p.save.level = m.level; (p as Player & { look?: Member["look"] }).look = m.look;
+      // the weapon in the picture decides which attacks are shown
+      const base = BASES.findIndex(b => b.type === m.arm), style = m.look.pieces.weapon?.style ?? 0; if (base >= 0 && (p.arm.id !== m.arm || styleOf(p.save.worn.weapon!) !== style)) { p.save.worn.weapon = { uid: 1, base, level: 1, rarity: 0, style, stats: { damage: 1 }, up: 0 }; p.takeArm(); } if (!m.here) p.away = true;
     }
     for (const p of [...this.players]) if (p.id !== this.id && !list.some(m => m.id === p.id)) this.players.splice(this.players.indexOf(p), 1);
   }
@@ -108,7 +111,7 @@ export class Mirror extends Game {
     for (const f of this.foes as FoeState[]) { if (f.state !== "sleep") this.slide(f, now); f.flash = Math.max(0, f.flash - dt); f.t -= dt; }
     for (const a of this.areas) { a.t += dt; if (a.t >= a.wait + a.life) a.done = true; }
     for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
-    for (const d of this.drops) { d.t += dt; const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" ? 3 : 1.6) && far > 0.1 && (d.kind !== "potion" || h.potions < 6)) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
+    for (const d of this.drops) { d.t += dt; const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" ? 3 : 1.6) && far > 0.1 && (d.kind !== "potion" || h.potions < this.me.carry + 2)) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
     this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
   private slide(e: Spot & object, now: number) {
