@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1
+- **The start screen shows what each class is good at:** bars for health, armor, strength, speed, range, vigor and companions, calculated from the real rules.
+
 ## 0.6.0
 - **Much harder.** Raiders hit harder and last longer, come from the sides and aim ahead; three new traits and three new moves for leaders. Three potions instead of four. Each loss on the same map gives one more potion for the next try.
 - **Every weapon fights in its own way:** a row of different attacks for each of the 15 types, each with its own drawing and sound. Eight metals colour the attacks and add something to the last one.
