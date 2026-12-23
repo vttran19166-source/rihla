@@ -38,8 +38,11 @@ export function setLesson(p: Profile, words: Word[], rng: Rng) {
 export function sealWords(p: Profile, n: number, rng: Rng): Word[] { const all = metWords(p), pool = all.length >= n ? all : [...all, ...WORDS.filter(w => !met(p, w)).slice(0, n - all.length)]; return shuffle(pool, rng).sort((a, b) => Math.min(3, knows(p, a)) - Math.min(3, knows(p, b))).slice(0, Math.max(n, Math.min(pool.length, n * 3))).sort(() => rng() - 0.5).slice(0, n); }
 
 /** mean: Arabic, choose the picture. read: Arabic, choose the English, without a picture. write: picture, choose the Arabic. hear: only the sound. spell: put the letters in order, or the words of a phrase. */
-export type Ask = "mean" | "read" | "write" | "hear" | "spell";
-export interface Question { ask: Ask; word: Word; options: Word[]; letters: string[]; /** How many of the letters are needed; later there are some too many. */ need: number }
+/** say: picture and meaning, said aloud. */
+export type Ask = "say" | "mean" | "read" | "write" | "hear" | "spell";
+export interface Question { ask: Ask; word: Word; options: Word[]; letters: string[]; /** How many of the letters are needed; later there are some too many. */ need: number; /** say: the Arabic is shown too; and how it is asked when speaking does not work. */ help?: boolean; instead?: Ask }
+/** The same question, to be answered aloud. A word that is known well is asked without showing it. */
+export const aloud = (p: Profile, q: Question): Question => ({ ...q, ask: "say", help: knows(p, q.word) < 3, instead: q.ask === "say" ? "write" : q.ask });
 /** Letters with the vowel marks that belong to them. */
 export const lettersOf = (ar: string) => ar.match(/\p{L}\p{M}*/gu) ?? [];
 /** What has to be put in order: the letters of a word, or the words of a phrase. */

@@ -173,3 +173,15 @@ body:has(.modal.lesson) .road,body:has(.modal.together) .road{display:none}body:
 .dropzone{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));translate:-50% 0;z-index:19;display:flex;gap:10px;align-items:center;justify-content:center;width:min(420px,calc(100% - 32px));min-height:72px;border:4px dashed #fff3cf;border-radius:20px;background:rgba(58,33,20,.93);color:#fff3cf;font-weight:800;font-size:17px}.dropzone svg{width:32px;height:32px}.dropzone.on{background:#4d8a2f;border-style:solid}
 .pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.pals button{display:grid;justify-items:center;gap:2px;padding:8px 4px;font-size:14px;line-height:1.2}.pals .art,.pal .art{border:3px solid var(--ink);border-radius:50%;background-color:#e6cf9c}.pal{flex:none}.acts button svg{width:18px;height:18px;vertical-align:-3px}
 @media(max-width:480px){.village .sk{flex-wrap:wrap}.village .sk>div{flex:1 1 60%}.village .sk>button{flex:1 1 100%}}
+/* calling the companions */
+#hud .callbox{position:absolute;left:62px;bottom:0;display:flex;align-items:flex-end;gap:8px}#hud .callbox [data-call]{background:var(--teal);color:#fff;flex:none}#hud .callbox [data-call]:not(.ready)>svg{opacity:.4}.callbox svg{width:28px;height:28px}.callbox [data-call]>.cool{border-radius:50%}
+#hud .callbox .listening{background:#e8523c;animation:heart .7s infinite}.says{background:#2a1a12ee;color:#fff3cf;border-radius:14px;padding:9px 12px;font-weight:800;font-size:15px;width:max-content;max-width:200px}.says bdi{font:700 25px/1.5 "Noto Naskh Arabic";color:#ffe14a}.says small{font-size:14px}.says[hidden]{display:none}#hud .team .says{display:grid;gap:7px}#hud .team .says[hidden]{display:none}#hud .team .says button{width:100%;height:auto;min-height:46px;border-radius:12px;background:var(--sand);padding:0 10px}#hud .team .says button bdi{color:var(--ink)}
+.toasts bdi{font:700 21px/1.4 "Noto Naskh Arabic"}.bigword{font-size:60px!important;line-height:1.5;margin:0}
+@media(pointer:coarse) and (orientation:landscape){#hud .callbox{position:relative;left:0}#hud .callbox .says{position:absolute;left:0;bottom:62px}}
+/* saying a word aloud */
+.ask-say .hint[hidden],.ask-say [data-instead][hidden]{display:none}.ask-say .tr{margin:0;font-weight:700}.speak{display:flex;gap:10px;align-items:center;justify-content:center;min-height:60px;min-width:200px;margin:12px auto 0;font-size:19px}.speak svg{width:30px;height:30px}.speak.listening{background:#e8523c;color:#fff;animation:heart .7s infinite}.ask-say .heard{min-height:30px;margin:8px 0}.ask-say .heard bdi{font:700 23px/1.4 "Noto Naskh Arabic"}.ask-say [data-instead]{margin:0 auto}
+@media(max-height:480px){.speak{min-height:48px;margin-top:4px}.ask-say .heard{margin:2px 0}}
+@media(prefers-reduced-motion:reduce){.speak.listening,#hud .callbox .listening{animation:none}}
+.says{z-index:3}@media(pointer:coarse){#hud .callbox .says{position:absolute;left:-54px;bottom:64px}}
+.drawn{width:1.15em;height:1.15em;vertical-align:-.2em}
+.pic>.drawn{display:block;margin:0 auto}

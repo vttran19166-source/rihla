@@ -1,3 +1,4 @@
+import { CALL } from "../content/calls";
 import { LEADER } from "../content/heroes";
 import { abilityTimes, starStrength, waitTimes, type UnitKind } from "../content/units";
 import type { FoeState, Game } from "./game";
@@ -26,7 +27,7 @@ export function hurtAlly(g: Game, a: AllyState, n: number) {
   if (a.health <= 0) { a.health = 0; a.down = REST; a.foe = 0; a.state = "walk"; g.emit({ k: "say", text: `${a.kind.name} needs a moment` }); }
 }
 export function stepAllies(g: Game, dt: number) {
-  const h = g.hero;
+  const h = g.hero, me = g.me, called = me.call > 0; me.call = Math.max(0, me.call - dt); me.callWait = Math.max(0, me.callWait - dt);
   g.allies.forEach((a, i) => {
     a.flash = Math.max(0, a.flash - dt); a.rally = Math.max(0, a.rally - dt); a.act = Math.max(0, a.act - dt); a.wait = Math.max(0, a.wait - dt); a.moving = false;
     if (a.down > 0) { if ((a.down -= dt) <= 0) { a.health = a.max * 0.7; a.x = h.x; a.y = h.y; } return; }
@@ -38,13 +39,15 @@ export function stepAllies(g: Game, dt: number) {
       if ((r.t -= dt) <= 0 || !ok) a.rush = null;
       return;
     }
+    // called: nothing matters but the way to the hero; close by they defend
+    if (called && far > 1.5 + i * 0.5) { a.foe = 0; a.state = "walk"; a.angle = Math.atan2(h.y - a.y, h.x - a.x); turn(a); walk(g, a, h, dt, CALL.fast); return; }
     a.t -= dt;
     let f = g.foes.find(o => o.id === a.foe && !o.gone);
     if (f && Math.hypot(f.x - h.x, f.y - h.y) > 9) f = undefined;
     if (!f || (a.state === "walk" && a.t <= 0)) {
       // the raider the hero is told to attack comes first, then the nearest one that is awake
-      const told = g.order?.foe; let best = 8; f = undefined; a.t = 0.6;
-      for (const o of g.foes) if (!o.gone && o.state !== "sleep" && Math.hypot(o.x - h.x, o.y - h.y) < 8) { const d = Math.hypot(o.x - a.x, o.y - a.y) - (o.id === told ? 3 : 0); if (d < best) { best = d; f = o; } }
+      const told = g.order?.foe; const reach = called ? 2.5 : 8; let best = 8; f = undefined; a.t = 0.6;
+      for (const o of g.foes) if (!o.gone && o.state !== "sleep" && Math.hypot(o.x - h.x, o.y - h.y) < reach) { const d = Math.hypot(o.x - a.x, o.y - a.y) - (o.id === told ? 3 : 0); if (d < best) { best = d; f = o; } }
     }
     a.foe = f?.id ?? 0;
     if (f && a.wait <= 0 && a.star >= 2 && (a.ready += dt) > 5) useAbility(g, i); // nobody told it to, so it helps by itself

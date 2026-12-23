@@ -339,6 +339,7 @@ export class Scene {
       case "defeat": this.fx.chips(e.x, e.y, JUICE[e.art] ?? "#ffffff", e.big ? 34 : 11, e.big ? 1.7 : 1.15, 40 * e.size); this.fx.dust(e.x, e.y, e.big ? 12 : 5, "#fff3da", e.size); this.fx.burst(e.x, e.y, "#ffffff", 1.3 * e.size); if (mineOrNear) this.count(e); if (e.big) this.jolt(20); return e.big ? 0.16 : 0.02;
       case "edge": { if (e.e < 0) { this.fx.cut(e.x, e.y, e.angle, 2.2, 3.1, who.edge.color, 1, 0.6, 0.28); return 0; } const m = EDGES[e.e]!; this.fx.metal(m.id, e.x, e.y, m.color, m.dark, 11); if (m.id === "stone") this.jolt(6); return 0; }
       case "blocked": this.fx.number(e.x, e.y, "Blocked", "#cfe3ef", 24); this.fx.burst(e.x, e.y, "#cfe3ef", 1.6); return 0.04;
+      case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
       case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
       case "perfect": this.fx.number(h.x, h.y, "Perfect dodge!", "#9fe7ff", 27); this.fx.sparks(h.x, h.y, "#9fe7ff", 14); return 0.07;

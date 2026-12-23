@@ -71,18 +71,18 @@ export function strikeTrick(g: Game, f: FoeState): boolean {
   if (f.act === "call") { const o = nextPack(g, f); if (o) { g.wake(o); text(g, f, "Help is coming!"); } return done(0.3); }
   if (f.act === "roll") { f.state = "dash"; f.t = 2.3; f.hitHero = false; return true; }
   switch (trick) {
-    case "ring": g.addArea({ ...calm, shape: "ring", x: f.x, y: f.y, r: 3.7, width: 1.6, wait: 0.8, damage: f.damage * 0.6, from: f.id }); return false;
+    case "ring": g.addArea({ ...calm, shape: "ring", x: f.x, y: f.y, r: 3.7, width: 1.6, wait: 0.8, damage: f.damage * 0.72, from: f.id }); return false;
     case "lob": {
       // lands where the hero is going, from the second region on
       const k = g.hero.moving && g.stage!.act && !("ally" in h) ? 0.6 * g.kind.speed : 0;
       g.addArea({ ...calm, shape: "circle", x: h.x + Math.cos(g.hero.angle) * k, y: h.y + Math.sin(g.hero.angle) * k, r: 1.2, wait: 1, damage: f.damage, look: "fruit" }); return done();
     }
-    case "storm": for (let i = 0; i < 3; i++) { const a = g.rng() * TAU, d = i ? 1.2 + g.rng() * 1.6 : 0; g.addArea({ ...calm, shape: "circle", x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, r: 1.15, wait: 0.95 + i * 0.3, damage: f.damage * 0.6, look: "bolt" }); } return false;
+    case "storm": for (let i = 0; i < 3; i++) { const a = g.rng() * TAU, d = i ? 1.2 + g.rng() * 1.6 : 0; g.addArea({ ...calm, shape: "circle", x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, r: 1.15, wait: 0.95 + i * 0.3, damage: f.damage * 0.72, look: "bolt" }); } return false;
     case "combo":
       if (++f.n > 2) return done();
       f.angle = toward(f, h); f.state = "wind"; f.t = 0.36; g.go(f, Math.cos(f.angle) * 0.35, Math.sin(f.angle) * 0.35, BODY); g.warn(f, { shape: "cone", r: range + f.r, width: f.n === 2 ? 1.05 : 0.75 }); return true;
     case "arrows":
-      g.shoot(f.x, f.y, g.lead(f, h), 7, range + 3, 0.2, f.damage * 0.42, "foe", "arrow"); if (++f.n > 2) return done(1.9);
+      g.shoot(f.x, f.y, g.lead(f, h), 7, range + 3, 0.2, f.damage * 0.46, "foe", "arrow"); if (++f.n > 2) return done(1.9);
       f.state = "wind"; f.t = 0.24; return true;
     default: return false;
   }
@@ -103,7 +103,7 @@ export function afterDash(g: Game, f: FoeState, ok: boolean) {
   f.act = "";
   if (f.def.trick === "crash" && !ok) { f.stun = Math.max(f.stun, 2); g.emit({ k: "ground", x: f.x, y: f.y, r: 0.8, by: "hero" }); text(g, f, "Dizzy!"); }
   if (f.def.trick === "twice") { if (f.n++) f.n = 0; else { f.state = "wind"; f.t = 0.45; f.angle = toward(f, g.prey(f)); g.warn(f, { shape: "line", r: f.def.range + 0.8, width: f.r * 2 + 0.2, damage: 0 }); } }
-  if (f.def.trick === "rocks") for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + g.rng(), d = 1.7 + g.rng(); g.addArea({ ...calm, shape: "circle", x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: 1, wait: 0.85 + i * 0.15, damage: f.damage * 0.6, look: "rock" }); }
+  if (f.def.trick === "rocks") for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + g.rng(), d = 1.7 + g.rng(); g.addArea({ ...calm, shape: "circle", x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: 1, wait: 0.85 + i * 0.15, damage: f.damage * 0.72, look: "rock" }); }
 }
 /** A raider hit the hero whose turn it is. */
 export function onHeroHit(g: Game, f: FoeState) {

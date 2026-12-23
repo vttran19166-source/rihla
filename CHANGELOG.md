@@ -7,6 +7,14 @@
 - **Travel window:** "Who waits here" shows every raider of a region and what it does.
 - Players in a party need the same version; the page updates by itself.
 
+## 0.9.1
+- **Speak Arabic.** Chests, the pay for work on the notice board, and half of the questions at the gate, at school and for sealed finds now ask you to say the word aloud. Press the microphone and speak. A word you know well is asked without showing it.
+- **Call your companions.** Press the microphone next to them (or H) and say تَعَالَ, "come": they run to you, and those who are knocked out get up again. It works once every 20 seconds.
+- **Nobody gets stuck.** Without a microphone, or when the browser cannot listen, you choose the answer as before. After two tries that were not understood you may choose too. Being misheard is never counted as a mistake.
+- **Ten new words** with a doubled letter: duck, pear (إِجَّاص), tractor, jar, fridge, pomegranate, submarine, cat, apple and peas. Together with car, bicycle, umbrella, gift, glasses and triangle they come early now.
+- The menu has a switch between speaking and choosing.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.9.0
 - **The camp grows.** Free the captured travelers on the road and they come to live with you: a farmer, a teacher, a carpenter and a stable keeper. Each has a place that you build with gold and scrap, in five levels, and you see it grow. Whoever has already freed travelers finds them in camp at once.
 - **Field:** herbs grow with every map you beat; later also dates of strength and lentil soup.

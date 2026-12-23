@@ -24,6 +24,8 @@ export class Player {
   steps: Skill[] = []; nearSteps: Skill[] = []; step = 0; stepTime = 0; /** What the metal of the weapon adds. */ edge: Edge = EDGES[0]!;
   /** For the abilities of items: more damage from how many raiders are near, seconds until a stone falls, defeats, hits taken. */
   press = 1; stoneWait = 4; eaten = 0; taken = 0; breath = true; trailWait = 0;
+  /** Seconds the companions still stay close after a call, and seconds until the next call. */
+  call = 0; callWait = 0;
   allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing; left: number } | null = null;
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;

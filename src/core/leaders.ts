@@ -52,7 +52,7 @@ export function bossStrike(g: Game, f: FoeState) {
     // jumps to the place it looked at; whoever stayed there is hit
     case "leap": { const dx = f.leapX - f.x, dy = f.leapY - f.y, n = Math.hypot(dx, dy) || 1, d = Math.max(0, n - 0.4); g.go(f, (dx / n) * d, (dy / n) * d, BODY); if (juicy(f)) for (let i = 0; i < 4; i++) puddle(g, f.x + Math.cos((i / 4) * TAU) * 2, f.y + Math.sin((i / 4) * TAU) * 2); break; }
     case "slam": if (juicy(f)) for (let i = 0; i < 3; i++) puddle(g, f.x + Math.cos((i / 3) * TAU + at) * 2.4, f.y + Math.sin((i / 3) * TAU + at) * 2.4); break;
-    case "burrow": f.hidden = false; g.addArea({ ...calm, shape: "ring", x: f.x, y: f.y, r: 4.6, width: 1.7, wait: 0.7, damage: f.damage * 0.8, from: f.id }); break;
+    case "burrow": f.hidden = false; g.addArea({ ...calm, shape: "ring", x: f.x, y: f.y, r: 4.6, width: 1.7, wait: 0.7, damage: f.damage * 0.9, from: f.id }); break;
     // seeds from one side to the other: walk with them or go through between
     case "spit": { const n = f.angry ? 15 : 11, k = f.n / (n - 1) - 0.5, way = f.step % 2 ? 1 : -1; g.shoot(f.x, f.y, f.angle + k * way * 1.6, 6.4, 9, 0.2, f.damage * 0.5, "foe", "seed"); if (++f.n < n) { f.state = "wind"; f.t = 0.1; return; } break; }
     case "peel": for (let i = 0, n = f.angry ? 7 : 5; i < n; i++) g.shoot(f.x, f.y, f.angle + (i - (n - 1) / 2) * 0.33, 6.5, 8, 0.28, f.damage * 0.7, "foe", "peel").back = true; break;

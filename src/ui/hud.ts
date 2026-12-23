@@ -1,3 +1,4 @@
+import { CALL } from "../content/calls";
 import { GADGET } from "../content/gadgets";
 import { SUPPLIES } from "../content/supplies";
 import { GOAL_ARABIC } from "../content/acts";
@@ -18,7 +19,7 @@ import { $, icon } from "./dom";
 
 /** Everything on top of the world while playing. */
 export class Hud {
-  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onWait = () => {}; onWords = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
   /** Someone chose a map: everyone sees it and can say wait. */
   /** The party is about to leave. left: seconds, or -1 while someone still has to answer; mine: this player too. */
   road(text: string, left = 0, mine = false) { this.roadText = text; this.roadLeft = left; const box = $("#road", this.root); box.hidden = !text; box.querySelector("span")!.textContent = text; $("[data-words]", box).hidden = !mine; }
@@ -50,9 +51,16 @@ export class Hud {
   /** One button for each companion: its face, health, and when the ability is ready. */
   private paintTeam() {
     const g = this.game, box = $("#team", this.root), key = g.allies.map(a => `${a.kind.id}${a.star}`).join();
-    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? g.allies.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") : ""; box.querySelectorAll<HTMLElement>("button").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); }
-    box.querySelectorAll<HTMLElement>("button").forEach((b, i) => { const a = g.allies[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
+    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? g.allies.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") + (g.allies.length ? `<div class="callbox"><button data-call aria-label="Call your companions: say ${CALL.ar}">${icon("mic")}<i class="cool"></i><span></span><kbd>H</kbd></button><div class="says" hidden></div></div>` : "") : ""; box.querySelectorAll<HTMLElement>("[data-unit]").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); const c = box.querySelector<HTMLElement>("[data-call]"); if (c) c.onclick = () => this.onCall(); }
+    const c = box.querySelector<HTMLElement>("[data-call]"), left = g.me.callWait; if (c) { (c.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${Math.min(1, left / CALL.wait)})`; const t = left > 0.05 ? String(Math.ceil(left)) : "", s = c.querySelector("span")!; if (s.textContent !== t) s.textContent = t; c.classList.toggle("ready", !t); }
+    box.querySelectorAll<HTMLElement>("[data-unit]").forEach((b, i) => { const a = g.allies[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
   }
+  /** What is next to the call button: that the game listens, or words to choose from. */
+  says(html: string, listening = false) {
+    const s = this.root.querySelector<HTMLElement>(".says"); if (!s) return; s.hidden = !html; s.innerHTML = html; this.root.querySelector("[data-call]")?.classList.toggle("listening", listening);
+    s.querySelectorAll<HTMLElement>("[data-choice]").forEach(b => (b.onclick = () => this.onChoice(b.dataset.choice!)));
+  }
+  get choosing() { return !!this.root.querySelector("[data-choice]"); }
   /** The picture at the top shows the helmet that is worn. */
   dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); const arm = this.root.querySelector<HTMLImageElement>("#arm"), w = this.game.save.worn.weapon; if (arm) arm.src = w ? itemUrl(w) : iconUrl(baseFor(this.game.save.id, "weapon"), { style: 0, rarity: 0, dye: null }); }
   private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
