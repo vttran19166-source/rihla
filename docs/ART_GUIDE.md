@@ -12,7 +12,8 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 | Picture | Source |
 |---|---|
 | Heads of the heroes | Cut out of the Qal'a Defense pictures by `tools/import-art.py` |
-| Bodies, armor and weapons of the heroes, item pictures | Drawn in code as separate layers: `src/render/armor.ts` (shapes), `src/render/rig.ts` (joints and movement) |
+| Equipment: weapons, shield, helmet, chest, shoulders, gloves, belt and cloak on the hero, and all item pictures | Made with the Art Lab of Qal'a Defense, all in `public/art/items.webp`; places, sizes and origins in `src/content/items-art.json`; put on the hero by `src/render/itemart.ts` and `pictured` in `src/render/armor.ts` |
+| Bodies, legs and boots on the hero, bow strings, and all equipment when the sheet does not load | Drawn in code as separate layers: `src/render/armor.ts` (shapes), `src/render/rig.ts` (joints and movement) |
 | Companions, trader, cook, raiders, leaders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
 | Land, water, walls, bridges, trees, rocks, buildings on the maps, chests, jars, well, cage | Drawn in code: `src/render/ground.ts`, `src/render/shapes.ts` (`world` adds light and shade) |
 | Button symbols | Drawn in code: `src/ui/dom.ts` |
@@ -32,6 +33,13 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 - Helmets are drawn around the middle of the brow. Open ones leave beard and mouth free; closed ones have a dark slit. No eyes, no horns, no faces on armor, and no crosses: also not by accident, where a stripe and a band meet.
 - Weapons too: guards of swords slope down like a roof, so no sword ever looks like a cross. Each type must be recognised by its outline.
 - New style: a line at the end of `STYLES`, a name in every line of `BASES`, and its shapes in `armor.ts`. Look at it on all five heroes, standing, walking and striking.
+
+## Equipment from the Art Lab
+- The layer drawn in code is the reference picture, so the new one keeps its outline. Four on one picture (2 by 2) keep full quality. The free allowance of a day is about 100 pictures.
+- Name the material of every part ("shining steel blade"), else whole blades turn into leather. Say what must stay away: people, faces, eyes, horns, crosses, letters.
+- Look at every picture before it goes in: guards slope down, no crossing straps, no pairs of round spots that look like eyes, no plume like a horn.
+- Cut out, turn weapons upright and fit them to the size and origin of the drawn layer. Names: `<kind>_<number of the style>`, or the id of the named item (`u-mill`); a second part of it ends in 2 (`u-gate2` is the shield).
+- Bows and crossbows come without a string; the code draws it.
 
 ## Adding a picture
 1. Picture as WebP or PNG with a clear background; several poses side by side in equal cells, feet on the same line.

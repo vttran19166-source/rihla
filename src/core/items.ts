@@ -14,6 +14,8 @@ export const styleOf = (i: Item) => i.style ?? [0, 1, 4, 6, 7][regionOf(i.level)
 /** A sealed find only shows what kind of thing it is. */
 export const nameOf = (i: Item) => i.sealed ? `Sealed ${RARITIES[i.rarity]!.name.toLowerCase()} ${({ chest: "chest armor", legs: "leg armor" } as Partial<Record<Slot, string>>)[slotOf(i)] ?? SLOT_NAMES[slotOf(i)].toLowerCase()}` : `${i.power && POWERS[i.power].unique ? POWERS[i.power].name : plainName(i.base, styleOf(i))}${i.power && !POWERS[i.power].unique ? ` ${POWERS[i.power].name}` : ""}${i.up ? ` +${i.up}` : ""}`;
 /** The Arabic name: named items have their own. */
+/** The named item this is; a sealed one keeps it secret. */
+export const namedOf = (i: Item): PowerId | undefined => !i.sealed && i.power && POWERS[i.power].unique ? i.power : undefined;
 export const arabicOf = (i: Item) => { const u = !i.sealed && i.power ? POWERS[i.power].unique : undefined, b = baseOf(i); return u ? { ar: u.ar, tr: u.tr } : { ar: b.ar, tr: b.tr }; };
 /** Whether this class can use it. Armor fits everyone, weapons belong to one class. */
 export const fits = (i: Item, hero: HeroId) => { const h = baseOf(i).hero; return !h || h === hero; };

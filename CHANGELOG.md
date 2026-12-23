@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.2
+- **Much bigger and longer maps:** nearly twice as many places, each of them larger, so the way is more than twice as long, with twice the raiders. More wells, more road signs with Arabic words, more ambushes, and raiders on the way to the maps with waves.
+- **Friends open chests together.** Every player answers an Arabic word, and the chest opens when all are right. A mistake brings another word. The fight stands still meanwhile.
+- **The party travels on together.** The next map starts when every player has answered the words of the gate. Everyone sees who is still busy.
+- A player who does not answer at all is not waited for after a minute or so, so nobody gets stuck.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.8.1
+- **New pictures for all equipment,** made with the Art Lab of Qal'a Defense: every weapon and every piece of armor in all eight styles. The hero wears and holds what the picture in the bag shows.
+- **Each of the 23 named legendary items has a look of its own,** such as an axe with a mill wheel, knives of palm leaves and armor like a fortress.
+- **Epic and legendary items shine** in the bag; common ones look a little worn. Dyes work on the new pictures too.
+- **Fixed:** guards of curved swords and daggers now slope down, and the mirror armor has no crossing straps any more.
+
 ## 0.8.0
 - **Map challenges.** A map that was beaten can be made harder with nine twists, together 13 stars: faster, tougher or fiercer raiders, bigger groups, no free potions, no companions and more. Every star gives more luck, gold and experience; 3, 6, 9 and 12 stars each give a gadget once.
 - **Gadgets.** Nine hand-made tools, up to three on the road: pepper pot, fishing net, grapple rope, water skin, round shield, rolling barrel, wind fan, whetstone and sack of sand. Finding one again makes it stronger.

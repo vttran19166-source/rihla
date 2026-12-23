@@ -162,3 +162,9 @@ kbd{display:none}
 .modal.together .note{margin-top:12px}.road button{flex:none}.road span{min-width:0}.road{width:max-content}
 body:has(.modal.lesson) .road,body:has(.modal.together) .road{display:none}body:has(.modal.end) .road{top:max(6px,env(safe-area-inset-top))}
 .modal.together h2{font-size:clamp(22px,4vw,30px)}@media(max-width:420px){.road{flex-wrap:wrap;justify-content:center;font-size:14px}.road span{flex:1 1 100%}}
+/* the finer an item, the more its place shines */
+.cell img,.ttl img,.reveal img,.tile img{filter:drop-shadow(0 2px 1px rgba(30,14,6,.45))}
+.cell.r0{background:radial-gradient(circle at 38% 28%,#f0e2c2,#a98a63 80%)}
+.cell.r3,.cell.r4{box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 4.5px rgba(255,255,255,.55),0 0 9px var(--c)}
+.cell.r3{background:linear-gradient(125deg,transparent 40%,rgba(255,255,255,.38) 41% 52%,transparent 53%),radial-gradient(circle at 42% 34%,#dcb4f7,#5e2f8c 78%)}
+.cell.r4{background:repeating-conic-gradient(from 8deg,rgba(255,244,190,.5) 0 12deg,transparent 12deg 30deg),radial-gradient(circle,#ffd98a,#c65f10 85%)}
