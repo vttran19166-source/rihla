@@ -36,6 +36,8 @@ There is no magic, so there are no mages. Every class starts in plain gear that 
 
 Each hero has an own level (up to 50), equipment and points. One point per level, for skills (5 ranks, +18% each) or six talents (5 ranks). Points can always be taken back for free. Gold, scrap and bag are shared.
 
+The start screen shows bars for health, armor, strength (one basic hit), speed (walking), range, vigor and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
+
 ## Weapon types
 Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 

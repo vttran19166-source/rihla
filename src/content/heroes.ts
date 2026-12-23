@@ -51,6 +51,8 @@ export const HEROES: HeroClass[] = [
       S({ id: "smoke", name: "Smoke Pot", info: "Jumps back out of a cloud of smoke. It stuns; your next hits come faster", shape: "smoke", mult: 1.6, cost: 30, cooldown: 9, unlock: 6, range: 2.6, stun: 1.6, wind: 0.03, rest: 0.1, color: "#c9bfd2" }),
       S({ id: "tenfold", name: "Ten Marks", info: "Strikes up to 10 raiders around you, the strongest first", shape: "flurry", mult: 3.1, cost: 50, cooldown: 15, unlock: 10, range: 7.5, count: 10, burn: 0.5, color: "#ff5a48" })] },
 ];
+/** Heavy Swordsman: the part of a hit that gets through. Support: how much stronger companions are. */
+export const STURDY = 0.88, LEADER = 1.45;
 export const heroById = (id: HeroId) => HEROES.find(h => h.id === id)!;
 
 export type TalentId = "vigor" | "guard" | "edge" | "haste" | "fortune" | "breath";

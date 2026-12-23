@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- **The start screen shows what each class is good at:** bars for health, armor, strength, speed, range, vigor and companions, calculated from the real rules.
+
 ## 0.5.0
 - **An account is needed to play:** a name and a password, no email. The name is also what friends see in a party, so nobody can pretend to be someone else.
 - **The journey is kept in the account** and goes on at any device. The device keeps a copy, so a lost connection costs no progress.
