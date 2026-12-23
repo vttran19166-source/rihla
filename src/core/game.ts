@@ -32,7 +32,7 @@ export interface Drop { x: number; y: number; kind: "gold" | "potion" | "item"; 
 export type GameEvent =
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
-  | { k: "loot"; item: Item; where: "bag" | "scrap" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
+  | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion" } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] };
 
 const TAU = Math.PI * 2;
@@ -295,7 +295,7 @@ export class Game {
       d.done = true;
       if (d.kind === "gold") { this.profile.gold += d.amount; this.gold += d.amount; this.events.push({ k: "gold", n: d.amount }); if (this.has("coins")) this.heal(this.sheet.health * 0.02, false); }
       else if (d.kind === "potion") { h.potions++; this.events.push({ k: "say", text: "+1 potion" }); }
-      else { this.found++; this.events.push({ k: "loot", item: d.item!, where: takeItem(this.profile, d.item!) }); }
+      else { this.found++; const known = this.profile.looks.length, where = takeItem(this.profile, d.item!); this.events.push({ k: "loot", item: d.item!, where, fresh: this.profile.looks.length > known }); }
     }
   }
 

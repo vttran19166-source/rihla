@@ -21,9 +21,10 @@ World places are in tiles; `render/iso.ts` turns them into screen places. Random
 - **Map:** a line in `ACTS` (`content/acts.ts`). New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
 - **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
 - **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.
-- **Hero:** `HEROES`, weapon names in `BASES`, power crop in `art.ts`.
+- **Hero:** `HEROES`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
+- **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
 - **Extra value or power:** `AFFIXES` / `POWERS`; powers need their effect in `game.ts` and a test.
 - **Word:** `content/words.json`, with vowel marks.
 
 ## Saves
-`localStorage`, key `rihla-save`. `readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`: saved items point to it by number. New entries go at the end.
+`localStorage`, key `rihla-save`. `readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`, `STYLES` or `DYES`: saves point to them by number. New entries go at the end.

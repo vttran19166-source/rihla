@@ -2,13 +2,13 @@
 
 Each milestone ends with a playable version. A milestone is done when its checks pass **and** the owner has played it and is content.
 
-## M1: The first journey (this version, 0.1)
+## M1: The first journey (0.1)
 Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds of raiders, loot, smith, trader, saves.
 **Open:** playing on real phones, and the owner's judgement of how fighting feels. Nothing else is started before that.
 
 ## M2: It feels great
-- Own walking frames and hit frames for the heroes and the raiders, instead of moving one picture (see ART_GUIDE).
-- Worn weapon and armor visible on the hero.
+- ~~Worn weapon and armor visible on the hero, with walking legs and weapon swings~~ (done in 0.2, with styles, sets and looks).
+- Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.
 
@@ -19,7 +19,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - *Done when:* a map can be recognised from a screenshot, without its name.
 
 ## M4: Depth of loot
-- 60 legendary powers, sets of equipment, a stash, comparing builds, choosing one extra value again at the smith.
+- 60 legendary powers, a stash, comparing builds, choosing one extra value again at the smith.
 - Skill variants: each skill gets two different forms.
 - *Done when:* three clearly different ways to play exist for each hero.
 

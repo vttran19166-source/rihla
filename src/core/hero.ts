@@ -1,11 +1,18 @@
 import { BALANCE, growth } from "../content/balance";
 import { heroById, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
 import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
-import { slotOf as slotFor, statsOf, type Item } from "./items";
+import { SET_STEPS, STYLES, type Bonus } from "../content/styles";
+import { styleOf, slotOf as slotFor, statsOf, type Item } from "./items";
 
 /** One hero of the player: each class has its own level, equipment and points. */
-export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; talents: Partial<Record<TalentId, number>> }
-export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: {}, ranks: {}, talents: {} });
+export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>> }
+export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: {}, ranks: {}, talents: {}, look: {}, dye: {} });
+/** How many pieces of each style are worn, and which steps of the set bonus that gives. */
+export function setsOf(worn: HeroSave["worn"]): { style: number; pieces: number; steps: number }[] {
+  const n = new Map<number, number>();
+  for (const i of Object.values(worn)) n.set(styleOf(i), (n.get(styleOf(i)) ?? 0) + 1);
+  return [...n].map(([style, pieces]) => ({ style, pieces, steps: SET_STEPS.filter(s => pieces >= s).length })).sort((a, b) => b.pieces - a.pieces || a.style - b.style);
+}
 
 export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId> }
 /** Everything that class, level, equipment and talents add up to. */
@@ -17,9 +24,12 @@ export function sheetOf(h: HeroSave): Sheet {
     for (const [k, v] of Object.entries(statsOf(item))) sum[k as StatId] += v;
     if (item.power) powers.add(item.power);
   }
+  const part = { healthPart: 0, armorPart: 0 };
+  for (const { style, steps } of setsOf(h.worn)) for (const b of STYLES[style]!.set.slice(0, steps)) for (const [k, v] of Object.entries(b) as [keyof Bonus, number][]) { if (k === "healthPart" || k === "armorPart") part[k] += v; else sum[k] += v; }
+  sum.armor *= 1 + part.armorPart / 100;
   const t = (id: TalentId) => h.talents[id] ?? 0;
   return {
-    health: Math.round((c.health * (1 + BALANCE.heroHealthPerLevel * (h.level - 1)) + sum.health) * (1 + 0.06 * t("guard"))),
+    health: Math.round((c.health * (1 + BALANCE.heroHealthPerLevel * (h.level - 1)) + sum.health) * (1 + 0.06 * t("guard") + part.healthPart / 100)),
     damage: Math.max(5, sum.damage) * c.damage * (1 + BALANCE.heroDamagePerLevel * (h.level - 1)) * (1 + sum.power / 100),
     armor: Math.round(sum.armor), reduction: Math.min(BALANCE.armorMax, sum.armor / (sum.armor + BALANCE.armorHalf * growth(h.level))),
     crit: Math.min(75, 5 + sum.crit + 3 * t("edge")), critPower: 60 + sum.critPower, haste: Math.min(80, sum.haste + 4 * t("haste")), speed: Math.min(35, sum.speed),

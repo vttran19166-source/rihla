@@ -1,4 +1,4 @@
-# Game design (version 0.1)
+# Game design (version 0.2)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
@@ -32,7 +32,26 @@ Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken),
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 ## Loot
-Six places: weapon, helmet, armor, gloves, belt, boots. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (3 and a **power** that changes how you play). There are ten powers and eleven extra values. Leaders always drop something Epic or better. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (3 and a **power** that changes how you play). There are ten powers and eleven extra values. Leaders always drop something Epic or better. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+
+## Armor styles and sets
+Every item belongs to one of eight styles (`src/content/styles.ts`), which decides its shape and colour. The rarity decides the trim: iron, brass, gold, gold with a gem.
+
+| Style | Found in | 2 pieces | 4 pieces | 6 pieces |
+|---|---|---|---|---|
+| Traveler | region 1 | +12% gold and loot | +6% walking speed | +20% gold and loot, +10% damage |
+| Oasis Guard | 1, 2 | +6% health | +12% armor | +12% health, +6% damage |
+| Dune Rider | 2, 3 | +5% attack speed | +5% walking speed, +10% vigor recovery | +12% attack speed, +4% critical hits |
+| Mirror Knight | 2, 3 | +10% armor | +5% critical hits | +18% armor, +25% critical damage |
+| Canyon | 3, 4 | +5% damage | +8% health | +14% damage |
+| Storm Scout | 4, 5 | +4% critical hits | +20% critical damage | +7% critical hits, +6% attack speed |
+| Thunder | 4, 5 | +8% skill damage | +18% vigor recovery | +18% skill damage, +5% damage |
+| Citadel | 5 | +6% skill damage, +4% health | +7% damage | +10% damage, +12% skill damage |
+
+Items above level 31 come in all styles. Steps add up, and two sets can be worn together (6+2, 4+4). Every place counts, the weapon too.
+
+## Looks
+Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
 - Every item shows its Arabic word and how to say it.

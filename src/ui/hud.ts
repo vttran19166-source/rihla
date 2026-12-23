@@ -2,7 +2,8 @@ import { BALANCE } from "../content/balance";
 import type { Game } from "../core/game";
 import { pointsFree, xpNeeded } from "../core/hero";
 import { tileAt } from "../core/map";
-import { faceOf } from "../render/art";
+import { dressed } from "../core/look";
+import { heroView } from "../render/rig";
 import { sx, sy } from "../render/iso";
 import type { Controls } from "./input";
 import { $, icon } from "./dom";
@@ -14,7 +15,7 @@ export class Hud {
   show(game: Game) {
     this.game = game; this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind;
     this.root.innerHTML = `
-      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${faceOf(k.id, 50)}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
+      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="goal"></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div class="toasts" id="toasts" role="status"></div>
@@ -31,6 +32,8 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
     this.root.querySelectorAll<HTMLElement>("[data-tap]").forEach(b => (b.onpointerdown = () => this.controls.press(b.dataset.tap as "dodge")));
   }
+  /** The picture at the top shows the helmet that is worn. */
+  dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); }
   private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
   private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
   update(dt: number) {

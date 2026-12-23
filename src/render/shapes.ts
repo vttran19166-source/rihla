@@ -1,6 +1,5 @@
 import type { Theme } from "../content/acts";
-import { BASES, RARITIES } from "../content/items";
-import { lookOf, type Item } from "../core/items";
+import { RARITIES } from "../content/items";
 
 /** Things of the world and equipment, drawn in code: thick dark outline, flat colours, two or three shades. */
 type G = CanvasRenderingContext2D;
@@ -69,27 +68,4 @@ export const drawExit = (open: boolean) => drawing(190, 190, 18, g => {
 export const drawPotion = () => drawing(44, 50, 6, g => { shape(g, "M-6 -38 L-6 -28 Q-18 -20 -14 -4 Q-10 3 0 3 Q10 3 14 -4 Q18 -20 6 -28 L6 -38 Z", "#e23f3f", 7); shape(g, "M-8 -44 L8 -44 L7 -36 L-7 -36 Z", "#c99a5b", 5); mark(g, "M-7 -16 Q-8 -10 -5 -6", "#ffb3a8", 4); });
 export const drawCoins = () => drawing(50, 40, 8, g => { for (const [x, y] of [[-9, -4], [9, -5], [0, -13]] as const) { g.beginPath(); g.ellipse(x, y, 11, 8, 0, 0, 7); g.fillStyle = "#ffcf3f"; g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fill(); g.beginPath(); g.ellipse(x, y - 1, 5, 3, 0, 0, 7); g.fillStyle = "#e09a1e"; g.fill(); } });
 
-const METAL: [string, string, string][] = [["#c9a27a", "#8f6a48", "#f0dcc0"], ["#e0a044", "#a9691f", "#ffe0a0"], ["#d8604a", "#9a3527", "#ffb9a4"], ["#7fb6d6", "#4a7fa3", "#dff4ff"], ["#8d7fd0", "#5a4d9a", "#dcd4ff"]];
-/** A picture of a piece of equipment: 100 by 100, the origin in the middle at the bottom. */
-export function drawItem(item: Item): Drawing {
-  const [m, d, l] = METAL[lookOf(item)]!, base = BASES[item.base]!, glow = item.rarity === 4 ? "#ffb13d" : l;
-  return drawing(100, 100, 0, g => {
-    g.translate(0, -50);
-    if (base.hero === "wanderer") { g.rotate(0.7); shape(g, "M-7 14 Q-18 -20 6 -46 Q18 -40 10 14 Z", m, 7); mark(g, "M-3 8 Q-9 -16 6 -38", glow, 4); shape(g, "M-16 13 L18 13 L18 21 L-16 21 Z", "#f2c14b", 6); shape(g, "M-4 21 L6 21 L5 40 L-3 40 Z", "#7a4a2b", 6); }
-    else if (base.hero === "archer") { mark(g, "M-24 -36 L-24 36", "#f6ecd2", 3); mark(g, "M-24 -38 Q-10 -30 6 -20 Q26 0 6 20 Q-10 30 -24 38", INK, 16); mark(g, "M-24 -38 Q-10 -30 6 -20 Q26 0 6 20 Q-10 30 -24 38", m, 9); mark(g, "M-12 -30 Q12 -18 15 -2", glow, 3); mark(g, "M13 -8 L13 8", d, 11); }
-    else if (base.hero === "breaker") { g.rotate(0.6); mark(g, "M0 -12 L0 42", INK, 14); mark(g, "M0 -12 L0 42", "#9a6536", 7); shape(g, "M-30 -38 L30 -38 L34 -8 L-34 -8 Z", m, 7); shape(g, "M8 -38 L30 -38 L34 -8 L10 -8 Z", d, 0); mark(g, "M-22 -31 L-2 -31", glow, 4); }
-    else if (base.slot === "helmet") { shape(g, "M-32 16 Q-34 -34 0 -36 Q34 -34 32 16 L16 16 L16 -2 L-16 -2 L-16 16 Z", m, 7); shape(g, "M6 -34 Q34 -30 32 16 L16 16 L16 -2 L8 -2 Z", d, 0); shape(g, "M-34 -8 L34 -8 L34 2 L-34 2 Z", "#f2c14b", 5); mark(g, "M-22 -14 Q-18 -26 -6 -28", glow, 4); }
-    else if (base.slot === "armor") { shape(g, "M-18 -36 Q0 -24 18 -36 L38 -24 L30 -6 L24 -8 L26 36 L-26 36 L-24 -8 L-30 -6 L-38 -24 Z", m, 7); shape(g, "M6 -30 L18 -36 L38 -24 L30 -6 L24 -8 L26 36 L6 36 Z", d, 0); mark(g, "M-22 14 L22 14", "#f2c14b", 6); mark(g, "M-16 -20 L-16 4", glow, 4); }
-    else if (base.slot === "gloves") for (const s of [-1, 1]) { g.save(); g.translate(s * 17, 4); g.scale(s, 1); shape(g, "M-12 26 L-12 -8 Q-12 -28 2 -28 Q14 -28 13 -8 L20 -10 Q22 2 12 8 L11 26 Z", m, 7); shape(g, "M-13 14 L12 14 L12 27 L-13 27 Z", d, 5); mark(g, "M-5 -14 L-5 -2", glow, 4); g.restore(); }
-    else if (base.slot === "belt") { shape(g, "M-42 -12 Q0 4 42 -12 L42 10 Q0 26 -42 10 Z", m, 7); mark(g, "M-36 4 Q0 18 36 4", d, 4); shape(g, "M-13 -14 L13 -14 L13 22 L-13 22 Z", "#f2c14b", 6); shape(g, "M-5 -6 L5 -6 L5 13 L-5 13 Z", d, 3); }
-    else for (const x of [-20, 18]) shape(g, `M${x - 11} -30 L${x + 9} -30 L${x + 9} 6 L${x + 22} 14 L${x + 22} 26 L${x - 12} 26 Z`, x < 0 ? d : m, 7);
-    if (base.slot === "boots") { mark(g, "M8 -20 L26 -20", "#f2c14b", 6); mark(g, "M12 -8 L12 10", glow, 4); }
-  });
-}
-const urls = new Map<string, string>();
-export function itemUrl(item: Item): string {
-  const key = `${item.base}-${lookOf(item)}-${item.rarity === 4}`;
-  if (!urls.has(key)) urls.set(key, drawItem(item).canvas.toDataURL());
-  return urls.get(key)!;
-}
 export const rarityColor = (r: number) => RARITIES[r]!.color;

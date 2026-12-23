@@ -1,0 +1,47 @@
+import { Container, Sprite, Texture } from "pixi.js";
+import type { Game } from "../core/game";
+import type { Look } from "../core/look";
+import { partOf } from "./armor";
+import { headBox, headImage, HEIGHT, helmetAt, placeParts, type Move, type Placed } from "./rig";
+import type { Drawing } from "./shapes";
+
+const heads = new Map<string, Texture>(), textures = new Map<Drawing, Texture>();
+const smooth = (t: Texture) => { t.source.autoGenerateMipmaps = true; return t; };
+/** The hero in the world: one sprite per layer, placed by rig.ts. */
+export class HeroFigure {
+  readonly box = new Container(); private body = new Container(); private glow = new Container(); private turn = new Container(); private look!: Look; private at = new Map<string, Placed>(); private phase = 0; private up = false; private cast: object | null = null; private scale: number;
+  constructor(look: Look, tall: number) { this.scale = tall / HEIGHT; this.turn.addChild(this.body, this.glow); this.box.addChild(this.turn); this.dress(look); }
+  dress(look: Look) { this.look = look; }
+  /** The swing that is going on; every second one comes from below. */
+  get rising() { return this.up; }
+  private texture(p: Placed): { t: Texture; ax: number; ay: number; k: number; dx: number; dy: number } | null {
+    const { hero, pieces } = this.look;
+    if (p.id === "head") { const covered = !!pieces.helmet, b = headBox(hero, covered), k = `${hero}${covered}`; if (!heads.has(k)) { const c = document.createElement("canvas"); c.width = b.pw; c.height = b.ph; c.getContext("2d")!.drawImage(headImage(hero), 0, b.cut, b.pw, b.ph, 0, 0, b.pw, b.ph); heads.set(k, smooth(Texture.from(c))); } return { t: heads.get(k)!, ax: 0, ay: 0, k: b.w / b.pw, dx: b.x, dy: b.y }; }
+    const d = partOf(this.look, p.id); if (!d) return null;
+    if (!textures.has(d)) textures.set(d, smooth(Texture.from(d.canvas)));
+    const off = p.id === "helmet" ? helmetAt(hero) : { x: 0, y: 0 }; return { t: textures.get(d)!, ax: d.ax, ay: d.ay, k: 1 / d.scale, dx: off.x, dy: off.y };
+  }
+  update(game: Game, dt: number, time: number) {
+    const h = game.hero, c = h.cast;
+    if (c && c !== this.cast) this.up = c.index < 0 && !this.up && game.kind.weapon !== "bow";
+    this.cast = c; this.phase += dt * (h.moving ? 10.5 : 2.4);
+    const move: Move = { moving: h.moving && !c && h.spin <= 0, phase: this.phase, wind: c ? Math.min(1, c.t / Math.max(0.01, c.wind)) : 0, strike: c?.hit ? Math.min(1, Math.max(0.02, (c.t - c.wind) / Math.max(0.05, (c.total - c.wind) * 0.75))) : 0, up: this.up, spin: h.spin > 0 };
+    // every layer glides to its place, so one movement flows into the next
+    const near = Math.min(1, dt * (c ? 42 : 17)); let n = 0;
+    for (const p of placeParts(this.look.hero, move)) {
+      const was = this.at.get(p.id === "weaponDrawn" ? "weapon" : p.id);
+      if (was) { let d = p.r - was.r; d = Math.atan2(Math.sin(d), Math.cos(d)); p.r = was.r + d * near; p.x = was.x + (p.x - was.x) * near; p.y = was.y + (p.y - was.y) * near; }
+      this.at.set(p.id === "weaponDrawn" ? "weapon" : p.id, p);
+      const t = this.texture(p); if (!t) continue;
+      if (!this.body.children[n]) { this.body.addChild(new Sprite()); const g = new Sprite(); g.blendMode = "add"; this.glow.addChild(g); }
+      const cos = Math.cos(p.r), sin = Math.sin(p.r), x = p.x + t.dx * cos - t.dy * sin, y = p.y + t.dx * sin + t.dy * cos;
+      for (const s of [this.body.children[n], this.glow.children[n]] as Sprite[]) { s.texture = t.t; s.anchor.set(t.ax, t.ay); s.scale.set(t.k); s.position.set(x, y); s.rotation = p.r; s.visible = true; }
+      n++;
+    }
+    for (let i = n; i < this.body.children.length; i++) this.body.children[i]!.visible = this.glow.children[i]!.visible = false;
+    this.glow.visible = h.flash > 0.1; this.body.tint = h.ward > 0 ? 0xd8c8a8 : 0xffffff;
+    const side = h.spin > 0 ? (Math.sin(time * 22) > 0 ? 1 : -1) : h.face, roll = h.dead ? -1.5 : h.dodge > 0 ? (1 - h.dodge / 0.32) * Math.PI * 2 : 0, low = h.dodge > 0 ? 0.82 : 1;
+    // rolling turns around the middle of the body, lying down around the feet
+    const mid = h.dodge > 0 && !h.dead ? 72 : 0; this.turn.pivot.set(0, -mid); this.turn.position.set(0, (-mid * low - (h.dodge > 0 ? 14 : h.dead ? 10 : 0)) * this.scale); this.turn.rotation = roll * side; this.turn.scale.set(this.scale * side * low, this.scale * low);
+  }
+}

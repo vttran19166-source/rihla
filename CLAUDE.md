@@ -7,6 +7,6 @@
 - Balance numbers live in `src/content/balance.ts` and `src/content/`. After changing them run `npm run balance` and update `docs/BALANCE.md`.
 - A changed rule also changes `docs/GAME_DESIGN.md` and `CHANGELOG.md`.
 - Never break saves: see "Saves" in `docs/ARCHITECTURE.md`.
-- Do not draw characters in code. Use the pictures of the style source, or describe what is needed in `docs/ART_GUIDE.md`.
+- Do not draw new characters or faces in code: use the pictures of the style source, or describe what is needed in `docs/ART_GUIDE.md`. Armor, weapons and the bodies that wear them are drawn in code (`src/render/armor.ts`), with the heads from the style source.
 - Look at the result in a browser at 360 px, 390 px and desktop width; touch targets at least 44 px, text at least 13 px.
 - Plain English in the game. Arabic with vowel marks.

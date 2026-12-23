@@ -11,19 +11,25 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 ## Where pictures come from
 | Picture | Source |
 |---|---|
-| Heroes, trader, cook, raiders, leaders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
+| Heads of the heroes | Cut out of the Qal'a Defense pictures by `tools/import-art.py` |
+| Bodies, armor and weapons of the heroes, item pictures | Drawn in code as separate layers: `src/render/armor.ts` (shapes), `src/render/rig.ts` (joints and movement) |
+| Trader, cook, raiders, leaders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
 | Land, cliffs, water, trees, rocks, chests, jars, well, cage, gate | Drawn in code: `src/render/ground.ts`, `src/render/shapes.ts` |
-| Equipment pictures, button symbols | Drawn in code: `shapes.ts`, `src/ui/dom.ts` |
+| Button symbols | Drawn in code: `src/ui/dom.ts` |
 | Effects | Drawn in code: `src/render/fx.ts` |
 
 Before a public release, confirm that everyone who made the Qal'a pictures agrees to their use here.
 
 ## Pictures wanted (milestone 2), most useful first
-1. **Heroes, walking:** 6 frames each, side view, same size as the standing picture.
-2. **Heroes, attack:** 6 frames each instead of 2.
-3. **Raiders:** wind-up and strike for the 26 kinds that have one picture now (leaders already have them).
-4. **Travelers** to rescue: 4 different people. The trader stands in for them now.
-5. **Smith and gatekeeper** for the camp.
+1. **Raiders:** wind-up and strike for the 26 kinds that have one picture now (leaders already have them).
+2. **Travelers** to rescue: 4 different people. The trader stands in for them now.
+3. **Smith and gatekeeper** for the camp.
+
+## Armor
+- Each piece is one layer, drawn around the joint it turns on. All three heroes use the same drawings; `BUILD` gives their width.
+- A style has its own silhouette first, its own colour second: someone must recognise it in one colour.
+- Helmets are drawn around the middle of the brow. Open ones leave beard and mouth free; closed ones have a dark slit. No eyes, no horns, no faces on armor, and no crosses: also not by accident, where a stripe and a band meet.
+- New style: a line at the end of `STYLES`, a name in every line of `BASES`, and its shapes in `armor.ts`. Look at it on all three heroes, standing, walking and striking.
 
 ## Adding a picture
 1. Picture as WebP or PNG with a clear background; several poses side by side in equal cells, feet on the same line.

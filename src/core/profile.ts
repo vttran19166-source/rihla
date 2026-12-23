@@ -1,9 +1,10 @@
 import { STAGES } from "../content/acts";
 import { BALANCE } from "../content/balance";
 import { HEROES, RANK_MAX, TALENTS, type HeroId } from "../content/heroes";
-import { SLOTS, type Rarity } from "../content/items";
+import { BASES, SLOTS, type Rarity, type Slot } from "../content/items";
+import { DYES, STYLES } from "../content/styles";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
-import { priceOf, scrapFor, slotOf, upgradeCost, validItem, type Item } from "./items";
+import { priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
 /** Everything that is remembered between visits. */
 export interface Profile {
@@ -12,11 +13,29 @@ export interface Profile {
   cleared: Record<string, number>; tier: number;
   /** Arabic words answered right, and how often. */
   words: Record<string, number>;
+  /** Looks that were ever found, as "base.style". They can be shown over any item. */
+  looks: string[];
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number; sound: boolean; shake: boolean;
 }
 export const BAG_MAX = 48;
-export const newProfile = (): Profile => ({ version: 1, hero: null, heroes: { wanderer: newHero("wanderer"), archer: newHero("archer"), breaker: newHero("breaker") }, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, autoScrap: -1, sound: true, shake: true });
+export const newProfile = (): Profile => ({ version: 1, hero: null, heroes: { wanderer: newHero("wanderer"), archer: newHero("archer"), breaker: newHero("breaker") }, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], autoScrap: -1, sound: true, shake: true });
+
+const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
+const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
+export const canHide = (s: Slot) => HIDE.includes(s);
+export const baseFor = (hero: HeroId, slot: Slot) => BASES.findIndex(b => b.slot === slot && (!b.hero || b.hero === hero));
+export const hasLook = (p: Profile, hero: HeroId, slot: Slot, style: number) => p.looks.includes(`${baseFor(hero, slot)}.${style}`);
+/** Keeps the look of an item for the wardrobe. True when it is a new one. */
+export function collect(p: Profile, i: Item): boolean { const k = `${i.base}.${styleOf(i)}`; if (p.looks.includes(k)) return false; p.looks.push(k); return true; }
+/** Shows a collected style in a place (-1: nothing, null: what is really worn). */
+export function setLook(p: Profile, slot: Slot, style: number | null): boolean {
+  const h = heroOf(p);
+  if (style === null) { delete h.look[slot]; return true; }
+  if (style === -1 ? !canHide(slot) : !hasLook(p, h.id, slot, style)) return false;
+  h.look[slot] = style; return true;
+}
+export function setDye(p: Profile, slot: Slot, dye: number): boolean { if (!DYES[dye]) return false; if (dye) heroOf(p).dye[slot] = dye; else delete heroOf(p).dye[slot]; return true; }
 
 type Loose = Record<string, unknown>;
 const obj = (x: unknown): Loose => (typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Loose) : {});
@@ -33,12 +52,17 @@ export function readProfile(raw: unknown): Profile {
     const ranks = nums(h.ranks, RANK_MAX), talents = nums(h.talents, RANK_MAX);
     for (const s of skills) if (ranks[s.id]) hero.ranks[s.id] = ranks[s.id]!;
     for (const t of TALENTS) if (talents[t.id]) hero.talents[t.id] = talents[t.id]!;
+    for (const s of SLOTS) { const l = obj(h.look)[s], d = obj(h.dye)[s]; if (typeof l === "number" && (STYLES[l] || (l === -1 && canHide(s)))) hero.look[s] = l; if (typeof d === "number" && d > 0 && DYES[d]) hero.dye[s] = d; }
     if (pointsSpent(hero) > hero.level - 1) { hero.ranks = {}; hero.talents = {}; }
   }
-  return {
+  const p: Profile = {
     ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: (Array.isArray(r.bag) ? r.bag : []).filter(validItem).slice(0, BAG_MAX),
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, sound: r.sound !== false, shake: r.shake !== false,
+    looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
+  for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);
+  for (const { id } of HEROES) for (const s of SLOTS) if ((p.heroes[id].look[s] ?? -1) >= 0 && !hasLook(p, id, s, p.heroes[id].look[s]!)) delete p.heroes[id].look[s];
+  return p;
 }
 export const heroOf = (p: Profile): HeroSave => p.heroes[p.hero ?? "wanderer"];
 /** A map is open when the one before it was beaten on this difficulty. */
@@ -48,6 +72,7 @@ export const nextStage = (p: Profile) => STAGES.find(s => (p.cleared[s.id] ?? 0)
 
 /** Puts a found item in the bag. "scrap": turned into scrap at once, because the bag is full or the player asked for it. */
 export function takeItem(p: Profile, item: Item): "bag" | "scrap" {
+  collect(p, item);
   if (item.rarity <= p.autoScrap || p.bag.length >= BAG_MAX) { p.scrap += scrapFor(item); return "scrap"; }
   p.bag.push(item); return "bag";
 }
@@ -72,5 +97,5 @@ export function upgradeItem(p: Profile, item: Item): boolean {
 }
 export function buyItem(p: Profile, item: Item): boolean {
   if (p.gold < priceOf(item) || p.bag.length >= BAG_MAX) return false;
-  p.gold -= priceOf(item); p.bag.push(item); return true;
+  p.gold -= priceOf(item); collect(p, item); p.bag.push(item); return true;
 }

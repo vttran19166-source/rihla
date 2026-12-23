@@ -6,9 +6,13 @@ import { nameOf } from "../core/items";
 import { newProfile } from "../core/profile";
 import { buzz, load, speak, store } from "../platform/device";
 import { play, setSound, wakeSound, type Sound } from "../platform/sound";
-import { artUrl, pictureOf } from "../render/art";
+import { newHero } from "../core/hero";
+import { dressed } from "../core/look";
+import { itemUrl } from "../render/armor";
+import { artUrl } from "../render/art";
+import { heroView, loadHeads, showHeroes } from "../render/rig";
 import { Scene } from "../render/scene";
-import { itemUrl, rarityColor } from "../render/shapes";
+import { rarityColor } from "../render/shapes";
 import { $, esc } from "./dom";
 import { Hud } from "./hud";
 import { Controls } from "./input";
@@ -21,21 +25,21 @@ export class App {
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
-    p.onChange = () => { this.game?.refresh(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => void this.enter(n); p.onCamp = () => void this.enter(null);
+    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => void this.enter(n); p.onCamp = () => void this.enter(null);
     p.onHero = id => { this.profile.hero = id; void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyE" && !this.panels.open) this.use(); };
     addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (document.hidden) { store(this.profile); if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
-    await this.scene.start(this.root); this.applySettings(); $("#loading", this.root).remove();
+    await Promise.all([this.scene.start(this.root), loadHeads()]); this.applySettings(); $("#loading", this.root).remove();
     requestAnimationFrame(t => this.frame(t));
     if (!this.profile.hero) this.title(); else await this.enter(null);
   }
   private applySettings() { setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   private title() {
     this.modal = true;
-    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${pictureOf(h.id, 118)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
+    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
     this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); void this.enter(0); }));
   }
   /** Goes to a map, or to the camp. */
@@ -56,7 +60,7 @@ export class App {
 
   private frame(now: number) {
     requestAnimationFrame(t => this.frame(t));
-    const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now;
+    const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
     if (!g || this.busy) return;
     if (!this.panels.open && !this.modal && !this.over) {
       if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; } }
@@ -74,7 +78,7 @@ export class App {
   }
   private tell(e: GameEvent, g: Game) {
     switch (e.k) {
-      case "loot": this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span>${e.where === "scrap" ? " (scrapped)" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
+      case "loot": this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span>${e.where === "scrap" ? " (scrapped)" : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
       case "say": this.hud.toast(esc(e.text)); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow."); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`); break; case "boss": this.hud.banner(e.name, "Watch the ground and dodge"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
       case "place": this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": this.ask(e, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;

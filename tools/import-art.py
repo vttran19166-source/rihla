@@ -2,12 +2,12 @@
 Usage: python3 -I tools/import-art.py ../qala-defense/public/assets
 Each picture is cut to its figure; src/content/art.json says where the feet are, so nobody floats."""
 import json, os, sys
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 def frames(path, n):
     im = Image.open(os.path.join(SRC, path)).convert("RGBA"); w = im.width // n
     return [im.crop((i * w, 0, i * w + w, im.height)) for i in range(n)]
-UNITS = {"wanderer": "units/wanderer/wanderer_tf", "archer": "units/storm/storm", "breaker": "units/breaker/breaker", "trader": "units/caravan/caravan", "cook": "units/chef/chef", "elephant": "units/clock/clock", "camel": "units/camel/camel"}
+UNITS = {"trader": "units/caravan/caravan", "cook": "units/chef/chef", "elephant": "units/clock/clock", "camel": "units/camel/camel"}
 BOSSES = {f"boss{i}": f"enemies/boss{i}" for i in range(5)} | {"boulder": "enemies/boss_stone"}
 FOES = [f[:-5] for f in sorted(os.listdir(os.path.join(SRC, "enemies"))) if f.startswith("foe_")]
 art = {}
@@ -25,5 +25,15 @@ def strip(key, pics, feet, limit):
 for key, p in (UNITS | BOSSES).items(): strip(key, frames(p + ".webp", 1) + frames(p + "_act.webp", 3), True, 300)
 for f in FOES: strip(f, frames(f"enemies/{f}.webp", 1), False, 230)
 for k in ("armory", "gate", "team"): strip("hub-" + k, frames(f"ui/hub-{k}.webp", 1), False, 460)
+# Heads of the heroes, cut out so that every helmet fits on them. Armor and body are layers of their own (src/render/armor.ts).
+HEADS = {"wanderer": ("units/wanderer/wanderer_tf", [(150, 10), (370, 10), (370, 75), (330, 84), (312, 98), (307, 110), (299, 119), (288, 125), (277, 122), (266, 116), (256, 111), (232, 111), (212, 112), (199, 124), (184, 125), (165, 110)]),
+         "archer": ("units/storm/storm", [(222, 15), (350, 15), (350, 125), (330, 138), (316, 141), (306, 137), (298, 129), (284, 133), (268, 130), (262, 127), (246, 136), (236, 126), (222, 126), (209, 119), (206, 110), (208, 100), (211, 90), (216, 78), (222, 66), (227, 55), (220, 42)]),
+         "breaker": ("units/breaker/breaker", [(285, 25), (377, 25), (377, 100), (369, 102), (368, 114), (360, 126), (346, 134), (332, 131), (318, 123), (308, 113), (299, 110), (296, 95), (299, 80), (306, 68), (285, 60)])}
+for key, (path, line) in HEADS.items():
+    pic = frames(path + ".webp", 1)[0]; mask = Image.new("L", (pic.width * 4, pic.height * 4))
+    ImageDraw.Draw(mask).polygon([(x * 4, y * 4) for x, y in line], fill=255)
+    pic.putalpha(ImageChops.multiply(pic.getchannel("A"), mask.resize(pic.size, Image.LANCZOS))); b = pic.getbbox()
+    pic.crop(b).save(os.path.join(OUT, f"public/art/head-{key}.webp"), quality=95, method=6)
+    art["head-" + key] = {"n": 1, "w": b[2] - b[0], "h": b[3] - b[1], "ax": b[0], "ay": b[1], "tall": b[3] - b[1]}
 for i in (0, 1, 2, 3, 4): Image.open(os.path.join(SRC, f"env/sky{i}.webp")).convert("RGB").resize((640, 640)).save(os.path.join(OUT, f"public/art/sky{i}.webp"), quality=80)
 json.dump(art, open(os.path.join(OUT, "src/content/art.json"), "w"), indent=1)
