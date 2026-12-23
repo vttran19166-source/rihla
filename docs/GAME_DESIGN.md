@@ -110,7 +110,47 @@ Travelers who were freed come to live in the camp. After the first map with capt
 **Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
 
 ## Raiders
-Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
+Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window):
+
+| Raider | Trick |
+|---|---|
+| Tomato | None: the first raider to learn from |
+| Blueberry | Splits into two little berries |
+| Carrot Guard | Shield covers the front; from behind +30% damage, past the guard. It turns slowly |
+| Eggplant Runner | Runs until something stops it; a wall makes it dizzy for 2 seconds |
+| Pumpkin Stomper | A second, wider ring after the stomp, safe in the middle |
+| Pineapple Thrower | Throws a pineapple that bursts where it lands |
+| Lemon Bandit | Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
+| Orange Bandit | Charges twice |
+| Plated Potato | Rolls and bounces off walls |
+| Sandstone Golem | Digs and comes up under the hero; cannot be hit below ground |
+| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group |
+| Onion Fighter | Four layers; 15% faster with each one lost |
+| Beet Thrower | Puddles that slow heroes to 55% |
+| Iron Sweet Potato | Stomp throws the hero far back |
+| Canyon Golem | Rocks fall where its charge ends; they hit raiders too |
+| Chili Spearman | Spears leave a hot spot |
+| Pepper Knight | Stops arrows for everyone behind it while its guard holds |
+| Corn Lancer | Popcorn all around at half health |
+| Broccoli Boxer | Three punches, then a pause |
+| Storm Golem | Three strikes of lightning after its stomp; they hit raiders too |
+| Coconut Brute | Hard shell, then +35% damage |
+| Artichoke Archer | Jumps back, three arrows in a row |
+| Pumpkin Knight | Loses its armor at half health: faster, but takes more |
+| Bursting Durian | Bursts |
+| Night Golem | Breaks into three small stones |
+
+**Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
+
+| Leader | Own moves |
+|---|---|
+| Melon Warlord | Rind (half damage until cracked, then dizzy and in a pool of juice), seeds from side to side, rolling, juice where he lands |
+| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
+| Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots |
+| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
+| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
+
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health.
 
 ## Maps
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.

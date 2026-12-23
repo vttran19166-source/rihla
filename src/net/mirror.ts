@@ -53,7 +53,7 @@ export class Mirror extends Game {
     if (s.nf || s.fx) this.nextId = 1e9;
     for (const [id, x, y, health, state, b] of (s.f ?? []) as number[][]) {
       const f = this.foes.find(f => f.id === id); if (!f) continue; glide(f, x!, y!); const next = STATES[state!]!;
-      if (next !== f.state) f.t = next === "rest" ? f.def.rest : 0; f.state = next; if (health! < f.health) f.flash = 0.12; f.health = health!; f.face = b! & 1 ? 1 : -1; f.moving = !!(b! & 2); f.stun = b! & 4 ? 1 : 0; f.slow = b! & 8 ? 0.4 : 0; f.angry = !!(b! & 16); f.guard = b! & 32 ? 1 : 0;
+      if (next !== f.state) f.t = next === "rest" ? f.def.rest : 0; f.state = next; if (health! < f.health) f.flash = 0.12; f.health = health!; f.face = b! & 1 ? 1 : -1; f.moving = !!(b! & 2); f.stun = b! & 4 ? 1 : 0; f.slow = b! & 8 ? 0.4 : 0; f.angry = !!(b! & 16); f.guard = b! & 32 ? 1 : 0; f.hidden = !!(b! & 64); f.bare = !!(b! & 128); f.loot = b! & 256 ? { gold: 0, owner: 0 } : null; f.act = b! & 512 ? "roll" : ""; f.look = ((b! >> 10) * Math.PI) / 8;
     }
     if (s.fx) { for (const f of this.foes) if (s.fx.includes(f.id)) { f.gone = true; this.paths.delete(f); } this.foes = this.foes.filter(f => !f.gone); }
     for (const [id, x, y, b, health, max, down, help] of (s.p ?? []) as number[][]) {
@@ -119,7 +119,7 @@ export class Mirror extends Game {
     for (const p of this.players) for (const a of p.allies as AllyState[]) { this.slide(a, now); a.flash = Math.max(0, a.flash - dt); a.wait = Math.max(0, a.wait - dt); if (a.down > 0) a.down = Math.max(0.01, a.down - dt); }
     for (const f of this.foes as FoeState[]) { if (f.state !== "sleep") this.slide(f, now); f.flash = Math.max(0, f.flash - dt); f.t -= dt; }
     for (const a of this.areas) { a.t += dt; if (a.t >= a.wait + a.life) a.done = true; }
-    for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
+    for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; if (s.by === "foe") { s.vx = -s.vx; s.vy = -s.vy; s.left = 1.3; } } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
     for (const x of [...this.giving]) if ((x.t += dt) > 8) { this.giving.splice(this.giving.indexOf(x), 1); receive(this.profile, x.item); }
     me.callWait = Math.max(0, me.callWait - dt); this.askWait -= dt; for (const d of this.drops) { d.t += dt; if (!d.owner) { if (this.atGift(d, me) && this.askWait <= 0 && !this.over) { this.askWait = 0.4; this.send({ k: "take", id: d.id }); } continue; } const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
     this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);

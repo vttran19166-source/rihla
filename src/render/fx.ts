@@ -44,7 +44,7 @@ export class Effects {
 
   /** Words in Arabic letters need real text, because the letters join. */
   word(x: number, y: number, text: string, color: string, size = 30, up = 120) {
-    const t = new Text({ text, style: { fontFamily: "'Noto Naskh Arabic', serif", fontWeight: "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
+    const t = new Text({ text, style: { fontFamily: /[a-z]/i.test(text) ? "Lalezar" : "'Noto Naskh Arabic', serif", fontWeight: /[a-z]/i.test(text) ? "400" : "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
     const px = sx(x, y), py = sy(x, y) - up; this.add(1.15, k => { t.position.set(px, py - 34 * ease(k)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => t.destroy());
   }
   /** A thrust: a long, narrow point that shoots forward. */

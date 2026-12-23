@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+- **Every raider has a trick of its own.** The Lemon Bandit takes gold and runs, the Sandstone Golem digs and comes up under you, the Carrot Guard has to be hit from behind, corn pops, the Radish Scout calls the next group, onions lose their layers, and so on: 22 new tricks. The Tomato stays simple.
+- **The five leaders fight like the fruit or vegetable they are.** The melon has a hard rind to crack, spits seeds and rolls; the orange strikes in slices, squirts juice and throws peel that comes back; the carrot dives into the earth and lets carrots grow; the pepper breathes hot and leaves the ground burning; the eggplant sends vines, drops fruit, swells up and has a skin that arrows bounce off.
+- **Juice on the ground** slows heroes.
+- **Travel window:** "Who waits here" shows every raider of a region and what it does.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.9.1
 - **Speak Arabic.** Chests, the pay for work on the notice board, and half of the questions at the gate, at school and for sealed finds now ask you to say the word aloud. Press the microphone and speak. A word you know well is asked without showing it.
 - **Call your companions.** Press the microphone next to them (or H) and say تَعَالَ, "come": they run to you, and those who are knocked out get up again. It works once every 20 seconds.

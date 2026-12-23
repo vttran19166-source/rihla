@@ -126,4 +126,9 @@ describe("messages from outside", () => {
     const item = makeItem(4, "breaker", seeded(8), { any: true }); expect(readMessage(JSON.stringify({ k: "give", item }))).toMatchObject({ k: "give" }); expect(readMessage(JSON.stringify({ k: "give", item: { ...item, base: 9999 } }))).toBeNull(); expect(readMessage(JSON.stringify({ k: "give", item: { ...item, junk: "x".repeat(5000) } }))).toBeNull();
     const m = readMessage(JSON.stringify({ k: "give", item: { ...item, stats: { damage: 1e9 }, junk: 1 } })) as Extract<ToServer, { k: "give" }>; expect(m.item.stats.damage ?? 0).toBeLessThan(1e5); expect(m.item).not.toHaveProperty("junk");
   });
+  it("friends see the tricks: under the ground, stolen gold, shells and shields", () => {
+    const w = world(2), g = w.room.game; w.room.start(6, 0); pass(w, 0.5); const room = w.room.game; room.foes = []; const at = room.players[0]!.hero, put = (foe: string, more: object) => Object.assign(room.addFoe({ x: at.x + 3, y: at.y, foe, pack: 1 }, true), { stun: 99, ...more });
+    const dig = put("sandgolem", { hidden: true, state: "rest", t: 99 }), lemon = put("lemon", { loot: { gold: 5, owner: 1 } }), nut = put("coconut", { bare: true }), carrot = put("carrot", { look: Math.PI / 2 }); expect(g).not.toBe(room); pass(w, 0.4);
+    for (const h of w.homes) { const see = (id: number) => h.mirror!.foes.find(f => f.id === id)!; expect(see(dig.id).hidden).toBe(true); expect(see(lemon.id).loot).toBeTruthy(); expect(see(nut.id).bare).toBe(true); expect(see(carrot.id).look).toBeCloseTo(Math.PI / 2, 1); expect(see(carrot.id).hidden).toBe(false); }
+  });
 });
