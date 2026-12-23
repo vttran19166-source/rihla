@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+- **Play together** with up to six players: start a party in the menu or with the new button, and share the code or link. Everyone has own loot; friends help each other up. Runs on a Cloudflare Worker (see README).
+- **High rarities are really rare.** About 1 legendary and 12 epic finds in a whole story, instead of 14 and 40, and each step up is much stronger. Legendary items have four extra values. Captains, waves and leaders give fewer certain high finds.
+- **Great finds are a moment:** beam, slow time, sound, a message to friends, a seal to open and a list of Treasures.
+- **Merging asks more:** 3 common, 4 fine, 5 rare or 6 epic items for the next rarity. Legendary ones still go together by three.
+- **More Arabic:** 166 words (was 78), three road signs with new words on every map, and the words of the gate before a new map opens. Questions get harder as you know a word better, up to putting its letters in order.
+- Raiders grow a little slower with the level, because equipment is less strong on average.
+- Saves of older versions keep all items; earlier great finds are not sealed and not in the Treasures.
+
 ## 0.3.0
 - **Click to walk and attack:** right-click the ground to walk, click a raider to fight it, Q W E R or 1 to 4 for skills, 5 to 9 for potion, dodge and companions. WASD can still be chosen in the menu; on touch, tapping works beside the stick.
 - **Five classes:** Swordsman, Heavy Swordsman, Support, Archer and Assassin (bow from afar, daggers up close), each with an own passive and four skills. All start in basic gear that is visible on the body.

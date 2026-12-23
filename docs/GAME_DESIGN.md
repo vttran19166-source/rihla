@@ -1,4 +1,4 @@
-# Game design (version 0.3)
+# Game design (version 0.4)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
@@ -77,10 +77,12 @@ Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken),
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (3 and a **power** that changes how you play). There are ten powers and eleven extra values. Leaders always drop something Epic or better. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and a **power** that changes how you play). There are ten powers and eleven extra values. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+
+**Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 
 ## Merging items
-Three items for the same place with the same rarity become one of the next rarity, for gold. It keeps the highest level and the best values of the three. Weapons of one class may be of different types; the result has the type and style of the first one, so merging from a weapon in the bag chooses the type. Three legendary items become one with two powers. "Merge all" works up to epic and leaves out what is stronger than what is worn. The result is never a matter of luck.
+Items for the same place with the same rarity become one of the next rarity, for gold: 3 common, 4 fine, 5 rare or 6 epic ones. It keeps the highest level and the best values of them all. Weapons of one class may be of different types; the result has the type and style of the first one, so merging from a weapon in the bag chooses the type. Three legendary items become one with two powers. "Merge all" works up to epic and leaves out what is stronger than what is worn. The result is never a matter of luck.
 
 ## Armor styles and sets
 Every item belongs to one of eight styles (`src/content/styles.ts`), which decides its shape and colour. The rarity decides the trim: iron, brass, gold, gold with a gem.
@@ -102,6 +104,23 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
+166 words with vowel marks, short and useful ones first (`content/words.json`; the order is the order of teaching).
+
+- **Road signs:** three on every map. Walking past shows a new word with its picture and says it, without stopping the game.
+- **Words of the gate:** after a map its three words and two weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then putting the letters in order. A right answer counts one up, a mistake one down; four dots means known well.
+- **Sealed finds** are opened with words (see Loot).
+- **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
+- The **cook** in camp keeps the words, reads them aloud and asks more for scrap.
 - Every item shows its Arabic word and how to say it.
-- **Word chests:** pick the picture that belongs to the word. Right: the best chest of the map. Wrong: a small reward and the answer.
-- The **cook** in camp keeps the collected words, reads them aloud where the device can, and asks more for scrap. Words answered less often come first.
+
+## Playing together
+Up to six players in one party, through a code or a link. One map, one server that decides everything.
+
+- Everyone has an own bag, own loot, own gold and own companions (3 each alone or with two, 2 with three or four, 1 with five or six). Nobody can take another player's find.
+- Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
+- Low levels are lifted to the level of the map, so friends of any level can play together.
+- Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down.
+- The gate leaves for the next place 12 seconds after the first player uses it. The game does not pause for windows.
+- The Support's care also heals friends. Whoever loses the connection keeps the place for 45 seconds.
+- Words are for each player: being behind with them never holds up friends.

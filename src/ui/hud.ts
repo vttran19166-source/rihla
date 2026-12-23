@@ -25,7 +25,7 @@ export class Hud {
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="goal"></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
-      <div class="banner" id="banner" hidden></div><div class="toasts" id="toasts" role="status"></div>
+      <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick" id="stick" hidden><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
@@ -62,14 +62,17 @@ export class Hud {
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0);
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
-    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", jar: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>${keyName(this.controls.map.use)}</kbd>`; }
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", jar: "", sign: "" }[near.type] : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><kbd>${keyName(this.controls.map.use)}</kbd>`; }
     if (this.roadText) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
     this.toastWait -= dt;
   }
   toast(html: string, color = "") { const box = $("#toasts", this.root), e = document.createElement("div"); e.innerHTML = html; if (color) e.style.borderColor = color; box.append(e); while (box.children.length > 4) box.firstChild!.remove(); setTimeout(() => e.remove(), 2600); }
-  banner(title: string, sub = "") { const b = $("#banner", this.root); b.hidden = false; b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+  banner(title: string, sub = "", color = "") { const b = $("#banner", this.root); b.hidden = false; b.classList.toggle("great", !!color); b.style.setProperty("--c", color); b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+  /** A word from a road sign, for as long as it takes to read. */
+  word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }
+  private wordOff = 0;
   /** The map turns with the camera; only places the hero has been near are drawn. */
   private paintMini() {
     const g = this.game, m = g.map, h = g.hero, c = this.mini.getContext("2d")!, k = 0.2, W = 300, H = 220, r = 9;
@@ -78,7 +81,7 @@ export class Hud {
     const at = (x: number, y: number) => [sx(x, y) * k, sy(x, y) * k] as const;
     for (let y = Math.max(0, Math.floor(h.y - 26)); y < Math.min(m.height, h.y + 26); y++) for (let x = Math.max(0, Math.floor(h.x - 26)); x < Math.min(m.width, h.x + 26); x++) { const t = tileAt(m, x, y); if (!t || !this.seen[y * m.width + x]) continue; const [px, py] = at(x + 0.5, y + 0.5); c.fillStyle = t === 3 ? "#4ab2cc" : t === 2 ? "#f7dfa6" : t === 4 ? "#a98455" : "#d9b77c"; c.beginPath(); c.moveTo(px, py - 5.8); c.lineTo(px + 11, py); c.lineTo(px, py + 5.8); c.lineTo(px - 11, py); c.fill(); }
     const dot = (x: number, y: number, color: string, size: number) => { const [px, py] = at(x, y); c.fillStyle = "#2a1a12"; c.beginPath(); c.arc(px, py, size + 2.5, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(px, py, size, 0, 7); c.fill(); }, known = (x: number, y: number) => this.seen[Math.floor(y) * m.width + Math.floor(x)];
-    for (const t of m.things) if (!t.used && known(t.x, t.y) && t.type !== "jar") dot(t.x, t.y, { exit: g.goal.done ? "#ffe14a" : "#b9a184", chest: "#ff9d2e", wordchest: "#2fc0b6", well: "#5fc9ef", cage: "#ffffff" }[t.type as "exit"] ?? "#ffffff", t.type === "exit" ? 8 : 5.5);
+    for (const t of m.things) if (!t.used && known(t.x, t.y) && t.type !== "jar") dot(t.x, t.y, { exit: g.goal.done ? "#ffe14a" : "#b9a184", chest: "#ff9d2e", wordchest: "#2fc0b6", well: "#5fc9ef", cage: "#ffffff", sign: "#c9a6ff" }[t.type as "exit"] ?? "#ffffff", t.type === "exit" ? 8 : 5.5);
     for (const f of g.foes) if (known(f.x, f.y)) dot(f.x, f.y, f.boss || f.captain ? "#ff2f2f" : "#e8553f", f.boss ? 9 : f.trait ? 6 : 3.4);
     for (const p of g.players) if (p !== g.me && !p.away) dot(p.hero.x, p.hero.y, Scene.colorOf(p.id), p.hero.dead ? 4 : 6);
     dot(h.x, h.y, "#ffffff", 6.5); c.restore();

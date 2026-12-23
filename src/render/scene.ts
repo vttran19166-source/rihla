@@ -111,6 +111,7 @@ export class Scene {
       box.removeChildren().forEach(c => c.destroy({ children: true }));
       if (t.type === "jar") { if (!t.used) box.addChild(this.draw("jar", S.drawJar, 0.85)); }
       else if (t.type === "chest" || t.type === "wordchest") box.addChild(this.draw(`${t.type}${t.used}`, () => S.drawChest(t.used, t.type === "wordchest"), 0.95));
+      else if (t.type === "sign") box.addChild(this.draw(`sign${t.used}`, () => S.drawSign(t.used), 0.9));
       else if (t.type === "well") box.addChild(this.draw(`well${t.used}`, () => S.drawWell(t.used)));
       else if (t.type === "cage") { box.addChild(this.draw("cage0", () => S.drawCage(false))); person("trader", 1); if (!t.used) box.addChild(this.draw("cage1", () => S.drawCage(true))); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
@@ -290,7 +291,7 @@ export class Scene {
       case "level": this.fx.pillar(h.x, h.y, "#ffd35c"); return 0;
       case "open": this.repaint(); if (e.type === "jar") this.fx.chips(e.x, e.y, "#d67a43", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
       case "goal": this.repaint("exit"); { const { x, y } = this.game.map.exit; this.fx.pillar(x, y, "#ffd35c"); } return 0;
-      case "drop": if (e.rarity >= 3) { this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
+      case "drop": if (e.rarity >= 3) { this.fx.sparks(e.x, e.y, RARITIES[e.rarity]!.color, 30); this.fx.slam(e.x, e.y, 2.4, RARITIES[e.rarity]!.color, "#5a3421"); this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
       case "potion": this.fx.sparks(h.x, h.y, "#7fe07a", 14); return 0;
       default: return 0;
     }

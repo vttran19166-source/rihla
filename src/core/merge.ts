@@ -5,26 +5,28 @@ import { makeItem, slotOf, styleOf, type Item } from "./items";
 import { collect, heroOf, type Profile } from "./profile";
 import { pick, type Rng } from "./rng";
 
-/* ---------- three items become a better one ---------- */
-export const MERGE_ITEMS = 3;
+/* ---------- several items become a better one ---------- */
+/** How many go together, by rarity: the way to the top is long. */
+export const MERGE_NEEDS = [3, 4, 5, 6, 3] as const;
+export const mergeNeed = (i: Item) => MERGE_NEEDS[i.rarity]!;
 const kindOf = (i: Item) => `${slotOf(i)}.${BASES[i.base]!.hero ?? ""}`;
 /** Items can merge when they belong in the same place and have the same rarity; weapons of one class may be of different types. */
 export const alike = (a: Item, b: Item) => kindOf(a) === kindOf(b) && a.rarity === b.rarity;
 /** Legendary items stay legendary, but get a second power; those with two powers are finished. */
-export const canMerge = (i: Item) => !i.power2;
+export const canMerge = (i: Item) => !i.power2 && !i.sealed;
 export const mergeCost = (i: Item) => Math.round((10 + i.level * 3) * [1, 2, 4, 8, 16][i.rarity]!);
-/** All groups in the bag that can merge now, the best first. The weakest three of each are used. */
+/** All groups in the bag that can merge now, the best first. The weakest of each are used. */
 export function mergeGroups(p: Profile): Item[][] {
   const groups = new Map<string, Item[]>();
   for (const i of p.bag) if (canMerge(i)) { const k = `${kindOf(i)}.${i.rarity}`; groups.set(k, [...(groups.get(k) ?? []), i]); }
-  return [...groups.values()].map(g => g.sort((a, b) => a.level + a.up - b.level - b.up)).sort((a, b) => Number(b.length >= MERGE_ITEMS) - Number(a.length >= MERGE_ITEMS) || b[0]!.rarity - a[0]!.rarity || b.length - a.length);
+  return [...groups.values()].map(g => g.sort((a, b) => a.level + a.up - b.level - b.up)).sort((a, b) => Number(b.length >= mergeNeed(b[0]!)) - Number(a.length >= mergeNeed(a[0]!)) || b[0]!.rarity - a[0]!.rarity || b.length - a.length);
 }
-/** The three that go together with this one: itself and the two weakest others. */
-export const mergeWith = (p: Profile, i: Item) => [i, ...p.bag.filter(o => o !== i && canMerge(o) && alike(o, i)).sort((a, b) => a.level + a.up - b.level - b.up)].slice(0, MERGE_ITEMS);
-/** Makes the better item: the highest level of the three, the look and the best extra values of the first, and always a little stronger than an ordinary find. */
+/** What goes together with this one: itself and the weakest others. */
+export const mergeWith = (p: Profile, i: Item) => [i, ...p.bag.filter(o => o !== i && canMerge(o) && alike(o, i)).sort((a, b) => a.level + a.up - b.level - b.up)].slice(0, mergeNeed(i));
+/** Makes the better item: the highest level of them all, the look and the best extra values of the first, and always a little stronger than an ordinary find. */
 export function mergeItems(p: Profile, items: Item[], rng: Rng): Item | null {
   const [first] = items;
-  if (!first || items.length !== MERGE_ITEMS || new Set(items).size !== MERGE_ITEMS || !items.every(i => p.bag.includes(i) && canMerge(i) && alike(i, first)) || p.gold < mergeCost(first)) return null;
+  if (!first || items.length !== mergeNeed(first) || new Set(items).size !== items.length || !items.every(i => p.bag.includes(i) && canMerge(i) && alike(i, first)) || p.gold < mergeCost(first)) return null;
   const level = Math.max(...items.map(i => i.level)), rarity = Math.min(4, first.rarity + 1) as Rarity, owner = BASES[first.base]!.hero ?? heroOf(p).id;
   const made = makeItem(level, owner, rng, { exact: rarity, base: first.base, style: styleOf(first) });
   // nothing that was good gets lost: every value is at least as high as the best of the three

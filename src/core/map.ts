@@ -7,7 +7,7 @@ export type Tile = 0 | 1 | 2 | 3 | 4;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units"; used: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign"; used: boolean }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 const CELL = 12, EDGE = 4;
@@ -135,6 +135,8 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal === "hunt") for (const q of spread(3)) pack(q, 3 + Math.min(3, stage.act), true);
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, true);
   if (stage.goal === "boss") map.foes.push({ x: map.arena.x, y: map.arena.y, foe: BOSSES[act.boss]!.id, pack: map.packs++, boss: true });
+  // road signs on the way, each with a word
+  const way = Math.max(1, last - 1); for (const i of [Math.min(1, last), Math.max(1, Math.round(way / 2)), way]) thing("sign", rooms[i]!, 0.35);
   map.things.push({ ...map.exit, type: "exit", used: false });
 }
 

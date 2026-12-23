@@ -85,7 +85,7 @@ export class Mirror extends Game {
     const mine = e.p === this.id, p = this.playerOf(e.p ?? 0);
     if (mine && (e.own || e.k === "begin" || e.k === "dodge" || e.k === "level")) return;
     if (e.k === "cast" && p) { const skill = skillAt(p, e.i ?? -1); if (!skill) return; e = { ...e, skill }; }
-    if (e.k === "word") { this.events.push(e); return; }
+    if (e.k === "sign") this.signs = e.n + 1; if (e.k === "word") { this.events.push(e); return; }
     if (e.k === "xp") { if (mine) this.gain(e.n); return; }
     if (e.k === "gold") { this.profile.gold += e.n; this.me.gold += e.n; }
     if (e.k === "unit") { addUnit(this.profile, e.id); this.me.measure(this.level); }

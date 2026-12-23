@@ -6,7 +6,7 @@
 1. **Fun first.** Every fight feels good within the first ten seconds: hits land with weight, danger is visible, dodging works.
 2. **Always something to look forward to.** The next item, skill, map or leader is never more than a few minutes away.
 3. **Fair.** Every heavy hit is shown on the ground before it lands. Losing costs time, never equipment.
-4. **Arabic is a bonus.** It gives extra rewards and never blocks the road.
+4. **Arabic belongs to the journey.** Every map teaches a few words, and a new map opens when they are answered. It stays short, a mistake never costs loot or progress, and fighting is never interrupted for it.
 
 ## Content rules (never broken)
 - No eyes on any character: covered, or simply not drawn.

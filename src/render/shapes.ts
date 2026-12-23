@@ -59,6 +59,11 @@ export const drawWell = (used: boolean) => drawing(130, 150, 20, g => {
   mark(g, "M-38 -14 L-38 -96 M38 -14 L38 -96", INK, 15); mark(g, "M-38 -14 L-38 -96 M38 -14 L38 -96", "#8f5f3a", 7); shape(g, "M-58 -92 L0 -132 L58 -92 Q0 -80 -58 -92 Z", "#d2622d", 9); mark(g, "M-20 -98 L-6 -118 M14 -97 L8 -118", "#9c4119", 4);
   shape(g, "M-48 -26 L-46 2 Q0 24 46 2 L48 -26 Z", "#cdbb9d", 9); mark(g, "M-44 -10 Q0 10 44 -10 M-16 2 L-16 13 M18 3 L18 13", "#988666", 4); g.beginPath(); g.ellipse(0, -27, 47, 17, 0, 0, 7); g.fillStyle = "#e6d8bd"; g.strokeStyle = INK; g.lineWidth = 5; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -26, 34, 11, 0, 0, 7); g.fillStyle = used ? "#6e5a44" : "#46b8d6"; g.fill(); g.stroke(); if (!used) mark(g, "M-18 -28 Q-6 -33 6 -30", "#d6f6ff", 4);
 });
+/** A wooden road sign with a letter on it. */
+export const drawSign = (used: boolean) => drawing(130, 140, 14, g => {
+  shape(g, "M-7 6 L-7 -104 L7 -104 L7 6 Q0 10 -7 6 Z", "#8f5f3a", 7); shape(g, "M-50 -98 L34 -98 L56 -70 L34 -42 L-50 -42 Z", used ? "#b98c5a" : "#d99b52", 9); mark(g, "M-40 -88 L30 -88 M-40 -52 L30 -52", used ? "#97703f" : "#b37c3d", 4);
+  g.fillStyle = used ? "#6b4a2b" : "#fff3cf"; g.strokeStyle = INK; g.lineWidth = 6; g.font = "800 40px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; if (!used) g.strokeText("ك", -4, -58); g.fillText("ك", -4, -58);
+});
 export const drawExit = (open: boolean) => drawing(190, 190, 18, g => {
   if (open) { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#ffe9a6", 6); shape(g, "M-26 4 L-26 -82 Q0 -112 26 -82 L26 4 Q0 9 -26 4 Z", "#fffbe6", 0); }
   else { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#7d5130", 6); mark(g, "M-22 4 L-22 -112 M0 6 L0 -120 M22 4 L22 -112 M-42 -60 L42 -60 M-42 -24 L42 -24", "#4f301b", 5); }

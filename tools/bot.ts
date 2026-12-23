@@ -2,8 +2,8 @@ import { STAGES, type Stage } from "../src/content/acts";
 import { Game, noInput, type Area } from "../src/core/game";
 import { powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
 import { flood, type Spot } from "../src/core/map";
-import { heroOf, scrapAll, upgradeItem, wearItem, type Profile } from "../src/core/profile";
-import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, starOf, teamSize } from "../src/core/merge";
+import { heroOf, scrapAll, unseal, upgradeItem, wearItem, type Profile } from "../src/core/profile";
+import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, mergeNeed, starOf, teamSize } from "../src/core/merge";
 import { UNITS } from "../src/content/units";
 import { seeded } from "../src/core/rng";
 import { heroById, TALENTS } from "../src/content/heroes";
@@ -54,11 +54,11 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
 }
 /** Between maps: wear the best, spend points, visit the smith. */
 export function tidy(p: Profile) {
-  const h = heroOf(p);
+  const h = heroOf(p); for (const i of p.bag) unseal(p, i, 0);
   for (const i of [...p.bag]) if (powerOf(h, i) > powerOf(h)) wearItem(p, i);
-  // what is left goes together three by three, and what comes out better is worn
+  // what is left is merged, and what comes out better is worn
   const rng = seeded(p.gold + 1);
-  for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => g.length >= 3 && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, 3), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
+  for (let k = 0; k < 20; k++) { const g = mergeGroups(p).find(g => g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 4 && p.gold > mergeCost(g[0]!) * 4); if (!g) break; const made = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), rng)!; if (powerOf(h, made) > powerOf(h)) wearItem(p, made); }
   scrapAll(p, 1); if (p.bag.length > 30) scrapAll(p, 2); if (p.bag.length > 40) scrapAll(p, 4);
   mergeAllUnits(p); p.team = UNITS.filter(u => starOf(p, u.id)).sort((a, b) => starOf(p, b.id) - starOf(p, a.id) || b.region - a.region).slice(0, teamSize(p)).map(u => u.id);
   const skills = heroById(h.id).skills;

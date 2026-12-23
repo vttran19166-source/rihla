@@ -40,7 +40,7 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion" } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
-  | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number });
+  | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number });
 
 const TAU = Math.PI * 2;
 /** Everyone takes this much room between solid things, so every raider fits wherever the hero fits. */
@@ -60,7 +60,7 @@ export class Game {
   /** The player whose turn it is. The rules below are written for one hero; with friends they run once for each. On a screen this is always the person who looks at it. */ me!: Player;
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
-  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; protected nextId = 1; private hazardWait = 6; protected crowd = 1;
+  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; protected nextId = 1; private hazardWait = 6; protected crowd = 1;
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -391,7 +391,7 @@ export class Game {
 
   /* ---------- loot ---------- */
   dropItem(x: number, y: number, luck: LootLuck = {}) {
-    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100, ...luck });
+    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100, ...luck }); if (item.rarity >= 3) item.sealed = true;
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + this.sheet.fortune / 100))), t: 0 }); }
@@ -399,8 +399,8 @@ export class Game {
   private scatter(x: number, y: number): Spot { const a = this.rng() * TAU, at = { x, y }; this.go(at, Math.cos(a) * (0.4 + this.rng() * 0.7), Math.sin(a) * (0.4 + this.rng() * 0.7), 0.2); return at; }
   private lootFrom(f: FoeState) {
     const { x, y } = f, more = 1 + this.sheet.fortune / 200;
-    if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); return; }
-    if (f.trait) { this.dropItem(x, y, { least: f.captain ? 2 : 1 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
+    if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: this.stage && this.profile.cleared[this.stage.id] ? 2 : 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); return; }
+    if (f.trait) { this.dropItem(x, y, { least: f.captain ? 1 : 0 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
     else if (f.def.weight) { if (this.rng() < BALANCE.dropFoe * more) this.dropItem(x, y); if (this.rng() < BALANCE.goldFoe) this.dropGold(x, y, 1); }
     if (this.rng() < 0.028) this.addDrop({ ...this.scatter(x, y), kind: "potion", amount: 1, t: 0 });
   }
@@ -416,7 +416,7 @@ export class Game {
       d.done = true;
       if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; this.emit({ k: "gold", n: d.amount }); if (this.has("coins")) this.heal(this.sheet.health * 0.02, false); }
       else if (d.kind === "potion") { h.potions++; this.emit({ k: "say", text: "+1 potion" }); }
-      else { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, d.item!); this.emit({ k: "loot", item: d.item!, where, fresh: this.profile.looks.length > known }); }
+      else { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, d.item!); this.emit({ k: "loot", item: d.item!, where, fresh: this.profile.looks.length > known }); if (d.item!.rarity >= 3) this.emit({ k: "found", rarity: d.item!.rarity }); }
     }
     this.me = me;
   }
@@ -605,13 +605,15 @@ export class Game {
   }
   private stepGoal(dt: number) {
     this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "jar" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 0.75) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "jar" }); this.share(() => { if (this.rng() < 0.75) this.dropGold(t.x, t.y, 1.2); else if (this.rng() < 0.5) this.dropItem(t.x, t.y); }); } });
+    // road signs along the road show a word to everyone
+    this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "sign" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 1.6) { t.used = true; this.signs++; this.emit({ k: "open", x: t.x, y: t.y, type: "sign" }); this.share(() => this.emit({ k: "sign", n: this.signs - 1 })); } });
     if (this.stage?.goal !== "waves" || this.goal.done) return;
     const { arena } = this.map;
     if (!this.wave && !this.standing().some(({ hero: h }) => Math.hypot(h.x - arena.x, h.y - arena.y) <= 4.5)) return;
     if (this.wave && this.foes.length) return;
     if ((this.waveWait -= dt) > 0) return;
     if (this.wave) this.progress();
-    if (this.goal.done) { this.share(() => { for (let i = 0; i < 3; i++) this.dropItem(arena.x, arena.y, { least: i ? 1 : 2 }); }); return; }
+    if (this.goal.done) { this.share(() => { for (let i = 0; i < 3; i++) this.dropItem(arena.x, arena.y, { least: i ? 0 : 1 }); }); return; }
     this.wave++; this.waveWait = 1.6; this.emit({ k: "wave", n: this.wave });
     const kinds = ACTS[this.stage.act]!.foes, n = 5 + this.wave * 2 + this.stage.act;
     for (let i = 0; i < n; i++) {
@@ -622,7 +624,7 @@ export class Game {
   /** The thing the hero can use now. */
   nearby(): Thing | null {
     let best: Thing | null = null, d = 1.5;
-    for (const t of this.map.things) if (!t.used && t.type !== "jar" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const far = Math.hypot(t.x - this.hero.x, t.y - this.hero.y); if (far < d) { d = far; best = t; } }
+    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const far = Math.hypot(t.x - this.hero.x, t.y - this.hero.y); if (far < d) { d = far; best = t; } }
     return best;
   }
   use() {
@@ -636,8 +638,9 @@ export class Game {
       case "wordchest": {
         if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; }
         // words that were answered less often come first
-        const word = shuffle(WORDS as Word[], this.rng).sort((a, b) => Math.min(3, this.profile.words[a.ar] ?? 0) - Math.min(3, this.profile.words[b.ar] ?? 0))[Math.floor(this.rng() * 12)]!;
-        const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 2);
+        // a word that was met before; at the very start one of the first words
+        const seen = this.profile.words, met = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined), word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
+        const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
         this.me.word = { word, thing: t, left: PARTY.wordTime }; if (!this.shared) this.paused = true; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng) }); break;
       }
       case "exit": if (!this.goal.done) { this.emit({ k: "say", text: this.goal.text }); break; } if (this.foes.some(f => f.captain && Math.hypot(f.x - t.x, f.y - t.y) < 9)) { this.emit({ k: "say", text: "The captain guards this gate" }); break; } if (!this.shared || this.standing().length < 2) { this.finish(); break; } if (!this.leaving) { this.leaving = PARTY.gateTime; this.emit({ k: "gate", left: this.leaving }); } break;

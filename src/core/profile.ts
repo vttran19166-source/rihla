@@ -1,7 +1,8 @@
 import { STAGES } from "../content/acts";
 import { BALANCE } from "../content/balance";
 import { HEROES, RANK_MAX, TALENTS, type HeroId } from "../content/heroes";
-import { BASES, SLOTS, type Rarity, type Slot } from "../content/items";
+import WORDS from "../content/words.json";
+import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../content/items";
 import { DYES, STYLES } from "../content/styles";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
@@ -16,6 +17,10 @@ export interface Profile {
   words: Record<string, number>;
   /** Looks that were ever found, as "base.style". They can be shown over any item. */
   looks: string[];
+  /** Arabic words that have to be answered before a new map opens. */
+  lesson: string[];
+  /** Every epic and legendary item that was ever opened, for the treasure hall. */
+  treasures: Treasure[];
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number;
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
@@ -23,13 +28,16 @@ export interface Profile {
   /** click: right mouse button walks and attacks, QWER are skills. keys: WASD walks. */
   controls: "click" | "keys"; sound: boolean; shake: boolean;
 }
+export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
+export const TREASURES_MAX = 300;
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", sound: true, shake: true });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", sound: true, shake: true });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
 
+const WORDS_OF: Record<string, true> = Object.fromEntries(WORDS.map(w => [w.ar, true]));
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);
@@ -72,6 +80,8 @@ export function readProfile(raw: unknown): Profile {
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", sound: r.sound !== false, shake: r.shake !== false,
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
+  p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-12);
+  p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);
@@ -79,6 +89,8 @@ export function readProfile(raw: unknown): Profile {
   return p;
 }
 export const heroOf = (p: Profile): HeroSave => p.heroes[p.hero ?? "wanderer"];
+/** Words wait to be answered before a map that was not beaten yet. */
+export const mustLearn = (p: Profile, index: number) => p.lesson.length > 0 && !p.cleared[STAGES[index]?.id ?? ""];
 /** A map is open when the one before it was beaten on this difficulty. */
 export const isOpen = (p: Profile, index: number, tier = p.tier) => tierOpen(p, tier) && (index === 0 || (p.cleared[STAGES[index - 1]!.id] ?? 0) > tier);
 export const tierOpen = (p: Profile, tier: number) => tier === 0 || (p.cleared[STAGES.at(-1)!.id] ?? 0) >= tier;
@@ -92,12 +104,17 @@ export function takeItem(p: Profile, item: Item): "bag" | "scrap" {
 }
 export function wearItem(p: Profile, item: Item): boolean {
   const hero = heroOf(p), at = p.bag.indexOf(item), slot = slotOf(item);
-  if (at < 0) return false;
+  if (at < 0 || item.sealed) return false;
   const old = hero.worn[slot];
   if (old && old.base !== item.base) delete hero.look[slot];
   hero.worn[slot] = item;
   if (old) p.bag[at] = old; else p.bag.splice(at, 1);
   return true;
+}
+/** The words were right: the item can be used, and goes into the treasure hall. */
+export function unseal(p: Profile, item: Item, at: number): boolean {
+  if (!item.sealed) return false;
+  delete item.sealed; p.treasures.push({ base: item.base, style: styleOf(item), rarity: item.rarity, level: item.level, at, ...(item.power ? { power: item.power } : {}) }); if (p.treasures.length > TREASURES_MAX) p.treasures.shift(); return true;
 }
 export function scrapItem(p: Profile, item: Item): boolean {
   const at = p.bag.indexOf(item);

@@ -35,11 +35,11 @@ export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr
   { slot: "weapon", hero: "assassin", type: "ring", ar: "حَلْقَة", tr: "ḥalqa", names: ["Ring Blade", "Guard Ring", "Rider Ring", "Knight Ring", "Toothed Ring", "Quiet Ring", "Thunder Ring", "Night Ring"] },
 ];
 export const RARITIES: { name: string; color: string; weight: number; affixes: number; strength: number; scrap: number }[] = [
-  { name: "Common", color: "#d9cdb8", weight: 60, affixes: 0, strength: 1, scrap: 1 },
-  { name: "Fine", color: "#57b663", weight: 28, affixes: 1, strength: 1.06, scrap: 2 },
-  { name: "Rare", color: "#3f97e8", weight: 10, affixes: 2, strength: 1.13, scrap: 5 },
-  { name: "Epic", color: "#a660e0", weight: 2.6, affixes: 3, strength: 1.21, scrap: 12 },
-  { name: "Legendary", color: "#ff9d2e", weight: 0.6, affixes: 3, strength: 1.3, scrap: 30 },
+  { name: "Common", color: "#d9cdb8", weight: 70, affixes: 0, strength: 1, scrap: 1 },
+  { name: "Fine", color: "#57b663", weight: 25, affixes: 1, strength: 1.07, scrap: 2 },
+  { name: "Rare", color: "#3f97e8", weight: 4.4, affixes: 2, strength: 1.17, scrap: 5 },
+  { name: "Epic", color: "#a660e0", weight: 0.5, affixes: 3, strength: 1.33, scrap: 12 },
+  { name: "Legendary", color: "#ff9d2e", weight: 0.08, affixes: 4, strength: 1.55, scrap: 30 },
 ];
 /** Extra values. grows: follows the item's level (health, armor); the others are plain percentages. */
 export const AFFIXES: { id: StatId; min: number; max: number; grows?: boolean; slots?: Slot[]; text: (n: number) => string }[] = [

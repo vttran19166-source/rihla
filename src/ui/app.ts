@@ -1,9 +1,9 @@
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
 import { HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
-import { Game, noInput, type GameEvent } from "../core/game";
-import { nameOf } from "../core/items";
-import { newProfile } from "../core/profile";
+import { Game, noInput, type GameEvent, type Word } from "../core/game";
+import { nameOf, oddsOf, type Item } from "../core/items";
+import { newProfile, mustLearn, unseal } from "../core/profile";
 import { buzz, load, speak, store } from "../platform/device";
 import { play, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
@@ -19,6 +19,8 @@ import { artUrl, pictureOf } from "../render/art";
 import { Hud } from "./hud";
 import { Controls } from "./input";
 import { Panels } from "./panels";
+import { questionView, runLesson, wireQuestion, wordCard } from "./quiz";
+import { lessonOf, knows, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
 import { Party } from "./party";
 import { Mirror } from "../net/mirror";
 import type { ToClient } from "../net/protocol";
@@ -31,7 +33,7 @@ export class App {
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onUse = () => this.use(); const p = this.panels;
-    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => this.go(n); p.onCamp = () => this.go(null); this.wireParty();
+    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = n => this.go(n); p.onCamp = () => this.go(null); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
     p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.profile = newProfile(); store(this.profile); location.reload(); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyC") return this.toggle("units"); if (c === this.controls.map.use && !this.panels.open) this.use(); };
     this.controls.onOrder = (x, y, fresh) => {
@@ -58,9 +60,30 @@ export class App {
     this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
     this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); if (this.pending) void this.enter(null).then(() => this.accept()); else void this.enter(0); }));
   }
+  /** The words of this map, and how slow time goes after a great find. */
+  private lesson: Word[] = []; private slow = 0;
+  /** Asks the words of the gate; then a new map can open. */
+  private learn(then: () => void, later: () => void) {
+    this.hud.word("");
+    const words = this.profile.lesson.map(wordOf).filter((w): w is Word => !!w); if (!words.length) { this.profile.lesson = []; then(); return; }
+    this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release();
+    runLesson(this.screen, this.profile, { title: "Words of the gate", lead: "Answer them all and the next road opens.", words, done: () => { this.profile.lesson = []; store(this.profile); play("win"); then(); }, later: () => { store(this.profile); later(); } });
+  }
+  private closeModal() { this.screen.innerHTML = ""; this.modal = false; this.controls.active = true; }
+  /** A sealed find: right words in a row open it, and then it is shown properly. */
+  private openFind(i: Item) {
+    this.panels.open = null; this.modal = true; this.controls.active = false; const back = () => { store(this.profile); this.closeModal(); this.openPanel("bag"); this.panels.pick(i); };
+    runLesson(this.screen, this.profile, { title: nameOf(i), lead: `${sealOf(i.rarity)} right answers in a row open it.`, words: sealWords(this.profile, sealOf(i.rarity), Math.random), streak: true, later: back, done: () => {
+      unseal(this.profile, i, Date.now()); store(this.profile); play(i.rarity === 4 ? "legend" : "rare"); buzz(120); const n = this.profile.treasures.filter(t => t.rarity === i.rarity).length, th = n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+      this.screen.innerHTML = `<section class="modal reveal" style="--c:${rarityColor(i.rarity)}"><div class="rays"></div><img src="${itemUrl(i)}" alt=""><p class="rank">${RARITIES[i.rarity]!.name}</p><h2>${esc(nameOf(i))}</h2><p>Your ${n}${th} ${RARITIES[i.rarity]!.name.toLowerCase()} find. About 1 in ${oddsOf(i.rarity).toLocaleString("en")} ordinary finds is one.</p><div class="row"><button class="main" id="see">See what it does</button></div></section>`; $("#see", this.screen).onclick = back; $("#see", this.screen).focus();
+    } });
+  }
   /** A friend sent a link: first the name, then in. */
   private accept() { const c = this.pending; if (!c) return; this.pending = null; if (this.party.name) { this.party.join(c); this.openPanel("party"); return; } this.openPanel("party"); const code = this.screen.querySelector<HTMLInputElement>("#pcode"); if (code) code.value = c; this.screen.querySelector<HTMLInputElement>("#pname")?.focus(); }
-  private go(stage: number | null) { if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier }); if (this.panels.open) this.panels.close(); } else void this.enter(stage); }
+  private go(stage: number | null) {
+    if (stage !== null && mustLearn(this.profile, stage)) { this.learn(() => { this.closeModal(); this.go(stage); }, () => this.closeModal()); return; }
+    if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier }); if (this.panels.open) this.panels.close(); } else void this.enter(stage);
+  }
   private wireParty() {
     const p = this.party; this.hud.onWait = () => p.link?.send({ k: "wait" });
     p.onChange = () => { if (this.hud.canParty !== (p.ready || !!p.link)) { this.hud.canParty = p.ready || !!p.link; if (this.game) this.hud.show(this.game); } if (this.panels.open === "party" && !(document.activeElement instanceof HTMLInputElement && !p.link)) this.panels.paint(); };
@@ -86,7 +109,7 @@ export class App {
     await new Promise(r => setTimeout(r, 30));
     const link = this.party.link; let game: Game;
     if (shared && link) { const g = (game = new Mirror(shared, this.party.id, this.profile, m => link.send(m))); g.members(this.party.members); } else game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1);
-    await this.scene.show(game); this.game = game; this.hud.joined = 0; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
+    await this.scene.show(game); this.game = game; this.hud.joined = 0; this.lesson = s ? lessonOf(this.profile) : []; this.slow = 0; this.hud.show(game); this.over = false; this.loot = []; this.left = 0; this.hold = 0;
     await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - began))));
     if (game instanceof Mirror) { for (const x of this.late) game.take(x.s, x.o); game.members(this.party.members); } if (this.waiting === shared) this.waiting = null; this.late = [];
     this.screen.innerHTML = ""; this.modal = false; this.busy = false; this.controls.active = true;
@@ -107,7 +130,7 @@ export class App {
       this.left += dt; const idle = !!this.panels.open || this.modal || this.over, input = idle ? noInput() : this.controls.read(this.scene); if (idle) m0.order = null;
       while (this.left >= STEP) { this.left -= STEP; m0.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; if (input.skill >= 0 && !this.controls.holding) input.skill = -1; } if (m0.over && !this.over) this.end(m0.over === "finish", m0);
     } else if (!this.panels.open && !this.modal && !this.over) {
-      if (this.hold > 0) this.hold -= dt; else { this.left += dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; } }
+      if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
     this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.hud.update(dt);
@@ -115,7 +138,7 @@ export class App {
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "down", "up", "finish", "dead"].includes(e.k)) { if (e.k === "defeat") this.sound(e); continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "down", "up", "finish", "dead", "found"].includes(e.k)) { if (e.k === "defeat") this.sound(e); continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar" };
@@ -124,6 +147,9 @@ export class App {
   private tell(e: GameEvent, g: Game) {
     switch (e.k) {
       case "loot": this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span>${e.where === "scrap" ? " (scrapped)" : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
+      case "sign": { const w = this.lesson[e.n % this.lesson.length]; if (!w) break; meet(this.profile, w); this.hud.word(wordCard(w)); speak(w.ar); break; }
+      case "drop": if (e.rarity >= 3) { this.slow = e.rarity === 4 ? 1.4 : 0.7; buzz(e.rarity === 4 ? 200 : 90); this.hud.banner(e.rarity === 4 ? "Legendary!" : "Epic!", e.rarity === 4 ? `Only about 1 in ${oddsOf(4).toLocaleString("en")} finds is one. Open it in your bag.` : "A sealed find. Open it with words in your bag.", rarityColor(e.rarity)); } break;
+      case "found": if (e.p !== g.me.id) { this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} found a ${e.rarity === 4 ? "legendary" : "epic"} item!`, rarityColor(e.rarity)); if (e.rarity === 4) play("legend"); } break;
       case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "say": this.hud.toast(esc(e.text)); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow."); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`); break; case "boss": this.hud.banner(e.name, "Watch the ground and dodge"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
@@ -135,19 +161,22 @@ export class App {
   }
   /** The word chest: a right answer opens the best chest of the map. */
   private ask(e: Extract<GameEvent, { k: "word" }>, g: Game) {
-    this.modal = true; this.controls.active = false; this.controls.release(); this.screen.innerHTML = `<section class="modal"><h2>Word chest</h2><p>What does this say? The right answer opens it all the way.</p>${this.panels.question(e.word, e.options)}</section>`; this.screen.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(e.word.ar)));
-    this.screen.querySelectorAll<HTMLElement>("[data-answer]").forEach(b => (b.onclick = () => {
-      const right = b.dataset.answer === e.word.ar; play(right ? "win" : "no"); speak(e.word.ar); this.screen.innerHTML = `<section class="modal"><h2>${right ? "Right!" : "Not quite"}</h2>${this.panels.question(e.word, e.options, b.dataset.answer!)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button></section>`;
-      $("#go", this.screen).onclick = () => { this.screen.innerHTML = ""; this.modal = false; this.controls.active = true; g.answer(b.dataset.answer!); store(this.profile); }; $("#go", this.screen).focus();
-    }));
+    const q = { ask: knows(this.profile, e.word) >= 2 ? ("write" as const) : ("mean" as const), word: e.word, options: e.options, letters: [] }, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
+    this.modal = true; this.controls.active = false; this.controls.release(); given(`<h2>Word chest</h2><p>The right answer opens it all the way.</p>${questionView(q)}`);
+    wireQuestion(this.screen, q, (right, ar) => {
+      play(right ? "win" : "no"); speak(e.word.ar); given(`<h2>${right ? "Right!" : "Not quite"}</h2>${questionView(q, ar)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button>`);
+      $("#go", this.screen).onclick = () => { this.closeModal(); if (g.shared || !right) answered(this.profile, e.word, right); g.answer(ar); store(this.profile); }; $("#go", this.screen).focus();
+    });
   }
   private end(won: boolean, g: Game) {
     if (this.over) return; this.over = true; this.controls.active = false; this.controls.release(); store(this.profile); buzz(80);
-    const s = g.stage!, next = STAGES[s.index + 1], best = [...this.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 8), time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won;
-    setTimeout(() => {
-      if (this.game !== g || this.busy) return; this.modal = true;
-      this.screen.innerHTML = `<section class="modal end"><h2>${last ? "The road is open again" : won ? "Map cleared" : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? s.name : g.shared ? "Everyone was down. You keep everything you found." : "The caravan carried you back. You keep everything you found."}</p><dl class="stats"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders defeated</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Items found</dt><dd>${g.found}</dd></div></dl>${best.length ? `<ul class="finds">${best.map(l => `<li style="--c:${RARITIES[l.rarity]!.color}"><img src="${l.url}" alt=""><span>${esc(l.name)}</span></li>`).join("")}</ul>` : ""}<div class="row">${won && next ? '<button class="main" id="next">Next map</button>' : !won ? '<button class="main" id="again">Try again</button>' : ""}<button id="tocamp">Go to camp</button></div></section>`;
+    const s = g.stage!, next = STAGES[s.index + 1], best = [...this.loot].sort((a, b) => b.rarity - a.rarity).slice(0, 8), words = won ? (setLesson(this.profile, this.lesson, Math.random), store(this.profile), this.profile.lesson.length) : 0, time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won;
+    const show = (words: number) => {
+      if (this.game !== g || this.busy) return; this.modal = true; this.hud.word("");
+      this.screen.innerHTML = `<section class="modal end"><h2>${last ? "The road is open again" : won ? "Map cleared" : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? s.name : g.shared ? "Everyone was down. You keep everything you found." : "The caravan carried you back. You keep everything you found."}</p><dl class="stats"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders defeated</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Items found</dt><dd>${g.found}</dd></div></dl>${best.length ? `<ul class="finds">${best.map(l => `<li style="--c:${RARITIES[l.rarity]!.color}"><img src="${l.url}" alt=""><span>${esc(l.name)}</span></li>`).join("")}</ul>` : ""}<div class="row">${words ? `<button class="main" id="learn">Answer ${words} words</button>` : won && next ? '<button class="main" id="next">Next map</button>' : !won ? '<button class="main" id="again">Try again</button>' : ""}<button id="tocamp">Go to camp</button></div></section>`;
       const go = (id: string, to: number | null) => { const b = this.screen.querySelector<HTMLElement>(id); if (b) b.onclick = () => { if (this.shared) { this.go(to); this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = true)); setTimeout(() => this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = false)), 6000); } else { this.modal = false; void this.enter(to); } }; }; go("#next", s.index + 1); go("#again", s.index); go("#tocamp", null);
-    }, won ? 700 : 1300);
+      const learn = this.screen.querySelector<HTMLElement>("#learn"); if (learn) learn.onclick = () => this.learn(() => show(0), () => show(this.profile.lesson.length));
+    };
+    setTimeout(() => show(words), won ? 700 : 1300);
   }
 }

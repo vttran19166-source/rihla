@@ -1,12 +1,14 @@
 # Rihla (رِحْلَة, "journey")
 
-A halal action role-playing game in the drawn style of Qal'a Defense: real-time fights, loot, 30 maps in five regions, five leaders. Fun comes first; a little Arabic is learned along the way.
+A halal action role-playing game in the drawn style of Qal'a Defense: real-time fights, loot, 30 maps in five regions, five leaders. Fun comes first; every map also teaches a few words of Arabic. Alone, or with up to six players.
 
 - **Play while developing:** `npm install`, then `npm run dev`
 - **Check everything** (types, tests, build): `npm run check`
+- **Play together on this computer** (page and party server): `npm run together`
+- **Put it online** with Cloudflare Workers: `npx wrangler login`, then `npm run deploy`. The free plan is enough.
 - **Measure how hard the game is:** `npm run balance`
 
-Node 22 or newer. TypeScript, Vite, PixiJS for the world, plain HTML and CSS for the windows. No server and no account; the save stays on the device.
+Node 22 or newer. TypeScript, Vite, PixiJS for the world, plain HTML and CSS for the windows. No account; the save stays on the device. Only a party needs the server.
 
 | Document | What it answers |
 |---|---|

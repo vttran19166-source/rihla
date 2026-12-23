@@ -10,7 +10,7 @@ import { Game, noInput } from "../src/core/game";
 import { newHero, sheetOf } from "../src/core/hero";
 import { baseOf, makeItem, validItem } from "../src/core/items";
 import { dressed } from "../src/core/look";
-import { addUnit, canHire, hire, mergeAllUnits, mergeCost, mergeGroups, mergeItems, mergeUnit, starOf, teamBonus, teamOf, teamSize, toggleTeam } from "../src/core/merge";
+import { addUnit, canHire, hire, mergeAllUnits, mergeCost, mergeGroups, mergeItems, MERGE_NEEDS, mergeUnit, starOf, teamBonus, teamOf, teamSize, toggleTeam } from "../src/core/merge";
 import { orderAt } from "../src/core/orders";
 import { newProfile, readProfile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
@@ -18,8 +18,8 @@ import { empty, player } from "./helpers";
 
 const run = (g: Game, s: number, more = {}) => { for (let t = 0; t < s; t += 1 / 60) g.step(1 / 60, { ...noInput(), ...more }); };
 describe("merging items", () => {
-  const three = (rarity: 0 | 3 | 4) => { const p = player(), rng = seeded(3); p.gold = 1e6; p.bag = [4, 6, 5].map(l => makeItem(l, "wanderer", rng, { slot: "helmet", exact: rarity })); return p; };
-  it("three alike become one of the next rarity that is never weaker", () => { for (const r of [0, 3] as const) { const p = three(r), best = Math.max(...p.bag.map(i => i.stats.health!)), gold = p.gold, cost = mergeCost(mergeGroups(p)[0]![0]!), m = mergeItems(p, mergeGroups(p)[0]!, seeded(1))!; expect(m.rarity).toBe(r + 1); expect(m.level).toBe(6); expect(m.stats.health!).toBeGreaterThan(best); expect(p.bag).toEqual([m]); expect(p.gold).toBe(gold - cost); expect(validItem(m)).toBe(true); } });
+  const three = (rarity: 0 | 1 | 2 | 3 | 4) => { const p = player(), rng = seeded(3); p.gold = 1e6; p.bag = [4, 6, 5, 5, 5, 5].slice(0, MERGE_NEEDS[rarity]).map(l => makeItem(l, "wanderer", rng, { slot: "helmet", exact: rarity })); return p; };
+  it("enough alike become one of the next rarity that is never weaker", () => { for (const r of [0, 1, 2, 3] as const) { const p = three(r), best = Math.max(...p.bag.map(i => i.stats.health!)), gold = p.gold, cost = mergeCost(mergeGroups(p)[0]![0]!), m = mergeItems(p, mergeGroups(p)[0]!, seeded(1))!; expect(m.rarity).toBe(r + 1); expect(m.level).toBe(6); expect(m.stats.health!).toBeGreaterThan(best); expect(p.bag).toEqual([m]); expect(p.gold).toBe(gold - cost); expect(validItem(m)).toBe(true); } });
   it("legendary ones get a second power, and both work", () => { const p = three(4), m = mergeItems(p, mergeGroups(p)[0]!, seeded(1))!; expect(m.rarity).toBe(4); expect(m.power2).toBeDefined(); expect(m.power2).not.toBe(m.power); const h = newHero("wanderer"); h.worn.helmet = m; expect(sheetOf(h).powers.size).toBe(2); expect(mergeGroups(p)).toHaveLength(0); });
   it("different, doubled or unpaid items do not merge", () => { const p = three(0), [a, b, c] = p.bag as [never, never, never]; expect(mergeItems(p, [a, a, b], seeded(1))).toBeNull(); p.gold = 0; expect(mergeItems(p, [a, b, c], seeded(1))).toBeNull(); p.gold = 1e6; p.bag[2] = makeItem(4, "wanderer", seeded(1), { slot: "boots", exact: 0 }); expect(mergeItems(p, [...p.bag], seeded(1))).toBeNull(); expect(p.bag).toHaveLength(3); });
 });
