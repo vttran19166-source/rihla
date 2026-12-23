@@ -21,8 +21,8 @@ export class Room {
   get empty() { return !this.seats.some(s => s.send); }
   private key() { return Array.from({ length: 24 }, () => Math.floor(this.random() * 36).toString(36)).join(""); }
 
-  /** The first message of a connection. Gives the seat, or null when there is no place. */
-  join(raw: unknown, send: (text: string) => void, close: () => void): Seat | null {
+  /** The first message of a connection. Gives the seat, or null when there is no place. name: the name of the account, which counts above the one in the message. */
+  join(raw: unknown, send: (text: string) => void, close: () => void, name = ""): Seat | null {
     const m = readMessage(raw), no = (why: Extract<ToClient, { k: "no" }>["why"]) => { send(JSON.stringify({ k: "no", why } satisfies ToClient)); return null; };
     if (m?.k !== "hello") return null;
     if (m.v !== PROTOCOL) return no("old");
@@ -31,7 +31,7 @@ export class Room {
     const profile = fairProfile(m.me);
     if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set() }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
     else { seat.profile = this.game.playerOf(seat.id)!.profile; this.game.back(seat.id); this.dress(seat, m.me); }
-    Object.assign(seat, { send, close, name: m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0 });
+    Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0 });
     this.tell(seat, { k: "welcome", id: seat.id, key: seat.key, code: this.code }); this.party(); this.show(seat); return seat;
   }
   /** The connection is gone; the place stays free for a while. */

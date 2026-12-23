@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+- **An account is needed to play:** a name and a password, no email. The name is also what friends see in a party, so nobody can pretend to be someone else.
+- **The journey is kept in the account** and goes on at any device. The device keeps a copy, so a lost connection costs no progress.
+- **Saves of older versions come along** when the first account on that device is made.
+- A recovery code, shown once, sets a new password. Signing out and deleting the account are in the menu.
+- The server refuses parties without an account.
+
 ## 0.4.0
 - **Play together** with up to six players: start a party in the menu or with the new button, and share the code or link. Everyone has own loot; friends help each other up. Runs on a Cloudflare Worker (see README).
 - **High rarities are really rare.** About 1 legendary and 12 epic finds in a whole story, instead of 14 and 40, and each step up is much stronger. Legendary items have four extra values. Captains, waves and leaders give fewer certain high finds.
