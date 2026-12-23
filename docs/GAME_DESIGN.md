@@ -1,9 +1,9 @@
-# Game design (version 0.7)
+# Game design (version 0.8)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
 ## The loop
-Camp → pack potions and food → fight, loot, reach the goal → gate → repair, improve, learn → older maps and work from the notice board until the hero is strong enough → next map.
+Camp → pack potions and food → fight, loot, reach the goal → gate → repair, improve, learn → older maps and work from the notice board until the hero is strong enough → next map, or a beaten one as a challenge.
 
 ## Accounts
 Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
@@ -11,9 +11,11 @@ Playing needs an account: a name of 3 to 14 letters and a password of at least 8
 The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. Signing out and deleting the account are under Account in the menu.
 
 ## Controls
-**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
+A player with a mouse is asked once how the hero should walk; the menu shows both ways and can change it at any time.
 
-**WASD to walk** can be chosen in the menu. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
+**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T C V the gadgets (aimed with the mouse), Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
+
+**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
 
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
@@ -103,6 +105,44 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
 
+**Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and often a gadget; otherwise it is gone.
+
+**Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
+
+## Map challenges
+A map that was beaten on this difficulty can be started with twists, chosen freely:
+
+| Twist | What it does | Stars |
+|---|---|---|
+| Faster raiders | Raiders move and strike 20% faster | 2 |
+| Tougher raiders | Raiders have half as much health again | 2 |
+| Fierce raiders | Raiders hit half as hard again | 2 |
+| Bigger groups | A third more raiders | 2 |
+| Known raiders | Many more raiders with a name and a trick | 1 |
+| Quick traps | Traps go off twice as often | 1 |
+| No free potions | You only have what the cook made for you | 1 |
+| Heavy legs | Stamina comes back half as fast | 1 |
+| On your own | Your companions stay in the camp | 1 |
+
+Every star adds 5% luck with rare finds, 12% gold and 8% experience. The best number of stars is kept for each map; reaching 3, 6, 9 and 12 for the first time gives a gadget each. In a party the twists hold for everyone.
+
+## Gadgets
+Hand-made tools without any magic. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
+
+| Gadget | At level 1 | Again after |
+|---|---|---|
+| Pepper pot (جَرَّة الْفُلْفُل) | Bursts where it lands for 240% damage and leaves the ground hot | 14 s |
+| Fishing net (شَبَكَة) | Holds everyone under it for 2.0 seconds | 16 s |
+| Grapple rope (حَبْل) | Pulls all raiders around you close, for 70% damage | 13 s |
+| Water skin (قِرْبَة) | You, your companions and friends nearby get 28% health back | 28 s |
+| Round shield (تُرْس) | Nothing can hurt you for 2.0 seconds | 20 s |
+| Rolling barrel (بَرْمِيل) | Rolls through everyone in its way for 220% damage and pushes them aside | 12 s |
+| Wind fan (مِرْوَحَة) | Blows raiders and everything they throw away from you, for 80% damage | 13 s |
+| Whetstone (مِسَنّ) | Every hit is critical for 3.5 seconds | 22 s |
+| Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 5 seconds and hurts them | 18 s |
+
+The first map gives the first gadget. Others come from leaders, runaways and challenges. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
+
 ## Work and supplies
 **Notice board** (in the travel window and the menu): three pieces of work at a time, never two of the same kind: defeat raiders, defeat captains and raiders with a name, open chests, beat one of the last maps again, answer words right. It counts on every map. It pays about a quarter of a level, gold and herbs, and new work comes at once.
 
@@ -156,6 +196,24 @@ Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak.
 
 ## Merging items
 Items for the same place with the same rarity become one of the next rarity, for gold: 3 common, 4 fine, 5 rare or 6 epic ones. It keeps the highest level and the best values of them all. Weapons of one class may be of different types; the result has the type and style of the first one, so merging from a weapon in the bag chooses the type. Three legendary items become one with two powers. "Merge all" works up to epic and leaves out what is stronger than what is worn. The result is never a matter of luck.
+
+## Craftwork
+Every hero has one point per level for the smith to put into worn items. A Fine item has one place, Rare and Epic two, Legendary three; each place offers a choice of two, fixed for that item. The three levels of a choice cost 1, 2 and 3 points. Choosing the other one gives the points back, and so does taking the item off. The same craft on several items adds up, to six levels at most.
+
+| Craftwork | On | Per level |
+|---|---|---|
+| Hot edge | weapon, gloves, belt | 10% of your hits burn |
+| Splinters | weapon, gloves, belt | 9% of your hits also strike a raider nearby |
+| First strike | weapon, gloves, belt | +18% damage to raiders without a scratch |
+| Last strike | weapon, gloves, belt | +12% damage to raiders below 40% health |
+| Heavy head | weapon, gloves, belt | 5% of your hits stun for a moment |
+| True aim | weapon, gloves, belt | +7% damage to leaders, captains and raiders with a name |
+| Bandages | the other places | Every raider you defeat gives 0.6% health |
+| Hard plates | the other places | Whoever hits you takes 50% of your damage |
+| Padding | the other places | Below half health, hits hurt 6% less |
+| Light soles | the other places | +3% walking speed |
+| Deep breath | the other places | Stamina comes back 9% faster |
+| Deep pockets | the other places | +9% gold |
 
 ## Armor styles and sets
 Every item belongs to one of eight styles (`src/content/styles.ts`), which decides its shape and colour. The rarity decides the trim: iron, brass, gold, gold with a gem.

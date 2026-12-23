@@ -1,5 +1,6 @@
 import { BALANCE, growth } from "../content/balance";
 import { FOES, BOSSES } from "../content/foes";
+import { readTwists, type TwistId } from "../content/twists";
 import type { Skill } from "../content/heroes";
 import { stepCode, type Area, type GameEvent, type Shot } from "../core/game";
 import { newHero } from "../core/hero";
@@ -10,7 +11,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -22,10 +23,10 @@ export const cleanName = (x: unknown) => (typeof x === "string" ? x : "").normal
 
 /* ---------- what a player sends ---------- */
 /** n: count of steps on the screen of the player. foe: whom the hero was told to attack. */
-export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; u: number; aim: [number, number] | null; foe: number }
+export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; /** Gadget 0 to 2, or -1. */ g: number; u: number; aim: [number, number] | null; foe: number }
 export type ToServer =
   | InputMessage | { k: "hello"; v: number; name: string; key: string; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string }
-  | { k: "go"; stage: number | null; tier: number } | { k: "wait" } | { k: "ping"; c: number };
+  | { k: "go"; stage: number | null; tier: number; tw: TwistId[] } | { k: "wait" } | { k: "ping"; c: number };
 const isNum = (x: unknown, most: number): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= most;
 const whole = (x: unknown, least: number, most: number, or: number) => (isNum(x, 1e12) && x >= least && x <= most ? Math.floor(x) : or);
 /** Nothing that comes in is trusted: anything odd becomes null. */
@@ -38,19 +39,19 @@ export function readMessage(raw: unknown): ToServer | null {
     case "i": {
       if (!isNum(m.x, 1.01) || !isNum(m.y, 1.01)) return null;
       const aim = Array.isArray(m.aim) && isNum(m.aim[0], 1000) && isNum(m.aim[1], 1000) ? ([m.aim[0], m.aim[1]] as [number, number]) : null;
-      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), u: whole(m.u, 0, 2, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
+      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 2, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
     }
     case "hello": return { k: "hello", v: whole(m.v, 0, 1e6, 0), name: cleanName(m.name), key: typeof m.key === "string" ? m.key.slice(0, 40) : "", me: m.me };
     case "gear": return { k: "gear", me: m.me };
     case "use": case "wait": return { k: m.k };
     case "word": return { k: "word", a: typeof m.a === "string" ? m.a.slice(0, 60) : "" };
-    case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 999, 0), tier: whole(m.tier, 0, 2, 0) };
+    case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 999, 0), tier: whole(m.tier, 0, 2, 0), tw: readTwists(m.tw) };
     case "ping": return isNum(m.c, 1e15) ? { k: "ping", c: m.c } : null;
     default: return null;
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, tier: p.tier, stock: p.stock, bagSize: p.bagSize });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, tier: p.tier, stock: p.stock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];
@@ -73,15 +74,15 @@ export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: numb
 export interface Own { m?: number[]; e?: WireEvent[]; d?: Row[]; dx?: number[] }
 export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; props: GameMap["props"]; things: GameMap["things"]; packs: number }
 export type ToClient =
-  | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null }
-  | { k: "s"; s: Shared; o: Own } | { k: "travel"; by: number; stage: number | null; left: number } | { k: "stay"; by: number } | { k: "pong"; c: number } | { k: "no"; why: "full" | "none" | "old" | "idle" | "busy" };
+  | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; tw: TwistId[]; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null }
+  | { k: "s"; s: Shared; o: Own } | { k: "travel"; by: number; stage: number | null; stars: number; left: number } | { k: "stay"; by: number } | { k: "pong"; c: number } | { k: "no"; why: "full" | "none" | "old" | "idle" | "busy" };
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
-export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "supply", "herb", "tired"]);
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "supply", "herb", "tired", "gadget", "stars"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line"];
-export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt"];
-export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring"];
+export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net"];
+export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel"];
 export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
 export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];
 export const r2 = (n: number) => Math.round(n * 100) / 100;

@@ -5,7 +5,7 @@ import { STARTER } from "../content/weapons";
 import { REGION_STYLES, STYLES } from "../content/styles";
 import { pick, shuffle, weighted, type Rng } from "./rng";
 
-export interface Item { uid: number; base: number; level: number; rarity: Rarity; /** Number in STYLES; items from before version 0.2 have none. */ style?: number; stats: Partial<Record<StatId, number>>; power?: PowerId; /** Only from merging legendary items. */ power2?: PowerId; up: number; /** A great find stays closed until its words are answered. */ sealed?: boolean; /** 0 new to 100 worn out; the smith repairs it. */ wear?: number }
+export interface Item { uid: number; base: number; level: number; rarity: Rarity; /** Number in STYLES; items from before version 0.2 have none. */ style?: number; stats: Partial<Record<StatId, number>>; power?: PowerId; /** Only from merging legendary items. */ power2?: PowerId; up: number; /** A great find stays closed until its words are answered. */ sealed?: boolean; /** 0 new to 100 worn out; the smith repairs it. */ wear?: number; /** Craftwork, one number for each place: see core/crafts.ts. */ craft?: number[] }
 export const baseOf = (i: Item) => BASES[i.base]!;
 export const slotOf = (i: Item) => baseOf(i).slot;
 /** The region of a level: 1-6 the first, 7-12 the second, and so on. */

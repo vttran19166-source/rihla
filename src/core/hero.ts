@@ -4,11 +4,14 @@ import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
 import type { TeamStat } from "../content/units";
 import { SET_STEPS, STYLES, type Bonus } from "../content/styles";
 import { STARTER, weaponById, type WeaponType } from "../content/weapons";
+import type { CraftId } from "../content/crafts";
+import type { GadgetId } from "../content/gadgets";
+import { craftsOf } from "./crafts";
 import { baseFor, baseOf, styleOf, slotOf as slotFor, statsOf, type Item } from "./items";
 
 /** One hero of the player: each class has its own level, equipment and points. */
-export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; /** How often each skill was used. */ practice: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>> }
-export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: starterGear(id), ranks: {}, practice: {}, talents: {}, look: {}, dye: {} });
+export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; /** How often each skill was used. */ practice: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>>; /** Gadgets that are carried, at most three. */ tools: GadgetId[] }
+export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: starterGear(id), ranks: {}, practice: {}, talents: {}, look: {}, dye: {}, tools: [] });
 /** Everyone starts in plain travelling gear: a weapon, gloves, belt, trousers and boots. The rest has to be found. */
 export function starterGear(id: HeroId): HeroSave["worn"] {
   const at = HEROES.findIndex(h => h.id === id), make = (slot: Slot, n: number): Item => ({ uid: 100 + at * 10 + n, base: baseFor(id, slot), level: 1, rarity: 0, style: 0, stats: slot === "weapon" ? { damage: 7 } : { health: 5, armor: 3 }, up: 0 });
@@ -23,7 +26,7 @@ export function setsOf(worn: HeroSave["worn"]): { style: number; pieces: number;
 
 /** The type of weapon in the hands; without one the hero fights with the plain first type. */
 export const armOf = (h: HeroSave): WeaponType => weaponById((h.worn.weapon && baseOf(h.worn.weapon).type) ?? STARTER[h.id]);
-export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId> }
+export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId>; /** Craftwork, added up. */ craft: Partial<Record<CraftId, number>> }
 /** Everything that class, level, equipment and talents add up to. */
 export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {}): Sheet {
   const c = heroById(h.id), sum: Record<StatId, number> = { damage: 0, health: 0, armor: 0, power: 0, crit: 0, critPower: 0, haste: 0, speed: 0, vigor: 0, regen: 0, skill: 0, fortune: 0 }, powers = new Set<PowerId>();
@@ -37,13 +40,14 @@ export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {
   const part = { healthPart: 0, armorPart: 0 };
   for (const b of [team as Bonus, ...setsOf(h.worn).flatMap(({ style, steps }) => STYLES[style]!.set.slice(0, steps))]) for (const [k, v] of Object.entries(b) as [keyof Bonus, number][]) { if (k === "healthPart" || k === "armorPart") part[k] += v; else sum[k] += v; }
   sum.armor *= 1 + part.armorPart / 100;
+  const craft = craftsOf(h.worn); sum.speed += craft.soles ?? 0; sum.vigor += craft.breath ?? 0;
   const t = (id: TalentId) => h.talents[id] ?? 0;
   return {
     health: Math.round((c.health * (1 + BALANCE.heroHealthPerLevel * (h.level - 1)) + sum.health) * (1 + 0.06 * t("guard") + part.healthPart / 100)),
     damage: Math.max(5, sum.damage) * c.damage * (1 + BALANCE.heroDamagePerLevel * (h.level - 1)) * (1 + sum.power / 100),
     armor: Math.round(sum.armor), reduction: Math.min(BALANCE.armorMax, sum.armor / (sum.armor + BALANCE.armorHalf * growth(h.level))),
     crit: Math.min(75, 5 + sum.crit + 3 * t("edge")), critPower: 60 + sum.critPower, haste: Math.min(80, sum.haste + 4 * t("haste")), speed: Math.min(35, sum.speed),
-    vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath"), powers,
+    vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath") + (craft.mend ?? 0) / 100, powers, craft,
   };
 }
 export const xpNeeded = (level: number) => Math.round((BALANCE.xpBase + BALANCE.xpPerLevel * level) * Math.min(78, 16 + level * 8) * Math.min(BALANCE.xpSlow, 1 + level * 0.15));

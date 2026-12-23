@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0
+- **Map challenges.** A map that was beaten can be made harder with nine twists, together 13 stars: faster, tougher or fiercer raiders, bigger groups, no free potions, no companions and more. Every star gives more luck, gold and experience; 3, 6, 9 and 12 stars each give a gadget once.
+- **Gadgets.** Nine hand-made tools, up to three on the road: pepper pot, fishing net, grapple rope, water skin, round shield, rolling barrel, wind fan, whetstone and sack of sand. Finding one again makes it stronger.
+- **Craftwork at the smith.** One point for every level goes into worn items: each place on an item offers a choice of two out of twelve improvements. The points come back when the item is taken off.
+- **Kegs of hot pepper** burst for everyone near, and a **runaway** sometimes tries to escape with a sack of loot.
+- **Five tries a day for each map,** won or lost. In a party only the one who chooses the map needs a try left.
+- **Choose how you walk:** click to walk or WASD, asked once at the start and shown clearly in the menu.
+- Raiders and leaders are tougher and hit harder, because heroes can do more.
+- The window of the companions opens with U; C is a gadget now.
+- Saves of older versions keep everything. Players in a party need the same version; the page updates by itself.
+
 ## 0.7.0
 - **Levels open the road.** Every map after the first asks for a hero level, and levels come slower. Playing older maps again is part of the journey. Maps that were already beaten stay open.
 - **Notice board** with three pieces of work at a time, for experience, gold and herbs.

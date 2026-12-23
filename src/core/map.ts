@@ -7,8 +7,8 @@ import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
 export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
-export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign"; used: boolean }
+export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg"; used: boolean }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 /** Road signs on a map: one for every word of a lesson. */
@@ -110,7 +110,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     if (solid) { tiles[i] = 4; if (!everything()) { tiles[i] = 1; continue; } }
     map.props.push({ ...s, type, size: between(0.85, 1.2, rng), look: Math.floor(rng() * 3), solid });
   }
-  fill(map, stage, main.length, rng); danger(map, stage, main.length, rng);
+  fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
   return map;
 }
 
@@ -208,6 +208,16 @@ function danger(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   }
   for (const q of rooms.slice(1)) if (rng() < 0.3 + stage.act * 0.08) for (let k = 0; k < 2 + (stage.act >> 1); k++) { const a = rng() * 6.3, r = q.r * between(0.3, 0.8, rng); lay(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, k % 3); }
   if (stage.goal !== "waves") map.ambush = shuffle(rooms.slice(2, mains - 1), rng).slice(0, 1 + (stage.act >> 1)).map(q => ({ x: q.x, y: q.y, r: q.r * 0.6, n: 3 + stage.act, used: false }));
+}
+
+/** Kegs of hot pepper that burst for everyone near, and sometimes a raider that runs away with a sack of loot. The first map has none. */
+function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
+  if (!stage.index) return; const { tiles, width, rooms } = map, way = flood(map, map.start);
+  for (const q of rooms.slice(1)) if (rng() < 0.5) for (let k = 0, n = 2 + Math.floor(rng() * 3); k < n; k++) {
+    const a = rng() * 6.3, r = q.r * between(0.35, 0.75, rng), x = Math.floor(q.x + Math.cos(a) * r) + 0.5, y = Math.floor(q.y + Math.sin(a) * r) + 0.5, t = tiles[Math.floor(y) * width + Math.floor(x)];
+    if (t !== undefined && walkable(t as Tile) && way[Math.floor(y) * width + Math.floor(x)]! >= 0 && t !== 5 && t !== 8 && Math.hypot(x - map.start.x, y - map.start.y) > 5 && Math.hypot(x - map.exit.x, y - map.exit.y) > 2.5 && map.things.every(o => Math.hypot(o.x - x, o.y - y) > 1.8) && map.props.every(p => Math.hypot(p.x - x, p.y - y) > 1)) map.things.push({ x, y, type: "keg", used: false });
+  }
+  if (stage.goal !== "waves" && mains > 3 && rng() < 0.22) { const q = pick(rooms.slice(2, mains - 1), rng); if (way[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0) map.foes.push({ x: q.x, y: q.y, foe: pick(ACTS[stage.act]!.foes.slice(0, 2), rng), pack: 3000, sack: true }); }
 }
 
 /** The camp between the maps. */
