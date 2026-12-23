@@ -31,7 +31,7 @@ describe("finds for every class", () => {
   it("weapons of other classes drop too, but can only be worn by their own class", () => {
     const rng = seeded(5), classes = new Set<string>(); let own = 0, all = 0; for (let i = 0; i < 4000; i++) { const it = makeItem(8, "archer", rng, { any: true }); if (slotOf(it) !== "weapon") { expect(fits(it, "archer")).toBe(true); continue; } all++; classes.add(BASES[it.base]!.hero!); if (fits(it, "archer")) own++; }
     expect(classes.size).toBe(HEROES.length); expect(own / all).toBeGreaterThan(0.35); expect(own / all).toBeLessThan(0.65);
-    const p = player("archer"), axe = makeItem(8, "breaker", rng, { slot: "weapon" }); p.bag.push(axe); expect(wearItem(p, axe)).toBe(false); expect(p.bag).toContain(axe); p.hero = "breaker"; expect(wearItem(p, axe)).toBe(true); expect(heroById("breaker").id).toBe("breaker");
+    const p = player("archer"), axe = makeItem(8, "breaker", rng, { slot: "weapon" }); p.bag.push(axe); expect(wearItem(p, axe)).toBe(false); expect(p.bag).toContain(axe); p.hero = "breaker"; expect(wearItem(p, axe)).toBe(false); p.heroes.breaker.level = 7; expect(wearItem(p, axe)).toBe(true); expect(heroById("breaker").id).toBe("breaker");
   });
   it("a legendary find is always a named item of its own kind", () => { const rng = seeded(6); for (let i = 0; i < 300; i++) { const it = makeItem(10, "archer", rng, { exact: 4, any: true }), b = BASES[it.base]!; expect(RARITIES[it.rarity]!.name).toBe("Legendary"); expect(it.power).toBe(uniqueFor(b.slot, b.type)); } });
 });

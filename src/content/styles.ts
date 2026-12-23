@@ -17,7 +17,7 @@ export const STYLES: Style[] = [
   { name: "Citadel", metal: "#64579a", cloth: "#2d2650", accent: "#f0b63c", helm: "visor", chest: "lamellar", pad: "heavy", leg: "heavy", plated: true, set: [{ skill: 6, healthPart: 4 }, { power: 7 }, { power: 10, skill: 12 }] },
 ];
 /** What a bonus says in the windows. */
-export const BONUS_TEXT: Record<keyof Bonus, string> = { power: "damage", crit: "critical hits", critPower: "critical damage", haste: "attack speed", speed: "walking speed", vigor: "vigor recovery", skill: "skill damage", fortune: "gold and loot", healthPart: "health", armorPart: "armor" };
+export const BONUS_TEXT: Record<keyof Bonus, string> = { power: "damage", crit: "critical hits", critPower: "critical damage", haste: "attack speed", speed: "walking speed", vigor: "stamina recovery", skill: "skill damage", fortune: "gold and loot", healthPart: "health", armorPart: "armor" };
 export const bonusText = (b: Bonus) => (Object.keys(b) as (keyof Bonus)[]).map(k => `+${b[k]}% ${BONUS_TEXT[k]}`).join(", ");
 export const SET_STEPS = [2, 4, 6] as const;
 /** What can be found in each region; from Hard on, everything everywhere. */

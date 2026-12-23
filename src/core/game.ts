@@ -5,7 +5,8 @@ import type { Skill } from "../content/heroes";
 import { CHAIN_TIME, EDGES } from "../content/weapons";
 import type { PowerId } from "../content/items";
 import WORDS from "../content/words.json";
-import { gainXp, skillPower } from "./hero";
+import { STOCK_MAX, SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
+import { gainXp, skillPower, skillWait } from "./hero";
 import { makeItem, type Item, type LootLuck } from "./items";
 import { buildCamp, buildMap, flood, tileAt, walkable, type FoeSpot, type GameMap, type Spot, type Thing } from "./map";
 import { gather, hurtAlly, stepAllies, useAbility, type AllyState } from "./allies";
@@ -13,15 +14,15 @@ import { addUnit } from "./merge";
 import { follow } from "./orders";
 import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
-import { isOpen, takeItem, type Profile } from "./profile";
+import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { pick, seeded, shuffle, type Rng } from "./rng";
 
-export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Which companion uses its ability, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
-export const noInput = (): Input => ({ x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, unit: -1, aim: null });
+export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ supply: number; /** Which companion uses its ability, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
+export const noInput = (): Input => ({ x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, unit: -1, aim: null });
 export interface Word { ar: string; tr: string; en: string; pic: string }
 
 export interface HeroState {
-  x: number; y: number; face: 1 | -1; angle: number; health: number; vigor: number; potions: number; potionWait: number; moving: boolean;
+  x: number; y: number; face: 1 | -1; angle: number; health: number; vigor: number; potions: number; potionWait: number; /** Stamina potions, dates and soup at hand; how many of all four kinds were free; seconds until the next one, and how long each still works. */ belt: number[]; free: number[]; drinkWait: number; fresh: number; strong: number; sturdy: number; moving: boolean;
   dodge: number; dodgeX: number; dodgeY: number; dodges: number; dodgeWait: number;
   cast: { skill: Skill; index: number; t: number; hit: boolean; angle: number; to: Spot; wind: number; total: number } | null;
   waits: number[]; safe: number; ward: number; spin: number; tick: number; momentum: number; /** After a perfect dodge every hit is critical. */ focus: number; /** Swordsman: hits in a row. */ rhythm: number; rhythmTime: number; /** Near a rally banner. */ rally: number; /** Bow or daggers in the hands. */ close: boolean; rush: number; rushTime: number; combo: number; flash: number; dead: boolean; /** Knocked out while friends still stand: seconds until the hero gets up alone, and how far a friend has helped (0 to 1). */ down: number; help: number;
@@ -34,13 +35,13 @@ export interface FoeState {
 /** An attack that can be seen coming, or a place that keeps hurting. */
 export interface Area { shape: "circle" | "cone" | "line"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
 export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
-export interface Drop { x: number; y: number; kind: "gold" | "potion" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot. */ owner: number; id: number }
+export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot. */ owner: number; id: number }
 /** p: the player it is about. own: comes straight from a move of that player, who has already seen it. */
 export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean } | { k: "ability"; x: number; y: number; name: string } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
-  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion" } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
+  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number } | { k: "shot"; look: Shot["look"] }
   | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
 const TAU = Math.PI * 2;
@@ -75,8 +76,9 @@ export class Game {
     this.map = map ?? (stage ? buildMap(stage, seed) : buildCamp());
     this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99));
     this.level = stage ? stage.level + BALANCE.tierLevels[tier]! : 1;
-    if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: stage.goal === "road" };
+    if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.map.foes) this.addFoe(f);
+    if (stage?.goal === "road") this.goal.need = Math.max(1, Math.ceil(this.map.foes.length * BALANCE.roadPart));
     if (profile) this.enter(1, profile);
   }
 
@@ -89,7 +91,7 @@ export class Game {
     p.name = name; p.measure(this.shared ? this.level : 0); this.players.push(p);
     // whoever comes later starts next to a friend
     if (near) { at.x = near.x; at.y = near.y; const a = id * 1.1; this.go(at, Math.cos(a) * 1.2, Math.sin(a) * 1.2, BODY); }
-    p.hero = newHeroState(at, p.sheet.health); p.hero.potions = p.carry + (this.shared || !this.stage || p.profile.fell?.stage !== this.stage.id ? 0 : Math.min(BALANCE.mercyPotions, p.profile.fell.n)); p.hero.dodges = p.charges; if (this.shared) p.hero.safe = 3;
+    p.hero = newHeroState(at, p.sheet.health); p.pack(); if (!this.shared && this.stage && p.profile.fell?.stage === this.stage.id) { const n = Math.min(BALANCE.mercyPotions, p.profile.fell.n); p.hero.potions += n; p.hero.free[0]! += n; } p.hero.dodges = p.charges; if (this.shared) p.hero.safe = 3;
     this.me ??= p; this.count(); return p;
   }
   /** away: the player may still come back. */
@@ -139,11 +141,11 @@ export class Game {
       if (i.unit >= 0) useAbility(this, i.unit);
       this.stepHero(dt, this.shared ? i : follow(this, dt, i));
     }
-    const up = this.standing(); if (!up.length) { if (this.shared && this.players.some(p => !p.away) && !this.lost) { this.lost = this.finished = true; this.emit({ k: "dead" }); } return; }
+    const up = this.standing(); if (!up.length) { if (this.shared && this.players.some(p => !p.away) && !this.lost) { this.lost = this.finished = true; this.share(() => tire(this.profile, false)); this.emit({ k: "dead" }); } return; }
     this.me = up[0]!;
     this.each(p => { if ((p.flowWait -= dt) <= 0) { p.flowWait = 0.25; flood(this.map, p.hero, 26, p.flow); } });
     for (const f of this.foes) if (!f.gone) { this.me = this.markOf(f, up); this.stepFoe(f, dt); }
-    this.me = up[0]!; this.each(() => stepAllies(this, dt)); this.stepHazards(dt);
+    this.me = up[0]!; this.each(() => stepAllies(this, dt)); this.stepHazards(dt); this.stepTraps(dt);
     this.stepAreas(dt); this.stepShots(dt); this.stepDrops(dt); this.stepGoal(dt); if (this.leaving > 0) this.stepGate(dt);
     this.foes = this.foes.filter(f => !f.gone); this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
@@ -195,12 +197,13 @@ export class Game {
     h.potionWait = Math.max(0, h.potionWait - dt); h.safe = Math.max(0, h.safe - dt); h.ward = Math.max(0, h.ward - dt); h.momentum = Math.max(0, h.momentum - dt); h.flash = Math.max(0, h.flash - dt); h.focus = Math.max(0, h.focus - dt); h.rally = Math.max(0, h.rally - dt); if ((h.rhythmTime -= dt) <= 0) h.rhythm = 0;
     if ((h.rushTime -= dt) <= 0) h.rush = 0; if (!h.cast) this.me.stepTime -= dt;
     if ((this.me.harvestTime -= dt) <= 0) this.me.harvest = 0;
-    h.vigor = Math.min(BALANCE.vigorMax, h.vigor + BALANCE.vigorPerSecond * (1 + s.vigor / 100) * dt);
+    h.vigor = Math.min(BALANCE.vigorMax, h.vigor + BALANCE.vigorPerSecond * (1 + s.vigor / 100) * (h.fresh > 0 ? 2 : 1) * dt); h.fresh = Math.max(0, h.fresh - dt); h.strong = Math.max(0, h.strong - dt); h.sturdy = Math.max(0, h.sturdy - dt); h.drinkWait = Math.max(0, h.drinkWait - dt);
     h.health = Math.min(s.health, h.health + s.regen * dt);
     if (h.health < s.health * 0.33 && this.has("shade")) h.health = Math.min(s.health, h.health + s.health * 0.025 * dt);
     if (this.has("falling") && (this.me.stoneWait -= dt) <= 0) { const f = this.target(6.5); if (f && f.state !== "sleep") { this.me.stoneWait = 4; this.addArea({ shape: "circle", x: f.x, y: f.y, r: 1.3, wait: 0.5, damage: s.damage * 1.6, look: "rock", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); } }
     if (h.dodges < this.me.charges && (h.dodgeWait -= dt) <= 0) { h.dodges++; h.dodgeWait = BALANCE.dodgeRecharge; }
-    if (input.potion) this.drink();
+    if (input.potion) this.drink(); if (input.supply > 0) this.consume(input.supply);
+    if (input.dodge && h.dodge <= 0 && h.dodges > 0 && h.vigor < BALANCE.dodgeCost) { input = { ...input, dodge: false }; this.emit({ k: "tired" }); }
 
     const size = Math.hypot(input.x, input.y), mx = size > 1 ? input.x / size : input.x, my = size > 1 ? input.y / size : input.y;
     if (input.dodge && h.dodge <= 0 && h.dodges > 0) {
@@ -208,7 +211,7 @@ export class Game {
       // rolling away at the last moment, right out of a hit
       if (this.areas.some(q => q.by === "foe" && q.damage > 0 && !q.life && !q.done && q.wait - q.t < 0.32 && inArea(q, h.x, h.y, 0.22)) || this.shots.some(q => q.by === "foe" && Math.hypot(q.x - h.x, q.y - h.y) < 1.5)) { h.focus = 1.8; h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 25); this.emit({ k: "perfect" }); if (this.has("gust")) h.waits.fill(0); }
       if (h.dodges === this.me.charges) h.dodgeWait = BALANCE.dodgeRecharge;
-      h.dodges--; h.dodge = BALANCE.dodgeTime; h.dodgeX = Math.cos(a); h.dodgeY = Math.sin(a); h.cast = null; h.safe = Math.max(h.safe, BALANCE.dodgeTime + (this.has("u-night") ? 1 : 0.05)); this.turn(a);
+      h.dodges--; h.vigor -= BALANCE.dodgeCost; h.dodge = BALANCE.dodgeTime; h.dodgeX = Math.cos(a); h.dodgeY = Math.sin(a); h.cast = null; h.safe = Math.max(h.safe, BALANCE.dodgeTime + (this.has("u-night") ? 1 : 0.05)); this.turn(a);
       if (this.has("sandstep")) this.field(h.x, h.y, 1.3, 3, s.damage * 0.45, 0.5, "sand");
       if (this.has("momentum")) h.momentum = 3;
       this.emit({ k: "dodge" });
@@ -248,7 +251,7 @@ export class Game {
     const angle = Math.atan2(to.y - h.y, to.x - h.x), fast = 1 + (this.sheet.haste + (h.momentum > 0 ? 40 : 0) + h.rhythm * 3) / 100;
     if (index >= 0 && this.near) h.close = true;
     this.turn(angle);
-    if (index >= 0) { h.vigor -= skill.cost; h.waits[index] = skill.cooldown; if (!this.ghost && this.has("echo") && this.rng() < 0.25) h.waits[index] = 0.2; }
+    if (index >= 0) { h.vigor -= skill.cost; h.waits[index] = skillWait(this.save, skill); if (!this.ghost && this.has("echo") && this.rng() < 0.25) h.waits[index] = 0.2; }
     h.cast = { skill, index, t: 0, hit: false, angle, to, wind: skill.wind / fast, total: (skill.wind + skill.rest) / fast };
     this.emit({ k: "begin", index: index < 0 ? stepCode(this.me, skill) : index, angle, wind: h.cast.wind, total: h.cast.total });
   }
@@ -356,9 +359,18 @@ export class Game {
     if (this.ghost) return;
     const h = this.hero;
     if (!h.potions || h.potionWait > 0 || h.health >= this.sheet.health) return;
-    h.potions--; h.potionWait = BALANCE.potionCooldown; this.heal(this.sheet.health * BALANCE.potionHeal); this.emit({ k: "potion" });
+    h.potions--; h.potionWait = BALANCE.potionCooldown; this.heal(this.sheet.health * BALANCE.potionHeal); this.used(0);
     if (this.has("u-pouch")) { for (const f of this.foes) if (!f.gone && Math.hypot(f.x - h.x, f.y - h.y) < 3 + f.r) this.hitFoe(f, this.sheet.damage * 0.8, { push: 1.2, stun: 1.2 }, true); for (const a of this.allies) if (a.down <= 0) a.health = a.max; this.emit({ k: "edge", e: 1, x: h.x, y: h.y, angle: 0 }); }
     if (this.has("spring")) { h.vigor = BALANCE.vigorMax; h.safe = 3; }
+  }
+
+  /** Free ones go first, then those from the store at home. */
+  private used(n: number) { const { id } = SUPPLIES[n]!, h = this.hero, paid = h.free[n]! <= 0; if (paid) this.profile.stock[id] = Math.max(0, this.profile.stock[id] - 1); else h.free[n]!--; this.emit({ k: "potion", id, paid }); }
+  /** Stamina potion, dates or soup. Nothing is wasted: it does not work while the last one still does. */
+  private consume(n: number) {
+    if (this.ghost || !this.stage) return; const h = this.hero;
+    if (!(h.belt[n - 1]! > 0) || h.drinkWait > 0 || (n === 1 ? h.vigor > BALANCE.vigorMax - 10 : n === 2 ? h.strong > 0 : h.sturdy > 0)) return;
+    h.belt[n - 1]!--; h.drinkWait = 1.5; if (n === 1) { h.vigor = Math.min(BALANCE.vigorMax, h.vigor + BALANCE.staminaPotion); h.fresh = BALANCE.staminaTime; } else if (n === 2) h.strong = BALANCE.foodTime; else h.sturdy = BALANCE.foodTime; this.used(n);
   }
 
   /* ---------- hitting ---------- */
@@ -368,6 +380,7 @@ export class Game {
     const s = this.sheet, crit = this.rng() * 100 < s.crit || (!ally && this.hero.focus > 0);
     let n = amount * (0.92 + this.rng() * 0.16) * (crit ? 1 + (s.critPower + (!ally && this.arm.id === "crossbow" ? this.armPower : 0)) / 100 : 1);
     if (!ally) {
+      if (this.hero.strong > 0) n *= 1 + BALANCE.foodPower;
       if (this.kind.id === "archer" && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) > 5) n *= 1.25;
       if (this.kind.id === "assassin" && (f.health >= f.max || f.stun > 0)) n *= 1.4;
       if (this.hero.rally > 0) n *= 1.35;
@@ -402,7 +415,7 @@ export class Game {
     this.emit({ k: "defeat", x: f.x, y: f.y, size: f.size, art: f.boss ? f.boss.id : f.def.art, big: !!f.boss || !!f.trait });
     if (f.trait === "bursting") this.addArea({ shape: "circle", x: f.x, y: f.y, r: 2.3, wait: 0.9, damage: f.damage * 1.3, by: "foe", from: 0, look: "warn", angle: 0, width: 0, t: 0, life: 0, tick: 0, slow: 0, push: 0 });
     if (f.def.split) for (let i = 0; i < 2; i++) { const a = this.rng() * TAU, at = { x: f.x, y: f.y }; this.go(at, Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.25); this.addFoe({ ...at, foe: f.def.split, pack: f.pack }, true); }
-    if (f.captain && this.stage?.goal === "hunt") this.progress();
+    if (f.captain && this.stage?.goal === "hunt") this.progress(); if (f.pack < 1000 && this.stage?.goal === "road" && f.def.weight) this.progress();
     if (f.boss) this.progress();
     if (!reward) return;
     if (this.stage) this.share(() => { if (f.boss || (f.captain && this.rng() < BALANCE.captainUnit)) this.join(); });
@@ -435,6 +448,7 @@ export class Game {
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + this.sheet.fortune / 100))), t: 0 }); }
+  private herbs(x: number, y: number, n: number) { this.addDrop({ ...this.scatter(x, y), kind: "herb", amount: n, t: 0 }); }
   private addDrop(d: Omit<Drop, "id" | "owner" | "done">) { this.drops.push({ ...d, done: false, id: this.nextId++, owner: this.me.id }); }
   private scatter(x: number, y: number): Spot { const a = this.rng() * TAU, at = { x, y }; this.go(at, Math.cos(a) * (0.4 + this.rng() * 0.7), Math.sin(a) * (0.4 + this.rng() * 0.7), 0.2); return at; }
   private lootFrom(f: FoeState) {
@@ -442,7 +456,7 @@ export class Game {
     if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: this.stage && this.profile.cleared[this.stage.id] ? 2 : 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); return; }
     if (f.trait) { this.dropItem(x, y, { least: f.captain ? 1 : 0 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
     else if (f.def.weight) { if (this.rng() < BALANCE.dropFoe * more) this.dropItem(x, y); if (this.rng() < BALANCE.goldFoe) this.dropGold(x, y, 1); }
-    if (this.rng() < 0.028) this.addDrop({ ...this.scatter(x, y), kind: "potion", amount: 1, t: 0 });
+    if (this.rng() < 0.028) this.addDrop({ ...this.scatter(x, y), kind: "potion", amount: this.rng() < 0.5 ? 0 : 1, t: 0 }); if (f.trait || (f.def.weight && this.rng() < BALANCE.herbFoe)) this.herbs(x, y, f.trait ? 3 : 1);
   }
   private stepDrops(dt: number) {
     const me = this.me;
@@ -450,12 +464,13 @@ export class Game {
       const p = this.playerOf(d.owner); if (!p) { d.done = true; continue; }
       d.t += dt; if (p.away || p.hero.dead) continue; this.me = p; const h = p.hero;
       const dx = h.x - d.x, dy = h.y - d.y, far = Math.hypot(dx, dy);
-      if (d.t < 0.45 || (d.kind === "potion" && h.potions >= this.me.carry + 2)) continue;
-      if (far < (d.kind === "gold" ? 3 : 1.6)) { const v = Math.min(far, 12 * dt); d.x += (dx / (far || 1)) * v; d.y += (dy / (far || 1)) * v; }
+      if (d.t < 0.45) continue;
+      if (far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6)) { const v = Math.min(far, 12 * dt); d.x += (dx / (far || 1)) * v; d.y += (dy / (far || 1)) * v; }
       if (far > 0.45) continue;
       d.done = true;
       if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; this.emit({ k: "gold", n: d.amount }); if (this.has("coins")) this.heal(this.sheet.health * 0.02, false); }
-      else if (d.kind === "potion") { h.potions++; this.emit({ k: "say", text: "+1 potion" }); }
+      else if (d.kind === "herb") { this.profile.herbs += d.amount; this.emit({ k: "herb", n: d.amount }); }
+      else if (d.kind === "potion") { const { id } = SUPPLIES[d.amount]!; if (d.amount) h.belt[d.amount - 1]!++; else h.potions++; this.profile.stock[id] = Math.min(STOCK_MAX, this.profile.stock[id] + 1); this.emit({ k: "supply", id }); }
       else { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, d.item!); this.emit({ k: "loot", item: d.item!, where, fresh: this.profile.looks.length > known }); if (d.item!.rarity >= 3) this.emit({ k: "found", rarity: d.item!.rarity }); }
     }
     this.me = me;
@@ -468,6 +483,7 @@ export class Game {
     let n = amount * (1 - this.sheet.reduction) * (0.9 + this.rng() * 0.2);
     if (this.kind.id === "breaker") n *= 0.88;
     if (this.arm.id === "mace") n *= 1 - this.armPower / 100;
+    if (h.sturdy > 0) n *= 1 - BALANCE.foodGuard;
     if (h.ward > 0) { n *= 0.5; const k = this.kind.skills.find(s => s.shape === "ward")!; if (from) this.hitFoe(from, this.sheet.damage * k.mult * skillPower(this.save, k.id), null, true); }
     if (!h.moving && this.has("bulwark")) n *= 0.75;
     if (h.health < this.sheet.health / 2 && this.has("u-fort")) n *= 0.65;
@@ -477,7 +493,7 @@ export class Game {
     this.emit({ k: "hurt", n });
     if (this.has("thorns")) for (let i = 0; i < 8; i++) this.shoot(h.x, h.y, (i / 8) * TAU, 9, 5, 0.25, this.sheet.damage * 0.7, "hero", "thorn", true);
     if (h.health <= 0 && this.me.breath && this.has("second")) { this.me.breath = false; h.health = Math.round(this.sheet.health * 0.4); h.safe = 2; this.emit({ k: "say", text: "Second breath!" }, { k: "up" }); }
-    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; if (this.shared) { h.down = PARTY.downTime; h.help = 0; this.order = null; this.emit({ k: "down" }); } else { const p = this.profile, id = this.stage?.id; if (id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; this.emit({ k: "dead" }); } }
+    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; if (this.shared) { h.down = PARTY.downTime; h.help = 0; this.order = null; this.emit({ k: "down" }); } else { const p = this.profile, id = this.stage?.id; if (id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); this.emit({ k: "dead" }); } }
     return true;
   }
 
@@ -660,8 +676,21 @@ export class Game {
     if (act === 3) for (let i = 0; i < 3; i++) put({ shape: "circle", ...around(3.5), r: 1.4, wait: 1 + i * 0.4, look: "bolt" });
     if (act === 4) { const angle = this.rng() * TAU, s = around(1.5); for (let i = -2; i <= 2; i++) put({ shape: "circle", x: s.x + Math.cos(angle) * i * 1.7, y: s.y + Math.sin(angle) * i * 1.7, r: 0.95, wait: 1.2 + (i + 2) * 0.12, look: "warn", damage: damage * 0.8 }); }
   }
+  /** Plates in the ground go off by the clock, one after the other, while someone is near; hidden raiders jump out once. */
+  private stepTraps(dt: number) {
+    if (!this.stage) return; const up = this.standing(), near = (s: Spot, r: number) => up.some(({ hero: h }) => Math.hypot(h.x - s.x, h.y - s.y) < r), hit = BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * BALANCE.trapDamage, every = BALANCE.trapEvery;
+    for (const p of this.map.props) {
+      if (p.type !== "spikes" && p.type !== "vent") continue; const at = (p.look / 3) * every, now = Math.floor((this.time + at) / every);
+      if (now === Math.floor((this.time - dt + at) / every) || !near(p, 9)) continue;
+      const vent = p.type === "vent"; this.addArea({ shape: "circle", x: p.x, y: p.y, r: vent ? 0.95 : 0.8, wait: 0.9, damage: hit * (vent ? 0.45 : 1), look: vent ? "oil" : "warn", life: vent ? 0.9 : 0, angle: 0, width: 0, t: 0, by: "foe", from: 0, tick: 0, slow: 0, push: 0 });
+    }
+    for (const a of this.map.ambush ?? []) if (!a.used && near(a, a.r)) {
+      a.used = true; const kinds = ACTS[this.stage.act]!.foes; this.emit({ k: "ambush", x: a.x, y: a.y });
+      for (let i = 0; i < a.n; i++) { const w = (i / a.n) * TAU + this.rng() * 0.5, s = { x: a.x, y: a.y }; this.go(s, Math.cos(w) * (3 + this.rng()), Math.sin(w) * (3 + this.rng()), 0.3); this.addFoe({ ...s, foe: kinds[Math.floor(this.rng() * Math.min(kinds.length, 3 + this.stage.map))]!, pack: 2000 }, true).t = 0.7 + this.rng() * 0.6; }
+    }
+  }
   private stepGoal(dt: number) {
-    this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "jar" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 0.75) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "jar" }); this.share(() => { if (this.rng() < 0.75) this.dropGold(t.x, t.y, 1.2); else if (this.rng() < 0.5) this.dropItem(t.x, t.y); }); } });
+    this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "jar" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 0.75) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "jar" }); this.share(() => { if (this.rng() < 0.75) this.dropGold(t.x, t.y, 1.2); else if (this.rng() < 0.5) this.dropItem(t.x, t.y); if (this.rng() < BALANCE.herbJar) this.herbs(t.x, t.y, 1 + Math.floor(this.rng() * 3)); }); } });
     // road signs along the road show a word to everyone
     this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "sign" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 1.6) { t.used = true; this.signs++; this.emit({ k: "open", x: t.x, y: t.y, type: "sign" }); this.share(() => this.emit({ k: "sign", n: this.signs - 1 })); } });
     if (this.stage?.goal !== "waves" || this.goal.done) return;
@@ -690,7 +719,7 @@ export class Game {
     const guards = this.foes.some(f => f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) < 7 && this.sees(h, f));
     switch (t.type) {
       case "chest": this.openChest(t, 2, 1); break;
-      case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; h.potions = Math.max(h.potions, this.me.carry); this.emit({ k: "say", text: "Fresh water: health and potions refilled" }); }); break;
+      case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; const more = Math.max(0, SUPPLY.health.free + 1 - h.potions); h.potions += more; h.free[0]! += more; if (!h.belt[0]) { h.belt[0] = 1; h.free[1]!++; } this.emit({ k: "say", text: "Fresh water: health, stamina and flasks refilled" }); }); break;
       case "cage": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "cage" }); this.share(() => { this.join(); this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * 6); this.dropItem(t.x, t.y, { least: 1 }); }); this.progress(); break;
       case "wordchest": {
         if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; }
@@ -716,7 +745,7 @@ export class Game {
     this.finished = true; const { id, index } = this.stage!;
     this.share(() => {
       // with friends a map counts for everyone who could have gone there alone
-      if (this.profile.fell?.stage === id) delete this.profile.fell;
+      if (this.profile.fell?.stage === id) delete this.profile.fell; tire(this.profile, true);
       if (!this.shared || isOpen(this.profile, index, this.tier)) this.profile.cleared[id] = Math.max(this.profile.cleared[id] ?? 0, this.tier + 1);
       // what still lies on the ground comes along
       for (const d of this.drops) if (d.owner !== this.me.id) continue; else if (d.item) { this.me.found++; const where = takeItem(this.profile, d.item); if (this.shared) this.emit({ k: "loot", item: d.item, where, fresh: false }); } else if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; if (this.shared) this.emit({ k: "gold", n: d.amount }); }

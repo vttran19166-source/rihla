@@ -36,6 +36,8 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Cost:** a page writes at most twice a minute, and only when something changed. This and the parties share Cloudflare's free daily limit. When the server does not answer, whoever played on that device before can go on.
 
 ## Words
+`core/bounties.ts` holds the notice board. `track()` sees every event of a map once, from `app.ts` and from the bot, and counts work and practice. Potions and food are in `content/supplies.ts`; `Player.pack()` fills the belt, and a used one that was not free leaves `profile.stock` (at home in a party, through the `potion` event).
+
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
 
 ## Adding things

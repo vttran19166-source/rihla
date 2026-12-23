@@ -1,5 +1,5 @@
 import { BALANCE, growth } from "../content/balance";
-import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
+import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type Skill, type TalentId } from "../content/heroes";
 import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
 import type { TeamStat } from "../content/units";
 import { SET_STEPS, STYLES, type Bonus } from "../content/styles";
@@ -7,8 +7,8 @@ import { STARTER, weaponById, type WeaponType } from "../content/weapons";
 import { baseFor, baseOf, styleOf, slotOf as slotFor, statsOf, type Item } from "./items";
 
 /** One hero of the player: each class has its own level, equipment and points. */
-export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>> }
-export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: starterGear(id), ranks: {}, talents: {}, look: {}, dye: {} });
+export interface HeroSave { id: HeroId; level: number; xp: number; worn: Partial<Record<Slot, Item>>; ranks: Record<string, number>; /** How often each skill was used. */ practice: Record<string, number>; talents: Partial<Record<TalentId, number>>; /** Which style is shown in a place, instead of what is worn there; -1 shows nothing. */ look: Partial<Record<Slot, number>>; /** Number in DYES. */ dye: Partial<Record<Slot, number>> }
+export const newHero = (id: HeroId): HeroSave => ({ id, level: 1, xp: 0, worn: starterGear(id), ranks: {}, practice: {}, talents: {}, look: {}, dye: {} });
 /** Everyone starts in plain travelling gear: a weapon, gloves, belt, trousers and boots. The rest has to be found. */
 export function starterGear(id: HeroId): HeroSave["worn"] {
   const at = HEROES.findIndex(h => h.id === id), make = (slot: Slot, n: number): Item => ({ uid: 100 + at * 10 + n, base: baseFor(id, slot), level: 1, rarity: 0, style: 0, stats: slot === "weapon" ? { damage: 7 } : { health: 5, armor: 3 }, up: 0 });
@@ -46,7 +46,7 @@ export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {
     vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath"), powers,
   };
 }
-export const xpNeeded = (level: number) => Math.round((BALANCE.xpBase + BALANCE.xpPerLevel * level) * Math.min(78, 16 + level * 8));
+export const xpNeeded = (level: number) => Math.round((BALANCE.xpBase + BALANCE.xpPerLevel * level) * Math.min(78, 16 + level * 8) * Math.min(BALANCE.xpSlow, 1 + level * 0.15));
 /** Adds XP; returns how many levels were gained. */
 export function gainXp(h: HeroSave, xp: number): number {
   const before = h.level;
@@ -68,7 +68,10 @@ export function raiseTalent(h: HeroSave, id: TalentId): boolean {
   if (!pointsFree(h) || rank >= RANK_MAX || !TALENTS.some(t => t.id === id)) return false;
   h.talents[id] = rank + 1; return true;
 }
-export const skillPower = (h: HeroSave, id: string) => 1 + 0.18 * (h.ranks[id] ?? 0);
+/** Steps of practice with a skill, 0 to 5. */
+export const practiceOf = (h: HeroSave, id: string) => BALANCE.practice.filter(n => (h.practice[id] ?? 0) >= n).length;
+export const skillPower = (h: HeroSave, id: string) => (1 + 0.18 * (h.ranks[id] ?? 0)) * (1 + BALANCE.practicePower * practiceOf(h, id));
+export const skillWait = (h: HeroSave, s: Skill) => s.cooldown * (1 - BALANCE.practiceHaste * practiceOf(h, s.id));
 /** One number to compare items with: how much damage and toughness the hero has with them. */
 export function powerOf(h: HeroSave, item?: Item): number {
   const s = sheetOf(item ? { ...h, worn: { ...h.worn, [slotFor(item)]: item } } : h);

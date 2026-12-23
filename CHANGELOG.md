@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+- **Levels open the road.** Every map after the first asks for a hero level, and levels come slower. Playing older maps again is part of the journey. Maps that were already beaten stay open.
+- **Notice board** with three pieces of work at a time, for experience, gold and herbs.
+- **Stamina.** What was called vigor is now stamina. Dodging costs some too.
+- **Potions and food:** health and stamina potions, dates of strength and lentil soup, made by the cook from herbs and gold. Two health potions and one stamina potion are free on every map (was three health potions).
+- **Equipment wears out** and is repaired by the smith. An item asks for a hero level. The bag starts with 24 places and can be made bigger; older saves keep 48.
+- **Practice:** a skill gets better the more it is used.
+- **Harder maps:** spikes, steam vents, ambushes, bigger groups, more raiders with a name, tougher raiders and leaders. A road opens its gate only after two thirds of the raiders are gone.
+- **Fixed:** a map beaten in a party now also counts as beaten in the own journey.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.6.0
 - **Much harder.** Raiders hit harder and last longer, come from the sides and aim ahead; three new traits and three new moves for leaders. Three potions instead of four. Each loss on the same map gives one more potion for the next try.
 - **Every weapon fights in its own way:** a row of different attacks for each of the 15 types, each with its own drawing and sound. Eight metals colour the attacks and add something to the last one.

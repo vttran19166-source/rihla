@@ -9,7 +9,8 @@ import { flood, type Spot, type Thing } from "../core/map";
 import { addUnit } from "../core/merge";
 import { follow } from "../core/orders";
 import type { Player } from "../core/player";
-import { newProfile, takeItem, type Profile } from "../core/profile";
+import { STOCK_MAX } from "../content/supplies";
+import { isOpen, newProfile, takeItem, tire, type Profile } from "../core/profile";
 import { KINDS, LOOKS, r2, SHAPES, SHOTS, skillAt, STATES, unpackMap, type InputMessage, type Member, type Own, type Row, type Shared, type ToClient, type ToServer } from "./protocol";
 
 /** Friends and raiders are shown this many seconds late, so there is always a next place to glide to. */
@@ -79,21 +80,22 @@ export class Mirror extends Game {
   private mine(m: number[], t: number) {
     const h = this.hero, n = m[0]!, at = (n % HISTORY) * 2, known = n > 0 && n <= this.count_ && n > this.count_ - HISTORY, x = known ? this.was[at]! : h.x, y = known ? this.was[at + 1]! : h.y, dx = m[1]! - x, dy = m[2]! - y, far = Math.hypot(dx, dy);
     if (far > 3.5) this.jump(m[1]!, m[2]!); else if (far > 0.02 && (known || n < 0)) { const k = far > 1 ? 0.35 : 0.14; this.go(h, dx * k, dy * k, 0.28); for (let i = 0; i < HISTORY; i++) { this.was[i * 2]! += dx * k; this.was[i * 2 + 1]! += dy * k; } }
-    h.health = m[15]!; const left = (v: number) => (v ? Math.max(0, v - t) : 0); h.potions = m[4]!; h.potionWait = left(m[5]!);
+    h.health = m[15]!; const left = (v: number) => (v ? Math.max(0, v - t) : 0); h.potions = m[4]!; h.potionWait = left(m[5]!); h.belt = m.slice(16, 19); h.drinkWait = left(m[19]!); h.fresh = left(m[20]!); h.strong = left(m[21]!); h.sturdy = left(m[22]!);
     // what was just used here is not yet known there
     if (n >= this.acted || n < 0) { h.vigor = Math.abs(h.vigor - m[3]!) > 1.5 ? m[3]! : h.vigor; h.dodges = m[6]!; h.dodgeWait = left(m[7]!); for (let i = 0; i < 4; i++) h.waits[i] = left(m[8 + i]!); h.momentum = left(m[12]!); h.rush = m[13]!; if (h.rush) h.rushTime = 1; }
   }
   private jump(x: number, y: number) { const h = this.hero; h.x = x; h.y = y; for (let i = 0; i < HISTORY; i++) { this.was[i * 2] = x; this.was[i * 2 + 1] = y; } }
   private hear(e: GameEvent & { i?: number }, t: number) {
     const mine = e.p === this.id, p = this.playerOf(e.p ?? 0);
-    if (mine && (e.own || e.k === "begin" || e.k === "dodge" || e.k === "level")) return;
+    if (mine && (e.own || e.k === "begin" || e.k === "dodge" || e.k === "level" || e.k === "tired")) return;
     if (e.k === "cast" && p) { const skill = skillAt(p, e.i ?? -1); if (!skill) return; e = { ...e, skill }; }
     if (e.k === "sign") this.signs = e.n + 1; if (e.k === "word") { this.events.push(e); return; }
     if (e.k === "xp") { if (mine) this.gain(e.n); return; }
     if (e.k === "gold") { this.profile.gold += e.n; this.me.gold += e.n; }
+    if (mine && e.k === "potion" && e.paid) this.profile.stock[e.id] = Math.max(0, this.profile.stock[e.id] - 1); if (e.k === "supply") this.profile.stock[e.id] = Math.min(STOCK_MAX, this.profile.stock[e.id] + 1); if (e.k === "herb") this.profile.herbs += e.n;
     if (e.k === "unit") { addUnit(this.profile, e.id); this.me.measure(this.level); }
     if (e.k === "loot") { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, e.item); e = { ...e, where, fresh: this.profile.looks.length > known }; }
-    if (e.k === "finish" || e.k === "dead") { this.over = e.k; this.order = null; }
+    if (e.k === "finish" || e.k === "dead") { if (!this.over) { tire(this.profile, e.k === "finish"); const s = this.stage; if (e.k === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); } this.over = e.k; this.order = null; }
     // what others do is shown as late as they are
     if (!mine && (e.k === "begin" || e.k === "cast")) this.helds.push({ t, e }); else this.events.push(e);
   }
@@ -103,7 +105,7 @@ export class Mirror extends Game {
     this.clock += dt; this.time = this.clock; const now = this.clock - DELAY, me = this.me = this.playerOf(this.id)!, h = me.hero;
     for (const x of this.helds) if (x.t <= now) { const p = this.playerOf(x.e.p!); if (p && x.e.k === "begin") { const e = x.e, k = skillAt(p, e.index); if (k) p.hero.cast = { skill: k, index: Math.max(-1, e.index), t: 0, hit: false, angle: e.angle, to: p.hero, wind: e.wind, total: e.total }; } this.events.push(x.e); } this.helds = this.helds.filter(x => x.t > now);
     this.count_++;
-    if (!h.dead && !me.word && !this.over) { const i = follow(this, dt, input); this.tell(i, dt); this.stepHero(dt, { ...i, potion: false }); } else { h.moving = false; this.tell({ ...input, x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, unit: -1, aim: null }, dt); }
+    if (!h.dead && !me.word && !this.over) { const i = follow(this, dt, input); this.tell(i, dt); this.stepHero(dt, { ...i, potion: false, supply: -1 }); } else { h.moving = false; this.tell({ ...input, x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, unit: -1, aim: null }, dt); }
     this.was[(this.count_ % HISTORY) * 2] = h.x; this.was[(this.count_ % HISTORY) * 2 + 1] = h.y;
     if ((me.flowWait -= dt) <= 0) { me.flowWait = 0.5; flood(this.map, h, 26, me.flow); }
     for (const p of this.players) { if (p === me) continue; const o = p.hero; this.slide(o, now); o.flash = Math.max(0, o.flash - dt); o.dodge = Math.max(0, o.dodge - dt); const c = o.cast; if (c) { c.t += dt; if (c.t >= c.wind) c.hit = true; if (c.t >= c.total) o.cast = null; } }
@@ -111,7 +113,7 @@ export class Mirror extends Game {
     for (const f of this.foes as FoeState[]) { if (f.state !== "sleep") this.slide(f, now); f.flash = Math.max(0, f.flash - dt); f.t -= dt; }
     for (const a of this.areas) { a.t += dt; if (a.t >= a.wait + a.life) a.done = true; }
     for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
-    for (const d of this.drops) { d.t += dt; const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" ? 3 : 1.6) && far > 0.1 && (d.kind !== "potion" || h.potions < this.me.carry + 2)) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
+    for (const d of this.drops) { d.t += dt; const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
     this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
   private slide(e: Spot & object, now: number) {
@@ -120,13 +122,13 @@ export class Mirror extends Game {
   }
   /** Sends what the player does: at once when a button is pressed, otherwise only when something changed. */
   private tell(i: Input, dt: number) {
-    const m: InputMessage = { k: "i", n: this.count_, x: r2(i.x), y: r2(i.y), a: i.attack, s: i.skill, d: i.dodge, p: i.potion, u: i.unit, aim: i.aim && [r2(i.aim.x), r2(i.aim.y)], foe: this.order?.foe ?? 0 }, was = this.sent; this.wait -= dt;
-    const press = m.d || m.p || m.u >= 0 || (m.s >= 0 && m.s !== was?.s), other = !was || m.a !== was.a || m.s !== was.s || m.foe !== was.foe || Math.hypot(m.x - was.x, m.y - was.y) > 0.03 || (!!m.aim && (m.a || m.s >= 0) && (!was.aim || Math.hypot(m.aim[0] - was.aim[0], m.aim[1] - was.aim[1]) > 0.3));
+    const m: InputMessage = { k: "i", n: this.count_, x: r2(i.x), y: r2(i.y), a: i.attack, s: i.skill, d: i.dodge, p: i.potion, q: i.supply, u: i.unit, aim: i.aim && [r2(i.aim.x), r2(i.aim.y)], foe: this.order?.foe ?? 0 }, was = this.sent; this.wait -= dt;
+    const press = m.d || m.p || m.q > 0 || m.u >= 0 || (m.s >= 0 && m.s !== was?.s), other = !was || m.a !== was.a || m.s !== was.s || m.foe !== was.foe || Math.hypot(m.x - was.x, m.y - was.y) > 0.03 || (!!m.aim && (m.a || m.s >= 0) && (!was.aim || Math.hypot(m.aim[0] - was.aim[0], m.aim[1] - was.aim[1]) > 0.3));
     if (m.d || m.s >= 0) this.acted = this.count_;
     if (press || (other && this.wait <= 0.45) || this.wait <= 0) { this.sent = m; this.wait = 0.5; this.send(m); }
   }
   /** The hero stops: the page is hidden or a window is open. */
-  still() { this.order = null; this.sent = null; this.send({ k: "i", n: this.count_, x: 0, y: 0, a: false, s: -1, d: false, p: false, u: -1, aim: null, foe: 0 }); }
+  still() { this.order = null; this.sent = null; this.send({ k: "i", n: this.count_, x: 0, y: 0, a: false, s: -1, d: false, p: false, q: -1, u: -1, aim: null, foe: 0 }); }
   override use() { const t = this.nearby(); if (!t || this.hero.dead) return; if (["smith", "camp", "travel", "trader", "cook", "units"].includes(t.type)) this.events.push({ k: "place", type: t.type as Thing["type"], p: this.id }); else this.send({ k: "use" }); }
   override answer(ar: string) { this.send({ k: "word", a: ar }); return false; }
 }

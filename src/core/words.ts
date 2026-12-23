@@ -3,6 +3,7 @@ import PHRASES_JSON from "../content/phrases.json";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
 import { shuffle, type Rng } from "./rng";
+import { countWord } from "./bounties";
 
 /** All words, in the order they are taught: short and useful ones first. */
 export const WORDS = WORDS_JSON as Word[];
@@ -26,7 +27,7 @@ export const metWords = (p: Profile) => ALL.filter(w => met(p, w));
 export const lessonOf = (p: Profile, n = LESSON) => { const fresh = WORDS.filter(w => !met(p, w)).slice(0, n), phrase = metWords(p).length >= PHRASE_FROM ? PHRASES.find(w => !met(p, w)) : undefined; return [...fresh, ...(phrase ? [phrase] : []), ...(fresh.length < n ? metWords(p).sort((a, b) => knows(p, a) - knows(p, b)).slice(0, n - fresh.length) : [])]; };
 export function meet(p: Profile, w: Word) { p.words[w.ar] ??= 0; }
 /** Remembers an answer. A mistake makes the word come back sooner. */
-export function answered(p: Profile, w: Word, right: boolean) { p.words[w.ar] = Math.max(0, knows(p, w) + (right ? 1 : -1)); if (right) p.lesson = p.lesson.filter(a => a !== w.ar); }
+export function answered(p: Profile, w: Word, right: boolean) { p.words[w.ar] = Math.max(0, knows(p, w) + (right ? 1 : -1)); if (right) { p.lesson = p.lesson.filter(a => a !== w.ar); countWord(p); } }
 /** After a map: its words and a few weak older ones have to be answered before a new map opens. */
 export function setLesson(p: Profile, words: Word[], rng: Rng) {
   for (const w of words) meet(p, w);

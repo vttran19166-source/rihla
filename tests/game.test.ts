@@ -37,5 +37,5 @@ describe("goals and loot", () => {
     g = empty(3); g.hero.x = g.map.arena.x; g.hero.y = g.map.arena.y; for (let i = 0; i < 4000 && !g.goal.done; i++) { g.hero.safe = 1; g.step(1 / 30, noInput()); for (const f of [...g.foes]) g.hitFoe(f, 1e9, null, false); } expect(g.goal.done).toBe(true); expect(g.wave).toBe(5);
   });
   it("a right word opens the chest wide, a wrong one still gives something", () => { for (const right of [true, false]) { const g = empty(0); at(g, "wordchest"); g.use(); const e = g.events.find(e => e.k === "word"); if (e?.k !== "word") throw new Error("no word"); expect(g.paused).toBe(true); expect(new Set(e.options.map(o => o.pic)).size).toBe(4); expect(e.options).toContain(e.word); g.answer(right ? e.word.ar : "x"); expect(g.paused).toBe(false); expect(g.drops.filter(d => d.item).length).toBe(right ? 3 : 1); expect(!!g.profile.words[e.word.ar]).toBe(right); } });
-  it("loot that lies on the ground comes along at the gate", () => { const g = empty(0); g.dropItem(g.hero.x, g.hero.y); at(g, "exit"); g.use(); expect(g.finished).toBe(true); expect(g.profile.bag).toHaveLength(1); });
+  it("loot that lies on the ground comes along at the gate", () => { const g = empty(0); g.goal.done = true; g.dropItem(g.hero.x, g.hero.y); at(g, "exit"); g.use(); expect(g.finished).toBe(true); expect(g.profile.bag).toHaveLength(1); });
 });

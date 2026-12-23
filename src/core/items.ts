@@ -5,7 +5,7 @@ import { STARTER } from "../content/weapons";
 import { REGION_STYLES, STYLES } from "../content/styles";
 import { pick, shuffle, weighted, type Rng } from "./rng";
 
-export interface Item { uid: number; base: number; level: number; rarity: Rarity; /** Number in STYLES; items from before version 0.2 have none. */ style?: number; stats: Partial<Record<StatId, number>>; power?: PowerId; /** Only from merging legendary items. */ power2?: PowerId; up: number; /** A great find stays closed until its words are answered. */ sealed?: boolean }
+export interface Item { uid: number; base: number; level: number; rarity: Rarity; /** Number in STYLES; items from before version 0.2 have none. */ style?: number; stats: Partial<Record<StatId, number>>; power?: PowerId; /** Only from merging legendary items. */ power2?: PowerId; up: number; /** A great find stays closed until its words are answered. */ sealed?: boolean; /** 0 new to 100 worn out; the smith repairs it. */ wear?: number }
 export const baseOf = (i: Item) => BASES[i.base]!;
 export const slotOf = (i: Item) => baseOf(i).slot;
 /** The region of a level: 1-6 the first, 7-12 the second, and so on. */
@@ -49,9 +49,14 @@ export function makeItem(level: number, hero: HeroId, rng: Rng, luck: LootLuck =
   return item;
 }
 const round = (n: number) => (n < 10 ? Math.max(0.1, Math.round(n * 10) / 10) : Math.round(n));
+/** What is left of the main values of a worn item. */
+export const conditionOf = (i: Item) => 1 - Math.max(0, (i.wear ?? 0) - BALANCE.wearFree) / (100 - BALANCE.wearFree) * (1 - BALANCE.wearLeast);
+export const repairCost = (i: Item) => (i.wear ? Math.max(1, Math.round((i.wear / 100) * (14 + i.level * 11) * (1 + i.rarity * 0.5))) : 0);
+/** The level a hero needs to wear it. */
+export const levelFor = (i: Item) => Math.max(1, Math.min(BALANCE.levelMax, i.level) - BALANCE.wearAhead);
 /** The smith makes the main values stronger. */
 export function statsOf(i: Item): Item["stats"] {
-  const k = 1 + BALANCE.upgradeStep * i.up, s = { ...i.stats };
+  const k = (1 + BALANCE.upgradeStep * i.up) * conditionOf(i), s = { ...i.stats };
   for (const id of ["damage", "health", "armor"] as const) if (s[id]) s[id] = round(s[id]! * k);
   return s;
 }

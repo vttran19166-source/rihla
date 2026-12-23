@@ -1,4 +1,6 @@
-import { STAGES } from "../content/acts";
+import { needLevel, STAGES } from "../content/acts";
+import { STOCK_MAX, SUPPLIES, SUPPLY, supplyGold, type SupplyId } from "../content/supplies";
+import { BOUNTIES, BOUNTY_KINDS, type Bounty } from "./bounties";
 import { BALANCE } from "../content/balance";
 import { HEROES, RANK_MAX, TALENTS, type HeroId } from "../content/heroes";
 import WORDS from "../content/words.json";
@@ -7,7 +9,7 @@ import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../content/items";
 import { DYES, STYLES } from "../content/styles";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
-import { baseFor, fits, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
+import { baseFor, fits, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
 /** Everything that is remembered between visits. */
 export interface Profile {
@@ -24,6 +26,10 @@ export interface Profile {
   fell?: { stage: string; n: number };
   /** Every epic and legendary item that was ever opened, for the treasure hall. */
   treasures: Treasure[];
+  /** For potions and food: what was gathered, and what was made and not yet used. */
+  herbs: number; stock: Record<SupplyId, number>;
+  /** Places in the bag, and the work on the notice board. */
+  bagSize: number; bounties: Bounty[];
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number;
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
@@ -33,9 +39,10 @@ export interface Profile {
 }
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
 export const TREASURES_MAX = 300;
+/** Most places a bag can have. */
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", sound: true, shake: true });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", sound: true, shake: true });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -73,7 +80,7 @@ export function readProfile(raw: unknown): Profile {
     if (heroes[id] && (hero.level > 1 || hero.xp || Object.keys(worn).length)) hero.worn = {};
     for (const s of SLOTS) if (validItem(worn[s]) && slotOf(worn[s] as Item) === s) hero.worn[s] = worn[s] as Item;
     const ranks = nums(h.ranks, RANK_MAX), talents = nums(h.talents, RANK_MAX);
-    for (const s of skills) if (ranks[s.id]) hero.ranks[s.id] = ranks[s.id]!;
+    const practice = nums(h.practice, BALANCE.practice.at(-1)!); for (const s of skills) { if (ranks[s.id]) hero.ranks[s.id] = ranks[s.id]!; if (practice[s.id]) hero.practice[s.id] = practice[s.id]!; }
     for (const t of TALENTS) if (talents[t.id]) hero.talents[t.id] = talents[t.id]!;
     for (const s of SLOTS) { const l = obj(h.look)[s], d = obj(h.dye)[s]; if (typeof l === "number" && (STYLES[l] || (l === -1 && canHide(s)))) hero.look[s] = l; if (typeof d === "number" && d > 0 && DYES[d]) hero.dye[s] = d; }
     if (pointsSpent(hero) > hero.level - 1) { hero.ranks = {}; hero.talents = {}; }
@@ -84,6 +91,10 @@ export function readProfile(raw: unknown): Profile {
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
+  // whoever played before the bag had a size keeps all its places
+  p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
+  p.bounties = (Array.isArray(r.bounties) ? r.bounties : []).map(obj).filter(b => typeof b.kind === "string" && b.kind in BOUNTY_KINDS && num(b.need, 0) > 0 && (b.kind !== "again" || STAGES.some(s => s.id === b.stage))).slice(0, BOUNTIES).map(b => ({ kind: b.kind as Bounty["kind"], have: num(b.have, 0, num(b.need, 1, 999)), need: num(b.need, 1, 999), level: Math.max(1, num(b.level, 1, BALANCE.levelMax)), ...(b.kind === "again" ? { stage: b.stage as string } : {}) }));
+  for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) if (i.wear !== undefined) i.wear = num(i.wear, 0, 100);
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
@@ -95,20 +106,25 @@ export function readProfile(raw: unknown): Profile {
 export const heroOf = (p: Profile): HeroSave => p.heroes[p.hero ?? "wanderer"];
 /** Words wait to be answered before a map that was not beaten yet. */
 export const mustLearn = (p: Profile, index: number) => p.lesson.length > 0 && !p.cleared[STAGES[index]?.id ?? ""];
-/** A map is open when the one before it was beaten on this difficulty. */
-export const isOpen = (p: Profile, index: number, tier = p.tier) => tierOpen(p, tier) && (index === 0 || (p.cleared[STAGES[index - 1]!.id] ?? 0) > tier);
+/** The road leads there: the map before it was beaten on this difficulty. */
+export const isReached = (p: Profile, index: number, tier = p.tier) => tierOpen(p, tier) && (index === 0 || (p.cleared[STAGES[index - 1]!.id] ?? 0) > tier);
+/** The level this hero still needs for a map, or 0. Beaten maps are open for every hero. */
+export const tooLow = (p: Profile, index: number, tier = p.tier) => { const s = STAGES[index]!, need = Math.min(BALANCE.levelMax, needLevel(s, tier)); return (p.cleared[s.id] ?? 0) > tier || heroOf(p).level >= need ? 0 : need; };
+export const isOpen = (p: Profile, index: number, tier = p.tier) => isReached(p, index, tier) && !tooLow(p, index, tier);
 export const tierOpen = (p: Profile, tier: number) => tier === 0 || (p.cleared[STAGES.at(-1)!.id] ?? 0) >= tier;
 export const nextStage = (p: Profile) => STAGES.find(s => (p.cleared[s.id] ?? 0) <= p.tier) ?? STAGES.at(-1)!;
 
 /** Puts a found item in the bag. "scrap": turned into scrap at once, because the bag is full or the player asked for it. */
 export function takeItem(p: Profile, item: Item): "bag" | "scrap" {
   collect(p, item);
-  if (item.rarity <= p.autoScrap || p.bag.length >= BAG_MAX) { p.scrap += scrapFor(item); return "scrap"; }
+  if (item.rarity <= p.autoScrap || p.bag.length >= p.bagSize) { p.scrap += scrapFor(item); return "scrap"; }
   p.bag.push(item); return "bag";
 }
+/** Opened, for this class, and not too far above the level of the hero. */
+export const canWear = (p: Profile, i: Item) => !i.sealed && fits(i, heroOf(p).id) && heroOf(p).level >= levelFor(i);
 export function wearItem(p: Profile, item: Item): boolean {
   const hero = heroOf(p), at = p.bag.indexOf(item), slot = slotOf(item);
-  if (at < 0 || item.sealed || !fits(item, hero.id)) return false;
+  if (at < 0 || !canWear(p, item)) return false;
   const old = hero.worn[slot];
   if (old && old.base !== item.base) delete hero.look[slot];
   hero.worn[slot] = item;
@@ -132,6 +148,19 @@ export function upgradeItem(p: Profile, item: Item): boolean {
   p.gold -= cost.gold; p.scrap -= cost.scrap; item.up++; return true;
 }
 export function buyItem(p: Profile, item: Item): boolean {
-  if (p.gold < priceOf(item) || p.bag.length >= BAG_MAX) return false;
+  if (p.gold < priceOf(item) || p.bag.length >= p.bagSize) return false;
   p.gold -= priceOf(item); collect(p, item); p.bag.push(item); return true;
 }
+
+export const bagPrice = (p: Profile) => Math.round(BALANCE.bagGold * 1.9 ** ((p.bagSize - BALANCE.bagStart) / BALANCE.bagStep));
+export function biggerBag(p: Profile): boolean { const cost = bagPrice(p); if (p.bagSize >= BAG_MAX || p.gold < cost) return false; p.gold -= cost; p.bagSize = Math.min(BAG_MAX, p.bagSize + BALANCE.bagStep); return true; }
+/** After a map the equipment that was worn is a bit older, after a lost one a lot. */
+export function tire(p: Profile, won: boolean) { for (const i of Object.values(heroOf(p).worn)) i.wear = Math.min(100, (i.wear ?? 0) + (won ? BALANCE.wearWon : BALANCE.wearLost)); }
+const wornOf = (p: Profile) => Object.values(heroOf(p).worn);
+export const repairAllCost = (p: Profile) => wornOf(p).reduce((n, i) => n + repairCost(i), 0);
+/** Repairs what can be paid, the most worn first. Gives how many pieces. */
+export function repairAll(p: Profile): number { let n = 0; for (const i of wornOf(p).filter(i => i.wear).sort((a, b) => b.wear! - a.wear!)) { const c = repairCost(i); if (p.gold < c) continue; p.gold -= c; delete i.wear; n++; } return n; }
+/** The cook makes one potion or meal. */
+export function cookOne(p: Profile, id: SupplyId): boolean { const s = SUPPLY[id], gold = supplyGold(s, heroOf(p).level); if (p.stock[id] >= STOCK_MAX || p.herbs < s.herbs || p.gold < gold) return false; p.herbs -= s.herbs; p.gold -= gold; p.stock[id]++; return true; }
+/** What a map starts with: the free ones, and more from the store as far as they can be carried. */
+export const packed = (p: Profile, id: SupplyId, more = 0) => Math.min(SUPPLY[id].carry + more, SUPPLY[id].free + p.stock[id]);

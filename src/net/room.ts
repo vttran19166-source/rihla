@@ -11,7 +11,7 @@ const STEP = 1 / 60;
 export const TIMES = { back: 45, silent: 1.5, idle: 600, travel: 5 } as const;
 interface Seat {
   id: number; key: string; name: string; profile: Profile; send: ((text: string) => void) | null; close: (() => void) | null;
-  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>;
+  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>;
 }
 /** One party. It runs the real game; players send what they do and get back what happened. It knows nothing about sockets or Cloudflare. */
 export class Room {
@@ -29,7 +29,7 @@ export class Room {
     let seat = m.key ? this.seats.find(s => s.key === m.key) : undefined;
     if (seat) { const old = seat.close; seat.send = null; old?.(); } else if (this.seats.length >= PARTY.max) { const gone = this.seats.find(s => !s.send); if (!gone) return no("full"); this.remove(gone); }
     const profile = fairProfile(m.me);
-    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set() }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
+    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, q: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set() }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
     else { seat.profile = this.game.playerOf(seat.id)!.profile; this.game.back(seat.id); this.dress(seat, m.me); }
     Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0 });
     this.tell(seat, { k: "welcome", id: seat.id, key: seat.key, code: this.code }); this.party(); this.show(seat); return seat;
@@ -43,9 +43,9 @@ export class Room {
     // far more than anyone can press: not a player
     if ((seat.budget -= 1) < 0) { const c = seat.close; if (c) { this.drop(seat, c); c(); } return; }
     const m = readMessage(raw), p = this.game.playerOf(seat.id); if (!m || !p) return;
-    seat.quiet = 0; if (m.k !== "ping" && !(m.k === "i" && !m.x && !m.y && !m.a && m.s < 0 && !m.d && !m.p && m.u < 0)) seat.idle = 0;
+    seat.quiet = 0; if (m.k !== "ping" && !(m.k === "i" && !m.x && !m.y && !m.a && m.s < 0 && !m.d && !m.p && m.q < 0 && m.u < 0)) seat.idle = 0;
     switch (m.k) {
-      case "i": { seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; break; }
+      case "i": { seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; break; }
       case "ping": this.tell(seat, m.k === "ping" ? { k: "pong", c: m.c } : (m as never)); break;
       case "use": if (!this.game.finished) { this.game.me = p; if (!p.away && !p.hero.dead) this.game.use(); } break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
@@ -77,9 +77,9 @@ export class Room {
   }
   private inputOf(p: Player): Input {
     const s = this.seats.find(s => s.id === p.id), m = s?.input; if (!s || !m || s.quiet > TIMES.silent) { p.order = null; return noInput(); }
-    const t = s.tap; s.tap = { s: -1, d: false, p: false, u: -1 }; const aim = m.aim && { x: m.aim[0], y: m.aim[1] };
+    const t = s.tap; s.tap = { s: -1, d: false, p: false, q: -1, u: -1 }; const aim = m.aim && { x: m.aim[0], y: m.aim[1] };
     p.order = m.foe ? { x: 0, y: 0, foe: m.foe, thing: null, way: null, wayX: 0, wayY: 0, wait: 0 } : null;
-    return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, unit: t.u, aim };
+    return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, supply: t.q, unit: t.u, aim };
   }
   start(stage: number | null, tier: number) {
     this.game = new Game(stage === null ? null : STAGES[stage]!, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true);
@@ -141,4 +141,4 @@ const areaRow = (a: Game["areas"][number]): Row => [a.id, SHAPES.indexOf(a.shape
 const shotRow = (s: Game["shots"][number]): Row => [s.id, r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), r2(s.left), s.by === "foe" ? 1 : 0, SHOTS.indexOf(s.look), s.back ? 1 : 0, s.owner];
 /** key: player × 10 + place in the team. */
 const allies = (g: Game): Row[] => g.players.filter(p => !p.away).flatMap(p => p.allies.map((a, i) => [p.id * 10 + i, UNITS.indexOf(a.kind), a.star, r2(a.x), r2(a.y), bits(a.face > 0, a.moving, a.state === "wind", a.act > 0, !!a.rush, a.rally > 0), Math.ceil((a.health / a.max) * 100), until(g.time, a.wait), until(g.time, a.down)]));
-const ownRow = (p: Player, t: number, n: number) => { const h = p.hero; return [n, r2(h.x), r2(h.y), Math.floor(h.vigor), h.potions, until(t, h.potionWait), h.dodges, h.dodges < p.charges ? until(t, h.dodgeWait) : 0, ...h.waits.map(w => until(t, w)), until(t, h.momentum), h.rush, h.rhythm, Math.floor(h.health)]; };
+const ownRow = (p: Player, t: number, n: number) => { const h = p.hero; return [n, r2(h.x), r2(h.y), Math.floor(h.vigor), h.potions, until(t, h.potionWait), h.dodges, h.dodges < p.charges ? until(t, h.dodgeWait) : 0, ...h.waits.map(w => until(t, w)), until(t, h.momentum), h.rush, h.rhythm, Math.floor(h.health), ...h.belt, until(t, h.drinkWait), until(t, h.fresh), until(t, h.strong), until(t, h.sturdy)]; };

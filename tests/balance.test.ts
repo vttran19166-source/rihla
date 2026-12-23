@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { HEROES } from "../src/content/heroes";
-import { play, STAGES, tidy } from "../tools/bot";
+import { beat, STAGES } from "../tools/bot";
 import { player } from "./helpers";
-/** The game is meant to be hard: a player of normal skill loses now and then, but can beat every map with every hero. */
-let all = 0;
+/** The road asks for work: a player of normal skill beats every map with every hero, but goes back to older maps for levels and gear, and loses now and then. */
+let visits = 0, lost = 0;
 it.each(HEROES.map(h => h.id))("%s can beat all 30 maps", hero => {
-  const p = player(hero); let tries = 0;
-  for (const s of STAGES) { let won = false; for (let k = 0; k < 16 && !won; k++) { const r = play(s, p, 0.6, s.index * 100 + k + 1); won = r.won; if (!won && r.time >= 600) throw new Error(`stuck in ${s.name}`); tries++; tidy(p); } expect(won, s.name).toBe(true); }
-  all += tries; expect(tries).toBeLessThan(30 + 50);
+  const p = player(hero); let n = 0;
+  for (const s of STAGES) { const r = beat(s, p, 0.6); if (!r.won && r.time >= 600) throw new Error(`stuck in ${s.name}`); expect(r.won, s.name).toBe(true); n += r.visits; lost += r.lost; }
+  visits += n; expect(n).toBeGreaterThan(42); expect(n).toBeLessThan(100);
 }, 60000);
-it("the five stories together cost clearly more tries than there are maps", () => { expect(all).toBeGreaterThan(5 * 30 + 15); });
+it("the five stories together ask for a good deal of extra work, and some losses", () => { expect(visits).toBeGreaterThan(5 * 50); expect(lost).toBeGreaterThan(15); });

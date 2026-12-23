@@ -1,3 +1,4 @@
+import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
 import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { UNITS } from "../content/units";
@@ -108,7 +109,7 @@ export class Scene {
       s = this.draw(`${p.type}${p.look % 3}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
       if ((p.type === "lamp" || p.type === "fire") && this.shade.visible) this.light(p.x, p.y, p.type === "fire" ? 1.5 : 1.1); if (p.type === "fire") this.fires.push(p);
     }
-    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = s.y; this.things.addChild(s);
+    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y; this.things.addChild(s);
     const wide = (S.SHADOWS[p.type] ?? 0) * p.size, dark = wide ? this.shadow(p.x, p.y, wide) : null; if (dark) this.shadows.addChild(dark);
     this.propViews.push({ s, x: p.x, y: p.y, dark, sway: { tree: 0.022, reeds: 0.07, flowers: 0.05, crop: 0.05, banner: 0.03, bush: 0.02 }[p.type as string] ?? 0 });
   }
@@ -243,7 +244,7 @@ export class Scene {
           if (it.rarity > 0) { beam = new Graphics(); const tall = [0, 60, 130, 220, 330][it.rarity]!; for (let i = 0; i < 6; i++) beam.rect(-9 - it.rarity * 1.5, -tall * ((i + 1) / 6), 18 + it.rarity * 3, tall / 6 + 0.5).fill({ color, alpha: 0.62 * (1 - i / 6) }); for (let i = 0; i < 6; i++) beam.rect(-3, -tall * ((i + 1) / 6), 6, tall / 6 + 0.5).fill({ color: "#ffffff", alpha: 0.6 * (1 - i / 6) }); box.addChild(beam); }
           const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.34); box.addChild(s);
           if (it.rarity > 1) { const l = label(`${nameOf(it)} · Level ${it.level}`, color, 16); l.y = -52; box.addChild(l); } else { const l = label(`Level ${it.level}`, color, 14); l.y = -40; box.addChild(l); }
-        } else box.addChild(this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
+        } else box.addChild(d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
         this.things.addChild(box); v = { box, beam }; this.drops.set(d, v);
       }
       const k = Math.min(1, d.t / 0.4), up = Math.sin(k * Math.PI) * 46 * (d.t < 0.4 ? 1 : 0); v.box.position.set(sx(d.x, d.y), sy(d.x, d.y) - up); v.box.zIndex = v.box.y + up; if (v.beam) v.beam.scale.x = 0.85 + Math.sin(this.time * 5 + d.x) * 0.15;
@@ -308,7 +309,10 @@ export class Scene {
       case "open": this.repaint(); if (e.type === "jar") this.fx.chips(e.x, e.y, "#d67a43", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
       case "goal": this.repaint("exit"); { const { x, y } = this.game.map.exit; this.fx.pillar(x, y, "#ffd35c"); } return 0;
       case "drop": if (e.rarity >= 3) { this.fx.sparks(e.x, e.y, RARITIES[e.rarity]!.color, 30); this.fx.slam(e.x, e.y, 2.4, RARITIES[e.rarity]!.color, "#5a3421"); this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
-      case "potion": this.fx.sparks(h.x, h.y, "#7fe07a", 14); return 0;
+      case "potion": { const s = SUPPLY[e.id]; this.fx.sparks(h.x, h.y, s.color, 16); this.fx.word(h.x, h.y, s.ar, "#fff3cf", 25); return 0; }
+      case "herb": this.fx.number(h.x, h.y, `+${e.n} ${e.n > 1 ? "herbs" : "herb"}`, "#b9ef7e", 18); return 0;
+      case "tired": this.fx.number(h.x, h.y, "Out of stamina", "#8fe6dd", 22); return 0;
+      case "ambush": this.fx.word(e.x, e.y, "كَمِين", "#ff8a5c", 40, 130); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.4); this.jolt(12); return 0;
       default: return 0;
     }
   }

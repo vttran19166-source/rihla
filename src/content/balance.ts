@@ -2,23 +2,42 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 63, foeDamage: 50, bossHealth: 5200, bossDamage: 51,
+  foeHealth: 72, foeDamage: 62, bossHealth: 5900, bossDamage: 60,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
-  foeHealthMore: 0.041, bossHealthMore: 0.064, foeDamageMore: 0.006,
+  foeHealthMore: 0.036, bossHealthMore: 0.055, foeDamageMore: 0.006,
   /** The first map teaches the game. */
   firstMapDamage: 0.38,
   weaponDamage: 9, gearHealth: 8.2, gearArmor: 5.8,
   heroHealthPerLevel: 0.06, heroDamagePerLevel: 0.03,
   /** armor / (armor + this × growth) is taken off every hit, at most armorMax. */
   armorHalf: 75, armorMax: 0.7,
-  vigorMax: 100, vigorPerSecond: 5, vigorPerHit: 7,
+  /** Stamina (called vigor in the code): skills and dodging use it, basic hits give a little back. */
+  vigorMax: 100, vigorPerSecond: 5, vigorPerHit: 6, dodgeCost: 12, staminaPotion: 60, staminaTime: 8,
+  /** Food: for so many seconds, so much more damage or less hurt. */
+  foodTime: 15, foodPower: 0.3, foodGuard: 0.3,
   dodgeTime: 0.32, dodgeSpeed: 13, dodgeCharges: 2, dodgeRecharge: 2.4,
   /** So many raiders may strike at the same moment; half a raider more with every region. */
-  strikers: 3.5,
-  potions: 3, potionHeal: 0.4, potionCooldown: 5,
+  strikers: 4,
+  potionHeal: 0.4, potionCooldown: 5,
   /** After each loss on the same map the next try starts with one more potion, up to this many. */
   mercyPotions: 3,
   eliteHealth: 3.6, eliteDamage: 1.35, championChance: 0.16,
+  /** Traps on the ground and raiders that wait in hiding: part of the damage of a raider's hit, and seconds between two times. */
+  trapDamage: 0.75, trapEvery: 3.4,
+  /** Part of all raiders that has to go before the gate of a road map opens. */
+  roadPart: 0.65,
+  /** Uses of a skill for each step of practice; every step adds damage and takes off waiting time. */
+  practice: [40, 130, 300, 600, 1000], practicePower: 0.06, practiceHaste: 0.04,
+  /** Equipment gets worn: for every map won and lost, in percent. Up to wearFree nothing happens, then the main values drop to wearLeast. */
+  wearWon: 4, wearLost: 12, wearFree: 50, wearLeast: 0.6,
+  /** How far above the hero the level of an item may be. */
+  wearAhead: 1,
+  /** Places in the bag at the start; more can be bought. */
+  bagStart: 24, bagStep: 6, bagGold: 220,
+  /** Herbs: how often raiders and jars have some. */
+  herbFoe: 0.09, herbJar: 0.35,
+  /** So much slower levels come than one for every map: the road asks for work on older maps. */
+  xpSlow: 2.7,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,
   /** Difficulty tiers after the story: foe levels added, and better loot. */

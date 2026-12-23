@@ -1,9 +1,9 @@
-# Game design (version 0.6)
+# Game design (version 0.7)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
 ## The loop
-Camp → choose a map → fight, loot, reach the goal → gate → better equipment, skills, smith → next map.
+Camp → pack potions and food → fight, loot, reach the goal → gate → repair, improve, learn → older maps and work from the notice board until the hero is strong enough → next map.
 
 ## Accounts
 Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
@@ -11,14 +11,14 @@ Playing needs an account: a name of 3 to 14 letters and a password of at least 8
 The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. Signing out and deleting the account are under Account in the menu.
 
 ## Controls
-**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 potion, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
+**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
 
 **WASD to walk** can be chosen in the menu. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
 
 ## Fighting
-- **Vigor** (0–100) comes back slowly and quickly through basic attacks. Skills use it and have their own waiting time.
-- **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 vigor and 1.8 seconds of sure critical hits.
-- **Potions:** three per map; heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more.
+- **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
+- **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
+- **Health potions** heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more. See Potions and food.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
 - **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen. With "reduce motion" on the device nothing pulses.
@@ -35,7 +35,7 @@ There is no magic, so there are no mages. Every class starts in plain gear that 
 | Support | Keeps the caravan alive and makes companions fierce. | Leader of the caravan: companions hit 45% harder and have 45% more health | Bandages, Pushing Charge, Rally Banner, Caravan Charge |
 | Assassin | Bow from afar, two daggers up close. Quick in, quick out. | First strike: +40% damage to raiders that are still unhurt, and to stunned ones | Shadow Step, Ring of Knives, Smoke Pot, Ten Marks |
 
-Each hero has an own level (up to 50), equipment and points. One point per level, for skills (5 ranks, +18% each) or six talents (5 ranks). Points can always be taken back for free. Gold, scrap and bag are shared.
+Each hero has an own level (up to 50), equipment and points. One point per level, for skills (5 ranks, +18% each) or six talents (5 ranks). Points can always be taken back for free. **Practice:** every use of a skill counts; at 40, 130, 300, 600 and 1,000 uses it gets a step better (+6% damage, 4% less waiting). Gold, scrap and bag are shared.
 
 ## Weapon types
 Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
@@ -81,7 +81,7 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 | Companion | Role | Passive at 1 star | Ability from 2 stars |
 |---|---|---|---|
 | Slinger | Shooter | +8% gold and loot for you | **Hail of Stones:** Stones fall on the raiders for 3 seconds and slow them |
-| Camel | Shooter | +8% vigor recovery for you | **Water Bags:** Heals you and all companions for 22% health |
+| Camel | Shooter | +8% stamina recovery for you | **Water Bags:** Heals you and all companions for 22% health |
 | Blindfold Fencer | Fighter | +4% attack speed for you | **Turning Blade:** Cuts every raider around him |
 | Fort Tortoise | Guard | +4% health for you | **Big Shot:** One heavy ball that crashes down and stuns |
 | Falconer | Shooter | +2.5% critical hits for you | **Falcon Swoop:** The falcon strikes up to 6 raiders, one after the other |
@@ -95,10 +95,30 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
 
 ## Maps
-Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: reach the gate past its captain, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+
+**Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
+
+**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+
+## Work and supplies
+**Notice board** (in the travel window and the menu): three pieces of work at a time, never two of the same kind: defeat raiders, defeat captains and raiders with a name, open chests, beat one of the last maps again, answer words right. It counts on every map. It pays about a quarter of a level, gold and herbs, and new work comes at once.
+
+**Potions and food** are made by the cook from herbs (raiders, jars, work) and gold. What is not used is kept; the store holds 30 of each.
+
+| | Does | On a map | Free per map |
+|---|---|---|---|
+| Health potion | 40% of the health | 5 | 2 |
+| Stamina potion | 60 stamina, and it comes back twice as fast for 8 seconds | 4 | 1 |
+| Dates of strength | 30% more damage for 15 seconds | 2 | 0 |
+| Lentil soup | 30% less hurt for 15 seconds | 2 | 0 |
+
+Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
 Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 26 abilities, 23 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+
+**Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
 **For any class.** Weapons of every class can drop; at least a third are for your own. A weapon of another class shows whose it is, and waits in the shared bag until you play that class. Every picture of an item shows its level.
 
@@ -142,11 +162,11 @@ Every item belongs to one of eight styles (`src/content/styles.ts`), which decid
 |---|---|---|---|---|
 | Traveler | region 1 | +12% gold and loot | +6% walking speed | +20% gold and loot, +10% damage |
 | Oasis Guard | 1, 2 | +6% health | +12% armor | +12% health, +6% damage |
-| Dune Rider | 2, 3 | +5% attack speed | +5% walking speed, +10% vigor recovery | +12% attack speed, +4% critical hits |
+| Dune Rider | 2, 3 | +5% attack speed | +5% walking speed, +10% stamina recovery | +12% attack speed, +4% critical hits |
 | Mirror Knight | 2, 3 | +10% armor | +5% critical hits | +18% armor, +25% critical damage |
 | Canyon | 3, 4 | +5% damage | +8% health | +14% damage |
 | Storm Scout | 4, 5 | +4% critical hits | +20% critical damage | +7% critical hits, +6% attack speed |
-| Thunder | 4, 5 | +8% skill damage | +18% vigor recovery | +18% skill damage, +5% damage |
+| Thunder | 4, 5 | +8% skill damage | +18% stamina recovery | +18% skill damage, +5% damage |
 | Citadel | 5 | +6% skill damage, +4% health | +7% damage | +10% damage, +12% skill damage |
 
 Items above level 31 come in all styles. Steps add up, and two sets can be worn together (6+2, 4+4). Every place counts, the weapon too.

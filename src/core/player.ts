@@ -8,9 +8,10 @@ import { armOf, sheetOf, type HeroSave, type Sheet } from "./hero";
 import type { Spot, Thing } from "./map";
 import { teamBonus } from "./merge";
 import type { Order } from "./orders";
-import { heroOf, type Profile } from "./profile";
+import { heroOf, packed, type Profile } from "./profile";
+import { SUPPLIES, SUPPLY } from "../content/supplies";
 
-export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: BALANCE.potions, potionWait: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
+export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, belt: [0, 0, 0], free: [0, 0, 0, 0], drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
 /** What heroes and raiders both gain per level. */
 const strength = (level: number) => growth(level) * (1 + (level - 1) * BALANCE.foeHealthMore);
 
@@ -34,9 +35,12 @@ export class Player {
   takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };
     const chain = (first: Partial<Skill>, more: Partial<Skill>[], name: string): Skill[] => [{}, ...more].map(m => ({ ...this.kind.basic, ...first, ...m, ...look, name }));
     this.steps = chain(w.basic, w.chain, w.name); this.nearSteps = w.near ? chain(w.near, w.nearChain ?? [], w.near.name ?? w.name) : []; this.basic = this.steps[0]!; this.near = this.nearSteps[0] ?? null; this.step = 0; this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
-  /** How many dodges and potions this hero has. */
+  /** How many dodges this hero has, and how many more health potions it can carry. */
   get charges() { return BALANCE.dodgeCharges + (this.sheet.powers.has("u-goat") ? 1 : 0); }
-  get carry() { return BALANCE.potions + (this.sheet.powers.has("saddle") ? 2 : 0); }
+  get more() { return this.sheet.powers.has("saddle") ? 2 : 0; }
+  get carry() { return SUPPLY.health.carry + this.more; }
+  /** Fills the belt before a map: free ones first, the rest from the store at home. */
+  pack() { const h = this.hero; h.potions = packed(this.profile, "health", this.more); h.belt = [packed(this.profile, "stamina"), packed(this.profile, "power"), packed(this.profile, "guard")]; h.free = SUPPLIES.map(s => s.free); }
   /** What the hero can do. liftTo: friends of a lower level fight as if they had this level, so everyone can play together. */
   measure(liftTo = 0) {
     this.sheet = sheetOf(this.save, teamBonus(this.profile));

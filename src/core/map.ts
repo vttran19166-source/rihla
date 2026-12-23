@@ -6,10 +6,10 @@ import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
  *  5 and 8 a bridge along x or y, 6 paving, 7 a field. */
 export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
-export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop"; size: number; look: number; solid: boolean }
+export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean }
 export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign"; used: boolean }
-export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; foes: FoeSpot[]; things: Thing[]; packs: number }
+export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 /** Road signs on a map: one for every word of a lesson. */
 export const SIGNS = 5;
@@ -110,7 +110,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     if (solid) { tiles[i] = 4; if (!everything()) { tiles[i] = 1; continue; } }
     map.props.push({ ...s, type, size: between(0.85, 1.2, rng), look: Math.floor(rng() * 3), solid });
   }
-  fill(map, stage, main.length, rng);
+  fill(map, stage, main.length, rng); danger(map, stage, main.length, rng);
   return map;
 }
 
@@ -165,7 +165,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   };
   const kinds = act.foes.map(id => FOES[id]!), first = kinds.slice(0, Math.min(kinds.length, 3 + stage.map));
   const pack = (q: Spot & { r: number }, count: number, captain = false) => {
-    const id = map.packs++, lead = weighted(first, f => f.weight, rng), other = weighted(first, f => f.weight, rng), champion = !captain && stage.index > 0 && rng() < 0.3;
+    const id = map.packs++, lead = weighted(first, f => f.weight, rng), other = weighted(first, f => f.weight, rng), champion = !captain && stage.index > 0 && rng() < 0.38;
     for (let i = 0; i < count; i++) {
       const s = free(q, 0.8, 0.7), special = (captain || champion) && i === 0;
       map.foes.push({ ...s, foe: (i % 3 === 2 ? other : lead).id, pack: id, ...(special ? { trait: pick(traits, rng), captain } : {}) });
@@ -173,7 +173,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   };
   const thing = (type: Thing["type"], q: Spot & { r: number }, spread = 0.75) => map.things.push({ ...free(q, spread, 1.3), type, used: false });
   taken.push({ ...map.start }, { ...map.exit }, { ...map.arena });
-  const size = () => Math.round(between(4.5, 7.5, rng) + stage.act * 0.7 + (stage.index === 0 ? -1 : 0));
+  const size = () => Math.round(between(5, 8, rng) + stage.act * 0.8 + (stage.index === 0 ? -1 : 0));
   if (stage.goal !== "waves") rooms.forEach((q, i) => {
     if (i === 0 || (i === last && stage.goal === "boss")) return;
     pack(q, size());
@@ -194,6 +194,20 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   // road signs on the way, each with a word
   const way = Math.max(1, last - 1); for (let k = 0; k < SIGNS; k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
   map.things.push({ ...map.exit, type: "exit", used: false });
+}
+
+/** Spikes in the ground, vents of hot steam, and places where raiders hide. The first map has none. */
+function danger(map: GameMap, stage: Stage, mains: number, rng: Rng) {
+  if (!stage.index) return;
+  const { rooms, tiles, width } = map, free = (x: number, y: number) => { const t = tiles[Math.floor(y) * width + Math.floor(x)]; return t !== undefined && walkable(t as Tile) && t !== 5 && t !== 8 && Math.hypot(x - map.start.x, y - map.start.y) > 5 && map.things.every(t => t.type === "sign" || Math.hypot(t.x - x, t.y - y) > 1.6) && map.props.every(p => (p.type !== "spikes" && p.type !== "vent") || Math.hypot(p.x - x, p.y - y) > 1.2); };
+  const lay = (x: number, y: number, look: number) => { x = Math.floor(x) + 0.5; y = Math.floor(y) + 0.5; if (free(x, y)) map.props.push({ x, y, type: stage.act >= 2 && rng() < 0.45 ? "vent" : "spikes", size: 1, look, solid: false }); };
+  if (stage.goal !== "waves") for (let i = 1; i < mains; i++) {
+    const a = rooms[i - 1]!, b = rooms[i]!, d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+    // a row across the way: the plates go off one after the other, so there is always a gap to walk through
+    if (rng() < 0.35 + stage.act * 0.1) { const t = between(0.42, 0.58, rng); for (let k = -1; k <= 1; k++) lay(a.x + (b.x - a.x) * t + nx * k * 1.3, a.y + (b.y - a.y) * t + ny * k * 1.3, k + 1); }
+  }
+  for (const q of rooms.slice(1)) if (rng() < 0.3 + stage.act * 0.08) for (let k = 0; k < 2 + (stage.act >> 1); k++) { const a = rng() * 6.3, r = q.r * between(0.3, 0.8, rng); lay(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, k % 3); }
+  if (stage.goal !== "waves") map.ambush = shuffle(rooms.slice(2, mains - 1), rng).slice(0, 1 + (stage.act >> 1)).map(q => ({ x: q.x, y: q.y, r: q.r * 0.6, n: 3 + stage.act, used: false }));
 }
 
 /** The camp between the maps. */

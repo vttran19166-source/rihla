@@ -57,6 +57,6 @@ export type TalentId = "vigor" | "guard" | "edge" | "haste" | "fortune" | "breat
 /** Talents work for every hero. Each has 5 ranks. */
 export const TALENTS: { id: TalentId; name: string; info: (rank: number) => string }[] = [
   { id: "edge", name: "Sharp Eye", info: n => `+${n * 3}% critical hits` }, { id: "guard", name: "Tough", info: n => `+${n * 6}% health` }, { id: "haste", name: "Quick Hands", info: n => `+${n * 4}% attack speed` },
-  { id: "vigor", name: "Deep Breath", info: n => `+${n * 12}% vigor recovery` }, { id: "breath", name: "Traveler's Rest", info: n => `Every defeat heals ${(n * 0.4).toFixed(1)}% health` }, { id: "fortune", name: "Good Finds", info: n => `+${n * 8}% gold and loot` },
+  { id: "vigor", name: "Deep Breath", info: n => `+${n * 12}% stamina recovery` }, { id: "breath", name: "Traveler's Rest", info: n => `Every defeat heals ${(n * 0.4).toFixed(1)}% health` }, { id: "fortune", name: "Good Finds", info: n => `+${n * 8}% gold and loot` },
 ];
 export const RANK_MAX = 5;
