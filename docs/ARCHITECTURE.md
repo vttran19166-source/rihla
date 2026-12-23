@@ -59,11 +59,11 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
 - **Raider:** a line in `FOES` with its trick (rules in `core/tricks.ts`) and what it does in one line, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
 - **Leader:** `BOSSES` and `MOVES`; the moves in `core/leaders.ts`.
-- **Class:** `HEROES`, three `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
-- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class.
+- **Class:** `HEROES`, three ordinary `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
+- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class. With `maps` it is a rare type, found only there; without, `weaponsOn` gives it its turn. `makeItem` gets the level of the map as `map`; what does not come from a map is made with `bare`, without weapons.
 - **Companion:** the end of `UNITS`, picture through `import-art.py`; a new ability in `core/allies.ts`.
 - **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
-- **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (exactly one for each weapon type and place). Abilities need their effect in `game.ts` and a test.
+- **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`. Abilities need their effect in `game.ts` and a test.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. The order is the order of teaching.
 
 ## Saves

@@ -1,11 +1,11 @@
 import type { HeroId, Skill } from "./heroes";
 
-/** Three types of weapon for each class. A type has its own basic attack and its own passive; tier, level and extra values come on top.
+/** The types of weapon of each class: three that are each found on ten maps, and one rare type that is found on three. See weaponsOn. A type has its own basic attack and its own passive; tier, level and extra values come on top.
  *  The passive grows with the rarity: see armPower in core/game.ts. */
-export type WeaponId = "curved" | "long" | "twin" | "great" | "maul" | "axe" | "spear" | "mace" | "sling" | "bow" | "crossbow" | "shortbow" | "daggers" | "knives" | "ring";
+export type WeaponId = "curved" | "long" | "twin" | "great" | "maul" | "axe" | "spear" | "mace" | "sling" | "bow" | "crossbow" | "shortbow" | "daggers" | "knives" | "ring" | "double" | "javelin" | "flail" | "crook" | "sickles";
 /** How the body holds and moves it. */
-export type Pose = "sword" | "heavy" | "spear" | "bow" | "dual";
-export interface WeaponType { id: WeaponId; hero: HeroId; name: string; pose: Pose; /** What the attack is like, in a few words. */ attack: string; basic: Partial<Skill>; near?: Partial<Skill>; /** The attacks after the first one, in order; then it starts again. Each only says what is different from the first. */ chain: Partial<Skill>[]; nearChain?: Partial<Skill>[]; /** What the chain looks like, in a few words. */ moves: string; passive: string; /** The number in the text, for a common one. */ value: number; text: (n: number) => string }
+export type Pose = "sword" | "heavy" | "spear" | "bow" | "dual" | "double" | "throw" | "chain";
+export interface WeaponType { id: WeaponId; hero: HeroId; name: string; pose: Pose; /** What the attack is like, in a few words. */ attack: string; basic: Partial<Skill>; near?: Partial<Skill>; /** The attacks after the first one, in order; then it starts again. Each only says what is different from the first. */ chain: Partial<Skill>[]; nearChain?: Partial<Skill>[]; /** What the chain looks like, in a few words. */ moves: string; passive: string; /** The number in the text, for a common one. */ value: number; text: (n: number) => string; /** Rare types: the three maps where they are found, by their level in the story (1 to 30). */ maps?: number[] }
 const NEAR_CHAIN: Partial<Skill>[] = [{}, { mult: 1.3, range: 1.75, angle: 3.1, wind: 0.12, rest: 0.2 }];
 const W = (w: WeaponType) => w, STAB: Partial<Skill> = { name: "Daggers", shape: "arc", mult: 0.98, range: 1.6, angle: 0.85, wind: 0.09, rest: 0.14 };
 export const WEAPONS: WeaponType[] = [
@@ -24,8 +24,25 @@ export const WEAPONS: WeaponType[] = [
   W({ id: "daggers", hero: "assassin", name: "Bow and daggers", pose: "dual", attack: "Shoots from afar, stabs up close", basic: { name: "Bow and daggers", shape: "shots", mult: 0.85, count: 1, range: 6.5, width: 0.35, wind: 0.13, rest: 0.22 }, near: STAB, chain: [{}, { count: 2, spread: 0.14, mult: 0.62 }], nearChain: NEAR_CHAIN, moves: "Arrow, arrow, two arrows; stab, stab, full turn", passive: "Switch", value: 60, text: n => `The first hit after changing between bow and daggers is ${n}% harder` }),
   W({ id: "knives", hero: "assassin", name: "Throwing knives", pose: "dual", attack: "Three knives at once, stabs up close", basic: { shape: "shots", mult: 0.29, count: 3, spread: 0.36, range: 5.4, width: 0.35, shot: "dagger", wind: 0.11, rest: 0.2 }, near: STAB, chain: [{}, { count: 7, spread: 1.1, mult: 0.25, wind: 0.16, rest: 0.26 }], nearChain: NEAR_CHAIN, moves: "Three knives, three knives, seven knives", passive: "Cripple", value: 25, text: n => `Every hit slows raiders by ${n}%` }),
   W({ id: "ring", hero: "assassin", name: "Ring blade", pose: "dual", attack: "Flies through everyone and comes back", basic: { shape: "shots", mult: 0.5, count: 1, range: 5.2, width: 0.7, shot: "ring", pierce: true, back: true, flight: 12, wind: 0.14, rest: 0.3 }, near: STAB, chain: [{}, { count: 2, spread: 0.6, mult: 0.42, wind: 0.18, rest: 0.34 }], nearChain: NEAR_CHAIN, moves: "Ring, ring, two rings", passive: "Return", value: 40, text: n => `On the way back it hits ${n}% harder` }),
+  // rare types: every map from the 13th on has one of them, except those of the leaders
+  W({ id: "double", hero: "wanderer", name: "Double blade", pose: "double", attack: "Turns all around you while you walk", basic: { shape: "arc", mult: 0.78, range: 1.8, angle: 3.1, wind: 0.11, rest: 0.18 }, chain: [{}, {}, { range: 2.3, mult: 1.2, wind: 0.14, rest: 0.22 }], moves: "Turn, turn, turn, wide turn, all while walking", passive: "Turned aside", value: 40, text: n => `While you attack, ${n}% of what raiders shoot or throw at you is knocked away`, maps: [17, 22, 27] }),
+  W({ id: "javelin", hero: "archer", name: "Javelins", pose: "throw", attack: "Heavy throws that stay stuck", basic: { shape: "shots", mult: 1.2, count: 1, range: 6, width: 0.45, shot: "javelin", flight: 14, wind: 0.2, rest: 0.26 }, chain: [{}, { mult: 1.45, range: 7.5, pierce: true, push: 0.4, wind: 0.26, rest: 0.32 }], moves: "Throw, throw, long throw through everyone", passive: "Barbs", value: 100, text: n => `The third javelin in the same raider tears them all loose for ${n}% damage`, maps: [15, 21, 28] }),
+  W({ id: "flail", hero: "breaker", name: "Chain ball", pose: "chain", attack: "Crashes down far away", basic: { shape: "blow", mult: 1.35, range: 3.8, width: 1.5, wind: 0.36, rest: 0.46, push: 0.5, stun: 0.6 }, chain: [{}, { shape: "ring", range: 3, mult: 1.45, stun: 1, push: 0.9, wind: 0.42, rest: 0.5 }], moves: "Far crash, far crash, wide swing around you", passive: "Full swing", value: 8, text: n => `Every attack without a pause makes the next one ${n}% harder, up to five times`, maps: [16, 23, 26] }),
+  W({ id: "crook", hero: "guide", name: "Shepherd's crook", pose: "spear", attack: "Hooks raiders and pulls them close", basic: { shape: "line", mult: 1, range: 3.1, width: 0.6, push: -0.8, wind: 0.16, rest: 0.22 }, chain: [{}, { shape: "arc", range: 2.3, angle: 1.7, mult: 1.35, push: 0.7, stun: 0.5, wind: 0.2, rest: 0.28 }], moves: "Hook, hook, sweep that stuns", passive: "Flock", value: 35, text: n => `Your companions go for the raider you hit and hit it ${n}% harder`, maps: [14, 20, 25] }),
+  W({ id: "sickles", hero: "assassin", name: "Twin sickles", pose: "dual", attack: "Leaps at raiders, cuts up close", basic: { name: "Leap", shape: "dash", mult: 1, range: 3.6, width: 0.85, wind: 0.1, rest: 0.14 }, near: { name: "Sickles", shape: "arc", mult: 0.66, range: 1.6, angle: 1.2, wind: 0.08, rest: 0.13 }, chain: [], nearChain: [{}, {}, { mult: 1.2, range: 1.9, angle: 3.1, wind: 0.11, rest: 0.2 }], moves: "Leap; cut, cut, cut, full turn", passive: "Slip away", value: 0.3, text: n => `After a leap that hits, nothing can hurt you for ${n} seconds`, maps: [13, 19, 29] }),
 ];
 export const weaponById = (id: WeaponId) => WEAPONS.find(w => w.id === id)!;
+const CLASSES = [...new Set(WEAPONS.map(w => w.hero))];
+/** The rare type of a map. level: that of the map in the story, 1 to 30. */
+export const rareOn = (level: number) => WEAPONS.find(w => w.maps?.includes(level));
+/** Every weapon is found only on certain maps. The first map has the type each class starts with; from there the three ordinary types take turns, in one order for every second class and in the other for the rest,
+ *  and one place further with every region, so no leader always has the same. Each type is on two maps of every region. */
+export const weaponsOn = (level: number): WeaponType[] => {
+  const n = Math.floor((level - 1) / 6) + ((level - 1) % 6), rare = rareOn(level);
+  return [...CLASSES.map((h, i) => WEAPONS.filter(w => w.hero === h && !w.maps)[(i % 2 ? 3 - (n % 3) : n) % 3]!), ...(rare ? [rare] : [])];
+};
+/** The maps where a type is found, as levels from 1 to 30. */
+export const mapsOf = (id: WeaponId) => Array.from({ length: 30 }, (_, i) => i + 1).filter(l => weaponsOn(l).some(w => w.id === id));
 /** The passive is 15% stronger for every step of rarity. */
 export const passiveValue = (w: WeaponType, rarity: number) => { const n = w.value * (1 + 0.15 * rarity); return n < 5 ? Math.round(n * 10) / 10 : Math.round(n); };
 export const STARTER: Record<HeroId, WeaponId> = { wanderer: "curved", archer: "bow", breaker: "great", guide: "spear", assassin: "daggers" };

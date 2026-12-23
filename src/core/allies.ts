@@ -46,7 +46,7 @@ export function stepAllies(g: Game, dt: number) {
     if (f && Math.hypot(f.x - h.x, f.y - h.y) > 9) f = undefined;
     if (!f || (a.state === "walk" && a.t <= 0)) {
       // the raider the hero is told to attack comes first, then the nearest one that is awake
-      const told = g.order?.foe; const reach = called ? 2.5 : 8; let best = 8; f = undefined; a.t = 0.6;
+      const told = me.flockTime > 0 ? me.flock : g.order?.foe; const reach = called ? 2.5 : 8; let best = 8; f = undefined; a.t = 0.6;
       for (const o of g.foes) if (!o.gone && o.state !== "sleep" && Math.hypot(o.x - h.x, o.y - h.y) < reach) { const d = Math.hypot(o.x - a.x, o.y - a.y) - (o.id === told ? 3 : 0); if (d < best) { best = d; f = o; } }
     }
     a.foe = f?.id ?? 0;
@@ -78,7 +78,7 @@ function strike(g: Game, a: AllyState, f: FoeState) {
 /** The special move of a companion, from two stars on. */
 export function useAbility(g: Game, i: number): boolean {
   const a = g.allies[i]; if (!a || a.star < 2 || a.wait > 0 || a.down > 0 || a.rush || !g.stage) return false;
-  const power = powerOfAlly(g, a) * abilityTimes(a.star), told = g.order?.foe, near = g.foes.filter(f => !f.gone && f.state !== "sleep" && Math.hypot(f.x - a.x, f.y - a.y) < 9).sort((x, y) => Number(y.id === told) - Number(x.id === told) || Math.hypot(x.x - a.x, x.y - a.y) - Math.hypot(y.x - a.x, y.y - a.y)), f = near[0];
+  const power = powerOfAlly(g, a) * abilityTimes(a.star), told = g.me.flockTime > 0 ? g.me.flock : g.order?.foe, near = g.foes.filter(f => !f.gone && f.state !== "sleep" && Math.hypot(f.x - a.x, f.y - a.y) < 9).sort((x, y) => Number(y.id === told) - Number(x.id === told) || Math.hypot(x.x - a.x, x.y - a.y) - Math.hypot(y.x - a.x, y.y - a.y)), f = near[0];
   if (!f && a.kind.ability !== "water") return false;
   const angle = f ? Math.atan2(f.y - a.y, f.x - a.x) : 0, ring = (r: number, n: number, k: { stun?: number; push?: number }) => { for (const o of [...g.foes]) if (!o.gone && Math.hypot(o.x - a.x, o.y - a.y) < r + o.r) g.hitFoe(o, power * n, k, true, false, true); g.emit({ k: "ground", x: a.x, y: a.y, r, by: "hero" }); };
   a.wait = a.kind.cooldown * waitTimes(a.star); a.ready = 0; a.act = 0.35; a.angle = angle; if (f) turn(a);

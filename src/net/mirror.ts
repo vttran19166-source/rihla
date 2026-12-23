@@ -84,7 +84,7 @@ export class Mirror extends Game {
   private mine(m: number[], t: number) {
     const h = this.hero, n = m[0]!, at = (n % HISTORY) * 2, known = n > 0 && n <= this.count_ && n > this.count_ - HISTORY, x = known ? this.was[at]! : h.x, y = known ? this.was[at + 1]! : h.y, dx = m[1]! - x, dy = m[2]! - y, far = Math.hypot(dx, dy);
     if (far > 3.5) this.jump(m[1]!, m[2]!); else if (far > 0.02 && (known || n < 0)) { const k = far > 1 ? 0.35 : 0.14; this.go(h, dx * k, dy * k, 0.28); for (let i = 0; i < HISTORY; i++) { this.was[i * 2]! += dx * k; this.was[i * 2 + 1]! += dy * k; } }
-    h.health = m[15]!; const left = (v: number) => (v ? Math.max(0, v - t) : 0); h.potions = m[4]!; h.potionWait = left(m[5]!); h.belt = m.slice(16, 19); h.drinkWait = left(m[19]!); h.fresh = left(m[20]!); h.strong = left(m[21]!); h.sturdy = left(m[22]!); h.toolWaits = [left(m[23]!), left(m[24]!), left(m[25]!)]; h.focus = left(m[26]!);
+    h.health = m[15]!; const left = (v: number) => (v ? Math.max(0, v - t) : 0); h.potions = m[4]!; h.potionWait = left(m[5]!); h.belt = m.slice(16, 19); h.drinkWait = left(m[19]!); h.fresh = left(m[20]!); h.strong = left(m[21]!); h.sturdy = left(m[22]!); h.toolWaits = [left(m[23]!), left(m[24]!), left(m[25]!)]; h.focus = left(m[26]!); h.shell = m[27] ?? 0; h.rising = m[28] ?? 0; h.risingTime = h.rising ? 1 : 0;
     // what was just used here is not yet known there
     if (n >= this.acted || n < 0) { h.vigor = Math.abs(h.vigor - m[3]!) > 1.5 ? m[3]! : h.vigor; h.dodges = m[6]!; h.dodgeWait = left(m[7]!); for (let i = 0; i < 4; i++) h.waits[i] = left(m[8 + i]!); h.momentum = left(m[12]!); h.rush = m[13]!; if (h.rush) h.rushTime = 1; }
   }
@@ -93,6 +93,7 @@ export class Mirror extends Game {
     const mine = e.p === this.id, p = this.playerOf(e.p ?? 0);
     if (mine && (e.own || e.k === "begin" || e.k === "dodge" || e.k === "level" || e.k === "tired")) return;
     if (e.k === "cast" && p) { const skill = skillAt(p, e.i ?? -1); if (!skill) return; e = { ...e, skill }; }
+    if (e.k === "stuck") { const { foe, n } = e, f = this.foes.find(f => f.id === foe); if (f) f.stuck = n; return; }
     if (e.k === "sign") this.signs = e.n + 1; if (e.k === "word") { this.events.push(e); return; }
     if (e.k === "xp") { if (mine) this.gain(e.n); return; }
     if (e.k === "gold") { this.profile.gold += e.n; this.me.gold += e.n; }

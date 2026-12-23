@@ -68,7 +68,7 @@ export function greet(p: Profile, at: number, rng: Rng): { kind: TripKind; n: nu
   const t = p.village.trips[at]; if (!t || t.left > 0 || (t.kind === "find" && p.bag.length >= p.bagSize)) return null;
   const n = tripBrings(p, t.star, t.kind); p.village.trips.splice(at, 1); (p.units[t.unit] ??= [0, 0, 0, 0, 0])[t.star - 1]!++;
   if (t.kind === "herbs") p.herbs += n; else if (t.kind === "scrap") p.scrap += n;
-  else { const h = heroOf(p), item = makeItem(h.level, h.id, rng, { any: true, least: t.star >= 3 ? 2 : 1, fortune: 20 * t.star }); if (item.rarity >= 3) item.sealed = true; collect(p, item); p.bag.push(item); return { kind: t.kind, n, item }; }
+  else { const h = heroOf(p), item = makeItem(h.level, h.id, rng, { bare: true, least: t.star >= 3 ? 2 : 1, fortune: 20 * t.star }); if (item.rarity >= 3) item.sealed = true; collect(p, item); p.bag.push(item); return { kind: t.kind, n, item }; }
   return { kind: t.kind, n };
 }
 /** Something waits in the camp. */

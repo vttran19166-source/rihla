@@ -41,9 +41,23 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
     const at = m.spin ? { x: 26, y: -74, a: 1.5 } : m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k) - Math.sin(k * Math.PI) * 14, a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
     near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; const hold = m.spin || m.strike > 0 ? 1 : w; far = { x: lerp(farShoulder.x + 5 + (walk ? c * 15 : 0), near.x + Math.sin(turn) * GRIP, hold), y: lerp(farShoulder.y + 42, near.y - Math.cos(turn) * GRIP, hold) };
   } else if (hold0 === "spear") {
-    const rest = { x: -27 + (walk ? -c * 7 : 0), y: -66 + breath, a: 0.1 + (walk ? c * 0.1 : 0) }, back = m.up ? { x: -24, y: -96, a: 1.75 } : { x: -36, y: -76, a: 1.5 }, hit = m.up ? { x: 24, y: -80, a: 1.8 } : { x: 28, y: -72, a: 1.56 };
-    const at = m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
+    const rest = { x: -27 + (walk ? -c * 7 : 0) - (arm0 === "crook" ? 9 : 0), y: -66 + breath, a: (arm0 === "crook" ? -0.32 : 0.1) + (walk ? c * 0.1 : 0) }, back = m.up ? { x: -24, y: -96, a: 1.75 } : { x: -36, y: -76, a: 1.5 }, hit = m.up ? { x: 24, y: -80, a: 1.8 } : { x: 28, y: -72, a: 1.56 };
+    // the crook goes out and hooks back in
+    const k = arm0 === "crook" ? Math.sin(Math.min(1, m.strike * 1.25) * Math.PI * 0.8) : ease(m.strike), at = m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
     near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; const hold = m.strike > 0 ? 1 : w; far = { x: lerp(farShoulder.x + 6 + (walk ? c * 15 : 0), near.x + Math.sin(turn) * 24, hold), y: lerp(farShoulder.y + 41, near.y - Math.cos(turn) * 24, hold) };
+  } else if (hold0 === "double") {
+    // half a turn looks the same again, so every attack is half a turn
+    const rest = { x: 4 + (walk ? -c * 5 : 0), y: -64 + breath, a: 0.95 + (walk ? c * 0.1 : 0) }, back = { x: -8, y: -76, a: 0.35 }, hit = { x: 16, y: -72, a: 0.95 + Math.PI };
+    const at = m.spin ? { x: 14, y: -74, a: 1.5 } : m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
+    near = joint(nearShoulder, { x: at.x + hip.x - 6, y: at.y }, UPPER, FORE, 1).end; turn = at.a; far = { x: near.x + 13, y: near.y - 4 };
+  } else if (hold0 === "throw") {
+    const rest = { x: -25 + (walk ? -c * 9 : 0), y: -60 + breath, a: 0.75 + (walk ? c * 0.1 : 0) }, back = { x: -40, y: -118, a: 1.35 }, hit = { x: 34, y: -92, a: 1.9 };
+    const at = m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
+    near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; far = acting ? { x: farShoulder.x + lerp(38, 8, m.strike > 0 ? k : 1 - w), y: farShoulder.y + lerp(6, 30, m.strike > 0 ? k : 1 - w) } : { x: farShoulder.x + 6 + (walk ? c * 16 : 0), y: farShoulder.y + 41 };
+  } else if (hold0 === "chain") {
+    const rest = { x: -26 + (walk ? -c * 8 : 0), y: -62 + breath, a: 0.55 }, back = { x: -18, y: -118, a: -0.7 }, hit = { x: 28, y: -72, a: 1.75 };
+    const at = m.spin ? { x: 24, y: -84, a: 1.4 } : m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
+    near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; far = acting ? { x: farShoulder.x + lerp(26, 6, k), y: farShoulder.y + 18 } : { x: farShoulder.x + 6 + (walk ? c * 16 : 0), y: farShoulder.y + 41 };
   } else if (hold0 === "dual") {
     const low = { x: -26 + (walk ? -c * 11 : 0), y: -58 + breath, a: 2.3 + (walk ? c * 0.2 : 0) }, back = { x: -34, y: -92, a: 0.4 }, hit = { x: 30, y: -70, a: 1.75 }, go = m.up ? 0 : 1;
     const nearAt = m.strike > 0 ? (go ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(low.x, -34, k), y: -66, a: 2.1 }) : { x: lerp(low.x, go ? back.x : -34, w), y: lerp(low.y, go ? back.y : -66, w), a: lerp(low.a, go ? back.a : 2.1, w) };
@@ -58,13 +72,23 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
   const arm = (side: "far" | "near", from: P, to: P, way: number) => { const j = joint(from, to, UPPER, FORE, way); put(`${side}Upper`, from, hang(from, j.mid)); put(`${side}Fore`, j.mid, hang(j.mid, j.end)); };
   const leg = (side: "far" | "near", x: number, p: number) => { const h = on(x, -1), f = stride(p, x), j = joint(h, f.p, THIGH, SHIN, -1); put(`${side}Thigh`, h, hang(h, j.mid)); put(`${side}Shin`, j.mid, hang(j.mid, j.end)); put(`${side}Foot`, j.end, f.r); };
   put("cloak", on(-5, -47), 0.13 + (walk ? 0.34 + s * 0.07 : breath * 0.02) + 0.22 * w - (m.strike > 0 ? 0.1 * (1 - k) - 0.3 * k : 0));
-  const farInFront = hold0 !== "sword" && acting; if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farShoulder, hang(farShoulder, far) * 0.35); }
+  const farInFront = hold0 !== "sword" && hold0 !== "chain" && acting; if (hold0 === "throw") put("spare", on(-8, -34), -0.45 + lean); if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farShoulder, hang(farShoulder, far) * 0.35); }
   const bowId = drawn ? "weaponDrawn" : "weapon"; if (shooting && !farInFront) put(bowId, far, turn);
   leg("far", 10 * b.wide, m.phase + Math.PI); leg("near", -9 * b.wide, m.phase); put("skirt", on(0, 0), lean * 0.3 + (walk ? c * 0.05 : 0)); put("torso", on(0, 0), lean); put("belt", on(0, -1), lean);
   if (farInFront) put("farPad", farShoulder, 0);
   const neck = on(5, -52 - breath), tilt = lean * 0.35 + (walk ? s * 0.03 : 0); if ((hold0 === "heavy" || hold0 === "spear") && !acting) put("weapon", near, turn); put("head", neck, tilt); put("helmet", neck, tilt); if ((hold0 === "heavy" || hold0 === "spear") && acting) put("weapon", near, turn);
   if (farInFront) { if (shooting) put(bowId, far, turn); if (second) out.push(second); arm("far", farShoulder, far, -1); } arm("near", nearShoulder, near, 1); put("nearPad", nearShoulder, hang(nearShoulder, near) * 0.3);
   // a raised weapon passes in front of the head, a resting one behind it
+  const front = (id: PartId, x: number, y: number, r: number) => out.splice(out.findIndex(p => p.id === "nearUpper"), 0, { id, x, y, r });
+  if (hold0 === "double") front("weapon", near.x + 6, near.y - 2, turn);
+  // the javelin has left the hand for the rest of the throw
+  if (hold0 === "throw" && !(m.strike > 0.12 && m.strike < 0.95)) front("weapon", near.x, near.y, turn);
+  if (hold0 === "chain") {
+    // the ball hangs from the handle, circles overhead before the throw, and is away while the throw lasts
+    const tip = { x: near.x + Math.sin(turn) * 34, y: near.y - Math.cos(turn) * 34 };
+    if (m.spin || !(m.strike > 0 && m.strike < 0.95)) front("ball", tip.x, tip.y, m.spin ? -1.6 : m.wind > 0 && m.strike === 0 ? w * Math.PI * 2.5 : walk ? c * 0.3 : Math.sin(m.phase * 0.9) * 0.06);
+    front("weapon", near.x, near.y, turn);
+  }
   if (hold0 === "sword") out.splice(out.findIndex(p => p.id === "nearUpper"), 0, { id: "weapon", x: near.x, y: near.y, r: turn });
   if (second) out.splice(out.findIndex(p => p.id === "nearUpper"), 0, { id: "dagger", x: near.x, y: near.y, r: turn });
   return out;
