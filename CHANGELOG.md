@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+- **Every raider has a trick of its own.** The Lemon Bandit takes gold and runs, the Sandstone Golem digs and comes up under you, the Carrot Guard has to be hit from behind, corn pops, the Radish Scout calls the next group, onions lose their layers, and so on: 22 new tricks. The Tomato stays simple.
+- **The five leaders fight like the fruit or vegetable they are.** The melon has a hard rind to crack, spits seeds and rolls; the orange strikes in slices, squirts juice and throws peel that comes back; the carrot dives into the earth and lets carrots grow; the pepper breathes hot and leaves the ground burning; the eggplant sends vines, drops fruit, swells up and has a skin that arrows bounce off.
+- **Juice on the ground** slows heroes.
+- **Travel window:** "Who waits here" shows every raider of a region and what it does.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.9.0
 - **The camp grows.** Free the captured travelers on the road and they come to live with you: a farmer, a teacher, a carpenter and a stable keeper. Each has a place that you build with gold and scrap, in five levels, and you see it grow. Whoever has already freed travelers finds them in camp at once.
 - **Field:** herbs grow with every map you beat; later also dates of strength and lentil soup.

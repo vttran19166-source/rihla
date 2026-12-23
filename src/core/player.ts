@@ -11,7 +11,7 @@ import type { Order } from "./orders";
 import { heroOf, packed, type Profile } from "./profile";
 import { SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 
-export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0, 0, 0], belt: [0, 0, 0], free: [0, 0, 0, 0], drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
+export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0, 0, 0], belt: [0, 0, 0], free: [0, 0, 0, 0], drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, shoveX: 0, shoveY: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
 /** What heroes and raiders both gain per level. */
 const strength = (level: number) => growth(level) * (1 + (level - 1) * BALANCE.foeHealthMore);
 

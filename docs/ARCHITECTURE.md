@@ -54,8 +54,8 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 ## Adding things
 - **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
-- **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
-- **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.
+- **Raider:** a line in `FOES` with its trick (rules in `core/tricks.ts`) and what it does in one line, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
+- **Leader:** `BOSSES` and `MOVES`; the moves in `core/leaders.ts`.
 - **Class:** `HEROES`, three `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
 - **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class.
 - **Companion:** the end of `UNITS`, picture through `import-art.py`; a new ability in `core/allies.ts`.

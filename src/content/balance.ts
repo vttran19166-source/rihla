@@ -21,6 +21,7 @@ export const BALANCE = {
   potionHeal: 0.4, potionCooldown: 5,
   /** After each loss on the same map the next try starts with one more potion, up to this many. */
   mercyPotions: 3,
+  /** Walking speed in a puddle of juice. */ juice: 0.55,
   eliteHealth: 3.6, eliteDamage: 1.35, championChance: 0.16,
   /** Traps on the ground and raiders that wait in hiding: part of the damage of a raider's hit, and seconds between two times. */
   trapDamage: 0.75, trapEvery: 3.4,
