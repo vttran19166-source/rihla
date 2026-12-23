@@ -1,4 +1,5 @@
 import { STAGES } from "../content/acts";
+import { CALL } from "../content/calls";
 import { PARTY } from "../content/balance";
 import { receive } from "../core/village";
 import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
@@ -98,6 +99,7 @@ export class Mirror extends Game {
     if (mine && e.k === "potion" && e.paid) this.profile.stock[e.id] = Math.max(0, this.profile.stock[e.id] - 1); if (e.k === "supply") this.profile.stock[e.id] = Math.min(STOCK_MAX, this.profile.stock[e.id] + 1); if (e.k === "herb") this.profile.herbs += e.n;
     if (e.k === "gadget") addGadget(this.profile, e.id); if (e.k === "stars" && this.stage) this.profile.stars[this.stage.id] = Math.max(this.profile.stars[this.stage.id] ?? 0, e.n);
     if (e.k === "unit") { addUnit(this.profile, e.id); this.me.measure(this.level); }
+    if (e.k === "called" && e.p === this.id) this.playerOf(this.id)!.callWait = CALL.wait;
     if (e.k === "gave") { const { uid } = e; this.giving = this.giving.filter(x => String(x.item.uid) !== uid); return; }
     if (e.k === "loot" && e.gift) receive(this.profile, e.item); else if (e.k === "loot") { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, e.item); e = { ...e, where, fresh: this.profile.looks.length > known }; }
     if (e.k === "finish" || e.k === "dead") { if (!this.over) { tire(this.profile, e.k === "finish"); const s = this.stage; if (e.k === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); } this.over = e.k; this.order = null; }
@@ -119,7 +121,7 @@ export class Mirror extends Game {
     for (const a of this.areas) { a.t += dt; if (a.t >= a.wait + a.life) a.done = true; }
     for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; if ((s.left -= dt) <= 0) { if (s.back) { s.back = false; s.left = 1.2; } else s.done = true; } const o = this.playerOf(s.owner)?.hero; if (s.look === "ring" && !s.back && o) { const a = Math.atan2(o.y - s.y, o.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } }
     for (const x of [...this.giving]) if ((x.t += dt) > 8) { this.giving.splice(this.giving.indexOf(x), 1); receive(this.profile, x.item); }
-    this.askWait -= dt; for (const d of this.drops) { d.t += dt; if (!d.owner) { if (this.atGift(d, me) && this.askWait <= 0 && !this.over) { this.askWait = 0.4; this.send({ k: "take", id: d.id }); } continue; } const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
+    me.callWait = Math.max(0, me.callWait - dt); this.askWait -= dt; for (const d of this.drops) { d.t += dt; if (!d.owner) { if (this.atGift(d, me) && this.askWait <= 0 && !this.over) { this.askWait = 0.4; this.send({ k: "take", id: d.id }); } continue; } const far = Math.hypot(h.x - d.x, h.y - d.y); if (d.t > 0.45 && far < (d.kind === "gold" || d.kind === "herb" ? 3 : 1.6) && far > 0.1) { const v = Math.min(far, 12 * dt); d.x += ((h.x - d.x) / far) * v; d.y += ((h.y - d.y) / far) * v; } }
     this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
   private slide(e: Spot & object, now: number) {

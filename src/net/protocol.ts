@@ -12,7 +12,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -40,7 +40,7 @@ export function readMessage(raw: unknown): ToServer | null {
     case "i": {
       if (!isNum(m.x, 1.01) || !isNum(m.y, 1.01)) return null;
       const aim = Array.isArray(m.aim) && isNum(m.aim[0], 1000) && isNum(m.aim[1], 1000) ? ([m.aim[0], m.aim[1]] as [number, number]) : null;
-      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 2, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
+      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 3, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
     }
     case "hello": return { k: "hello", v: whole(m.v, 0, 1e6, 0), name: cleanName(m.name), key: typeof m.key === "string" ? m.key.slice(0, 40) : "", me: m.me };
     case "gear": return { k: "gear", me: m.me };

@@ -1,3 +1,4 @@
+import { picture } from "../src/content/pictures";
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { RARITIES } from "../src/content/items";
@@ -12,6 +13,7 @@ import { empty, player } from "./helpers";
 
 describe("words", () => {
   it("every word is complete, once, with vowel marks", () => { expect(WORDS.length).toBeGreaterThan(150); expect(new Set(WORDS.map(w => w.ar)).size).toBe(WORDS.length); for (const w of WORDS) { expect(w.ar, w.en).toMatch(/^[\u0621-\u0652\u0670\u0671 ]+$/); expect(w.ar, w.en).toMatch(/[\u064b-\u0652]/); expect(w.tr && w.en && w.pic).toBeTruthy(); expect(lettersOf(w.ar).join(""), w.en).toBe(w.ar.replace(/ /g, "")); } });
+  it("every drawn picture exists", () => { for (const w of WORDS) expect(picture(w.pic), w.en).not.toBe(""); });
   it("every map teaches new words until all have been met", () => { const p = newProfile(), seen = new Set<string>(); for (let i = 0; i < 30; i++) { const l = lessonOf(p); expect(l.filter(w => !isPhrase(w))).toHaveLength(LESSON); expect(l.filter(isPhrase)).toHaveLength(i * LESSON >= PHRASE_FROM ? 1 : 0); for (const w of l) { expect(seen.has(w.ar)).toBe(false); seen.add(w.ar); } setLesson(p, l, seeded(i)); p.lesson = []; } expect(metWords(p).filter(w => !isPhrase(w)).length).toBe(30 * LESSON); for (const w of [...WORDS, ...PHRASES]) meet(p, w); expect(lessonOf(p)).toHaveLength(LESSON); });
   it("the gate asks the new words and some weak old ones, and closes new maps until they are answered", () => {
     const p = newProfile(), first = lessonOf(p); setLesson(p, first, seeded(1)); expect(p.lesson).toHaveLength(LESSON); expect(mustLearn(p, 1)).toBe(true); p.cleared[STAGES[0]!.id] = 1; expect(mustLearn(p, 0)).toBe(false);
