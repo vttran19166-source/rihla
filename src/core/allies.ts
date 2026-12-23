@@ -1,3 +1,4 @@
+import { LEADER } from "../content/heroes";
 import { abilityTimes, starStrength, waitTimes, type UnitKind } from "../content/units";
 import type { FoeState, Game } from "./game";
 import type { Spot } from "./map";
@@ -7,7 +8,7 @@ import { clear, stepDown } from "./orders";
 /** A companion on the map. It never dies: knocked out, it rests a while and comes back. */
 export interface AllyState { kind: UnitKind; star: number; x: number; y: number; face: 1 | -1; angle: number; health: number; max: number; down: number; state: "walk" | "wind" | "rest"; t: number; foe: number; wait: number; ready: number; flash: number; moving: boolean; rally: number; act: number; rush: { angle: number; t: number; hits: Set<number> } | null }
 const REST = 12;
-const leads = (g: Game) => (g.kind.id === "guide" ? 1.45 : 1);
+const leads = (g: Game) => (g.kind.id === "guide" ? LEADER : 1);
 const healthOf = (g: Game, kind: UnitKind, star: number) => Math.round(g.sheet.health * kind.health * starStrength(star) * leads(g));
 /** The team that was chosen, placed around the hero. Called again when the team changes. */
 export function gather(g: Game) {

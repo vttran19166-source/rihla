@@ -12,6 +12,7 @@ import { buzz, speak } from "../platform/device";
 import { play, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
+import { STRENGTHS, strengthsOf } from "../core/strengths";
 import { itemUrl } from "../render/armor";
 import { heroView, loadHeads, showHeroes } from "../render/rig";
 import { Scene } from "../render/scene";
@@ -66,7 +67,7 @@ export class App {
   private applySettings() { if (this.controls.mode !== this.profile.controls) { this.controls.mode = this.profile.controls; if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   private title() {
     this.modal = true;
-    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span></button>`).join("")}</div></section>`;
+    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span><span class="gauges">${STRENGTHS.map(s => { const n = Math.round(strengthsOf(h.id)[s.id] * 100); return `<span>${s.name}<i role="img" aria-label="${n} of 100"><u style="width:${n}%"></u></i></span>`; }).join("")}</span></button>`).join("")}</div></section>`;
     this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); if (this.pending) void this.enter(null).then(() => this.accept()); else void this.enter(0); }));
   }
   /** The words of this map, and how slow time goes after a great find. */

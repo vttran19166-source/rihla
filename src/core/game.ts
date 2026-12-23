@@ -1,3 +1,4 @@
+import { STURDY } from "../content/heroes";
 import { ACTS, GOAL_TEXT, type Stage } from "../content/acts";
 import { BALANCE, growth, PARTY } from "../content/balance";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
@@ -481,7 +482,7 @@ export class Game {
     const h = this.hero;
     if (h.safe > 0 || h.dead) return false;
     let n = amount * (1 - this.sheet.reduction) * (0.9 + this.rng() * 0.2);
-    if (this.kind.id === "breaker") n *= 0.88;
+    if (this.kind.id === "breaker") n *= STURDY;
     if (this.arm.id === "mace") n *= 1 - this.armPower / 100;
     if (h.sturdy > 0) n *= 1 - BALANCE.foodGuard;
     if (h.ward > 0) { n *= 0.5; const k = this.kind.skills.find(s => s.shape === "ward")!; if (from) this.hitFoe(from, this.sheet.damage * k.mult * skillPower(this.save, k.id), null, true); }
