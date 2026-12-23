@@ -8,7 +8,7 @@ A halal action role-playing game in the drawn style of Qal'a Defense: real-time 
 - **Put it online** with Cloudflare Workers: `npx wrangler login`, then `npm run deploy`. The free plan is enough.
 - **Measure how hard the game is:** `npm run balance`
 
-Node 22 or newer. TypeScript, Vite, PixiJS for the world, plain HTML and CSS for the windows. No account; the save stays on the device. Only a party needs the server.
+Node 22 or newer. TypeScript, Vite, PixiJS for the world, plain HTML and CSS for the windows. Playing online needs an account (name and password), which also keeps the save. `npm run dev` has no server, so it has no accounts and the save stays on the device; use `npm run together` to try accounts.
 
 | Document | What it answers |
 |---|---|

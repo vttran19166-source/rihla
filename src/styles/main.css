@@ -103,3 +103,10 @@ kbd{display:none}
 @media(max-width:600px) and (min-height:481px){#word{top:186px}}
 @media(max-height:480px){#word{left:62%}.lesson .spelled{min-height:52px;font-size:34px;margin:0 10px}.lesson .letters{margin-top:6px}.lesson .quiz>.row{margin:4px 0}}
 @media(max-width:600px) and (min-height:481px){#goal{line-height:1.15}#hud .mates{top:calc(max(10px,env(safe-area-inset-top)) + 122px);width:102px}#hud:has(.mates:not(:empty)) .toasts{top:calc(max(10px,env(safe-area-inset-top)) + 262px)}}
+
+/* accounts */
+.card2{width:min(440px,100%);padding:18px 20px;border:5px solid var(--ink);border-radius:24px;background:var(--sand)}.card2 h2{font-size:36px;margin-bottom:6px}.card2 .main{width:100%;min-height:52px}.card2>.main{margin-top:14px}.gate .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.gate .small{margin-top:10px}
+.gate .tick{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}.gate .tick input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--teal)}.gate .fault{color:#a3170d;min-height:1.4em;margin-bottom:6px}.gate .plain{margin-top:8px;border:0;background:none;box-shadow:none;text-decoration:underline;font-size:15px}
+.recovery{font-size:clamp(26px,8vw,36px);letter-spacing:.05em;padding:14px 0}.gate [data-pick]{display:grid;gap:2px;padding:10px 14px}.gate [data-pick] span{font-size:14px;font-weight:700}.card2 .stack{margin-top:12px}.card2 .row .main{width:auto}.card2 .row button{flex:1;min-height:52px;font-size:16px}
+.stopped{position:absolute;inset:0;z-index:9}
+@media(max-height:760px){.title.gate{align-content:start;gap:10px}.gate .name h1{font-size:56px}.gate .name p{font-size:38px}}

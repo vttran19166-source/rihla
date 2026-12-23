@@ -10,6 +10,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Worn weapon and armor visible on the hero, with walking legs and weapon swings~~ (done in 0.2, with styles, sets and looks).
 - ~~Click to walk, classes, weapon types, companions, merging~~ (done in 0.3, on request).
 - ~~Playing together, rarer finds, more Arabic~~ (done in 0.4, on request). **Open:** a party on real phones over a real connection.
+- ~~Accounts, with the journey on every device~~ (done in 0.5, on request).
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.

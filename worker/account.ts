@@ -1,0 +1,83 @@
+import { DurableObject } from "cloudflare:workers";
+import { passwordFault, readRecovery, SAVE_MAX, type CloudSave } from "../src/net/account";
+
+interface Secret { salt: string; hash: string }
+interface Owner { name: string; password: Secret; recovery: Secret; made: number }
+/** Hash of the token, and when it was last used. */
+type Sessions = Record<string, number>;
+interface Tries { n: number; since: number }
+type Entry = { token: string; name: string; code?: string };
+
+const DAY = 86_400_000, SESSION_DAYS = 180, SESSIONS_MAX = 10, TRIES_MAX = 10, TRIES_TIME = 15 * 60_000;
+/** Workers allow 100,000 rounds in one call, so the work is done in several calls in a row. */
+const CALLS = 6, ROUNDS = 100_000;
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map(x => x.toString(16).padStart(2, "0")).join("");
+const bytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], x => parseInt(x, 16));
+const text = (s: string) => new TextEncoder().encode(s);
+const random = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const quick = async (s: string) => hex(await crypto.subtle.digest("SHA-256", text(s)));
+async function slow(secret: string, salt: string): Promise<string> {
+  let out: Uint8Array<ArrayBuffer> = text(secret.normalize("NFKC"));
+  for (let i = 0; i < CALLS; i++) out = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes(salt), iterations: ROUNDS }, await crypto.subtle.importKey("raw", out, "PBKDF2", false, ["deriveBits"]), 256));
+  return hex(out);
+}
+const lock = async (secret: string): Promise<Secret> => { const salt = random(16); return { salt, hash: await slow(secret, salt) }; };
+const fits = async (secret: string, s: Secret) => crypto.subtle.timingSafeEqual(bytes(await slow(secret, s.salt)), bytes(s.hash));
+/** 15 letters and digits that are hard to mix up. */
+const newRecovery = () => { const L = "BCDFGHJKLMNPQRSTVWXZ2345679"; return Array.from(crypto.getRandomValues(new Uint32Array(15)), (n, i) => (i && i % 5 === 0 ? "-" : "") + L[n % L.length]).join(""); };
+
+/** One account: who owns it, where it is signed in, and its save. The object is found by the name. Passwords are only kept as a hash. */
+export class Account extends DurableObject {
+  private get kv() { return this.ctx.storage.kv; }
+  private get owner() { return this.kv.get<Owner>("owner"); }
+
+  async create(name: string, password: string): Promise<Entry | "taken" | "bad"> {
+    if (passwordFault(password)) return "bad"; if (this.owner) return "taken";
+    const code = newRecovery(), owner: Owner = { name, password: await lock(password), recovery: await lock(readRecovery(code)), made: Date.now() }, session = await this.session();
+    // someone else may have taken the name during the hashing; from here on nothing waits
+    if (this.owner) return "taken";
+    this.kv.put("owner", owner); this.kv.put("sessions", { [session.hash]: Date.now() } satisfies Sessions); return { token: session.token, name, code };
+  }
+  async enter(password: string): Promise<Entry | "wrong" | "wait"> {
+    const o = this.owner; if (!o) return "wrong"; if (!this.mayTry("password")) return "wait";
+    if (!(await fits(password, o.password))) return "wrong";
+    const s = await this.session(); if (this.owner?.password.hash !== o.password.hash) return "wrong";
+    this.kv.delete("tries-password"); this.keep(s.hash); return { token: s.token, name: o.name };
+  }
+  /** Forgotten password: the written code gives a new one. Every device is signed out, and the code is replaced. */
+  async recover(given: string, password: string): Promise<Entry | "wrong" | "wait" | "bad"> {
+    if (passwordFault(password)) return "bad"; const o = this.owner; if (!o) return "wrong"; if (!this.mayTry("recovery")) return "wait";
+    if (!(await fits(readRecovery(given), o.recovery))) return "wrong";
+    const code = newRecovery(), next = { password: await lock(password), recovery: await lock(readRecovery(code)) }, s = await this.session(), now = this.owner;
+    if (now?.recovery.hash !== o.recovery.hash) return "wrong";
+    this.kv.put("owner", { ...now, ...next }); this.kv.put("sessions", { [s.hash]: Date.now() } satisfies Sessions); this.kv.delete("tries-password"); this.kv.delete("tries-recovery");
+    return { token: s.token, name: o.name, code };
+  }
+  async who(token: string): Promise<string | null> {
+    const hash = await quick(token), all = this.sessions, used = all[hash]; if (used === undefined || !this.owner) return null;
+    if (Date.now() - used > DAY) { all[hash] = Date.now(); this.kv.put("sessions", all); } return this.owner.name;
+  }
+  async load(token: string): Promise<(CloudSave & { name: string }) | null> { const name = await this.who(token); return name === null ? null : { name, ...this.cloud }; }
+  /** Writes only when the page knew the newest save, so two devices never overwrite each other unseen. */
+  async write(token: string, rev: number, by: string, save: string): Promise<{ ok: boolean; rev: number; by: string } | "out" | "bad"> {
+    if ((await this.who(token)) === null) return "out";
+    if (save.length > SAVE_MAX) return "bad"; try { const x: unknown = JSON.parse(save); if (typeof x !== "object" || !x || Array.isArray(x)) return "bad"; } catch { return "bad"; }
+    const now = this.cloud; if (now.rev !== rev) return { ok: false, rev: now.rev, by: now.by };
+    this.kv.put("save", { rev: rev + 1, by, save } satisfies CloudSave); return { ok: true, rev: rev + 1, by };
+  }
+  async leave(token: string) { const all = this.sessions; delete all[await quick(token)]; if (this.owner) this.kv.put("sessions", all); }
+  async remove(token: string, password: string): Promise<"gone" | "out" | "wrong" | "wait"> {
+    if ((await this.who(token)) === null) return "out"; if (!this.mayTry("password")) return "wait";
+    const o = this.owner; if (!o) return "out"; if (!(await fits(password, o.password))) return "wrong"; await this.ctx.storage.deleteAll(); return "gone";
+  }
+
+  private get cloud(): CloudSave { return this.kv.get<CloudSave>("save") ?? { rev: 0, by: "", save: null }; }
+  private get sessions(): Sessions { const old = Date.now() - SESSION_DAYS * DAY; return Object.fromEntries(Object.entries(this.kv.get<Sessions>("sessions") ?? {}).filter(([, t]) => t > old)); }
+  private async session() { const token = random(32); return { token, hash: await quick(token) }; }
+  private keep(hash: string) { this.kv.put("sessions", Object.fromEntries([...Object.entries(this.sessions), [hash, Date.now()] as const].sort((a, b) => b[1] - a[1]).slice(0, SESSIONS_MAX))); }
+  /** Counts before the check, so many tries at once count as well. */
+  private mayTry(what: "password" | "recovery"): boolean {
+    const now = Date.now(), t = this.kv.get<Tries>(`tries-${what}`), open = t && now - t.since < TRIES_TIME ? t : { n: 0, since: now };
+    if (open.n >= TRIES_MAX) return false; this.kv.put(`tries-${what}`, { n: open.n + 1, since: open.since } satisfies Tries); return true;
+  }
+}

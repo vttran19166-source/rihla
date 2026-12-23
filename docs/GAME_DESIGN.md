@@ -1,9 +1,14 @@
-# Game design (version 0.4)
+# Game design (version 0.5)
 
 Numbers live in `src/content/`; this page explains the rules. When a rule changes, change this page too.
 
 ## The loop
 Camp → choose a map → fight, loot, reach the goal → gate → better equipment, skills, smith → next map.
+
+## Accounts
+Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
+
+The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. Signing out and deleting the account are under Account in the menu.
 
 ## Controls
 **Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 potion, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
