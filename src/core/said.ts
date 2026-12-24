@@ -18,3 +18,12 @@ export function said(heard: readonly string[], w: Word): boolean {
   const want = key(w.ar), long = want.length; keys ??= new Set(WORDS.map(x => key(x.ar)));
   return heard.some(t => { const parts = tokens(t); for (let i = 0; i < parts.length; i++) for (let k = i + 1; k <= Math.min(parts.length, i + 6); k++) { const got = parts.slice(i, k).join(""); if (got === want || (!keys!.has(got) && apart(got, want) <= slack(long))) return true; } return false; });
 }
+/** Which of a few sentences was said, or -1. Only the words that the others do not have decide, so "I want a sword", "a sword" and a small mishearing all work. */
+export function saidWhich(heard: readonly string[], sentences: readonly string[]): number {
+  const all = sentences.map(tokens), own = all.map((l, i) => l.filter(t => !all.some((o, k) => k !== i && o.includes(t))));
+  for (const text of heard) {
+    const got = tokens(text), part = own.map((l, i) => { const list = l.length ? l : all[i]!; return list.filter(t => got.some(g => g === t || (!all.some(o => o.includes(g)) && apart(g, t) <= slack(t.length)))).length / list.length; });
+    const best = Math.max(...part); if (best >= 0.5 && part.filter(n => n === best).length === 1) return part.indexOf(best);
+  }
+  return -1;
+}

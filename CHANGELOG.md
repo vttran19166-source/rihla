@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+- **Talk with the people in your camp, in Arabic.** The smith, the trader, the cook and everyone who came to live there ask you something in easy Arabic. Tap your answer or say it aloud: 18 conversations, more of them as you travel on.
+- **You get what you say.** Ask the trader for a helmet and it is yours, ask the cook for soup, or tell the smith what to repair. Each person has something for you once after every map you beat; look for the green "؟". Weapons are still found only on the road.
+- **Mistakes are fun, not costly.** Say that you are a chair and see what the cook thinks of it. Then try again.
+- The first time you see the English of each question and pictures with the answers. Later you try without; "EN" always helps.
+
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
 - **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.

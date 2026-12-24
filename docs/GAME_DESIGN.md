@@ -373,6 +373,27 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
 
+### Conversations in the camp
+Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 18 conversations (`src/content/talks.ts`) of two or three turns. The person says a line in easy Arabic, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.
+
+- **You get what you say.** The answers of the last turn decide what comes, once from each person after every beaten map. After that a conversation can still be held for practice, without a gift.
+
+| Person | Gives |
+|---|---|
+| Smith | Repairs the piece that was named for free; 3 scrap when it is not worn |
+| Trader | The piece of armor that was named, at least Fine |
+| Cook | The potion or meal that was named |
+| Farmer | 6 herbs |
+| Teacher | 2% of a level |
+| Carpenter | 3 scrap |
+| Stable keeper | 10 gold, and 5 more for each level |
+
+- **No weapons.** Whoever asks for a sword hears that swords are out on the road: the smith repairs the own weapon, the trader sells none.
+- **Nothing is lost.** An answer that does not fit gets a friendly reply that shows what it means, and the player tries again. Leaving is always possible.
+- **Help.** The first time a conversation comes, the person's line has its English and the answers have pictures, unless the question itself is about a picture. Later both are gone. "EN" shows all English at any time.
+- **Words.** A fitting answer counts as a right answer for its word when other answers did not fit, at the first go and without "EN". Otherwise the word is only met. An answer that does not fit never counts as a mistake.
+- **Order.** The second conversation of a person comes after 3 beaten maps, the third after 8. The one that was held least comes next.
+
 ### Speaking
 The player says Arabic words aloud at chests, for the pay of the notice board, and for half of the questions of the gate, the school and sealed finds; the rest stays reading, listening and spelling. The picture and the meaning are shown, and until a word was answered right three times also the Arabic. The browser turns speech into text. Vowel marks, hamza and the article make no difference, and in longer words one letter may differ, unless that makes another word of the game. What was not understood is never a mistake, since the browser may have misheard; after two times the player may choose the answer.
 
