@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.0
+See who is online.
+- **Play together has a new page, Online:** everyone who has the game open right now, with their hero, level, the map they are on, and whether they play in a party.
+- The button for playing together, and the same one in the menu, shows how many others are online.
+- If you do not want to be seen, switch off "Others can see that I am online". You still see the others.
+
 ## 0.41.0
 Harder maps are bigger.
 - **A challenge of 4 stars or more has more rooms,** about one more for every five. With 8 stars or more it is one more for every three. Orchard Maze has 27 rooms, 32 with 4 stars and 36 with 8.

@@ -6,7 +6,7 @@ Numbers live in `src/content/`; this page explains the rules. When a rule change
 Camp → pack potions and food → fight, loot, reach the goal → gate → repair, improve, learn → older maps and work from the notice board until the hero is strong enough → next map, or a beaten one as a challenge.
 
 ## Accounts
-Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
+Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name. Friends see it in a party, and other players in the list of who is online. When it is made, a recovery code is shown once; it is the only way to set a new password.
 
 The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. An empty journey is never offered beside one with progress. Under Account in the menu the player can put the whole account back to a time up to 29 days ago, see what was there, and return; signing out and deleting the account are there too.
 
@@ -668,6 +668,8 @@ Brave has no speech service that knows Arabic, so there the game says once that 
 
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.
+
+**Who is online** (`src/net/online.ts`, `src/ui/online.ts`). The page "Online" in the window Play together lists every other player who has the game open on the screen: name, class, level, camp or map, and whether they are in a party, never the code of it. Only signed-in players see it. Closing the game takes a player off at once; a page in the background, or without internet, after two and a half minutes. "Others can see that I am online" is on at the start and belongs to the journey; whoever switches it off still sees the others. The number on the button counts the others.
 
 - **The host** is who started the party. Only the host sets out, and only the host can stop the countdown of 5 seconds; choosing the same map again does not restart it. Everyone else suggests: the host sees it for 40 seconds and says Go or No. The host can make someone else the host.
 - **Someone is always the host.** When the host leaves, the player who joined first after them is the host. When the connection of the host is gone for 15 seconds, or the host touches nothing for 90 seconds, that player takes over until the host is back.
