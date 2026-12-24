@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.16.1
+## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
 - Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.
+
+## 0.17.0
+- **Arabic words come back just before you would forget them.** After a right answer a word returns after 1 day, then 3 days, a week, two weeks, a month and two months. A mistake brings it back at once, and then it starts again with a day.
+- **No extra work.** The gate, the school, word chests, sealed finds, the notice board and the ten words in front of a leader ask the words that are due first.
+- **You see it.** After a right answer the game says when the word comes back. At the cook, words of today stand first, and "Refresh" asks them.
+- Your words and dots stay as they are. Words you already know get their first day when you answer them again.
 
 ## 0.16.0
 - **Talk with the people in your camp, in Arabic.** The smith, the trader, the cook and everyone who came to live there ask you something in easy Arabic. Tap your answer or say it aloud: 18 conversations, more of them as you travel on.

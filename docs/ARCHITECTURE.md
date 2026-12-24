@@ -41,7 +41,7 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 ## Words
 `core/bounties.ts` holds the notice board. `track()` sees every event of a map once, from `app.ts` and from the bot, and counts work and practice. Potions and food are in `content/supplies.ts`; `Player.pack()` fills the belt, and a used one that was not free leaves `profile.stock` (at home in a party, through the `potion` event).
 
-`core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
+`core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.review` has the day on which a word comes back and its step in `GAPS`, `profile.lesson` is what still has to be answered. `noteAnswer` is the only place that changes `words` and `review`; `byNeed` and `pickWord` choose what is asked. `src/core` has no clock: the page sets `profile.today`, which goes to the server with the hero of the player but is not saved.
 
 ## Words with friends
 `Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. With `asking.back` there is no chest: everyone fell in front of a leader, alone or with friends, and `standUp` follows when nobody has words left. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
