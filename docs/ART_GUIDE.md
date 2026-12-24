@@ -36,6 +36,8 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 
 **People on the maps (0.40):** the gatekeeper uses the guard with the crossbow and the treasure keeper the falconer. Figures of their own would help: a gatekeeper (حَارِس الْبَاب) with a big ring of keys and no weapon, friendly, standing; and a treasure keeper (حَارِس الْكَنْز), an older man with a lantern and a small ledger. The merchant (بَائِع) borrows the trader: one with a large pack or a donkey would tell him apart. Seen like the cook and the trader, eyes covered or not drawn.
 
+**People on the maps (0.44):** the road guide borrows the traveler with the straw hat, and the lost traveler the blindfold fencer. Figures of their own would help: a road guide (دَلِيل الطَّرِيق) with a walking staff and a rolled map, one arm pointing; and a lost traveler (مُسَافِر) with a bundle on the back and a small sword, who can also fight. Seen like the cook and the trader, eyes covered or not drawn. The three things he looks for (waterskin, house key, loaf) are drawn in code.
+
 **For the camp (0.9):** the four villagers all use the traveler with the straw hat now. Figures of their own from the Art Lab would help most here: a farmer (فَلَّاح), a teacher (مُعَلِّم), a carpenter (نَجَّار) and a stable keeper (سَائِس), standing, seen like the cook and the trader.
 
 ## Armor
