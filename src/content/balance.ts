@@ -3,6 +3,8 @@
 export const HUNT = { first: 0.03, more: 0.015, star: 0.15, least: 3 } as const;
 /** Harder play brings rare weapons of later maps to earlier ones: see earlyOn in content/weapons.ts. ahead: how many levels further one step looks (a region). stars: what a challenge needs for one step and for two; Hard counts as one step, Master as two. hard: on top of the levels, raiders (not leaders) have so many times the health and damage for every step that comes from stars. part: of the weapons found then. */
 export const EARLY = { ahead: 6, stars: [4, 8], steps: 2, hard: 1.4, part: 0.25 } as const;
+/** How many times the rooms of a map a challenge brings: below the first number of stars in EARLY, from it on, and from the second on. */
+export const ROOMIER = [1, 1.2, 1.35] as const;
 /** The big moments of weapons, see core/moments.ts. Damage is what comes on top, as a part of the attack (or of the damage of the hero, where it hits around); seconds for times. */
 export const BIG = {
   /** Until a filled one is lost, and between two of those that need no filling. */ stays: 8, again: 2.5,

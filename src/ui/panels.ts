@@ -219,8 +219,8 @@ export class Panels {
   }
   /** How strong the raiders are with so many stars, and whom that is meant for. */
   private strength(s: (typeof STAGES)[number], stars: number): string {
-    const p = this.profile(), up = levelsUp(p.tier, stars), first = EARLY.stars.find((_, i) => levelsUp(p.tier, EARLY.stars[i]!) > 0), level = heroOf(p).level, need = levelForStars(s, p.tier, stars);
-    return up ? `<p class="${level < need ? "need" : "note"} gapped">Much harder: raiders of level ${s.level + BALANCE.tierLevels[p.tier]! + up}, for heroes of level ${need} or more. Yours is level ${level}.</p>` : first ? `<p class="small gapped">From ${first} ★ on the raiders are much stronger.</p>` : "";
+    const p = this.profile(), up = levelsUp(p.tier, stars), first = EARLY.stars.find((_, i) => levelsUp(p.tier, EARLY.stars[i]!) > 0), level = heroOf(p).level, need = levelForStars(s, p.tier, stars), rooms = stars >= EARLY.stars[0];
+    return up ? `<p class="${level < need ? "need" : "note"} gapped">Much harder: raiders of level ${s.level + BALANCE.tierLevels[p.tier]! + up}, for heroes of level ${need} or more. Yours is level ${level}. The map has more rooms, too.</p>` : first ? `<p class="small gapped">From ${first} ★ on the raiders are much stronger and the map has more rooms.</p>` : rooms ? '<p class="small gapped">The map has more rooms.</p>' : "";
   }
   /** Three alike become one of the next rarity. */
   private mergeList(): string {

@@ -2,6 +2,17 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
+**In 0.41.0, with more rooms from 4 stars on:** seven maps from The Broken Bridge to Echo Cliffs, 30 plays each with the same heroes (saved 8 maps further on for 4 stars, 14 for 8), 60% or 85% of the hits seen in time:
+
+| | 0.40.0 | 0.41.0 |
+|---|---|---|
+| 4 ★, won | 143 of 210 | 140 of 210 |
+| 4 ★, seconds for a map that was won | 150 | 170 |
+| 8 ★, won | 55 of 210 | 47 of 210 |
+| 8 ★, seconds, first four maps | 139 | 174 |
+
+The story without stars did not change.
+
 **In 0.40.0, with the gatekeeper, the treasure keeper and the merchant:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, against 78 and 20 with the dungeon maps alone. That is within chance. All maps were beaten. The bot answers the gatekeeper at once, picks the right chest seven times in ten, and buys nothing from the merchant. The treasure keeper replaces the chest of a side room by three items (one after a wrong choice). The merchant takes gold out of the game: his first price is 1.5 times that of the camp, and the lowest one can reach is 0.83 or 1.0 times (`content/market.ts`).
 
 **In 0.39.0, with weapons of later maps for harder play:** the story itself did not change. The 15 stories of `npm run balance` are the same as in 0.37.0, line by line, because the bot plays without challenges and nothing is added there. What a harder visit adds, from 120,000 finds for each region and step: with one step (4 stars, or Hard) 3.7% of all weapons and armor are such an early type, about 1.1% to 1.3% one of the own class; with two steps also 3.7%, 1.2% to 1.5% of the own class. With 28 finds on a visit that is one early weapon each time, and one for the own class on about every third visit. On its own map a rare type of the own class is 7% of the finds on an ordinary map.

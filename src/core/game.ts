@@ -4,7 +4,7 @@ import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./g
 import { ARROWS, TIP, type ArrowId } from "../content/arrows";
 import { loadArrow } from "./arrows";
 import { STURDY } from "../content/heroes";
-import { GOAL_TEXT, landAt, type Stage } from "../content/acts";
+import { GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
 import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
@@ -113,7 +113,7 @@ export class Game {
 
   /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). */
   constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
-    this.map = map ?? (stage ? buildMap(stage, seed) : buildCamp());
+    this.map = map ?? (stage ? buildMap(roomier(stage, this.stars), seed) : buildCamp());
     this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.words = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
     this.level = stage ? stage.level + BALANCE.tierLevels[tier]! + levelsUp(tier, this.stars) : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
