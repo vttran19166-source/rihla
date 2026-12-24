@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.0
+Friends, and invitations with one tap.
+- **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
+- **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
+- Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
+- The list is up to date sooner, and closing the game takes a player off at once.
+
 ## 0.42.0
 See who is online.
 - **Play together has a new page, Online:** everyone who has the game open right now, with their hero, level, the map they are on, and whether they play in a party.

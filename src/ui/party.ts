@@ -20,7 +20,7 @@ const LAST = 2 * 3_600_000, AGAIN = 60_000;
 export class Party {
   link: Link | null = null; id = 0; members: Member[] = []; /** Is there a server behind this page? */ ready = false; note = ""; code = ""; /** What a friend suggested, until the host decides. */ wish: (Extract<ToClient, { k: "wish" }> & { until: number }) | null = null;
   onMap: (m: Extract<ToClient, { k: "map" }>) => void = () => {}; onMessage: (m: ToClient) => void = () => {}; onChange = () => {}; onEnd: (why: string) => void = () => {}; /** Someone came, left, or is the host now. */ onNews: (text: string, good: boolean) => void = () => {}; /** The page is older than the server. */ onOld: () => void = () => {};
-  /** The list of who is online is open instead of the party. */ listing = false;
+  /** The list of who is online is open instead of the party. */ listing = false; /** Who gets an invitation as soon as there is a party. */ private guests: string[] = [];
   constructor(private profile: () => Profile, readonly online: Online) {}
   /** The code in a link that a friend sent. */
   static invited() { return readCode(new URLSearchParams(location.search).get("party")); }
@@ -44,14 +44,14 @@ export class Party {
   async begin() {
     this.note = "Making a party…"; this.onChange();
     try { const r = await fetch("api/party", { method: "POST", signal: AbortSignal.timeout(8000) }), code = readCode(((await r.json()) as { code: string }).code); if (!code) throw 0; this.join(code, true); }
-    catch { this.note = "The server did not answer. Try again in a moment."; this.onChange(); }
+    catch { this.guests = []; this.note = "The server did not answer. Try again in a moment."; this.onChange(); }
   }
   join(code: string, create = false) {
-    this.link?.stop(); this.code = code; this.members = []; this.wish = null; this.note = "Connecting…";
+    this.link?.stop(); this.code = code; this.id = 0; this.members = []; this.wish = null; this.note = "Connecting…";
     const l = (this.link = new Link(code, this.name || "Traveler", this.profile, create));
     l.onMessage = m => {
       if (l !== this.link) return;
-      if (m.k === "welcome") { this.id = m.id; this.note = ""; this.mark(); history.replaceState(null, "", this.url); }
+      if (m.k === "welcome") { this.id = m.id; this.note = ""; this.mark(); history.replaceState(null, "", this.url); for (const n of this.guests.splice(0)) this.online.invite(n, this.code); }
       if (m.k === "party") { const before = this.members; this.members = m.members; if (before.length) this.compare(before, m.members); }
       if (m.k === "wish") this.wish = { ...m, until: Date.now() + 40_000 }; if (m.k === "travel" || m.k === "stay" || m.k === "map") this.wish = null;
       if (m.k === "no") { if (m.why === "none") forget("party"); if (m.why === "old" && Party.renew()) { this.onOld(); return; } this.end(NO[m.why]); return; }
@@ -65,11 +65,13 @@ export class Party {
     for (const b of before) if (b.id !== this.id && !now.some(x => x.id === b.id)) this.onNews(`${b.name} left`, false);
     const was = before.find(b => b.host)?.id, is = now.find(x => x.host); if (is && is.id !== was) this.onNews(is.id === this.id ? "You are the host now. You choose the next map." : `${is.name} is the host now`, true);
   }
+  /** Asks someone who is online into this party, or into a new one. */
+  invite(name: string) { if (this.link && this.id) { this.online.invite(name, this.code); return; } this.guests.push(name); if (!this.link && this.guests.length === 1) void this.begin(); }
   leave() { this.end(""); }
-  private end(why: string) { const l = this.link; if (l && this.members.length) this.mark(); this.link = null; this.members = []; this.wish = null; this.note = why; l?.stop(); history.replaceState(null, "", location.pathname); this.onEnd(why); this.onChange(); }
+  private end(why: string) { const l = this.link; if (l && this.members.length) this.mark(); this.link = null; this.id = 0; this.guests = []; this.members = []; this.wish = null; this.note = why; l?.stop(); history.replaceState(null, "", location.pathname); this.onEnd(why); this.onChange(); }
 
   /* ---------- the window ---------- */
-  help() { return `<p>More players meet tougher raiders, and each brings fewer companions. Knocked out? A friend who stands next to you for ${PARTY.helpTime} seconds helps you up. Friends of a lower level are lifted to the level of the map.</p><p>The host chooses the next map and can stop the countdown. Everyone else can suggest a map. When the host leaves or does not react, someone else is the host. The place of a friend who is away stays free for ${TIMES.back / 60} minutes.</p><p>Chests and the next map wait until everyone has answered their words. To give something away, drag it out of your bag: it lies on the ground, and whoever walks over it takes it.</p>${this.online.on ? "<p>Online shows everyone who has the game open: name, hero, level and map. You can hide yourself there.</p>" : ""}`; }
+  help() { return `<p>More players meet tougher raiders, and each brings fewer companions. Knocked out? A friend who stands next to you for ${PARTY.helpTime} seconds helps you up. Friends of a lower level are lifted to the level of the map.</p><p>The host chooses the next map and can stop the countdown. Everyone else can suggest a map. When the host leaves or does not react, someone else is the host. The place of a friend who is away stays free for ${TIMES.back / 60} minutes.</p><p>Chests and the next map wait until everyone has answered their words. To give something away, drag it out of your bag: it lies on the ground, and whoever walks over it takes it.</p>${this.online.on ? "<p>Online shows everyone who has the game open. Tap a star to keep someone as a friend, and Invite to ask them into your party. You can hide yourself there; then nobody can invite you.</p>" : ""}`; }
   /** What a friend suggested, for the host, on top of a window. */
   wishView() { const w = this.wish; return w && w.until > Date.now() && this.link && this.hosting && w.by !== this.id ? `<div class="note ask wish"><span><b>${esc(this.nameOf(w.by))}</b> suggests ${Party.place(w.stage, w.stars)}</span><button class="main" data-agree>Go</button><button data-refuse>No</button></div>` : ""; }
   agree() { if (this.wish) this.link?.send({ k: "agree", n: this.wish.n }); }
@@ -83,6 +85,7 @@ export class Party {
     const on = (sel: string, run: (b: HTMLElement) => void) => root.querySelectorAll<HTMLElement>(sel).forEach(b => (b.onclick = () => run(b))), name = root.querySelector<HTMLInputElement>("#pname"), code = root.querySelector<HTMLInputElement>("#pcode");
     const keep = () => { if (name) remember("name", cleanName(name.value)); }, go = () => { keep(); const c = readCode(code!.value); if (!c) { play("no"); this.note = `A code has ${CODE_LENGTH} letters and digits.`; this.onChange(); return; } play("click"); this.join(c); };
     on("[data-side]", b => { play("click"); this.listing = b.dataset.side === "online"; if (this.listing) this.online.now(); this.onChange(); });
+    this.online.wire(root);
     if (name) name.onchange = keep; if (code) code.onkeydown = e => { if (e.key === "Enter") go(); };
     on("[data-begin]", () => { keep(); play("click"); void this.begin(); }); on("[data-join]", go); on("[data-last]", () => { const c = this.last; keep(); play("click"); if (c) this.join(c); else this.onChange(); }); on("[data-make]", b => { play("click"); this.link?.send({ k: "host", id: Number(b.dataset.make) }); });
     on("[data-share]", () => { play("click"); void navigator.share({ title: "Rihla", text: `Play Rihla with me. The code of the party is ${this.code}.`, url: this.url }).catch(() => { /* closed again */ }); }); on("[data-exit]", () => { play("click"); this.leave(); });

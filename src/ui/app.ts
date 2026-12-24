@@ -10,7 +10,7 @@ import type { TwistId } from "../content/twists";
 import { gadgetLevel } from "../core/gadgets";
 import { countPlay, PLAYS, playsLeft } from "../core/plays";
 import { applyText, dayNow, recall, remember } from "../platform/device";
-import { BALANCE, COMEBACK } from "../content/balance";
+import { BALANCE, COMEBACK, PARTY } from "../content/balance";
 import { BOSSES } from "../content/foes";
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
 import { heroById, HEROES, type HeroId } from "../content/heroes";
@@ -206,6 +206,7 @@ export class App {
   }
   private wireParty() {
     this.online.looking = () => this.panels.open === "party" && this.party.listing;
+    this.online.onNews = text => this.hud.toast(esc(text)); this.online.onFriends = () => store(this.profile); this.online.onInvite = name => p.invite(name); this.online.mates = () => ({ names: p.members.map(m => m.name), full: p.members.length >= PARTY.max });
     this.online.onChange = () => {
       this.hud.online = this.online.count; if (this.panels.open !== "party") return;
       // only these parts are written anew, so that a code that is being typed stays
@@ -294,6 +295,7 @@ export class App {
   private frame(now: number) {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000 || 0)), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
+    this.online.show(this.root, !!g && !this.busy && !this.modal && !this.over && !this.film, !!g?.stage, code => { if (this.panels.open) this.panels.close(); this.party.join(code); });
     if (!g || this.busy || (this.film && !this.shared)) return;
     if (import.meta.env.VITE_TEST) this.test?.before(g);
     const m0 = this.shared;

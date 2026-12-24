@@ -1,3 +1,4 @@
+import { readFriends } from "./friends";
 import { noBinds, readBinds, type Binds, type WalkMode } from "./keys";
 import { needLevel, STAGES } from "../content/acts";
 import { STOCK_MAX, SUPPLIES, SUPPLY, supplyGold, type SupplyId } from "../content/supplies";
@@ -58,7 +59,7 @@ export interface Profile {
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
   units: Record<string, number[]>; team: string[];
   /** click: right mouse button walks and attacks, QWER are skills. keys: WASD walks. */
-  controls: WalkMode; /** Keys that the player changed. */ binds: Binds; /** The player chose how to walk. */ asked: boolean; sound: boolean; shake: boolean; /** Others may see that this player is online. */ seen: boolean;
+  controls: WalkMode; /** Keys that the player changed. */ binds: Binds; /** The player chose how to walk. */ asked: boolean; sound: boolean; shake: boolean; /** Others may see that this player is online. */ seen: boolean; /** Names of other players, see core/friends.ts. */ friends: string[];
   /** Scenes of the story that were seen, and whether they play by themselves. */
   story: string[]; scenes: boolean;
   /** How much Arabic the player knew at the start, as a place in ARABIC (content/arabic.ts); null: not asked yet. */
@@ -77,7 +78,7 @@ export const BAG_MAX = 48;
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {} });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, friends: [], story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -124,7 +125,7 @@ export function readProfile(raw: unknown): Profile {
   }
   const p: Profile = {
     ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: bagOf((Array.isArray(r.bag) ? r.bag : []).filter(validItem)),
-    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", binds: readBinds(r.binds), asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, seen: r.seen !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
+    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", binds: readBinds(r.binds), asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, seen: r.seen !== false, friends: readFriends(r.friends), scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
   p.arabic = typeof r.arabic === "number" ? num(r.arabic, 0, ARABIC.length - 1) : null; p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
