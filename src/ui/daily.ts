@@ -60,7 +60,7 @@ export class Daily {
 
   /* ---------- the windows ---------- */
   /** The way in, at the top of the travel window. */
-  card(): string { const d = dailyOf(this.profile(), this.day), s = this.stage(); return `<button class="today" data-daily><span><b>Dungeon of the day</b><small>${d.best ? `Your best time ${clock(d.best, true)}` : `${s.name}: one epic find`}</small></span><bdi lang="ar">${s.ar}</bdi></button>`; }
+  card(): string { const d = dailyOf(this.profile(), this.day), s = this.stage(); return `<button class="today" data-daily><span><b>Dungeon of the day</b><small>${d.best ? `Your best time ${clock(d.best, true)}` : "First win: one epic find"}</small></span><bdi lang="ar">${s.ar}</bdi></button>`; }
   /** alone: no friends in the party, because everyone races for themselves. */
   view(alone: boolean): string {
     const p = this.profile(), day = this.day, s = this.stage(), d = dailyOf(p, day), left = dailyLeft(p, day), end = (day + 1) * DAY_MS - this.now, hours = Math.floor(end / 3_600_000), wait = hours ? `${hours} ${hours === 1 ? "hour" : "hours"}` : `${Math.max(1, Math.floor(end / 60_000))} minutes`;
@@ -74,5 +74,5 @@ export class Daily {
   }
   open() { this.old = false; void this.load(); }
   turn(old: boolean) { this.old = old; void this.load(); }
-  help() { return `<p>Every day there is one new dungeon, the same for everyone. Its raiders are as strong as your hero, so you can join with any level.</p><p>The clock stops while a window is open, and while you answer questions. Your best time of ${DAILY.tries} tries counts.</p><p>There are no weapons here, because every type belongs to its own maps.</p>`; }
+  help() { return `<p>Every day there is one new dungeon, the same for everyone. Its raiders keep up with your hero, so you can join with any level.</p><p>The clock stops while a window is open, and while you answer questions. Your best time of ${DAILY.tries} tries counts.</p><p>There are no weapons here, because every type belongs to its own maps.</p>`; }
 }
