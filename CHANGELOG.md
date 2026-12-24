@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+Winning feels like winning, and good finds are easy to use.
+- **The end of a map is a small moment.** Your XP fills the bar, level by level, and then your finds appear one after the other, the rarest last. One tap shows everything at once, and the buttons work from the start. Before, the XP was not shown at all.
+- **Better finds are marked.** A green arrow shows what is better than what you wear, and one button puts all of it on. On the way a "Wear" button appears for some seconds, but never while raiders are close. What you wore before goes into your bag.
+- **Epic and legendary finds can be worn as soon as they are open.**
+- **Great moments look and sound different:** a new level, an epic find, a legendary find and a beaten leader each have their own, larger for what is rarer. Only short sound effects, no music. With "reduce motion" on your device nothing moves.
+
 ## 0.28.0
 Arabic taught the way strong research says it stays best.
 - **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.
