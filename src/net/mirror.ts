@@ -12,7 +12,7 @@ import { styleOf, type Item } from "../core/items";
 import { flood, type Spot, type Thing } from "../core/map";
 import { addGadget } from "../core/gadgets";
 import { addUnit } from "../core/merge";
-import { follow } from "../core/orders";
+import { follow, wayOut } from "../core/orders";
 import type { Player } from "../core/player";
 import { STOCK_MAX } from "../content/supplies";
 import { isOpen, newProfile, takeItem, tire, type Profile } from "../core/profile";
@@ -114,7 +114,7 @@ export class Mirror extends Game {
     this.clock += dt; this.time = this.clock; const now = this.clock - DELAY, me = this.me = this.playerOf(this.id)!, h = me.hero;
     for (const x of this.helds) if (x.t <= now) { const p = this.playerOf(x.e.p!); if (p && x.e.k === "begin") { const e = x.e, k = skillAt(p, e.index); if (k) p.hero.cast = { skill: k, index: Math.max(-1, e.index), t: 0, hit: false, angle: e.angle, to: p.hero, wind: e.wind, total: e.total }; } this.events.push(x.e); } this.helds = this.helds.filter(x => x.t > now);
     this.count_++;
-    if (!h.dead && !me.word && !this.over) { const i = follow(this, dt, input); this.tell(i, dt); this.stepHero(dt, { ...i, potion: false, supply: -1, tool: -1 }); } else { h.moving = false; this.tell({ ...input, x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, tool: -1, load: -1, unit: -1, aim: null }, dt); }
+    if (!h.dead && !me.word && !this.over) { const i = follow(this, dt, input); if (i.dodge && !i.aim && h.dodge <= 0 && Math.hypot(i.x, i.y) <= 0.2) { const a = wayOut(this); i.aim = { x: h.x + Math.cos(a) * 4, y: h.y + Math.sin(a) * 4 }; } this.tell(i, dt); this.stepHero(dt, { ...i, potion: false, supply: -1, tool: -1 }); } else { h.moving = false; this.tell({ ...input, x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, tool: -1, load: -1, unit: -1, aim: null }, dt); }
     this.was[(this.count_ % HISTORY) * 2] = h.x; this.was[(this.count_ % HISTORY) * 2 + 1] = h.y;
     if ((me.flowWait -= dt) <= 0) { me.flowWait = 0.5; flood(this.map, h, 26, me.flow); }
     for (const p of this.players) { if (p === me) continue; const o = p.hero; this.slide(o, now); o.flash = Math.max(0, o.flash - dt); o.dodge = Math.max(0, o.dodge - dt); const c = o.cast; if (c) { c.t += dt; if (c.t >= c.wind) c.hit = true; if (c.t >= c.total) o.cast = null; } }

@@ -36,7 +36,7 @@ export class Player {
   /** Chain ball: attacks without a pause. Double blade: turns that still come, and seconds until the next. Crook: the raider the companions go for, and how long. */
   swing = 0; turns = 0; turnWait = 0; flock = 0; flockTime = 0;
   /** Hits since the last bit of rind. */ rind = 0; /** Seconds until the next special arrow. */ tipWait = 0;
-  blows = 0; harvest = 0; harvestTime = 0; switched = false; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
+  blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
   takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };
