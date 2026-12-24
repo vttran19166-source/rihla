@@ -15,7 +15,7 @@ export const BALANCE = {
   vigorMax: 100, vigorPerSecond: 5, vigorPerHit: 6, dodgeCost: 12, staminaPotion: 60, staminaTime: 8,
   /** Food: for so many seconds, so much more damage or less hurt. */
   foodTime: 15, foodPower: 0.3, foodGuard: 0.3,
-  dodgeTime: 0.32, dodgeSpeed: 13, dodgeCharges: 2, dodgeRecharge: 2.4,
+  dodgeTime: 0.32, dodgeSpeed: 13, dodgeCharges: 2, dodgeRecharge: 2.4, /** Seconds that a dodge pressed too early is kept. */ dodgeKeep: 0.25,
   /** So many raiders may strike at the same moment; half a raider more with every region. */
   strikers: 4,
   potionHeal: 0.4, potionCooldown: 5,

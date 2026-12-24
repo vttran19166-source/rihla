@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.0
+- **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.
+- **A dodge is easier to get right.** Pressed a moment too early, it now comes as soon as it can. Without a direction your hero rolls out of the red and away from raiders, not into them. This works on a computer too.
+- **New places for your thumbs.** Dodge is bigger and right beside attack, and your thumb can slide onto it. Skills lie around them, the rest further out. The left side is free for walking, and sideways the middle of the screen stays clear.
+- **Close is good enough.** A touch just beside a button counts for that button. A short touch of the thumb that walks no longer sends your hero somewhere.
+- **Health and stamina are bars at the top** on phones, no longer under your thumb.
+- **Back button and swipes from the edge** open the menu first and do not leave the game at once. On Android the menu has a switch for the full screen.
+- A phone that cannot keep up gets a slightly softer picture by itself. Pictures of equipment load while you choose your hero.
+
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
 - Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.

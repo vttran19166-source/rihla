@@ -10,3 +10,14 @@ export const remember = (key: string, value: string) => { try { localStorage.set
 
 /** The number of today, where the player is. */
 export const dayNow = () => dayOf(Date.now(), new Date().getTimezoneOffset());
+
+/** The whole screen: Android has it, Safari on an iPhone does not. */
+export const canFill = () => isTouch() && !!document.fullscreenEnabled;
+export const filled = () => !!document.fullscreenElement;
+export async function fillScreen(on: boolean) { try { if (on) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); else if (filled()) await document.exitFullscreen(); } catch { /* the browser refused */ } }
+/** The back button, or a swipe from the edge of the screen, first comes here. The answer false lets the next one leave the page. */
+export function guardBack(back: () => boolean) {
+  let held = false; const hold = () => { if (!held) { held = true; history.pushState({ rihla: 1 }, "", location.href); } };
+  // a browser only counts a step that follows a touch
+  addEventListener("pointerup", hold); addEventListener("popstate", () => { held = false; if (back()) return; history.back(); });
+}
