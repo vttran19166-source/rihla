@@ -24,6 +24,10 @@ export interface Profile {
   cleared: Record<string, number>; tier: number;
   /** Arabic words answered right, and how often. */
   words: Record<string, number>;
+  /** When a word comes back: the number of the day, and its step in GAPS (core/words.ts). Words from before 0.16 have none until they are answered. */
+  review: Record<string, [day: number, step: number]>;
+  /** The number of the day where the player is. The page sets it; it is not a part of the save. */
+  today: number;
   /** Looks that were ever found, as "base.style". They can be shown over any item. */
   looks: string[];
   /** Arabic words that have to be answered before a new map opens. */
@@ -54,7 +58,7 @@ export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -104,6 +108,7 @@ export function readProfile(raw: unknown): Profile {
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
+  p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);

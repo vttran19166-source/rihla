@@ -45,7 +45,8 @@ import { Mirror } from "../net/mirror";
 import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
-const store = (p: Profile) => account.store(p);
+/** The day is not saved: otherwise a page that only stands open would have something new every morning. */
+const store = (p: Profile) => { p.today = dayNow(); account.store({ ...p, today: 0 }); };
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
   profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number; level: number }[] = []; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited();
@@ -69,12 +70,12 @@ export class App {
     };
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
-    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) this.party.link?.hurry(); if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
+    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.profile.today = dayNow(); this.party.link?.hurry(); } if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
     await Promise.all([this.scene.start(this.root), loadHeads()]); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
-    if (!ALONE) await passGate(this.screen); this.profile = account.load(); fillBoard(this.profile, Math.random); this.applySettings();
+    if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
     requestAnimationFrame(t => this.frame(t));
     void this.party.look().then(() => { if (this.pending && !this.party.ready) this.pending = null; }); if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }

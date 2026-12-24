@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+- **Arabic words come back just before you would forget them.** After a right answer a word returns after 1 day, then 3 days, a week, two weeks, a month and two months. A mistake brings it back at once, and then it starts again with a day.
+- **No extra work.** The gate, the school, word chests, sealed finds, the notice board and the ten words in front of a leader ask the words that are due first.
+- **You see it.** After a right answer the game says when the word comes back. At the cook, words of today stand first, and "Refresh" asks them.
+- Your words and dots stay as they are. Words you already know get their first day when you answer them again.
+
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
 - **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.

@@ -24,14 +24,15 @@ import { heroGauges, itemGauges } from "../core/gauges";
 import { STRENGTHS, strengthsOf } from "../core/strengths";
 import { dressed } from "../core/look";
 import { BAG_MAX, bagPrice, biggerBag, buyItem, canHide, canWear, cookOne, hasLook, heroOf, isOpen, isReached, lookBase, nextStage, repairAll, repairAllCost, scrapAll, scrapItem, setDye, setLook, tierOpen, tooLow, upgradeItem, wearItem, type Profile } from "../core/profile";
-import { seeded, shuffle } from "../core/rng";
+import { seeded } from "../core/rng";
 import { SCENES, type StoryScene } from "../content/story";
 import { canWatch } from "../core/story";
 import { SUPPLIES, SUPPLY, STOCK_MAX, supplyGold, type SupplyId } from "../content/supplies";
 import { BOUNTY_KINDS, bountyDone, bountyPay, claim } from "../core/bounties";
 import { account, ALONE } from "../platform/account";
 import { canSpeak, dayNow, recall, remember, speak } from "../platform/device";
-import { answered, knows, metWords, questionFor, sealOf, WORDS, type Question } from "../core/words";
+import type { Word } from "../core/game";
+import { answered, backIn, dueWords, knows, metWords, pickWord, questionFor, sealOf, WORDS, type Question } from "../core/words";
 import { questionView, wireQuestion } from "./quiz";
 import type { Party } from "./party";
 import { play } from "../platform/sound";
@@ -40,7 +41,7 @@ import { artUrl, faceOf, pictureOf } from "../render/art";
 import { BOSSES, FOES } from "../content/foes";
 import { heroView } from "../render/rig";
 import { rarityColor } from "../render/shapes";
-import { bars, coins, pips, price, tabs, type Money } from "./parts";
+import { backText, bars, coins, pips, price, tabs, type Money } from "./parts";
 import { $, esc, icon } from "./dom";
 
 /** Where a type of weapon is found, in words. */
@@ -101,7 +102,7 @@ export class Panels {
       case "story": return "<p>Scenes in easy Arabic. Each one plays before a new map, and after a leader is beaten. Here you can watch them again.</p><p>Hide the English with EN when you want to try it on your own.</p>";
       case "challenge": return "<p>Choose what makes this map harder. Every star gives better loot, and with enough stars you win a gadget.</p>";
       case "hero": return "<p>Each hero has their own level and equipment. Gold, scrap and the bag are shared.</p>";
-      case "cook": return this.words ? "<p>Each right answer pays 3 scrap. The better you know a word, the harder the question. Words on the road signs are collected here.</p>" : `<p>Every map starts with ${SUPPLY.health.free} health potions and ${SUPPLY.stamina.free} stamina potion for free. The rest comes from here, and what you do not use you keep. Raiders and jars drop herbs.</p>`;
+      case "cook": return this.words ? "<p>Each right answer pays 3 scrap. The better you know a word, the harder the question. A word comes back just before you would forget it: after a day, then 3 days, a week, and later still. A mistake brings it back sooner. Words on the road signs are collected here.</p>" : `<p>Every map starts with ${SUPPLY.health.free} health potions and ${SUPPLY.stamina.free} stamina potion for free. The rest comes from here, and what you do not use you keep. Raiders and jars drop herbs.</p>`;
       case "units": { const size = teamSize(p); return `<p>Companions fight at your side. Two equal ones merge into one with a star more, with a stronger passive and ability.</p>${size < 3 ? `<p>One more can walk along after ${size === 1 ? 4 : 12} maps.</p>` : ""}`; }
       case "tasks": return "<p>Work for travelers. It counts on every map, also on old ones.</p>";
       case "village": return `<p>${plotById(this.plot).about}</p><p>Free captured travelers to bring more people here.</p>`;
@@ -267,8 +268,9 @@ export class Panels {
   private cook(): string {
     const p = this.profile(), head = tabs("data-words", [["", "Kitchen"], ["1", `Words${p.lesson.length ? ` <em>${p.lesson.length}</em>` : ""}`]], this.words ? "1" : "");
     if (!this.words) return `${head}<div class="list">${SUPPLIES.map(s => { const gold = supplyGold(s, heroOf(p).level); return `<div class="sk"><span class="ic" style="background:${s.color}">${icon(s.id)}<em>${p.stock[s.id]}</em></span><div><b>${s.name}</b> <bdi lang="ar">${s.ar}</bdi><p>${s.info}</p></div><button data-make="${s.id}" aria-label="Cook ${s.name}" ${p.herbs < s.herbs || p.gold < gold || p.stock[s.id] >= STOCK_MAX ? "disabled" : ""}>${price({ gold, herbs: s.herbs })}</button></div>`; }).join("")}</div>`;
-    const known = metWords(p), q = this.asked, wait = p.lesson.length;
-    return `${head}${q ? questionView(q.q, q.done) + (q.done !== null ? '<div class="row wide"><button class="main" data-word>Another word</button></div>' : "") : `<div class="row wide">${wait ? `<button class="main" data-learn>Answer ${wait} ${wait === 1 ? "word" : "words"} for the gate</button>` : ""}<button class="${wait ? "" : "main"}" data-word>Ask me a word</button></div>`}<h3>Your words</h3>${bars([{ name: "Met", text: `${known.length}/${WORDS.length}`, part: known.length / WORDS.length }, { name: "Known well", text: String(known.filter(w => knows(p, w) >= 4).length), part: known.filter(w => knows(p, w) >= 4).length / WORDS.length }])}<div class="words">${known.map(x => `<button data-say="${x.ar}"><bdi lang="ar">${x.ar}</bdi><span>${x.tr}</span><b>${picture(x.pic)} ${esc(x.en)}</b>${pips(Math.min(4, knows(p, x)), 4)}</button>`).join("") || '<p class="hint">Words on the road signs are collected here.</p>'}</div>`;
+    const known = metWords(p), due = dueWords(p), rest = known.filter(w => !due.includes(w)), q = this.asked, wait = p.lesson.length;
+    const grid = (list: Word[]) => `<div class="words">${list.map(x => `<button data-say="${x.ar}"><bdi lang="ar">${x.ar}</bdi><span>${x.tr}</span><b>${picture(x.pic)} ${esc(x.en)}</b>${pips(Math.min(4, knows(p, x)), 4)}</button>`).join("")}</div>`;
+    return `${head}${q ? questionView(q.q, q.done) + (q.done !== null ? `<p class="returns">${backText(backIn(p, q.q.word))}</p>` + '<div class="row wide"><button class="main" data-word>Another word</button></div>' : "") : `<div class="row wide">${wait ? `<button class="main" data-learn>Answer ${wait} ${wait === 1 ? "word" : "words"} for the gate</button>` : ""}<button class="${wait ? "" : "main"}" data-word>${due.length ? `Refresh ${due.length} ${due.length === 1 ? "word" : "words"}` : "Ask me a word"}</button></div>`}<h3>Your words</h3>${bars([{ name: "Met", text: `${known.length}/${WORDS.length}`, part: known.length / WORDS.length }, { name: "Known well", text: String(known.filter(w => knows(p, w) >= 4).length), part: known.filter(w => knows(p, w) >= 4).length / WORDS.length }])}${due.length ? `<h3>Back today</h3>${grid(due)}${rest.length ? `<h3>Later</h3>${grid(rest)}` : ""}` : rest.length ? grid(rest) : '<p class="hint">Words on the road signs are collected here.</p>'}`;
   }
   private repair() { const p = this.profile(), c = repairAllCost(p); return `<button class="main" data-repair ${c && p.gold ? "" : "disabled"}>Repair all ${price({ gold: c })}</button>`; }
   private bagMore() { const p = this.profile(), c = bagPrice(p); return p.bagSize >= BAG_MAX ? "" : `<button data-bagmore ${p.gold < c ? "disabled" : ""}>${BALANCE.bagStep} more places ${price({ gold: c })}</button>`; }
@@ -356,7 +358,7 @@ export class Panels {
     if (this.open === "party") this.friends.wire(this.root); this.on("[data-party]", () => this.show("party"));
     this.on("[data-hero]", e => this.onHero(e.dataset.hero as HeroId)); this.on("[data-camp]", () => this.onCamp()); this.on("[data-sound]", () => { p.sound = !p.sound; this.onSound(); this.changed(true); }); this.on("[data-voice]", () => { remember("voice", recall("voice") === "yes" ? "no" : "yes"); play("click"); this.paint(); }); this.on("[data-shake]", () => { p.shake = !p.shake; this.onSound(); this.changed(true); });
     this.on("[data-account]", () => { play("click"); this.onAccount(); }); this.on("[data-wipe]", () => { if (this.sure) return this.onReset(); this.sure = true; this.paint(); });
-    this.on("[data-word]", () => { const all = shuffle(metWords(p), Math.random).sort((a, b) => knows(p, a) - knows(p, b)), w = all.length > 4 ? all[Math.floor(Math.random() * Math.min(all.length, 8))]! : WORDS[Math.floor(Math.random() * 5)]!; this.asked = { q: questionFor(p, w, Math.random, canSpeak()), done: null }; this.paint(); if (this.asked.q.ask === "hear") speak(w.ar); });
+    this.on("[data-word]", () => { const all = metWords(p), w = all.length > 4 || dueWords(p).length ? pickWord(p, all, Math.random) : WORDS[Math.floor(Math.random() * 5)]!; this.asked = { q: questionFor(p, w, Math.random, canSpeak()), done: null }; this.paint(); if (this.asked.q.ask === "hear") speak(w.ar); });
     if (this.open === "cook" && this.words && this.asked?.done === null) { const a = this.asked; wireQuestion(this.root, a.q, (right, given) => { a.done = given; answered(p, a.q.word, right); if (right) p.scrap += 3; if (a.q.ask !== "hear") speak(a.q.word.ar); play(right ? "win" : "no"); this.onChange(); this.paint(); }); }
   }
 }

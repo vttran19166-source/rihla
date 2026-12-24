@@ -9,7 +9,7 @@ import type { Prop } from "./map";
 import { countOf, starOf } from "./merge";
 import { BAG_MAX, collect, heroOf, type Profile } from "./profile";
 import type { Rng } from "./rng";
-import { knows, lessonOf, metWords } from "./words";
+import { byNeed, lessonOf, metWords } from "./words";
 import type { Word } from "./game";
 
 /** A companion on its way. left: maps until it is back; 0 waits to be welcomed. */
@@ -46,8 +46,8 @@ export function harvest(p: Profile): boolean {
 
 /* ---------- the teacher ---------- */
 export const lessonReady = (p: Profile) => plotLevel(p, "school") > 0 && p.village.lessons > 0;
-/** Two new words, and the ones that are known least. */
-export function schoolWords(p: Profile, rng: Rng): Word[] { const fresh = lessonOf(p, 2), old = metWords(p).filter(w => !fresh.includes(w)).map(w => ({ w, k: Math.min(4, knows(p, w)) + rng() * 0.9 })).sort((a, b) => a.k - b.k).map(x => x.w); return [...fresh, ...old].slice(0, VILLAGE.words); }
+/** Two new words, and the ones that most need an answer. */
+export function schoolWords(p: Profile, rng: Rng): Word[] { const fresh = lessonOf(p, 2, rng), old = byNeed(p, metWords(p).filter(w => !fresh.includes(w)), rng); return [...fresh, ...old].slice(0, VILLAGE.words); }
 export const lessonPay = (p: Profile) => Math.round(xpNeeded(heroOf(p).level) * VILLAGE.xp[Math.max(1, plotLevel(p, "school")) - 1]!);
 /** All words were right. Gives how many levels were gained, or -1. */
 export function endLesson(p: Profile): number { if (!lessonReady(p)) return -1; p.village.lessons--; return heroOf(p).level >= BALANCE.levelMax ? 0 : gainXp(heroOf(p), lessonPay(p)); }

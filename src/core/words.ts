@@ -23,19 +23,41 @@ export const sealOf = (rarity: number) => (rarity >= 4 ? 3 : 2);
 export const met = (p: Profile, w: Word) => p.words[w.ar] !== undefined;
 export const knows = (p: Profile, w: Word) => p.words[w.ar] ?? 0;
 export const metWords = (p: Profile) => ALL.filter(w => met(p, w));
-/** The words that a map teaches: the next new ones, and the weakest when all have been met. */
-export const lessonOf = (p: Profile, n = LESSON) => { const fresh = WORDS.filter(w => !met(p, w)).slice(0, n), phrase = metWords(p).length >= PHRASE_FROM ? PHRASES.find(w => !met(p, w)) : undefined; return [...fresh, ...(phrase ? [phrase] : []), ...(fresh.length < n ? metWords(p).sort((a, b) => knows(p, a) - knows(p, b)).slice(0, n - fresh.length) : [])]; };
+/** Days until a word comes back: each right answer on time moves it one step on, a mistake brings it back to the start. */
+export const GAPS = [0, 1, 3, 7, 14, 30, 60] as const;
+/** The word should come back today. A date further away than its step allows comes from a clock that was wrong, and counts as today. */
+export function isDue(p: Profile, w: Word) { const r = p.review[w.ar]; return !!r && (r[0] <= p.today || r[0] - p.today > GAPS[r[1]]!); }
+/** Days until the word comes back; 0 is today, null when it has no date yet. */
+export const backIn = (p: Profile, w: Word) => { const r = p.review[w.ar]; return r ? (isDue(p, w) ? 0 : r[0] - p.today) : null; };
+export const dueWords = (p: Profile) => ALL.filter(w => isDue(p, w));
+/** How much a word needs an answer: the more of its time is over, the nearer it is to being forgotten. Words without a date, also all of a save from before 0.16, come in between, the weakest first. Below 0: not yet. */
+function need(p: Profile, w: Word) {
+  const r = p.review[w.ar]; if (!r) return 1.5 - 0.25 * Math.min(4, knows(p, w));
+  return isDue(p, w) ? (Math.max(0, p.today - r[0]) + 1) / Math.max(0.5, GAPS[r[1]]!) : p.today - r[0];
+}
+/** The same words, the ones that most need an answer first. */
+export function byNeed(p: Profile, words: readonly Word[], rng: Rng): Word[] { const n = new Map(words.map(w => [w, need(p, w)])); return shuffle(words, rng).sort((a, b) => n.get(b)! - n.get(a)!); }
+/** One word to ask now: one that is due, or else one of those that need it most. */
+export function pickWord(p: Profile, words: readonly Word[], rng: Rng): Word { const all = byNeed(p, words, rng), due = all.filter(w => isDue(p, w)), from = due.length ? due : all; return from[Math.floor(rng() * Math.min(12, from.length))]!; }
+/** The words that a map teaches: the next new ones, and the ones that need it most when all have been met. */
+export const lessonOf = (p: Profile, n = LESSON, rng: Rng = Math.random) => { const fresh = WORDS.filter(w => !met(p, w)).slice(0, n), phrase = metWords(p).length >= PHRASE_FROM ? PHRASES.find(w => !met(p, w)) : undefined; return [...fresh, ...(phrase ? [phrase] : []), ...(fresh.length < n ? byNeed(p, metWords(p), rng).slice(0, n - fresh.length) : [])]; };
 export function meet(p: Profile, w: Word) { p.words[w.ar] ??= 0; }
-/** Remembers an answer. A mistake makes the word come back sooner. */
-export function answered(p: Profile, w: Word, right: boolean) { p.words[w.ar] = Math.max(0, knows(p, w) + (right ? 1 : -1)); if (right) { p.lesson = p.lesson.filter(a => a !== w.ar); countWord(p); } }
-/** After a map: its words and a few weak older ones have to be answered before a new map opens. */
+/** Counts an answer and sets the day when the word comes back. An early right answer leaves the day as it is, so a word cannot be pushed away by asking it often. */
+export function noteAnswer(p: Profile, w: Word, right: boolean) {
+  const n = (p.words[w.ar] = Math.max(0, knows(p, w) + (right ? 1 : -1))), r = p.review[w.ar]; if (right && r && !isDue(p, w)) return;
+  // a word that was known before it had a date does not start all over
+  const step = !right ? 0 : r ? Math.min(GAPS.length - 1, r[1] + 1) : Math.min(3, n); p.review[w.ar] = [p.today + GAPS[step]!, step];
+}
+/** Remembers an answer that the player gave outside of the rules of a map. */
+export function answered(p: Profile, w: Word, right: boolean) { noteAnswer(p, w, right); if (right) { p.lesson = p.lesson.filter(a => a !== w.ar); countWord(p); } }
+/** After a map: its words and a few older ones that are due have to be answered before a new map opens. */
 export function setLesson(p: Profile, words: Word[], rng: Rng) {
   for (const w of words) meet(p, w);
-  const old = shuffle(metWords(p).filter(w => !words.includes(w) && !p.lesson.includes(w.ar)), rng).sort((a, b) => Math.min(4, knows(p, a)) - Math.min(4, knows(p, b))).slice(0, REVIEW);
+  const old = byNeed(p, metWords(p).filter(w => !words.includes(w) && !p.lesson.includes(w.ar)), rng).slice(0, REVIEW);
   p.lesson = [...new Set([...p.lesson, ...words.map(w => w.ar), ...old.map(w => w.ar)])].slice(-LESSON_MAX);
 }
-/** Words for a sealed find: weak ones first, never the same twice. */
-export function sealWords(p: Profile, n: number, rng: Rng): Word[] { const all = metWords(p), pool = all.length >= n ? all : [...all, ...WORDS.filter(w => !met(p, w)).slice(0, n - all.length)]; return shuffle(pool, rng).sort((a, b) => Math.min(3, knows(p, a)) - Math.min(3, knows(p, b))).slice(0, Math.max(n, Math.min(pool.length, n * 3))).sort(() => rng() - 0.5).slice(0, n); }
+/** Words for a sealed find: the ones that need it most, never the same twice. */
+export function sealWords(p: Profile, n: number, rng: Rng): Word[] { const all = metWords(p), pool = all.length >= n ? all : [...all, ...WORDS.filter(w => !met(p, w)).slice(0, n - all.length)]; return shuffle(byNeed(p, pool, rng).slice(0, n), rng); }
 
 /** mean: Arabic, choose the picture. read: Arabic, choose the English, without a picture. write: picture, choose the Arabic. hear: only the sound. spell: put the letters in order, or the words of a phrase. */
 /** say: picture and meaning, said aloud. */
