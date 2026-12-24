@@ -12,7 +12,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 6;
+export const PROTOCOL = 9;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -40,7 +40,7 @@ export function readMessage(raw: unknown): ToServer | null {
     case "i": {
       if (!isNum(m.x, 1.01) || !isNum(m.y, 1.01)) return null;
       const aim = Array.isArray(m.aim) && isNum(m.aim[0], 1000) && isNum(m.aim[1], 1000) ? ([m.aim[0], m.aim[1]] as [number, number]) : null;
-      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 2, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
+      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 3, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
     }
     case "hello": return { k: "hello", v: whole(m.v, 0, 1e6, 0), name: cleanName(m.name), key: typeof m.key === "string" ? m.key.slice(0, 40) : "", me: m.me };
     case "gear": return { k: "gear", me: m.me };
@@ -90,9 +90,9 @@ export type ToClient =
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
 export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "tired", "gadget", "stars"]);
-export const SHAPES: Area["shape"][] = ["circle", "cone", "line"];
-export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net"];
-export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel"];
+export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
+export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout"];
+export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin"];
 export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
 export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];
 export const r2 = (n: number) => Math.round(n * 100) / 100;

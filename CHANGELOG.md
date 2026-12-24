@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.12.0
+- **All windows are calmer and simpler.** Far fewer words, thinner lines, and one clear thing to do. What a window explains is behind its new "?" button.
+- **Bars instead of numbers in a row.** Your hero, every item, skill and companion shows its values as bars. An item shows in green what you win and in red what you lose compared with what you wear; at the smith you see what one step adds.
+- **Tap for more.** What you tap opens at the lower edge with its buttons always in reach. The rest is under "More about it".
+- **Bag:** items, looks, gadgets and treasures are four tabs. Merging all, scrapping, repairing and more places are under "Tidy up".
+- **Travel:** tap a place on the map to see it, then press Go. **Companions, gadgets and heroes** are pictures to choose from.
+- **While playing:** the goal has a bar, and the name of your class no longer takes up room.
+
+## 0.11.1
+- **Fixed: the screen stood still for a party on Melon Camp,** and on the other four maps with a leader, while the fight went on. The picture of the leader was not loaded when playing together.
+
+## 0.11.0
+- **Five rare weapons that play differently,** one for each class, from Canyon Mouth on. **Double blade** (Swordsman): turns all around you while you walk and knocks shots away. **Javelins** (Archer): stay stuck in a raider, and the third tears them all loose. **Chain ball** (Heavy Swordsman): crashes down far away, harder with every attack without a pause. **Shepherd's crook** (Support): pulls raiders close and sends your companions after them. **Twin sickles** (Assassin): leap at raiders and slip away.
+- **Every weapon has its own maps.** The travel window shows which types a map has, and every weapon shows where its type is found. The first time you reach the goal of a map with a rare type, it drops for certain. The trader and companion missions no longer bring weapons. Everything you already have stays.
+- **Seven abilities that any weapon can have,** by chance: healing with your hits, faster with every hit, a rind that absorbs damage, a second strike, a pull, a stun, and raiders that burst. Every Rare weapon has an ability now, and some Fine ones.
+- **Eleven new named weapons:** one for each rare type, and Champion's Blade, Evening Storm, Echo of the Valley, The Whirlpool, Three Strings and Two Wings.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.10.0
+- **Every raider has a trick of its own.** The Lemon Bandit takes gold and runs, the Sandstone Golem digs and comes up under you, the Carrot Guard has to be hit from behind, corn pops, the Radish Scout calls the next group, onions lose their layers, and so on: 22 new tricks. The Tomato stays simple.
+- **The five leaders fight like the fruit or vegetable they are.** The melon has a hard rind to crack, spits seeds and rolls; the orange strikes in slices, squirts juice and throws peel that comes back; the carrot dives into the earth and lets carrots grow; the pepper breathes hot and leaves the ground burning; the eggplant sends vines, drops fruit, swells up and has a skin that arrows bounce off.
+- **Juice on the ground** slows heroes.
+- **Travel window:** "Who waits here" shows every raider of a region and what it does.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.9.1
+- **Speak Arabic.** Chests, the pay for work on the notice board, and half of the questions at the gate, at school and for sealed finds now ask you to say the word aloud. Press the microphone and speak. A word you know well is asked without showing it.
+- **Call your companions.** Press the microphone next to them (or H) and say تَعَالَ, "come": they run to you, and those who are knocked out get up again. It works once every 20 seconds.
+- **Nobody gets stuck.** Without a microphone, or when the browser cannot listen, you choose the answer as before. After two tries that were not understood you may choose too. Being misheard is never counted as a mistake.
+- **Ten new words** with a doubled letter: duck, pear (إِجَّاص), tractor, jar, fridge, pomegranate, submarine, cat, apple and peas. Together with car, bicycle, umbrella, gift, glasses and triangle they come early now.
+- The menu has a switch between speaking and choosing.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.9.0
 - **The camp grows.** Free the captured travelers on the road and they come to live with you: a farmer, a teacher, a carpenter and a stable keeper. Each has a place that you build with gold and scrap, in five levels, and you see it grow. Whoever has already freed travelers finds them in camp at once.
 - **Field:** herbs grow with every map you beat; later also dates of strength and lentil soup.

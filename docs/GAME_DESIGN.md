@@ -17,6 +17,11 @@ A player with a mouse is asked once how the hero should walk; the menu shows bot
 
 **WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
 
+## Windows
+One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
+
+**Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
+
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
 - **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
@@ -42,7 +47,7 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 The start screen shows bars for health, armor, strength (one basic attack, on average), speed (walking), range, stamina and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
 
 ## Weapon types
-Each class has three types of weapon. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+Each class has four types of weapon: three ordinary ones and a rare one. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
 | Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
@@ -61,6 +66,36 @@ Each class has three types of weapon. The type decides the basic attack and the 
 | Assassin | Bow and daggers | Arrow, arrow, two arrows; stab, stab, full turn | **Switch:** The first hit after changing between bow and daggers is 60% harder |
 | Assassin | Throwing knives | Three knives, three knives, seven knives | **Cripple:** Every hit slows raiders by 25% |
 | Assassin | Ring blade | Ring, ring, two rings | **Return:** On the way back it hits 40% harder |
+| Swordsman | Double blade (rare) | Turn, turn, turn, wide turn, all while walking | **Turned aside:** While you attack, 40% of what raiders shoot or throw at you is knocked away |
+| Archer | Javelins (rare) | Throw, throw, long throw through everyone | **Barbs:** The third javelin in the same raider tears them all loose for 100% damage |
+| Heavy Swordsman | Chain ball (rare) | Far crash, far crash, wide swing around you | **Full swing:** Every attack without a pause makes the next one 8% harder, up to five times |
+| Support | Shepherd's crook (rare) | Hook, hook, sweep that stuns | **Flock:** Your companions go for the raider you hit and hit it 35% harder |
+| Assassin | Twin sickles (rare) | Leap; cut, cut, cut, full turn | **Slip away:** After a leap that hits, nothing can hurt you for 0.3 seconds |
+
+**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. From Canyon Mouth on, every map without a leader has a rare type too: about a third of the weapons found there is of that type, and the first time a hero reaches the goal of such a map it drops for certain. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn` in `src/content/weapons.ts`.
+
+| Class | Weapon | Maps |
+|---|---|---|
+| Swordsman | Curved sword | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Swordsman | Long sword | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Swordsman | Twin swords | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Swordsman | Double blade (rare) | 17, 22, 27 |
+| Heavy Swordsman | Greatsword | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Heavy Swordsman | Hammer | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Heavy Swordsman | Battle axe | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Heavy Swordsman | Chain ball (rare) | 16, 23, 26 |
+| Support | Spear | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Support | Mace and shield | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Support | Sling staff | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Support | Shepherd's crook (rare) | 14, 20, 25 |
+| Archer | Bow | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Archer | Crossbow | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Archer | Short bow | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Archer | Javelins (rare) | 15, 21, 28 |
+| Assassin | Bow and daggers | 1, 4, 9, 12, 14, 17, 19, 22, 27, 30 |
+| Assassin | Throwing knives | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
+| Assassin | Ring blade | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
+| Assassin | Twin sickles (rare) | 13, 19, 29 |
 
 **Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
 
@@ -110,7 +145,47 @@ Travelers who were freed come to live in the camp. After the first map with capt
 **Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
 
 ## Raiders
-Seven ways to fight: hit, throw, charge, slam, guard (blocks half until broken), burst, and split into two. Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders of a region have nine kinds of moves in a fixed order that can be learned, and get faster below half health.
+Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window when its face is tapped):
+
+| Raider | Trick |
+|---|---|
+| Tomato | None: the first raider to learn from |
+| Blueberry | Splits into two little berries |
+| Carrot Guard | Shield covers the front; from behind +30% damage, past the guard. It turns slowly |
+| Eggplant Runner | Runs until something stops it; a wall makes it dizzy for 2 seconds |
+| Pumpkin Stomper | A second, wider ring after the stomp, safe in the middle |
+| Pineapple Thrower | Throws a pineapple that bursts where it lands |
+| Lemon Bandit | Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
+| Orange Bandit | Charges twice |
+| Plated Potato | Rolls and bounces off walls |
+| Sandstone Golem | Digs and comes up under the hero; cannot be hit below ground |
+| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group |
+| Onion Fighter | Four layers; 15% faster with each one lost |
+| Beet Thrower | Puddles that slow heroes to 55% |
+| Iron Sweet Potato | Stomp throws the hero far back |
+| Canyon Golem | Rocks fall where its charge ends; they hit raiders too |
+| Chili Spearman | Spears leave a hot spot |
+| Pepper Knight | Stops arrows for everyone behind it while its guard holds |
+| Corn Lancer | Popcorn all around at half health |
+| Broccoli Boxer | Three punches, then a pause |
+| Storm Golem | Three strikes of lightning after its stomp; they hit raiders too |
+| Coconut Brute | Hard shell, then +35% damage |
+| Artichoke Archer | Jumps back, three arrows in a row |
+| Pumpkin Knight | Loses its armor at half health: faster, but takes more |
+| Bursting Durian | Bursts |
+| Night Golem | Breaks into three small stones |
+
+**Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
+
+| Leader | Own moves |
+|---|---|
+| Melon Warlord | Rind (half damage until cracked, then dizzy and in a pool of juice), seeds from side to side, rolling, juice where he lands |
+| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
+| Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots |
+| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
+| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
+
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health.
 
 ## Maps
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
@@ -172,13 +247,27 @@ The first map gives the first gadget. Others come from leaders, runaways and cha
 Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 26 abilities, 23 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 33 abilities, 34 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
 
 **Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
 **For any class.** Weapons of every class can drop; at least a third are for your own. A weapon of another class shows whose it is, and waits in the shared bag until you play that class. Every picture of an item shows its level.
 
-**Named items.** A Legendary find is always one of these:
+**Abilities of weapons.** These seven are only on weapons, but on every type of weapon, by chance:
+
+| Ability | What it does |
+|---|---|
+| of Sweet Juice | Hits heal you for 4% of the damage they do, at most 2% of your health at once |
+| of Rising Speed | Every hit makes you attack 4% faster for 3 seconds, up to 40% |
+| of the Thick Rind | Every 5th hit gives you a rind that absorbs damage: 5% of your health, up to 20% |
+| of the Second Strike | One hit in six strikes twice |
+| of the Pulled Net | Every 5th attack pulls the raiders around you close |
+| of the Heavy Hand | One hit in ten stuns for 0.8 seconds |
+| of Ripe Fruit | Raiders you defeat burst and hurt everyone close by |
+
+The rind is shown as a pale edge over the life globe. It takes damage before health does, and stays until it is used up or the map ends.
+
+**Named items.** A Legendary find is always one of these. Types with more than one give one of them by chance:
 
 | Named item | Place | What only this one does |
 |---|---|---|
@@ -205,6 +294,17 @@ Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak.
 | Mountain Goat | Legs | One more dodge |
 | Dune Walker | Boots | Walking leaves burning sand behind you |
 | Cloak of the Night | Cloak | After a dodge nothing hurts you for one more second |
+| Champion's Blade | Greatsword | Hits 25% harder and throws raiders far back |
+| Evening Storm | Short bow | You shoot 35% faster |
+| Echo of the Valley | Spear | Reaches 30% further, and one hit in three strikes twice |
+| The Whirlpool | Hammer | Crashes are a third wider and pull in everyone within 4 steps |
+| Three Strings | Crossbow | Shoots three bolts at once, and one in three jumps on to another raider |
+| Two Wings | Crossbow | Shoots 50% faster with lighter bolts, at two raiders at once |
+| East and West | Double blade | After the last turn of a chain the blades go on turning around you, three more times |
+| Reed Thicket | Javelins | Javelins that tear loose fly on into every raider nearby and stay stuck there |
+| Landslide | Chain ball | At full swing, two more crashes land beside every crash |
+| The Herder | Shepherd's crook | The last attack of a chain pulls in all raiders within 4.5 steps, and your companions hit 35% harder for 3 seconds |
+| The Harvester | Twin sickles | Every leap ends with a cut all around |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 
@@ -249,7 +349,7 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-261 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
+271 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
 
 - **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
 - **Words of the gate:** after a map its words and three weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
@@ -259,6 +359,13 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 - The **cook** in camp keeps the words, reads them aloud and asks more for scrap.
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
+
+### Speaking
+The player says Arabic words aloud at chests, for the pay of the notice board, and for half of the questions of the gate, the school and sealed finds; the rest stays reading, listening and spelling. The picture and the meaning are shown, and until a word was answered right three times also the Arabic. The browser turns speech into text. Vowel marks, hamza and the article make no difference, and in longer words one letter may differ, unless that makes another word of the game. What was not understood is never a mistake, since the browser may have misheard; after two times the player may choose the answer.
+
+**Calling:** تَعَالَ ("come"), also in its other forms, brings all companions to the hero. They run more than twice as fast, defend him for a few seconds, and get up if they were knocked out. It works again after 20 seconds.
+
+The first time the game explains that the maker of the browser may receive the speech, and asks: microphone or choosing. The microphone is only on after a press on the button.
 
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.

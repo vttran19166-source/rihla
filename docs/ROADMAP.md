@@ -21,9 +21,11 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 ## Next, chosen by the owner
 Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
 1. ~~A camp that grows, with companion missions~~ (0.9). On request also: a slower Heavy Swordsman who stuns, and dropping items for friends.
+   Also on request (0.9.1): saying words aloud, and calling the companions. **Open:** how well real phones and accents are understood.
+   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons. **Open:** pictures from the Art Lab for them.
 2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
-3. **Raider book, daily map, endless road (0.11).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
-4. **Camel to ride (0.12).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
+3. **Raider book, daily map, endless road (0.12).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
+4. **Camel to ride (0.13).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
 
 ## M3: Places with a character
 - ~~Weather, bridges, villages, towers and other places on the maps~~ (done in 0.6).
@@ -33,7 +35,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - *Done when:* a map can be recognised from a screenshot, without its name.
 
 ## M4: Depth of loot
-- 60 named items (23 since 0.6), ~~a stash~~ (0.9), comparing builds, choosing one extra value again at the smith.
+- 60 named items (34 since 0.11), ~~a stash~~ (0.9), comparing builds, choosing one extra value again at the smith.
 - Skill variants: each skill gets two different forms.
 - *Done when:* three clearly different ways to play exist for each hero.
 

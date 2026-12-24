@@ -2,7 +2,7 @@
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
-  foeHealth: 84, foeDamage: 74, bossHealth: 7200, bossDamage: 70,
+  foeHealth: 86, foeDamage: 75, bossHealth: 7200, bossDamage: 70,
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
   foeHealthMore: 0.036, bossHealthMore: 0.055, foeDamageMore: 0.006,
   /** The first map teaches the game. */
@@ -21,6 +21,7 @@ export const BALANCE = {
   potionHeal: 0.4, potionCooldown: 5,
   /** After each loss on the same map the next try starts with one more potion, up to this many. */
   mercyPotions: 3,
+  /** Walking speed in a puddle of juice. */ juice: 0.55,
   eliteHealth: 3.6, eliteDamage: 1.35, championChance: 0.16,
   /** Traps on the ground and raiders that wait in hiding: part of the damage of a raider's hit, and seconds between two times. */
   trapDamage: 0.75, trapEvery: 3.4,
@@ -45,6 +46,7 @@ export const BALANCE = {
   /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
   longRoad: 0.6,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
+  /** On a map with a rare type of weapon: this part of its weapons is of that type. */ placeWeapon: 0.3,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,
   /** Difficulty tiers after the story: foe levels added, and better loot. */
   tierLevels: [0, 30, 60], tierLoot: [1, 1.6, 2.4],

@@ -3,7 +3,6 @@ import { lives, villageProps, waits } from "../core/village";
 import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
 import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { UNITS } from "../content/units";
 import { orderAt } from "../core/orders";
 import type { AllyState } from "../core/allies";
 import { ACTS, themeOf, type Theme } from "../content/acts";
@@ -11,6 +10,7 @@ import { EDGES } from "../content/weapons";
 import { FOES } from "../content/foes";
 import { RARITIES } from "../content/items";
 import type { Area, Drop, FoeState, Game, GameEvent, Shot } from "../core/game";
+import { layersOf } from "../core/game";
 import { tileAt, type Prop, type Thing } from "../core/map";
 import { nameOf } from "../core/items";
 import { dressed, type Look } from "../core/look";
@@ -19,6 +19,7 @@ import { drawIcon, pieceOf } from "./armor";
 import { HeroFigure } from "./herofigure";
 import { loadItemArt } from "./itemart";
 import { loadHeads } from "./rig";
+import { pictureOfFoe, picturesFor } from "./pictures";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
 import { CHUNK, Ground } from "./ground";
@@ -31,13 +32,15 @@ import * as S from "./shapes";
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 /** Pixels that a figure of size 1 stands tall. */
 const TALL = 92;
-interface Figure { sack?: Sprite; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set(size / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
 const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
 /** Colours of the bits that fly off when something breaks. */
 const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
-const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"] };
+const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"], juice: ["#f08a2e", "#ffd98a"], fruit: ["#e8412e", "#ffd0a8"], sprout: ["#e8412e", "#ffd0a8"] };
+/** Juice of the leaders and of the beet, by region: melon, orange, beet. */
+const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a"], ["#9a2756", "#e58ab0"]];
 
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Graphics>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
@@ -55,10 +58,8 @@ export class Scene {
     const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, light = g.createRadialGradient(128, 128, 0, 128, 128, 128); light.addColorStop(0, "rgba(255,214,140,.42)"); light.addColorStop(0.5, "rgba(255,180,90,.17)"); light.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = light; g.fillRect(0, 0, 256, 256); this.lamp = Texture.from(c);
   }
   async show(game: Game) {
-    const act = ACTS[game.stage?.act ?? 0]!, boss = game.map.foes.find(f => f.boss);
-    const need = new Set<string>([...act.foes.map(f => FOES[f]!.art), ...(boss ? [boss.foe] : []), "trader", ...UNITS.map(u => u.art), ...(game.stage ? [] : ["cook", "hub-armory", "hub-gate"]), "hub-team"]);
-    if (act.foes.includes("blueberry")) need.add(FOES.berrylet!.art);
-    await Promise.all([loadHeads(), loadItemArt(), ...[...need].map(loadSheet)]);
+    const act = ACTS[game.stage?.act ?? 0]!;
+    await Promise.all([loadHeads(), loadItemArt(), ...[...picturesFor(game)].map(loadSheet)]);
     this.clear(); this.game = game; this.act = game.stage?.act ?? 0;
     const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
     this.mate(game.me);
@@ -187,12 +188,18 @@ export class Scene {
 
     for (const f of g.foes) {
       let v = this.figures.get(f.id);
-      if (!v) { v = this.figure(sheet(f.boss ? f.boss.id : f.def.art), f.size); this.figures.set(f.id, v); }
-      v.box.visible = seen(f.x, f.y); if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: f.speed / 2.8, flash: f.flash > 0, dizzy: f.stun > 0, tint: f.slow > 0 ? 0xbfdcff : f.angry ? 0xffc8b4 : 0xffffff });
+      if (!v) {
+        // a picture that is missing is fetched, and never stops the rest of the screen
+        const key = pictureOfFoe(f), art = sheet(key); if (!art) { loadSheet(key).catch(() => {}); continue; }
+        v = this.figure(art, f.size); this.figures.set(f.id, v);
+      }
+      v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: f.speed / 2.8, flash: f.flash > 0, dizzy: f.stun > 0, tint: f.slow > 0 ? 0xbfdcff : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
       if (f.state === "sleep" && !f.boss) v.body.y += Math.sin(v.phase) * 1.5;
+      this.pins(v, f);
       this.bar(v, f);
     }
     for (const [id, v] of this.figures) if (!g.foes.some(f => f.id === id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
@@ -207,6 +214,25 @@ export class Scene {
     if (this.shade.visible && !this.lights.children.some(l => l.label === "hero")) this.light(h.x, h.y, 1.7).label = "hero";
     const mine = this.lights.children.find(l => l.label === "hero") as (Sprite & { at: [number, number] }) | undefined; if (mine) mine.at = [h.x, h.y];
     this.app.render();
+  }
+  /** What shows the trick of a raider: a rolling body, skins that fall off, a sack of stolen gold, a shining skin. */
+  private trick(v: Figure, f: FoeState, dt: number) {
+    const all = [v.body, v.flash];
+    if (f.state === "dash" && f.act === "roll") { v.spin = (v.spin ?? 0) + dt * 15; const up = f.size * TALL * 0.46; for (const s of all) { s.anchor.set(v.art.ax, v.art.ay - 0.46); s.rotation = v.spin * f.face; s.position.set(0, -up); } if (Math.random() < 0.4) this.fx.dust(f.x, f.y, 1, "#f3e2bd", f.size); }
+    else if (v.spin) { v.spin = 0; for (const s of all) s.anchor.set(v.art.ax, v.art.ay); }
+    if (f.def.trick === "layers") { const n = layersOf(f); if (v.skins && n < v.skins) { this.fx.chips(f.x, f.y, "#e3b45a", 12, 1.2, 24); this.fx.number(f.x, f.y, "Lost a layer!", "#ffe0a0", 19); } v.skins = n; const k = 0.7 + n * 0.075; for (const s of all) { s.scale.x *= k; s.scale.y *= k; } }
+    if (f.loot && !f.sack) { if (!v.sack) { v.sack = this.draw("sack", S.drawSack, 0.6); v.box.addChild(v.sack); } v.sack.position.set(-20 * f.face, -f.size * TALL * 0.3 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
+    if (f.boss?.id === "boss4" && f.bare && Math.random() < dt * 22) this.fx.sparks(f.x + (Math.random() - 0.5) * 1.2, f.y + (Math.random() - 0.5) * 1.2, "#f4eaff", 1, 90);
+  }
+  /** Javelins that are stuck in a raider, and a small hook above the one the companions go for. */
+  private pins(v: Figure, f: FoeState) {
+    if ((v.pinned ?? 0) !== f.stuck) {
+      v.pinned = f.stuck; v.pins ??= v.box.addChild(new Graphics()); const g = v.pins, h = f.size * TALL; g.clear();
+      for (let i = 0; i < f.stuck; i++) { const x = i ? 12 : -10, y = -h * (i ? 0.62 : 0.48), ex = x + (i ? 40 : -42), ey = y - 34; g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#2a1a12", width: 11, cap: "round" }); g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#b98048", width: 5, cap: "round" }); g.circle(ex, ey, 7).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
+    }
+    const on = this.game.me.flockTime > 0 && this.game.me.flock === f.id; if (!on && !v.flock) return;
+    if (!v.flock) { const g = v.flock = v.box.addChild(new Graphics()); for (const [w, c] of [[11, "#2a1a12"], [5, "#8fd66f"]] as const) g.moveTo(-6, 16).lineTo(-6, -4).arc(2, -4, 8, Math.PI, Math.PI * 2.3).stroke({ color: c, width: w, cap: "round", join: "round" }); }
+    v.flock.visible = on; v.flock.y = -f.size * TALL - (f.trait || f.sack ? 62 : 34) + Math.sin(this.time * 6) * 3;
   }
   /** A companion: the same poses as the raiders, with its stars and a green bar. */
   private friend(a: AllyState, id: string, dt: number) {
@@ -236,18 +262,22 @@ export class Scene {
       if (a.look === "banner" && !this.banners.has(a)) { const b = new Graphics(); b.moveTo(0, 0).lineTo(0, -132).stroke({ color: "#2a1a12", width: 13, cap: "round" }); b.moveTo(0, 0).lineTo(0, -132).stroke({ color: "#a5713f", width: 6, cap: "round" }); b.poly([3, -130, 66, -122, 50, -102, 66, -80, 3, -76]).fill("#5c9e42").stroke({ color: "#2a1a12", width: 6, join: "round" }); b.poly([5, -98, 50, -106, 53, -98, 5, -88]).fill("#f0e2bd"); b.position.set(sx(a.x, a.y), sy(a.x, a.y)); b.zIndex = b.y; this.things.addChild(b); this.banners.set(a, b); }
       if (a.t >= a.wait) continue; const px = sx(a.x, a.y), py = sy(a.x, a.y), left = a.wait - a.t;
       if (a.look === "rock" && left < 0.45) { const h = left * 1100; air.poly([px - 34, py - h - 8, px - 20, py - h - 44, px + 14, py - h - 50, px + 36, py - h - 22, px + 24, py - h + 4, px - 12, py - h + 6]).fill("#b85e40").stroke({ color: "#2a1a12", width: 7, join: "round" }); air.poly([px + 4, py - h - 46, px + 34, py - h - 20, px + 22, py - h + 2, px + 2, py - h + 2]).fill("#873f2b"); }
+      if (a.look === "fruit" && left < 0.55) { const h = left * 900, egg = this.act === 4, w = a.r > 1.5 ? 1.5 : 1, y = py - h - 26 * w; air.ellipse(px, y, 21 * w, 27 * w).fill(egg ? "#6b2f8c" : "#ffcf3f").stroke({ color: "#2a1a12", width: 6 }); air.ellipse(px - 7 * w, y - 8 * w, 5 * w, 8 * w).fill({ color: "#ffffff", alpha: 0.45 }); air.poly([px - 15 * w, y - 22 * w, px - 13 * w, y - 42 * w, px - 4 * w, y - 32 * w, px, y - 48 * w, px + 5 * w, y - 32 * w, px + 14 * w, y - 41 * w, px + 15 * w, y - 22 * w]).fill("#4f9a3f").stroke({ color: "#2a1a12", width: 5, join: "round" }); }
+      if (a.look === "sprout" && left < 0.3) { const up = Math.min(1, (1 - left / 0.3) * 1.3) * 54, y = py - up; air.poly([px - 16, y + 4, px - 20, y - 24, px - 7, y - 13, px, y - 36, px + 7, y - 13, px + 20, y - 24, px + 16, y + 4]).fill("#4f9a3f").stroke({ color: "#2a1a12", width: 6, join: "round" }); air.poly([px - 19, y + 4, px - 8, y - 5, px + 8, y - 5, px + 19, y + 4, px + 13, py + 6, px - 13, py + 6]).fill("#ff8a2b").stroke({ color: "#2a1a12", width: 6, join: "round" }); air.moveTo(px - 13, y + 16).lineTo(px - 2, y + 18).stroke({ color: "#c95f14", width: 4 }); }
       if (a.look === "bolt" && left < 0.09) { const zig = [px + 40, py - 620, px - 24, py - 430, px + 22, py - 400, px - 20, py - 210, px + 20, py - 190, px, py]; for (const [w, c] of [[22, "#2a1a12"], [14, "#ffe14a"], [6, "#ffffff"]] as const) { air.moveTo(zig[0]!, zig[1]!); for (let i = 2; i < zig.length; i += 2) air.lineTo(zig[i]!, zig[i + 1]!); air.stroke({ color: c, width: w, join: "round" }); } }
     }
     for (const [a, b] of this.banners) if (a.done || !this.game.areas.includes(a)) { b.destroy(); this.banners.delete(a); }
     for (const a of this.game.areas) {
-      const [dark, light] = a.by === "hero" && (a.look === "bolt" || a.look === "rock" || a.look === "warn") ? (["#5fb0dd", "#d6f6ff"] as const) : LOOK[a.look], k = a.wait ? Math.min(1, a.t / a.wait) : 1, active = a.life > 0 && a.t >= a.wait, fade = active ? Math.min(1, (a.wait + a.life - a.t) * 2) : 1;
-      const pts = (part: number) => { const p: number[] = [], put = (x: number, y: number) => p.push(sx(x, y), sy(x, y)); if (a.shape === "cone") { put(a.x, a.y); for (let i = 0; i <= 14; i++) { const an = a.angle - a.width + (2 * a.width * i) / 14; put(a.x + Math.cos(an) * a.r * part, a.y + Math.sin(an) * a.r * part); } } else { const c = Math.cos(a.angle), s = Math.sin(a.angle), w = a.width / 2, e = a.r * part; put(a.x - s * w, a.y + c * w); put(a.x + c * e - s * w, a.y + s * e + c * w); put(a.x + c * e + s * w, a.y + s * e - c * w); put(a.x + s * w, a.y - c * w); } return p; };
+      const [dark, light] = a.by === "hero" && (a.look === "bolt" || a.look === "rock" || a.look === "warn") ? (["#5fb0dd", "#d6f6ff"] as const) : a.look === "juice" ? (PUDDLE[this.act] ?? LOOK.juice) : LOOK[a.look], k = a.wait ? Math.min(1, a.t / a.wait) : 1, active = a.life > 0 && a.t >= a.wait, fade = active ? Math.min(1, (a.wait + a.life - a.t) * 2) : 1;
+      const pts = (part: number) => { const p: number[] = [], put = (x: number, y: number) => p.push(sx(x, y), sy(x, y)); if (a.shape === "ring") { const inner = a.r - a.width; for (let i = 0; i <= 44; i++) { const q = (i / 44) * Math.PI * 2; put(a.x + Math.cos(q) * (inner + a.width * part), a.y + Math.sin(q) * (inner + a.width * part)); } for (let i = 44; i >= 0; i--) { const q = (i / 44) * Math.PI * 2; put(a.x + Math.cos(q) * inner, a.y + Math.sin(q) * inner); } } else if (a.shape === "cone") { put(a.x, a.y); for (let i = 0; i <= 14; i++) { const an = a.angle - a.width + (2 * a.width * i) / 14; put(a.x + Math.cos(an) * a.r * part, a.y + Math.sin(an) * a.r * part); } } else { const c = Math.cos(a.angle), s = Math.sin(a.angle), w = a.width / 2, e = a.r * part; put(a.x - s * w, a.y + c * w); put(a.x + c * e - s * w, a.y + s * e + c * w); put(a.x + c * e + s * w, a.y + s * e - c * w); put(a.x + s * w, a.y - c * w); } return p; };
       if (a.shape === "circle") {
         const w = a.r * TX * 1.414, hh = a.r * TY * 1.414, px = sx(a.x, a.y), py = sy(a.x, a.y);
         if (active) { const beat = 0.94 + Math.sin(this.time * 9 + a.x) * 0.05; m.ellipse(px, py, w * beat, hh * beat).fill({ color: dark, alpha: 0.5 * fade }); m.ellipse(px, py, w * beat * 0.68, hh * beat * 0.68).fill({ color: light, alpha: 0.42 * fade }); if (a.look === "rain" || a.look === "stones") for (let i = 0; i < 9; i++) { const q = (this.time * 2.4 + i * 0.37) % 1, an = i * 2.4 + Math.floor(this.time * 2.4 + i * 0.37), d = ((i * 0.31) % 1) * 0.85, ax = px + Math.cos(an) * w * d, ay = py + Math.sin(an) * hh * d; if (a.look === "stones") { m.circle(ax + (1 - q) * 40, ay - (1 - q) * 300, 10).fill("#8d8377").stroke({ color: "#2a1a12", width: 4 }); continue; } m.moveTo(ax + (1 - q) * 40, ay - (1 - q) * 330).lineTo(ax + (1 - q) * 40 + 7, ay - (1 - q) * 330 - 46).stroke({ color: "#2a1a12", width: 9, cap: "round" }); m.moveTo(ax + (1 - q) * 40, ay - (1 - q) * 330).lineTo(ax + (1 - q) * 40 + 7, ay - (1 - q) * 330 - 46).stroke({ color: "#ffe14a", width: 4, cap: "round" }); } }
         else { m.ellipse(px, py, w, hh).fill({ color: dark, alpha: 0.24 }).stroke({ color: light, width: 3, alpha: 0.9 }); m.ellipse(px, py, w * k, hh * k).fill({ color: dark, alpha: 0.42 }); }
       } else { m.poly(pts(1)).fill({ color: dark, alpha: 0.24 }).stroke({ color: light, width: 3, alpha: 0.9, join: "round" }); m.poly(pts(k)).fill({ color: dark, alpha: 0.42 }); }
     }
+    // the side a shield covers
+    for (const f of this.game.foes) if (f.def.trick === "shield" && f.guard > 0 && f.state !== "sleep") { const p: number[] = [], r = f.r + 0.38; for (let i = 0; i <= 12; i++) { const a = f.look - 1.2 + (2.4 * i) / 12; p.push(sx(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r), sy(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r)); } m.poly(p, false).stroke({ color: "#2a1a12", width: 11, cap: "round", join: "round" }); m.poly(p, false).stroke({ color: "#cfdbe4", width: 6, cap: "round", join: "round" }); }
     const h = this.game.hero, told = this.game.order?.foe, aim = (told && this.game.foes.find(f => f.id === told)) || this.game.target(this.game.basic.range! + 1), at = this.mouse && this.pointAt(this.mouse.x, this.mouse.y), over = at && orderAt(this.game, at.x, at.y, true); this.overFoe = !!over;
     if (over && over.foe !== told) m.ellipse(sx(over.x, over.y), sy(over.x, over.y), 40, 20).stroke({ color: "#ff6a4a", width: 4, alpha: 0.9 }); for (const p of this.game.players) if (p !== this.game.me && !p.away) m.ellipse(sx(p.hero.x, p.hero.y), sy(p.hero.x, p.hero.y), 28, 14).stroke({ color: Scene.colorOf(p.id), width: p.hero.ward > 0 ? 6 : 3, alpha: 0.7 }); m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 30, 15).stroke({ color: h.ward > 0 ? "#fff0c4" : "#ffffff", width: h.ward > 0 ? 6 : 2.5, alpha: 0.65 });
     if (h.safe > 0.5 && !h.dead) m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 42, 21).stroke({ color: "#dff4ff", width: 5, alpha: 0.6 + Math.sin(this.time * 10) * 0.25 });
@@ -279,15 +309,19 @@ export class Scene {
         const g = new Graphics(), metal = s.by === "hero" && !s.ally ? this.game.playerOf(s.owner)?.edge.color : undefined, col = s.by === "foe" ? "#ff6a4a" : (metal ?? "#ffe14a");
         if (s.look === "wave") { for (const [w, c] of [[1.2, "#2a1a12"], [1, metal && metal !== "#fff3cf" ? metal : "#ffd35c"], [0.62, "#ffffff"]] as const) g.poly(Array.from({ length: 18 }, (_, i) => { const a = i < 9 ? -1.25 + (i / 8) * 2.5 : 1.25 - ((i - 9) / 8) * 2.5, r = i < 9 ? 46 : 46 - 22 * w * Math.cos(a) * 1.1; return [Math.cos(a) * r - 24, Math.sin(a) * 44 * (0.92 + w * 0.08)]; }).flat()).fill(c); }
         else if (s.look === "seed") { g.circle(0, 0, 11).fill("#2a1a12"); g.circle(0, 0, 8).fill(col); g.circle(-2, -3, 3).fill("#ffe2c4"); }
+        else if (s.look === "corn") { for (const [x, y] of [[-6, 2], [6, 3], [0, -6]] as const) g.circle(x, y, 9).fill("#2a1a12"); for (const [x, y] of [[-6, 2], [6, 3], [0, -6]] as const) g.circle(x, y, 6.5).fill("#fff6d8"); g.circle(0, 0, 3.5).fill("#ffb92e"); }
+        else if (s.look === "juice") { g.circle(0, 0, 13).fill("#2a1a12"); g.circle(0, 0, 10).fill("#b8326b"); g.circle(-3, -3, 3.5).fill("#f2a0c4"); }
+        else if (s.look === "peel") { for (const [w, c] of [[15, "#2a1a12"], [9, "#ff9a2b"]] as const) g.arc(0, 0, 15, -1.9, 1.9).stroke({ color: c, width: w, cap: "round" }); g.arc(0, 0, 11.5, -1.8, 1.8).stroke({ color: "#ffe9c4", width: 3, cap: "round" }); }
         else if (s.look === "stone") { g.circle(0, 0, 10).fill("#2a1a12"); g.circle(0, 0, 7).fill("#a39a8e"); g.circle(-2, -2, 2.5).fill("#dcd5ca"); }
         else if (s.look === "ring") { g.circle(0, 0, 19).stroke({ color: "#2a1a12", width: 15 }); g.circle(0, 0, 19).stroke({ color: "#dfe4ea", width: 8 }); g.circle(0, 0, 22).stroke({ color: "#ffffff", width: 2 }); }
         else if (s.look === "barrel") { g.roundRect(-30, -24, 60, 48, 15).fill("#a86a38").stroke({ color: "#2a1a12", width: 6 }); g.rect(-19, -23, 7, 46).fill("#4d4a4c"); g.rect(12, -23, 7, 46).fill("#4d4a4c"); g.rect(-8, -14, 16, 4).fill("#cf9457"); g.rect(-8, 6, 16, 4).fill("#7f4c26"); }
         else if (s.look === "dagger") { g.poly([-4, -6, 24, 0, -4, 6]).fill("#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); g.poly([-18, -3, -4, -3, -4, 3, -18, 3]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
+        else if (s.look === "javelin") { g.poly([-92, 0, -30, -7, -30, 7]).fill({ color: metal ?? "#fff6b0", alpha: 0.55 }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#2a1a12", width: 12, cap: "round" }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#b98048", width: 6, cap: "round" }); g.poly([-46, -9, -30, -3, -30, 3, -46, 9, -41, 0]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3, join: "round" }); g.poly([10, -11, 40, 0, 10, 11, 16, 0]).fill(metal ?? "#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); }
         else if (s.look === "thorn") g.poly([-9, -5, 13, 0, -9, 5]).fill(s.by === "foe" ? "#c23a2a" : "#7fae4a").stroke({ color: "#2a1a12", width: 3 });
         else { const w = s.look === "heavy" ? 1.7 : 1; g.poly([-64 * w, 0, -8, -5 * w, -8, 5 * w]).fill({ color: s.look === "spear" ? "#ffb3a0" : (metal ?? "#fff6b0"), alpha: 0.6 }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: "#2a1a12", width: 9 * w }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: s.look === "spear" ? "#a86a3a" : col, width: 4 * w }); g.poly([8, -9 * w, 27 * w, 0, 8, 9 * w]).fill(s.look === "spear" ? "#d5dde2" : "#ffffff").stroke({ color: "#2a1a12", width: 3 }); }
         this.things.addChild(g); v = g; this.shots.set(s, v);
       }
-      v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
+      v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : s.look === "peel" || s.look === "corn" ? this.time * 12 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
       if (s.look === "wave") v.scale.set(1.15);
       if (s.look === "barrel") { v.position.y += 14; v.rotation = this.time * (s.vx - s.vy > 0 ? 13 : -13); if (Math.random() < 0.4) this.fx.dust(s.x, s.y, 1, "#f3e2bd", 0.7); }
     }
@@ -319,11 +353,12 @@ export class Scene {
       case "defeat": this.fx.chips(e.x, e.y, JUICE[e.art] ?? "#ffffff", e.big ? 34 : 11, e.big ? 1.7 : 1.15, 40 * e.size); this.fx.dust(e.x, e.y, e.big ? 12 : 5, "#fff3da", e.size); this.fx.burst(e.x, e.y, "#ffffff", 1.3 * e.size); if (mineOrNear) this.count(e); if (e.big) this.jolt(20); return e.big ? 0.16 : 0.02;
       case "edge": { if (e.e < 0) { this.fx.cut(e.x, e.y, e.angle, 2.2, 3.1, who.edge.color, 1, 0.6, 0.28); return 0; } const m = EDGES[e.e]!; this.fx.metal(m.id, e.x, e.y, m.color, m.dark, 11); if (m.id === "stone") this.jolt(6); return 0; }
       case "blocked": this.fx.number(e.x, e.y, "Blocked", "#cfe3ef", 24); this.fx.burst(e.x, e.y, "#cfe3ef", 1.6); return 0.04;
-      case "ability": { this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
+      case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
+      case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
       case "perfect": this.fx.number(h.x, h.y, "Perfect dodge!", "#9fe7ff", 27); this.fx.sparks(h.x, h.y, "#9fe7ff", 14); return 0.07;
       case "chain": this.fx.chain(e.from, e.to, e.color); return 0;
-      case "guard": this.fx.number(e.x, e.y, "Guard broken!", "#cfe3ef", 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;
+      case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;
       case "up": this.fx.pillar(h.x, h.y, "#8fe07a"); return 0;
       case "down": this.fx.dust(h.x, h.y, 9, "#fff3da", 1.2); return 0;
       case "level": this.fx.pillar(h.x, h.y, "#ffd35c"); return 0;
@@ -350,12 +385,17 @@ export class Scene {
   private attack(e: Extract<GameEvent, { k: "cast" }>, who: Player) {
     const k = e.skill, arm = who.arm.id, m = who.edge, r = k.range ?? 2, wide = Math.min(2.95, k.angle ?? 1), way = this.swing, tip = { x: e.x + Math.cos(e.angle) * Math.min(r, 2) * 0.8, y: e.y + Math.sin(e.angle) * Math.min(r, 2) * 0.8 };
     if (k.shape === "shots") { this.fx.burst(e.x + Math.cos(e.angle) * 0.6, e.y + Math.sin(e.angle) * 0.6, m.color, arm === "crossbow" ? 1.1 : 0.6, 40); if (arm === "crossbow") { this.fx.dust(e.x, e.y, 3); this.jolt(3); } return; }
-    if (k.shape === "line") { this.fx.thrust(e.x, e.y, e.angle, r, k.width! * 1.8, m.color, m.dark); if (arm === "axe") { this.fx.dust(tip.x, tip.y, 6); this.jolt(6); } }
+    if (arm === "flail") {
+      if (k.shape === "ring") { this.fx.ball(e.x, e.y, e.angle, r * 0.95, m.color, true); this.fx.cut(e.x, e.y, e.angle, r * 1.05, 2.95, m.color, 1, 0.62, 0.32); }
+      else { const d = Math.max(0.8, Math.min(r * 0.75, Math.hypot(e.to.x - e.x, e.to.y - e.y))); this.fx.ball(e.x, e.y, e.angle, d, m.color); this.fx.chips(e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d, m.dark, 7, 1, 10); }
+    }
+    else if (k.shape === "line") { this.fx.thrust(e.x, e.y, e.angle, r, k.width! * 1.8, m.color, m.dark); if (arm === "axe") { this.fx.dust(tip.x, tip.y, 6); this.jolt(6); } if (arm === "crook") this.fx.cut(e.x + Math.cos(e.angle) * r * 0.62, e.y + Math.sin(e.angle) * r * 0.62, e.angle, 1, 1.25, m.color, way, 0.55, 0.24); }
     else if (k.shape === "dash") { this.fx.trail(e.x, e.y, who.hero.x + Math.cos(e.angle), who.hero.y + Math.sin(e.angle), m.color); this.fx.dust(e.x, e.y, 3); }
     else if (k.shape === "blow") { this.fx.cut(e.x, e.y, e.angle, r * 1.15, 0.5, m.color, way, 0.3, 0.24); this.fx.chips(tip.x, tip.y, m.dark, 5, 0.9, 10); }
     else if (k.shape === "ring") this.fx.cut(e.x, e.y, e.angle, r * 1.1, 2.95, m.color, way, 0.55, 0.28);
     else if (who.arm.near && k !== who.basic) { this.fx.cut(e.x, e.y, e.angle, r, Math.min(wide, 0.7), m.color, 1, 0.7, 0.14); this.fx.cut(e.x, e.y, e.angle + 0.25, r * 0.9, Math.min(wide, 0.7), "#ffffff", -1, 0.76, 0.17); if (wide > 2) this.fx.cut(e.x, e.y, e.angle, r * 1.15, wide, m.color, way, 0.72, 0.22); }
     else if (arm === "twin") { this.fx.cut(e.x, e.y, e.angle, r, wide, m.color, way, 0.72, 0.15); if (wide > 1.4) this.fx.cut(e.x, e.y, e.angle, r * 0.85, wide, "#ffffff", -way, 0.76, 0.2); }
+    else if (arm === "double") { this.fx.cut(e.x, e.y, e.angle, r * 1.05, 1.5, m.color, 1, 0.66, 0.2); this.fx.cut(e.x, e.y, e.angle + Math.PI, r * 1.05, 1.5, r > 2 ? "#ffffff" : m.color, 1, 0.66, 0.2); }
     else if (arm === "spear" && wide < 1) this.fx.thrust(e.x, e.y, e.angle, r, 1, m.color, m.dark);
     else if (arm === "great" || arm === "axe") { this.fx.cut(e.x, e.y, e.angle, r * 1.12, wide, m.color, way, 0.26, 0.27); this.fx.dust(tip.x, tip.y, 3, "#f3e2bd", 0.8); }
     else if (arm === "mace") { this.fx.cut(e.x, e.y, e.angle, r, wide, m.color, way, 0.3, 0.18); if (k.stun) { this.fx.burst(tip.x, tip.y, "#ffffff", 1.8); this.jolt(5); } }

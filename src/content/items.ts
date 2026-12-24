@@ -33,6 +33,11 @@ export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr
   { slot: "weapon", hero: "archer", type: "shortbow", ar: "قُوَيْس", tr: "quways", names: ["Short Bow", "Guard Short Bow", "Saddle Bow", "Knight Short Bow", "Stout Short Bow", "Storm Short Bow", "Thunder Short Bow", "Tower Short Bow"] },
   { slot: "weapon", hero: "assassin", type: "knives", ar: "سَكَاكِين", tr: "sakākīn", names: ["Throwing Knives", "Guard Knives", "Rider Knives", "Knight Knives", "Heavy Knives", "Quiet Knives", "Thunder Knives", "Night Knives"] },
   { slot: "weapon", hero: "assassin", type: "ring", ar: "حَلْقَة", tr: "ḥalqa", names: ["Ring Blade", "Guard Ring", "Rider Ring", "Knight Ring", "Toothed Ring", "Quiet Ring", "Thunder Ring", "Night Ring"] },
+  { slot: "weapon", hero: "wanderer", type: "double", ar: "سَيْف بِنَصْلَيْنِ", tr: "sayf bi-naṣlayn", names: ["Double Blade", "Guard Double Blade", "Rider Double Blade", "Knight Double Blade", "Broad Double Blade", "Storm Double Blade", "Thunder Double Blade", "Captain Double Blade"] },
+  { slot: "weapon", hero: "archer", type: "javelin", ar: "مِزْرَاق", tr: "mizrāq", names: ["Javelins", "Guard Javelins", "Rider Javelins", "Knight Javelins", "Heavy Javelins", "Storm Javelins", "Thunder Javelins", "Tower Javelins"] },
+  { slot: "weapon", hero: "breaker", type: "flail", ar: "كُرَة وَسِلْسِلَة", tr: "kura wa-silsila", names: ["Chain Ball", "Guard Chain Ball", "Rider Chain Ball", "Knight Chain Ball", "Quarry Chain Ball", "Storm Chain Ball", "Thunder Chain Ball", "Siege Chain Ball"] },
+  { slot: "weapon", hero: "guide", type: "crook", ar: "عَصَا الرَّاعِي", tr: "ʿaṣā r-rāʿī", names: ["Shepherd's Crook", "Guard Crook", "Rider Crook", "Knight Crook", "Stone Crook", "Storm Crook", "Thunder Crook", "Captain Crook"] },
+  { slot: "weapon", hero: "assassin", type: "sickles", ar: "مِنْجَلَانِ", tr: "minjalān", names: ["Twin Sickles", "Guard Sickles", "Rider Sickles", "Knight Sickles", "Heavy Sickles", "Quiet Sickles", "Thunder Sickles", "Night Sickles"] },
 ];
 export const RARITIES: { name: string; color: string; weight: number; affixes: number; strength: number; scrap: number }[] = [
   { name: "Common", color: "#d9cdb8", weight: 70, affixes: 0, strength: 1, scrap: 1 },
@@ -56,9 +61,9 @@ export const AFFIXES: { id: StatId; min: number; max: number; grows?: boolean; s
   { id: "fortune", min: 4, max: 11, text: n => `+${n}% gold and loot` },
 ];
 export type PowerId = "wave" | "sandstep" | "chain" | "thorns" | "aftershock" | "momentum" | "giant" | "spring" | "coins" | "rush"
-  | "cold" | "embers" | "whirl" | "hunter" | "bulwark" | "shade" | "deflect" | "echo" | "feast" | "landing" | "falling" | "second" | "gust" | "saddle" | "duel" | "crowd" | UniqueId;
+  | "cold" | "embers" | "whirl" | "hunter" | "bulwark" | "shade" | "deflect" | "echo" | "feast" | "landing" | "falling" | "second" | "gust" | "saddle" | "duel" | "crowd" | "leech" | "rising" | "absorb" | "twice" | "net" | "fist" | "ripe" | UniqueId;
 /** Abilities that only one item in the game has. */
-export type UniqueId = "u-crescent" | "u-road" | "u-streams" | "u-mountain" | "u-forge" | "u-mill" | "u-anchor" | "u-gate" | "u-quarry" | "u-falcon" | "u-siege" | "u-locust" | "u-dusk" | "u-palm" | "u-moons" | "u-watch" | "u-caravan" | "u-fort" | "u-smith" | "u-pouch" | "u-goat" | "u-dune" | "u-night";
+export type UniqueId = "u-crescent" | "u-road" | "u-streams" | "u-mountain" | "u-forge" | "u-mill" | "u-anchor" | "u-gate" | "u-quarry" | "u-falcon" | "u-siege" | "u-locust" | "u-dusk" | "u-palm" | "u-moons" | "u-watch" | "u-caravan" | "u-fort" | "u-smith" | "u-pouch" | "u-goat" | "u-dune" | "u-night" | "u-winds" | "u-reeds" | "u-landslide" | "u-herder" | "u-harvest" | "u-champion" | "u-evening" | "u-valley" | "u-eddy" | "u-strings" | "u-wings";
 export interface Power { name: string; info: string; slots: Slot[]; /** Only on this one named item: which kind of weapon, its Arabic name and its style. */ unique?: { type?: WeaponId; ar: string; tr: string; style: number } }
 /** What sets an item apart. Rare items sometimes have one, epic items always; a legendary item is one of the named ones at the end.
  *  They change how you play; the effect is in core/game.ts. Append only: saved items name them. */
@@ -89,7 +94,15 @@ export const POWERS: Record<PowerId, Power> = {
   saddle: { name: "of the Saddlebag", info: "You carry 2 more potions", slots: ["belt", "legs"] },
   duel: { name: "of the Duel", info: "+30% damage while only one raider is near", slots: ["weapon", "gloves", "cloak"] },
   crowd: { name: "of the Crowd", info: "+6% damage for every raider near you, up to 36%", slots: ["weapon", "legs", "belt"] },
-  // named items: one for every kind of weapon and every piece of armor
+  // only on weapons, and on any of them
+  leech: { name: "of Sweet Juice", info: "Hits heal you for 4% of the damage they do, at most 2% of your health at once", slots: ["weapon"] },
+  rising: { name: "of Rising Speed", info: "Every hit makes you attack 4% faster for 3 seconds, up to 40%", slots: ["weapon"] },
+  absorb: { name: "of the Thick Rind", info: "Every 5th hit gives you a rind that absorbs damage: 5% of your health, up to 20%", slots: ["weapon"] },
+  twice: { name: "of the Second Strike", info: "One hit in six strikes twice", slots: ["weapon"] },
+  net: { name: "of the Pulled Net", info: "Every 5th attack pulls the raiders around you close", slots: ["weapon"] },
+  fist: { name: "of the Heavy Hand", info: "One hit in ten stuns for 0.8 seconds", slots: ["weapon"] },
+  ripe: { name: "of Ripe Fruit", info: "Raiders you defeat burst and hurt everyone close by", slots: ["weapon"] },
+  // named items: at least one for every kind of weapon, and one for every piece of armor
   "u-crescent": { name: "New Crescent", info: "The last cut of a chain throws three crescents that cut through everyone", slots: ["weapon"], unique: { type: "curved", ar: "الْهِلَال", tr: "al-hilāl", style: 3 } },
   "u-road": { name: "The Long Road", info: "Thrusts reach twice as far and stun", slots: ["weapon"], unique: { type: "long", ar: "الطَّرِيق الطَّوِيل", tr: "aṭ-ṭarīq aṭ-ṭawīl", style: 7 } },
   "u-streams": { name: "Two Rivers", info: "Every cut strikes a second time for half damage", slots: ["weapon"], unique: { type: "twin", ar: "النَّهْرَانِ", tr: "an-nahrān", style: 1 } },
@@ -113,9 +126,21 @@ export const POWERS: Record<PowerId, Power> = {
   "u-goat": { name: "Mountain Goat", info: "One more dodge", slots: ["legs"], unique: { ar: "الْوَعْل", tr: "al-waʿl", style: 3 } },
   "u-dune": { name: "Dune Walker", info: "Walking leaves burning sand behind you", slots: ["boots"], unique: { ar: "مَاشِي الْكُثْبَان", tr: "māshī l-kuthbān", style: 2 } },
   "u-night": { name: "Cloak of the Night", info: "After a dodge nothing hurts you for one more second", slots: ["cloak"], unique: { ar: "عَبَاءَة اللَّيْل", tr: "ʿabāʾat al-layl", style: 7 } },
+  "u-champion": { name: "Champion's Blade", info: "Hits 25% harder and throws raiders far back", slots: ["weapon"], unique: { type: "great", ar: "سَيْف الْبَطَل", tr: "sayf al-baṭal", style: 5 } },
+  "u-evening": { name: "Evening Storm", info: "You shoot 35% faster", slots: ["weapon"], unique: { type: "shortbow", ar: "عَاصِفَة الْمَسَاء", tr: "ʿāṣifat al-masāʾ", style: 7 } },
+  "u-valley": { name: "Echo of the Valley", info: "Reaches 30% further, and one hit in three strikes twice", slots: ["weapon"], unique: { type: "spear", ar: "صَدَى الْوَادِي", tr: "ṣadā l-wādī", style: 1 } },
+  "u-eddy": { name: "The Whirlpool", info: "Crashes are a third wider and pull in everyone within 4 steps", slots: ["weapon"], unique: { type: "maul", ar: "الدَّوَّامَة", tr: "ad-dawwāma", style: 7 } },
+  "u-strings": { name: "Three Strings", info: "Shoots three bolts at once, and one in three jumps on to another raider", slots: ["weapon"], unique: { type: "crossbow", ar: "الْأَوْتَار الثَّلَاثَة", tr: "al-awtār ath-thalātha", style: 5 } },
+  "u-wings": { name: "Two Wings", info: "Shoots 50% faster with lighter bolts, at two raiders at once", slots: ["weapon"], unique: { type: "crossbow", ar: "الْجَنَاحَانِ", tr: "al-janāḥān", style: 1 } },
+  // named items of the rare types of weapon
+  "u-winds": { name: "East and West", info: "After the last turn of a chain the blades go on turning around you, three more times", slots: ["weapon"], unique: { type: "double", ar: "الشَّرْق وَالْغَرْب", tr: "ash-sharq wa-l-gharb", style: 3 } },
+  "u-reeds": { name: "Reed Thicket", info: "Javelins that tear loose fly on into every raider nearby and stay stuck there", slots: ["weapon"], unique: { type: "javelin", ar: "أَجَمَة الْقَصَب", tr: "ajamat al-qaṣab", style: 1 } },
+  "u-landslide": { name: "Landslide", info: "At full swing, two more crashes land beside every crash", slots: ["weapon"], unique: { type: "flail", ar: "الِانْهِيَار", tr: "al-inhiyār", style: 4 } },
+  "u-herder": { name: "The Herder", info: "The last attack of a chain pulls in all raiders within 4.5 steps, and your companions hit 35% harder for 3 seconds", slots: ["weapon"], unique: { type: "crook", ar: "الرَّاعِي", tr: "ar-rāʿī", style: 2 } },
+  "u-harvest": { name: "The Harvester", info: "Every leap ends with a cut all around", slots: ["weapon"], unique: { type: "sickles", ar: "الْحَصَّاد", tr: "al-ḥaṣṣād", style: 0 } },
 };
-/** Abilities an epic item of this kind can have, and the named item of a place. */
+/** Abilities an epic item of this kind can have, and the named items of a place. */
 export const powersFor = (slot: Slot) => (Object.keys(POWERS) as PowerId[]).filter(p => !POWERS[p].unique && POWERS[p].slots.includes(slot));
-export const uniqueFor = (slot: Slot, type?: WeaponId) => (Object.keys(POWERS) as PowerId[]).find(p => POWERS[p].unique && POWERS[p].slots.includes(slot) && POWERS[p].unique!.type === type)!;
-/** Part of the rare items that have an ability. */
-export const RARE_POWER = 0.35;
+export const uniquesFor = (slot: Slot, type?: WeaponId) => (Object.keys(POWERS) as PowerId[]).filter(p => POWERS[p].unique && POWERS[p].slots.includes(slot) && POWERS[p].unique!.type === type);
+/** Part of the fine and rare items that have an ability, for weapons and for the other places. Epic items always have one. */
+export const POWER_ODDS = { weapon: [0, 0.3, 1], other: [0, 0, 0.35] } as const;

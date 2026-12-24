@@ -1,3 +1,4 @@
+import { CALL } from "../content/calls";
 import { GADGET } from "../content/gadgets";
 import { SUPPLIES } from "../content/supplies";
 import { GOAL_ARABIC } from "../content/acts";
@@ -18,7 +19,7 @@ import { $, icon } from "./dom";
 
 /** Everything on top of the world while playing. */
 export class Hud {
-  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onWait = () => {}; onWords = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
   /** Someone chose a map: everyone sees it and can say wait. */
   /** The party is about to leave. left: seconds, or -1 while someone still has to answer; mine: this player too. */
   road(text: string, left = 0, mine = false) { this.roadText = text; this.roadLeft = left; const box = $("#road", this.root); box.hidden = !text; box.querySelector("span")!.textContent = text; $("[data-words]", box).hidden = !mine; }
@@ -26,14 +27,14 @@ export class Hud {
   show(game: Game) {
     this.game = game; this.tools = game.save.tools.join(); this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
     this.root.innerHTML = `
-      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
-        <div class="goal"><span id="goal"></span><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
+        <div class="goal"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick" id="stick" hidden><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
-      <div class="globe life"><i id="life"></i><b id="lifeN"></b></div>
+      <div class="globe life"><i id="life"></i><i id="shell"></i><b id="lifeN"></b></div>
       <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button data-wait>Wait</button></div>
       ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
@@ -50,9 +51,16 @@ export class Hud {
   /** One button for each companion: its face, health, and when the ability is ready. */
   private paintTeam() {
     const g = this.game, box = $("#team", this.root), key = g.allies.map(a => `${a.kind.id}${a.star}`).join();
-    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? g.allies.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") : ""; box.querySelectorAll<HTMLElement>("button").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); }
-    box.querySelectorAll<HTMLElement>("button").forEach((b, i) => { const a = g.allies[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
+    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? g.allies.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") + (g.allies.length ? `<div class="callbox"><button data-call aria-label="Call your companions: say ${CALL.ar}">${icon("mic")}<i class="cool"></i><span></span><kbd>H</kbd></button><div class="says" hidden></div></div>` : "") : ""; box.querySelectorAll<HTMLElement>("[data-unit]").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); const c = box.querySelector<HTMLElement>("[data-call]"); if (c) c.onclick = () => this.onCall(); }
+    const c = box.querySelector<HTMLElement>("[data-call]"), left = g.me.callWait; if (c) { (c.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${Math.min(1, left / CALL.wait)})`; const t = left > 0.05 ? String(Math.ceil(left)) : "", s = c.querySelector("span")!; if (s.textContent !== t) s.textContent = t; c.classList.toggle("ready", !t); }
+    box.querySelectorAll<HTMLElement>("[data-unit]").forEach((b, i) => { const a = g.allies[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
   }
+  /** What is next to the call button: that the game listens, or words to choose from. */
+  says(html: string, listening = false) {
+    const s = this.root.querySelector<HTMLElement>(".says"); if (!s) return; s.hidden = !html; s.innerHTML = html; this.root.querySelector("[data-call]")?.classList.toggle("listening", listening);
+    s.querySelectorAll<HTMLElement>("[data-choice]").forEach(b => (b.onclick = () => this.onChoice(b.dataset.choice!)));
+  }
+  get choosing() { return !!this.root.querySelector("[data-choice]"); }
   /** The picture at the top shows the helmet that is worn. */
   dress() { const c = this.root.querySelector<HTMLElement>(".face canvas"); if (c) c.dataset.look = JSON.stringify(dressed(this.game.save)); const arm = this.root.querySelector<HTMLImageElement>("#arm"), w = this.game.save.worn.weapon; if (arm) arm.src = w ? itemUrl(w) : iconUrl(baseFor(this.game.save.id, "weapon"), { style: 0, rarity: 0, dye: null }); }
   private set(id: string, text: string) { const e = $(`#${id}`, this.root); if (e && e.textContent !== text) e.textContent = text; }
@@ -64,10 +72,11 @@ export class Hud {
   update(dt: number) {
     if (this.game.save.tools.join() !== this.tools) { const seen = this.seen, joined = this.joined; this.show(this.game); this.seen = seen; this.joined = joined; }
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
-    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } this.set("lifeN", String(Math.ceil(h.health))); this.set("vigorN", String(Math.floor(h.vigor)));
+    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } $("#shell", this.root).style.transform = `scaleY(${Math.min(1, h.shell / g.sheet.health)})`; this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
     this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
     this.set("goalAr", !g.stage ? "الْمُخَيَّم" : g.goal.done ? "الْبَوَّابَة مَفْتُوحَة" : GOAL_ARABIC[g.stage.goal]);
     if (g.stage) {
+      const steps = g.goal.need > 1 && !g.goal.done, way = $("#goalBar", this.root); way.hidden = !steps; if (steps) (way.firstElementChild as HTMLElement).style.width = `${Math.min(100, (100 * g.goal.have) / g.goal.need)}%`;
       this.set("goal", g.goal.need > 1 && !g.goal.done ? `${g.goal.text} (${g.goal.have}/${g.goal.need})` : g.goal.text);
       g.kind.skills.forEach((k, i) => { const b = $(`.s${i}`, this.root), locked = s.level < k.unlock, wait = h.waits[i]!; b.classList.toggle("locked", locked); b.classList.toggle("poor", !locked && h.vigor < k.cost); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${locked ? 1 : wait / (k.cooldown || 1)})`; const t = locked ? `Lv ${k.unlock}` : wait > 0.05 ? wait.toFixed(wait < 1 ? 1 : 0) : ""; const e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0); $(".dodge", this.root).classList.toggle("poor", !h.dodges || h.vigor < BALANCE.dodgeCost); $(".vigor", this.root).classList.toggle("tired", h.vigor < 20);

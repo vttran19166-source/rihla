@@ -19,6 +19,9 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 
 A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and attacks, and `follow` turns that into the same input as keys. World places are in tiles; `render/iso.ts` turns them into screen places. Random numbers come from `core/rng.ts`, so a seed always gives the same map and fight.
 
+## Windows
+`ui/panels.ts` has one method for each window that gives its HTML. Small pieces (bars, prices, pips, tabs) are in `ui/parts.ts`. `sheet()` fills the part at the lower edge, `about()` is the text behind "?", `fold()` a line that opens. The numbers of bars come from `core/gauges.ts`.
+
 ## Playing together
 `Game` knows several `players`; `me` is the one whose turn it is in the code (`each`, `share`), and `hero`, `sheet` and `save` point to them. Alone there is exactly one, and nothing else changes.
 
@@ -51,17 +54,20 @@ Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the 
 
 An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party the bag is on the player's side: `give` sends the item, which waits in `Mirror.giving` until the room says `gave`; without an answer it comes back after 8 seconds. `take` asks for one; the room checks the distance and gives it to the first who asks. `fairItem` cuts impossible values.
 
+## Speaking
+`src/platform/voice.ts` wraps the speech recognition of the browser (`ar-SA`); it is missing in some browsers, and `voiceOn` then says no. When the microphone is refused, it stays off until the page is loaded again. `src/core/said.ts` decides whether a text is the word, and has the tests. `aloud` turns any question into one that is said; `wireSpeech` in `ui/quiz.ts` changes it back when speaking does not work. The server gets only the answer, never sound or text. A call to the companions is `unit: 3` in the input.
+
 ## Adding things
 - **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
-- **Raider:** a line in `FOES`, its picture in `art.json`, its juice colour in `scene.ts`, then name it in a region.
-- **Leader:** `BOSSES`; new moves in `Game.bossMove` and `bossStrike`.
-- **Class:** `HEROES`, three `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
-- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class.
+- **Raider:** a line in `FOES` with its trick (rules in `core/tricks.ts`) and what it does in one line, its picture in `art.json` (`render/pictures.ts` decides which ones a map loads), its juice colour in `scene.ts`, then name it in a region.
+- **Leader:** `BOSSES` and `MOVES`; the moves in `core/leaders.ts`.
+- **Class:** `HEROES`, three ordinary `WEAPONS` and the first one in `STARTER`, weapon names in `BASES`, body in `BUILD` (`armor.ts`), head in `import-art.py`, movement in `rig.ts`.
+- **Weapon type:** the end of `WEAPONS` (`content/weapons.ts`) and of `BASES`, its drawing in `weaponOf` (`armor.ts`), its way of holding in `Pose` (`rig.ts`), its `chain` of attacks, its passive where `arm` is used in `game.ts`, its lines in `Scene.attack`. The test compares its damage with the others of the class. With `maps` it is a rare type, found only there; without, `weaponsOn` gives it its turn. `makeItem` gets the level of the map as `map`; what does not come from a map is made with `bare`, without weapons.
 - **Companion:** the end of `UNITS`, picture through `import-art.py`; a new ability in `core/allies.ts`.
 - **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
-- **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (exactly one for each weapon type and place). Abilities need their effect in `game.ts` and a test.
-- **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has. The order is the order of teaching.
+- **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`. Abilities need their effect in `game.ts` and a test.
+- **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. The order is the order of teaching.
 
 ## Saves
 The server has the save of each account, with a number `rev` that goes up with every write. A write only counts when the page knew the newest `rev`; otherwise the game stops and the player loads again. The device keeps a copy in `localStorage` (`rihla-save-<account>`) and what it last exchanged (`rihla-sync-<account>`). `pickSave` decides which one counts, and asks when both went on. `rihla-save` is the save from before accounts; it moves into the first account made there, and is only removed after the server has it.
