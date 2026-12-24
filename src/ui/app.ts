@@ -54,6 +54,7 @@ import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
 import { nextRule } from "../core/grammar";
 import { clueOf, picksOf } from "../core/keepers";
 import { hueById } from "../content/riddles";
+import { Online } from "./online";
 import { Party } from "./party";
 import { Film } from "./film";
 import { loadTest, saveTest, TestTools } from "./test";
@@ -70,7 +71,7 @@ const TOOL_SOUND: Partial<Record<GadgetId, Sound>> = { firework: "rocket", oil: 
 const store = (p: Profile) => { p.today = dayNow(); if (import.meta.env.VITE_TEST) { saveTest({ ...p, today: 0 }); return; } account.store({ ...p, today: 0 }); };
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
-  profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: Find[] = []; /** Level and XP when this map began. */ private began: Standing & { hero: string } = { hero: "", level: 1, xp: 0 }; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited(); private resting = 0;
+  profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: Find[] = []; /** Level and XP when this map began. */ private began: Standing & { hero: string } = { hero: "", level: 1, xp: 0 }; private modal = false; private online = new Online(() => this.profile, () => (this.game && this.profile.hero ? { hero: this.profile.hero, level: heroOf(this.profile).level, stage: this.game.stage ? STAGES.findIndex(s => s.id === this.game!.stage!.id) : null, party: !!this.party.link } : null)); private party = new Party(() => this.profile, this.online); private pending: string | null = Party.invited(); private resting = 0;
   /** The game, when it is played with friends. */ private get shared() { return this.game instanceof Mirror ? this.game : null; }
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
@@ -79,7 +80,7 @@ export class App {
     p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.busy = true; this.profile = newProfile(); store(this.profile); void account.flush().finally(() => location.reload()); };
     p.onScene = id => { void this.watch([sceneById(id)!]).then(on => { if (on && !this.busy && !this.over) { this.controls.active = false; this.panels.show("story", STAGES.find(s => s.id === sceneById(id)!.map)!.act); } }); };
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
-    account.onStop = why => { this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
+    account.onStop = why => { this.online.stop(); this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); const on = (id: ActionId) => this.controls.map[id].includes(c);
       const id = (["bag", "skills", "units", "area", "tasks", "gadgets", "story", "village", "party"] as const).find(on); if (id) { if ((id !== "village" || !this.game.stage) && (id !== "party" || this.hud.canParty)) this.toggle(id); return; }
       if (this.panels.open) return; if (on("call")) this.call(); else if (on("use")) this.use();
@@ -204,12 +205,18 @@ export class App {
     if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier, tw: twists }); if (this.panels.open) this.panels.close(); } else void this.enter(stage, null, twists);
   }
   private wireParty() {
+    this.online.looking = () => this.panels.open === "party" && this.party.listing;
+    this.online.onChange = () => {
+      this.hud.online = this.online.count; if (this.panels.open !== "party") return;
+      // only these parts are written anew, so that a code that is being typed stays
+      const list = this.screen.querySelector("[data-list]"), tab = this.screen.querySelector("[data-side=online]"); if (list) list.innerHTML = this.online.list(); if (tab) tab.textContent = `Online${this.online.count ? ` (${this.online.count})` : ""}`;
+    };
     const p = this.party; this.hud.onAgree = () => p.agree(); p.onNews = (text, good) => this.hud.toast(esc(text), good ? "#8ff08a" : "");
     // the server is newer than this page: load it again and come back to the same party
     p.onOld = () => { this.busy = true; this.controls.active = false; this.controls.release(); this.shared?.reclaim(); store(this.profile); const to = p.url; void account.flush().finally(() => location.replace(to)); };
     this.hud.onWait = () => p.link?.send({ k: "wait" }); this.hud.onWords = () => this.learnForAll();
     p.onChange = () => { if (this.game) this.hud.trouble(this.shared && p.link?.state === "again" ? "Connection lost. Trying again…" : ""); if (this.hud.canParty !== (p.ready || !!p.link)) { this.hud.canParty = p.ready || !!p.link; if (this.game) this.hud.show(this.game); } if (this.panels.open === "party" && !(document.activeElement instanceof HTMLInputElement && !p.link)) this.panels.paint(); };
-    p.onMap = m => void this.arrive(m); p.onEnd = async why => { this.plan = null; this.waiting = null; while (this.busy) await new Promise(r => setTimeout(r, 50)); if (this.shared && !p.link) { this.modal = false; void this.enter(null).then(() => { if (why) { this.openPanel("party"); this.hud.toast(esc(why)); } }); } };
+    p.onMap = m => void this.arrive(m); p.onEnd = async why => { this.plan = null; p.listing = false; this.waiting = null; while (this.busy) await new Promise(r => setTimeout(r, 50)); if (this.shared && !p.link) { this.modal = false; void this.enter(null).then(() => { if (why) { this.openPanel("party"); this.hud.toast(esc(why)); } }); } };
     p.onMessage = m => {
       if (m.k === "travel") this.plan = { m, at: performance.now() }; if (m.k === "stay") this.plan = null; const g = this.shared; if (m.k === "s") { if (this.waiting) this.late.push(m); else if (g) { g.lag = p.link!.lag; g.take(m.s, m.o); } } if (!g) return;
       if (m.k === "party") { const was = this.hosted; this.hosted = p.hosting; g.members(m.members); if (was !== this.hosted) { this.road(); if (this.panels.open === "travel") this.panels.paint(); if (this.over && this.screen.querySelector(".end")) this.showEnd(this.profile.lesson.length); } }

@@ -41,6 +41,9 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Connection:** `net/link.ts` connects again by itself, also when nothing was heard for 7 seconds, and rests while the page is in the background. The Worker only accepts its own page as origin.
 - **Cost:** within Cloudflare's free plan, about 28 hours of open party a day. Above that parties stop working until midnight UTC; there is no bill.
 
+## Who is online
+`worker/online.ts` is one Durable Object for the whole game with a `Lobby` (`net/online.ts`, with the rules and the tests). The page (`ui/online.ts`) sends `POST /api/online` once a minute, every 15 seconds while the list is open, and soon after the level or the map changed; the answer is the list of the others. A page that is not on the screen sends nothing, a page that closes says "bye". The name comes from the account, never from the page. The object writes the list down only when something changed or a word is older than 40 seconds. **Cost:** about 60 requests to the Worker and 120 to Durable Objects for each hour of a player.
+
 ## Accounts
 - **Server:** `worker/account.ts` is one Durable Object for each account, found by its name (`accountId`). It keeps the hashed password and recovery code (PBKDF2, 600,000 rounds), hashed session tokens and the save. The routes are in `worker/index.ts` under `/api/account/`; the session is an HttpOnly cookie. Only the own page may change anything, and one address gets 10 tries a minute (`DOOR` in `wrangler.jsonc`).
 - **Browser:** `platform/account.ts` signs in and keeps the save the same on both sides; `ui/gate.ts` has the windows. `net/account.ts` holds the rules both sides share, with tests.
