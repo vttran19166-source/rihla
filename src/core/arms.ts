@@ -1,6 +1,7 @@
 import type { Skill } from "../content/heroes";
 import type { FoeState, Game, Shot } from "./game";
 import { tileAt, walkable, type Spot } from "./map";
+import { bigCaught, bigDefeat, bigFoe, bigGuard, bigHit, bigPassed, bigReach, bigShot, bigStep, bigSwing, bigTimes, shatters } from "./moments";
 import type { Player } from "./player";
 import { softened } from "./tricks";
 
@@ -17,12 +18,12 @@ const around = (g: Game, at: Spot, r: number, not?: FoeState) => g.foes.filter(f
 const company = (g: Game, r: number) => g.standing().filter(p => p === g.me || far(p.hero, g.hero) < r);
 
 /** Some named weapons reach further. */
-export const armReach = (g: Game, k: Skill, basic: boolean) => (basic && k.shape === "dash" && g.has("u-opener") ? 1.5 : 1);
+export const armReach = (g: Game, k: Skill, basic: boolean) => (basic && k.shape === "dash" && g.has("u-opener") ? 1.5 : 1) * (basic ? bigReach(g.me, k) : 1);
 
 /** A swing begins to land. Gives extra damage as a part of the whole, and what else the hits do. */
-export function armSwing(g: Game, k: Skill, basic: boolean, last: boolean, damage: number, angle: number, to: Spot, range: number): { power: number; extra: Partial<Skill> } {
+export function armSwing(g: Game, k: Skill, basic: boolean, last: boolean, damage: number, angle: number, to: Spot, range: number): { power: number; extra: Partial<Skill>; wide: number } {
   const p = g.me, h = g.hero, arm = g.arm.id, v = g.armPower / 100, extra: Partial<Skill> = {}; let power = 0;
-  if (!basic) { if (g.has("hand")) p.ready = 3; return { power, extra }; }
+  if (!basic) { if (g.has("hand")) p.ready = 3; return { power, extra, wide: 1 }; }
   const waited = g.time - p.lastSwing; p.lastSwing = g.time;
   if (p.ready > 0) { p.ready--; power += 0.4; }
   if (g.has("calm") && waited > 1.5) power += 1;
@@ -41,7 +42,7 @@ export function armSwing(g: Game, k: Skill, basic: boolean, last: boolean, damag
   }, [q]);
   // the kick of the fan crossbow
   if (arm === "fan" && around(g, h, 2.6).length) g.go(h, -Math.cos(angle) * 0.6, -Math.sin(angle) * 0.6, 0.28);
-  return { power, extra };
+  const big = bigSwing(g, k, damage, angle, range); return { power: power + big.power, extra: { ...extra, ...big.extra }, wide: big.wide };
 }
 
 /** The last attack of a chain, for named weapons. at: where it lands. */
@@ -60,6 +61,7 @@ export function armChain(g: Game, damage: number, angle: number, at: Spot, to: S
 
 /** A shot of a basic attack leaves the weapon. */
 export function armShot(g: Game, s: Shot) {
+  bigShot(g, s);
   if (g.has("u-horizon")) s.pierce = true;
   if (g.has("u-flock") || g.has("u-oldmill")) { s.back = true; if (g.has("u-flock")) s.pierce = true; }
 }
@@ -68,6 +70,7 @@ export function armPassed(g: Game, s: Shot) {
   const n = s.hits.size, v = g.armPower / 100;
   if (s.look === "mill" && n <= 5) s.damage *= (1 + v * n) / (1 + v * (n - 1));
   if (g.has("u-horizon")) s.damage *= 1.2;
+  bigPassed(g, s);
 }
 
 /** How much harder a hit lands: marks on the raider count for everyone. */
@@ -78,6 +81,7 @@ export function armTimes(g: Game, f: FoeState, basic: boolean, ally: boolean): n
   if (arm === "net" && (f.stun > 0 || f.slow > 0)) n *= 1 + v;
   if (p.cheerTime > 0) n *= 1 + p.cheer / 100;
   if (!basic || ally) return n;
+  n *= bigTimes(g, f);
   if (arm === "needle" && p.spot === f.id) n *= 1 + v * Math.min(8, p.spotHits);
   if (arm === "fan" && far(f, h) - f.r < 2) n *= 1 + v;
   if (arm === "ram") { const a = Math.atan2(f.y - h.y, f.x - h.x), at = { x: f.x + Math.cos(a) * (f.r + 0.6), y: f.y + Math.sin(a) * (f.r + 0.6) }; if (!walkable(tileAt(g.map, at.x, at.y)) || g.foes.some(o => o !== f && !o.gone && !o.hidden && far(o, at) < o.r + 0.45)) n *= 1 + v; }
@@ -86,17 +90,19 @@ export function armTimes(g: Game, f: FoeState, basic: boolean, ally: boolean): n
 
 /** A hit of a basic attack has done its damage. amount: before armor and luck. */
 export function armHit(g: Game, f: FoeState, amount: number) {
-  const p = g.me, h = g.hero, arm = g.arm.id, v = g.armPower, base = g.sheet.damage; p.landed++;
+  const p = g.me, h = g.hero, arm = g.arm.id, v = g.armPower, base = g.sheet.damage, breaks = arm === "pick" && shatters(p, f); p.landed++;
   if (g.has("soft") && p.landed % 4 === 0) f.soft = SOFT;
   if (g.has("lungs") && g.rng() < 0.25) h.vigor = Math.min(100, h.vigor + 8);
   if (g.has("company")) { for (const a of g.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + a.max * 0.01); g.each(() => g.heal(g.sheet.health * 0.01, false), company(g, 6).filter(q => q !== p)); }
   if (g.has("nut") && f.guard > 0) { f.guard -= amount; if (f.guard <= 0) softened(g, f); }
   if (g.has("u-breeze") && p.landed % 12 === 0) h.dodges = Math.min(p.charges, h.dodges + 1);
   if (arm === "needle") {
-    if (p.spot !== f.id) { p.spot = f.id; p.spotHits = 0; } p.spotHits++;
-    if (g.has("u-bee") && p.spotHits % 5 === 0) burst(g, f, 2, base * 1.2);
+    // a stab goes through others too: the first one stays the one, until it falls or gets away
+    const one = g.foes.find(o => o.id === p.spot && !o.gone && far(o, h) - o.r < 2.6); if (!one) { p.spot = f.id; p.spotHits = 0; }
+    if (p.spot === f.id) { p.spotHits++; if (g.has("u-bee") && p.spotHits % 5 === 0) burst(g, f, 2, base * 1.2); }
   }
-  if (arm === "pick") { if (f.crackTime <= 0) f.crack = 0; f.crack = Math.min(3, f.crack + 1); f.crackPart = v; if (f.crack === 3 && !f.cracked) { f.cracked = true; g.emit({ k: "guard", x: f.x, y: f.y, text: "Cracked!" }); } f.crackTime = CRACK; }
+  if (arm === "pick" && !breaks) { if (f.crackTime <= 0) f.crack = 0; f.crack = Math.min(3, f.crack + 1); f.crackPart = v; if (f.crack === 3 && !f.cracked) { f.cracked = true; g.emit({ k: "guard", x: f.x, y: f.y, text: "Cracked!" }); } f.crackTime = CRACK; }
+  bigHit(g, f, amount, breaks);
   if (arm === "claws") { f.cuts = f.cutTime > 0 ? Math.min(5, f.cuts + 1) : 1; f.cutTime = CUT; f.cut = (base * v) / 100; f.cutBy = p.id; if (g.has("u-cat") && f.cuts === 5) { f.cuts = 0; f.cutTime = 0; burst(g, f, 2, base * 2); } }
   if (arm === "standard") for (const q of company(g, 6)) { q.cheer = v; q.cheerTime = CHEER; }
   if (arm === "fists" && p.warmed !== p.blows) { p.warmed = p.blows; for (let i = 0; i < 4; i++) h.waits[i] = Math.max(0, h.waits[i]! - v); }
@@ -117,6 +123,7 @@ function burst(g: Game, f: FoeState, r: number, damage: number) { const at = { x
 
 /** A raider has fallen by a hit of this player. */
 export function armDefeat(g: Game, f: FoeState) {
+  bigDefeat(g);
   if (g.arm.id === "longknife") g.hero.focus = Math.max(g.hero.focus, g.armPower);
   if (g.has("u-miner") && f.crackTime > 0) for (const o of around(g, f, 3, f)) { o.crack = Math.max(o.crackTime > 0 ? o.crack : 0, f.crack); o.crackPart = f.crackPart; o.crackTime = CRACK; g.emit({ k: "chain", from: { x: f.x, y: f.y }, to: { x: o.x, y: o.y }, color: "#ff8a5c" }); }
   if (g.has("u-wood")) for (let i = 0; i < 8; i++) g.shoot(f.x, f.y, (i / 8) * TAU, 11, 3.6, 0.25, g.sheet.damage * 0.6, "hero", "dagger", false, 0, true);
@@ -124,7 +131,7 @@ export function armDefeat(g: Game, f: FoeState) {
 
 /** Marks on a raider fade, and cuts take their part. True when that defeats it. */
 export function armFoe(g: Game, f: FoeState, dt: number): boolean {
-  f.soft = Math.max(0, f.soft - dt); f.tied = Math.max(0, f.tied - dt);
+  bigFoe(f, dt); f.soft = Math.max(0, f.soft - dt); f.tied = Math.max(0, f.tied - dt);
   if (f.crackTime > 0 && (f.crackTime -= dt) <= 0) { f.crack = 0; f.cracked = false; }
   if (f.cutTime <= 0) return false;
   f.cutTime -= dt; f.health -= f.cut * f.cuts * dt; return f.health <= 0;
@@ -138,12 +145,13 @@ export function armCover(g: Game, at: Spot, own?: Player): number {
 /** The hero is about to be hurt. Gives the part that gets through; 0 when the hit was caught. */
 export function armGuard(g: Game, from: FoeState | null): number {
   const h = g.hero;
-  if (g.arm.id === "buckler" && h.cast && h.cast.index < 0 && g.rng() * 100 < g.armPower) {
-    h.safe = 0.3; g.emit({ k: "blocked", x: h.x, y: h.y }); if (g.has("u-answer")) h.focus = Math.max(h.focus, 2);
+  if (g.arm.id === "buckler" && h.cast && h.cast.index < 0 && (h.cast.skill === g.me.steps.at(-1) || g.rng() * 100 < g.armPower)) {
+    h.safe = 0.3; bigCaught(g); g.emit({ k: "blocked", x: h.x, y: h.y }); if (g.has("u-answer")) h.focus = Math.max(h.focus, 2);
     const f = from && !from.gone && far(from, h) < 2.6 + from.r ? from : around(g, h, 2.2)[0]; if (f) g.hitFoe(f, g.sheet.damage * 1.2, { push: 0.3 }, true, true);
     return 0;
   }
+  if (bigGuard(g)) return 0;
   return armCover(g, h, g.me);
 }
 /** Every step, for the hero. */
-export function armStep(g: Game, dt: number) { const p = g.me; p.cheerTime = Math.max(0, p.cheerTime - dt); }
+export function armStep(g: Game, dt: number) { const p = g.me; p.cheerTime = Math.max(0, p.cheerTime - dt); bigStep(g, dt); }

@@ -1,9 +1,17 @@
 # Changelog
 
-## 0.29.1
+## 0.30.1
 The game starts again by itself after an update.
 - When a part of the game does not arrive, for example because an update is just going live, the game tries again by itself for about a minute. Before, it said "This browser could not start the game", and in that browser it could keep saying so after a reload.
 - If it still does not start, the message says what is wrong and has a button to try again. It no longer blames the browser.
+
+## 0.30.0
+- **Fifteen weapons have a big moment.** Fight the way the weapon wants and a ring fills around your feet; then one attack does far more than usual. Twin swords cut everything twice, the battle axe spins around you, the quarry pick breaks a cracked raider open, the mace catches a hit and strikes back, knives nail a raider to the ground. Each has its own Arabic word. An item says what fills it.
+- **Five weapons are hard to get now, one for each class:** Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. They no longer lie around on their maps. Beat one of their maps with the right class for a small chance, which grows every time and with challenge stars. The travel window shows it.
+- **They are worth it:** always Epic or better, with some of the strongest big moments, and they grow with you, so they never get too old. Those you have already stay yours, and grow too.
+- **The ring blade is held in the hand up close** and cuts all around you, instead of using the same daggers as the others.
+- The thrusting sword keeps to one raider when it stabs through several, so its passive also works in a crowd. The double blade hits a little harder.
+- Players in a party need the same version; the page updates by itself.
 
 ## 0.29.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.

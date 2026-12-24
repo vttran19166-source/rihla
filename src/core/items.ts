@@ -30,7 +30,7 @@ export const baseFor = (hero: HeroId, slot: Slot) => basesFor(hero, slot).find(i
 
 export interface LootLuck { fortune?: number; least?: Rarity; exact?: Rarity; /** Number in BASES. */ base?: number; slot?: Slot; style?: number; /** Also weapons of other classes. */ any?: boolean; /** Level of the map in the story, 1 to 30: every type of weapon is found only on certain maps. */ map?: number; /** No weapons at all: for what does not come from a map. */ bare?: boolean }
 /** Without a map only the ordinary types count. */
-const isFound = (base: number, map?: number) => { const t = BASES[base]!.type; return !t || (map ? weaponsOn(map).some(w => w.id === t) : !weaponById(t).maps); };
+const isFound = (base: number, map?: number) => { const t = BASES[base]!.type; return !t || (map ? weaponsOn(map).some(w => w.id === t && !w.hard) : !weaponById(t).maps); };
 export const baseOfType = (type: WeaponId) => BASES.findIndex(b => b.type === type);
 /** The rest can be for any class, the own one too. */
 const OWN_WEAPONS = 0.35;
@@ -39,7 +39,7 @@ export function makeItem(level: number, hero: HeroId, rng: Rng, luck: LootLuck =
   const list = RARITIES.map((r, i) => ({ i, w: i < (luck.least ?? 0) ? 0 : r.weight * more ** (i * 0.6) }));
   const rarity = luck.exact ?? (weighted(list, x => x.w, rng).i as Rarity), info = RARITIES[rarity]!;
   const slot = (luck.base !== undefined ? BASES[luck.base]!.slot : luck.slot) ?? weighted(SLOTS, s => (s === "weapon" ? (luck.bare ? 0 : 1.4) : 1), rng);
-  const own = basesFor(hero, slot).filter(i => isFound(i, luck.map)), all = BASES.flatMap((b, i) => (b.slot === slot && isFound(i, luck.map) ? [i] : [])), rares = slot === "weapon" && luck.map ? raresOn(luck.map) : [];
+  const own = basesFor(hero, slot).filter(i => isFound(i, luck.map)), all = BASES.flatMap((b, i) => (b.slot === slot && isFound(i, luck.map) ? [i] : [])), rares = slot === "weapon" && luck.map ? raresOn(luck.map).filter(w => !w.hard) : [];
   // on the road everything is found: a bit less than half of the weapons are for the own class
   const base = luck.base ?? (rares.length && rng() < BALANCE.placeWeapon ? baseOfType(weighted(rares, w => (w.hero === hero ? BALANCE.placeOwn : 1), rng).id) : undefined) ?? pick(luck.any && rng() > OWN_WEAPONS ? all : own, rng), k = growth(level) * info.strength, wobble = () => 0.92 + rng() * 0.16;
   const stats: Item["stats"] = slot === "weapon" ? { damage: round(BALANCE.weaponDamage * k * wobble()) } : { health: round(BALANCE.gearHealth * k * wobble()), armor: round(BALANCE.gearArmor * k * wobble() * (slot === "armor" ? 1.5 : 1)) };
@@ -59,6 +59,11 @@ const round = (n: number) => (n < 10 ? Math.max(0.1, Math.round(n * 10) / 10) : 
 /** What is left of the main values of a worn item. */
 export const conditionOf = (i: Item) => 1 - Math.max(0, (i.wear ?? 0) - BALANCE.wearFree) / (100 - BALANCE.wearFree) * (1 - BALANCE.wearLeast);
 export const repairCost = (i: Item) => (i.wear ? Math.max(1, Math.round((i.wear / 100) * (14 + i.level * 11) * (1 + i.rarity * 0.5))) : 0);
+/** A weapon that was hard to get stays useful: it grows with the hero who carries it, as if it had just been found. */
+export function keepUp(i: Item | undefined, level: number) {
+  const t = i && baseOf(i).type; if (!i || !t || !weaponById(t).hard || i.level >= level) return; const k = growth(level) / growth(i.level);
+  if (i.stats.damage) i.stats.damage = round(i.stats.damage * k); for (const a of AFFIXES) if (a.grows && a.id !== "damage" && i.stats[a.id]) i.stats[a.id] = round(i.stats[a.id]! * k); i.level = level;
+}
 /** The level a hero needs to wear it. */
 export const levelFor = (i: Item) => Math.max(1, Math.min(BALANCE.levelMax, i.level) - BALANCE.wearAhead);
 /** The smith makes the main values stronger. */

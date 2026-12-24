@@ -55,7 +55,7 @@ const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a
 
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); /** Your own health at your feet, above everybody who stands in front. */ private own = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
-  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
+  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
   private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
   readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
   zoom = 1; shaking = true; private icons = new Map<string, Texture>();
@@ -100,13 +100,21 @@ export class Scene {
     if (look && v.look !== look) { v.look = look; v.figure.dress(look); }
     return v;
   }
+  /** The big moment of the weapon fills a ring on the ground; when it is ready the ring shines. */
+  private paintLoad(v: { figure: HeroFigure; load?: Graphics; full?: number }, p: Player) {
+    const part = p.hero.dead ? 0 : Math.round(p.load * 40) / 40; if (part >= 1 && v.load) v.load.alpha = 0.8 + Math.sin(this.time * 9) * 0.2; if ((v.full ?? 0) === part) return; v.full = part;
+    if (!v.load) { v.load = new Graphics(); v.figure.box.addChildAt(v.load, 1); } const g = v.load, color = part >= 1 ? "#ffd23f" : p.edge.color; g.clear(); g.alpha = 1; if (!part) return;
+    const arc = (to: number, w: number, c: string, a: number) => { for (let i = 0; i <= 36 * to; i++) { const t = -Math.PI / 2 + (i / 36) * Math.PI * 2, x = Math.cos(t) * 50, y = Math.sin(t) * 25; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke({ color: c, width: w, alpha: a, cap: "round" }); };
+    arc(1, 13, "#2a1a12", 0.45); arc(part, 13, "#2a1a12", 0.9); arc(part, 8, color, 1); if (part >= 1) arc(1, 18, "#ffd23f", 0.28);
+  }
   private paintMate(p: Player, dt: number) {
     const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) { v.figure.outline.visible = false; return; }
     v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
     // a bush with two feet: it sways when the hero walks
     const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => S.drawBush(this.theme), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
-    if (mine) this.own.position.set(box.x, box.y + 12);
+    // below the ring of the big moment, when the weapon has one
+    if (mine) { this.paintLoad(v, p); this.own.position.set(box.x, box.y + (p.arm.big ? 32 : 12)); }
     // friends have a name and a bar; whoever is down shows how far the help is
     const part = h.health / p.sheet.health, key = `${mine ? "" : p.name}|${Math.round(part * 40)}|${h.dead ? Math.ceil(h.down) : ""}|${Math.round(h.help * 20)}`; if (v.shown === key) return; v.shown = key; const t = v.tag; t.clear();
     // once health matters it is shown where you look in a fight
@@ -464,6 +472,15 @@ export class Scene {
       case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
       case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
+      case "ready": this.fx.sparks(e.x, e.y, "#ffd23f", 12, 120); this.fx.glow(e.x, e.y, "#ffd23f", 1.5, 0, 0.4); return 0;
+      case "big": {
+        const b = who.arm.big, m = who.edge; if (!b) return 0; const aimed = (["needle", "spear", "greatbow", "longknife", "crossbow"] as string[]).includes(who.arm.id), end = { x: e.x + Math.cos(e.angle) * e.r, y: e.y + Math.sin(e.angle) * e.r };
+        if (mineOrNear) this.fx.word(e.x, e.y, b.ar, "#ffd23f", 34, 140);
+        if (aimed) { this.fx.trail(e.x, e.y, end.x, end.y, "#ffd23f"); this.fx.thrust(e.x, e.y, e.angle, e.r, 1.8, "#ffd23f", m.dark); this.fx.slam(e.x, e.y, 1, "#ffd23f", m.dark); this.fx.dust(e.x, e.y, 8); }
+        else { this.fx.slam(e.x, e.y, Math.max(1.6, Math.min(3, e.r)), "#ffd23f", m.dark); this.fx.cut(e.x, e.y, e.angle, Math.max(1.8, Math.min(3, e.r)), 2.95, "#ffd23f", 1, 0.5, 0.36); }
+        if (who.arm.id === "pick") this.fx.chips(e.x, e.y, "#d9b48a", 24, 1.7, 40); if (who.arm.id === "knives") this.fx.burst(e.x, e.y, "#ffd23f", 2.4);
+        this.jolt(14); return 0.09;
+      }
       case "perfect": this.fx.number(h.x, h.y, "Perfect dodge!", "#9fe7ff", 27); this.fx.sparks(h.x, h.y, "#9fe7ff", 14); return 0.07;
       case "chain": this.fx.chain(e.from, e.to, e.color); return 0;
       case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;

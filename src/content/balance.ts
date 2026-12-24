@@ -1,4 +1,13 @@
 /** Every number that decides how hard and how rewarding the game is. After a change: npm run balance. */
+/** Weapons that are hard to get: the chance the first time, how much every time without it adds, and what a star of a challenge adds as a part of the whole. On average 9 times without a challenge. least: the rarity it has at least. */
+export const HUNT = { first: 0.03, more: 0.015, star: 0.15, least: 3 } as const;
+/** The big moments of weapons, see core/moments.ts. Damage is what comes on top, as a part of the attack (or of the damage of the hero, where it hits around); seconds for times. */
+export const BIG = {
+  /** Until a filled one is lost, and between two of those that need no filling. */ stays: 8, again: 2.5,
+  frenzy: 3.5, twin: 0.5, needle: 0.7, great: 1.2, whirl: 2, axe: 0.5, pick: 1.5, pickAround: 1.3, ram: 0.7,
+  spear: 0.9, shieldTime: 8, mace: 1.6, tower: 1, towerShell: 0.12,
+  crossbow: 0.4, splinter: 0.22, greatbow: 2, daggers: 0.7, knives: 3, buckler: 1.2, longknife: 1.1,
+} as const;
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
   growth: 1.105,
