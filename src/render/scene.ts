@@ -26,6 +26,8 @@ import { pictureOfFoe, picturesFor } from "./pictures";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
 import { CHUNK } from "./ground";
+import { chargeOf, counts, GIFTS, giftsOf } from "./gifts";
+import { isMarked, paintMarks, Pile, type MarkState } from "./marks";
 import { Land } from "./land";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
@@ -41,7 +43,7 @@ export const TALL = 92;
 const SUN = { x: 0.6, y: 0.27 }, LEAN = Math.atan2(-SUN.x, SUN.y), LONG = Math.hypot(SUN.x, SUN.y);
 /** Every sign that the labels need. */
 const SIGNS = " !\"'()*+,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz·";
-interface Figure { sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { /** What weapons left on it. */ marks?: MarkState; sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 /** On a phone the world is shown smaller, so the letters in it are made larger again. */
 let letters = 1;
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
@@ -55,7 +57,7 @@ const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a
 
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); /** Your own health at your feet, above everybody who stands in front. */ private own = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
-  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
+  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null; /** Its rind, in plates behind and in front of it. */ rind?: [Pile, Pile] }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
   private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
   readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
   zoom = 1; shaking = true; private icons = new Map<string, Texture>();
@@ -109,7 +111,7 @@ export class Scene {
   }
   private paintMate(p: Player, dt: number) {
     const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) { v.figure.outline.visible = false; return; }
-    v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
+    this.paintGifts(v, p, dt); v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
     // a bush with two feet: it sways when the hero walks
     const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => S.drawBush(this.theme), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
@@ -130,7 +132,7 @@ export class Scene {
     for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.own.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
+    this.heroes.clear(); this.own.clear(); this.ropes?.done(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -198,18 +200,19 @@ export class Scene {
     return { box, cast, body, flash, bar, label: null, art, scale: (size * TALL) / art.tall, phase: Math.random() * 6, lean: 0, squash: 0, hop: 0, shown: -1 };
   }
   /** Sets the pose. pose: 0 standing, 1 second idle, 2 wind-up, 3 strike (figures with one picture lean instead). */
-  private pose(f: Figure, x: number, y: number, face: number, moving: boolean, pose: number, dt: number, o: { speed?: number; flash?: boolean; tint?: number; dizzy?: boolean }) {
+  private pose(f: Figure, x: number, y: number, face: number, moving: boolean, pose: number, dt: number, o: { speed?: number; flash?: boolean; tint?: number; /** Coloured light on the whole body. */ glaze?: number; dizzy?: boolean }) {
     const near = Math.min(1, dt * 16), many = f.art.frames.length > 1;
     f.phase += dt * (moving ? 11 * (o.speed ?? 1) : 2.6);
     // walking is a hop on alternating feet: the whole body tips, stretches and lands
     const step = Math.sin(f.phase), hop = moving ? Math.abs(step) * 9 : 0, breath = moving ? 0 : Math.sin(f.phase) * 0.018;
     let lean = moving ? step * 0.07 + 0.07 : 0, squash = moving ? (Math.abs(step) - 0.5) * 0.09 : breath, dx = 0;
     if (pose === 2) { lean = many ? -0.06 : -0.26; squash = -0.09; dx = -7; } else if (pose === 3) { lean = many ? 0.08 : 0.38; squash = 0.07; dx = 13; }
-    if (o.dizzy) lean = Math.sin(this.time * 14) * 0.16;
+    // stunned: it hangs its head, sinks together and sways from foot to foot
+    if (o.dizzy) { lean = 0.12 + (this.calm ? 0 : Math.sin(this.time * 4.6 + f.phase * 0.1) * 0.2); squash = -0.13; dx = 0; }
     f.lean += (lean - f.lean) * (pose === 3 ? Math.min(1, near * 1.8) : near); f.squash += (squash - f.squash) * near; f.hop += (hop - f.hop) * Math.min(1, near * 1.5);
     const frame = many ? f.art.frames[pose === 0 ? (moving ? 0 : Math.sin(f.phase * 0.5) > 0.75 ? 1 : 0) : pose]! : f.art.frames[0]!, side = face;
     for (const s of [f.body, f.flash]) { if (s.texture !== frame) s.texture = frame; s.rotation = f.lean * side; s.scale.set(f.scale * side * (1 - f.squash * 0.8), f.scale * (1 + f.squash)); s.position.set(dx * side, -f.hop); }
-    f.flash.visible = !!o.flash; if (o.flash) f.flash.alpha = 0.85; f.body.tint = o.tint ?? 0xffffff;
+    const glaze = o.flash ? 0 : o.glaze ?? 0; f.flash.visible = !!o.flash || !!glaze; f.flash.tint = glaze || 0xffffff; f.flash.alpha = glaze ? 0.55 : 0.85; f.body.tint = o.tint ?? 0xffffff;
     f.box.position.set(sx(x, y), sy(x, y)); f.box.zIndex = f.box.y;
     if (f.cast.texture !== frame) f.cast.texture = frame; this.throwOf(f.cast, f.box.x, f.box.y, f.scale * (1 + f.squash), side, f.lean, f.hop);
   }
@@ -261,18 +264,19 @@ export class Scene {
         v = this.figure(art, f.size); this.figures.set(f.id, v);
       }
       v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: f.speed / 2.8, flash: f.flash > 0, dizzy: f.stun > 0, tint: f.slow > 0 ? 0xbfdcff : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0, glaze: f.slow > 0 && f.slowBy === "cold" ? 0x3f8fd8 : 0, tint: f.slow > 0 && f.slowBy === "cold" ? 0xc4dcf4 : f.burnTime > 0 ? 0xffd8b0 : f.slow > 0 ? 0xdfe4ee : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
       if (f.state === "sleep" && !f.boss) v.body.y += Math.sin(v.phase) * 1.5;
-      this.pins(v, f);
+      this.pins(v, f); this.markOf(v, f, dt);
       this.bar(v, f);
     }
     const alive = new Set(g.foes.map(f => f.id)); for (const [id, v] of this.figures) if (!alive.has(id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
     const here = new Set<string>(); for (const p of g.players) if (!p.away) for (const a of p.allies) { const k = `${p.id}.${a.kind.id}`; here.add(k); this.friend(a, k, dt); }
     for (const [k, v] of this.friends) if (!here.has(k)) { v.box.destroy({ children: true }); this.friends.delete(k); }
     for (const all of [this.figures, this.friends]) for (const v of all.values()) v.cast.visible = v.box.visible;
+    this.paintRopes(); this.marked = this.marking; this.marking = 0; this.bitsOff = this.marked > 10 || (this.speed.done && this.app.renderer.resolution < Math.min(2, window.devicePixelRatio || 1) - 0.01);
     this.paintAreas(); this.paintBees(); this.paintDrops(); this.paintShots();
     if (!h.dead) { if (h.oily > 0 && Math.random() < dt * 22) this.fx.sparks(h.x, h.y, Math.random() < 0.5 ? "#ffb04a" : "#ff7a2c", 1, 110); if (h.quick > 0 && Math.random() < dt * 9) this.fx.sparks(h.x, h.y, "#ffe9c0", 1, 120); if (h.swift > 0 && h.moving && Math.random() < dt * 45) this.fx.dust(h.x, h.y, 2, "#e6cfa0", 0.9); }
     this.fx.step(dt);
@@ -295,10 +299,43 @@ export class Scene {
     if (f.loot && !f.sack) { if (!v.sack) { v.sack = this.draw("sack", S.drawSack, 0.6); v.box.addChild(v.sack); } v.sack.position.set(-20 * f.face, -f.size * TALL * 0.3 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
     if (f.boss?.id === "boss4" && f.bare && Math.random() < dt * 22) this.fx.sparks(f.x + (Math.random() - 0.5) * 1.2, f.y + (Math.random() - 0.5) * 1.2, "#f4eaff", 1, 90);
   }
+  /** The device asks for less movement: signs stand still and no small bits fly. */
+  private calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  /** How many raiders had marks in the last picture: in a large crowd, or on a slow phone, the signs stay and the small bits are left out. */
+  private marked = 0; private marking = 0; private bitsOff = false;
+  private markOf(v: Figure, f: FoeState, dt: number) {
+    if (!isMarked(f)) { if (v.marks && (v.marks.pile.visible || v.marks.cold)) paintMarks(v.marks, f, f.size * TALL, this.time, dt, this.fx, this.calm, false, "#ffffff"); return; }
+    if (!v.marks) { const pile = new Pile(this.fx.marks.all); v.box.addChildAt(pile, 3); v.marks = { pile, stun: 0, cold: false, fire: false, tied: false }; }
+    this.marking++; v.marks.pile.x = v.art.head * v.scale * f.face; v.marks.pile.y = f.stun > 0 ? 0 : -v.hop * 0.6; paintMarks(v.marks, f, f.size * TALL, this.time, dt, this.fx, this.calm, !this.bitsOff, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff");
+  }
+  /** Ropes between raiders that are tied together, each to the next one. */
+  private ropes: Pile | null = null;
+  private paintRopes() {
+    const tied = this.game.foes.filter(f => f.tied > 0 && !f.gone && !f.hidden); if (tied.length < 2 && !this.ropes) return; this.ropes ??= new Pile(this.fx.marks.all); if (!this.ropes.parent) this.world.addChildAt(this.ropes, this.world.getChildIndex(this.things));
+    for (let i = 0; i < Math.min(tied.length, 9) - 1; i++) { const a = tied[i]!, b = tied[i + 1]!, ax = sx(a.x, a.y), ay = sy(a.x, a.y) - a.size * TALL * 0.4, dx = sx(b.x, b.y) - ax, dy = sy(b.x, b.y) - b.size * TALL * 0.4 - ay; if (Math.hypot(a.x - b.x, a.y - b.y) < 7) this.ropes.put("cord", ax + dx / 2, ay + dy / 2, 0.9, Math.atan2(dy, dx), 1, Math.hypot(dx, dy) / 60); }
+    this.ropes.done();
+  }
+  /** What the weapon of a player can do: bits in its own shape and colour leave it in a fight, and it shines when the next attack is a special one. */
+  private paintGifts(v: { figure: HeroFigure; rind?: [Pile, Pile] }, p: Player, dt: number) {
+    const h = p.hero, mine = p === this.game.me, gifts = giftsOf(p, mine), fight = !h.dead && this.game.foes.some(f => f.state !== "sleep" && !f.gone && Math.hypot(f.x - h.x, f.y - h.y) < 9), charge = fight && mine ? chargeOf(p, gifts, this.game.time) : null, own = gifts[0] ? GIFTS[gifts[0]]! : null, s = v.figure.shine, to = charge ? charge.part * (this.calm ? 0.7 : 0.72 + Math.sin(this.time * 11) * 0.18) : own && fight ? 0.22 : 0;
+    s.part += (to - s.part) * Math.min(1, dt * 10); if (charge) s.color = charge.color; else if (own) s.color = own.color;
+    if (fight && gifts.length && !this.calm && !this.bitsOff && h.dodge <= 0 && Math.random() < dt * (h.cast ? 15 : 6)) {
+      const g = GIFTS[gifts[Math.floor(Math.random() * gifts.length)]!]!, at = v.figure.onWeapon(0.35 + Math.random() * 0.65); if (at) this.fx.bit(g.bit, at.x, at.y, g.color, (Math.random() - 0.5) * 36, g.way === "rise" ? -40 : g.way === "fall" ? 10 : -6, g.way === "rise" ? -90 : g.way === "fall" ? 210 : 0, 0.55, 0.36);
+    }
+    // the rind: up to four plates of melon rind around the hero, one for every 5% of health it still takes
+    const plates = h.dead || h.shell <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil((h.shell / p.sheet.health) * 20 - 0.01))); if (!plates && !v.rind) return;
+    if (!v.rind) { v.rind = [new Pile(this.fx.marks.all), new Pile(this.fx.marks.all)]; v.figure.box.addChildAt(v.rind[0], 1); v.figure.box.addChild(v.rind[1]); }
+    for (let i = 0; i < plates; i++) { const a = [2.55, 0.6, 5.7, 3.7][i]!, front = Math.sin(a) > 0; v.rind[front ? 1 : 0].put("plate", Math.cos(a) * 40, -34 + Math.sin(a) * 15, front ? 0.8 : 0.72, Math.cos(a) * 0.16); } v.rind[0].done(); v.rind[1].done();
+  }
+  /** Something flies from a raider to the hero or its companions: juice that heals, or fresh breath. */
+  private gain(e: Extract<GameEvent, { k: "gain" }>, who: Player) {
+    const at = (o: { x: number; y: number }) => () => ({ x: sx(o.x, o.y), y: sy(o.x, o.y) - 46 }), h = who.hero, up = (o: { x: number; y: number }, color: string) => () => { if (!this.calm) this.fx.bit("plus", sx(o.x, o.y) + (Math.random() - 0.5) * 30, sy(o.x, o.y) - 62, color, 0, -50, 0, 0.45, 0.42); };
+    if (e.what === "life") { for (let i = 0; i < 2; i++) this.fx.fly("drop", e.x, e.y, "#ff4f74", at(h), i ? undefined : up(h, "#7fe07a"), i * 0.07); }
+    else if (e.what === "breath") this.fx.fly("wave", e.x, e.y, "#67e0cf", at(h)); else for (const a of who.allies) if (a.down <= 0) this.fx.fly("drop", e.x, e.y, "#8fe07a", at(a), up(a, "#8fe07a"));
+  }
   /** Javelins that are stuck in a raider, and a small hook above the one the companions go for. */
   private pins(v: Figure, f: FoeState) {
-    // cuts drip, and cracks show how many there are
-    if (f.cutTime > 0 && Math.random() < 0.05 * f.cuts) this.fx.chips(f.x, f.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", 1, 0.4, 30);
+    // cracks show how many there are
     const cracks = f.crackTime > 0 ? f.crack : 0; if ((v.cracks ?? 0) !== cracks) { v.cracks = cracks; v.crackle ??= v.box.addChild(new Graphics()); const g = v.crackle, h = f.size * TALL; g.clear(); for (let i = 0; i < cracks; i++) { const x = [-4, 12, -16][i]!, y = -h * [0.62, 0.42, 0.34][i]!; g.moveTo(x - 9, y - 14).lineTo(x + 2, y - 5).lineTo(x - 4, y + 3).lineTo(x + 8, y + 14).stroke({ color: "#2a1a12", width: 6, join: "round", cap: "round" }); g.moveTo(x - 9, y - 14).lineTo(x + 2, y - 5).lineTo(x - 4, y + 3).lineTo(x + 8, y + 14).stroke({ color: "#fff3cf", width: 2, join: "round" }); } }
     if ((v.pinned ?? 0) !== f.stuck) {
       v.pinned = f.stuck; v.pins ??= v.box.addChild(new Graphics()); const g = v.pins, h = f.size * TALL; g.clear();
@@ -453,8 +490,9 @@ export class Scene {
   private show1(e: GameEvent, who: Player): number {
     const h = who.hero, mineOrNear = who === this.game.me;
     switch (e.k) {
-      case "hit": { this.fx.number(e.x, e.y, String(e.n), e.crit ? "#ffd23f" : "#ffffff", e.crit ? 38 : 24); this.fx.burst(e.x, e.y, e.crit ? "#ffd23f" : "#ffffff", e.crit ? 1.5 : 0.9); const f = this.game.foes.find(o => o.id === e.foe); if (f) this.fx.chips(e.x, e.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", e.crit ? 5 : 2, 0.8); if (e.crit) this.jolt(5); return e.crit ? 0.045 : 0.018; }
+      case "hit": { this.fx.number(e.x, e.y, String(e.n), e.crit ? "#ffd23f" : "#ffffff", e.crit ? 38 : 24); this.fx.burst(e.x, e.y, e.crit ? "#ffd23f" : "#ffffff", e.crit ? 1.5 : 0.9); const f = this.game.foes.find(o => o.id === e.foe); if (f) this.fx.chips(e.x, e.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", e.crit ? 5 : 2, 0.8); if (f && !this.bitsOff) for (const g of giftsOf(who, mineOrNear)) if (counts(g, who, f)) this.fx.spray(GIFTS[g]!.bit, e.x, e.y, GIFTS[g]!.color, 2, 50); if (e.crit) this.jolt(5); return e.crit ? 0.045 : 0.018; }
       case "hurt": this.jolt(11); this.fx.number(h.x, h.y, `-${e.n}`, "#ff6a5a", 28); return 0.04;
+      case "gain": this.gain(e, who); return 0;
       case "heal": this.fx.number(h.x, h.y, `+${e.n}`, "#7fe07a", 26); return 0;
       case "cast": {
         const k = e.skill; this.swing = this.heroes.get(who.id)?.figure.rising ? -1 : 1;

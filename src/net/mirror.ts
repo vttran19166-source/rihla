@@ -9,6 +9,7 @@ import type { AllyState } from "../core/allies";
 import { Game, type FoeState, type GameEvent, type Input } from "../core/game";
 import { BASES } from "../content/items";
 import { styleOf, type Item } from "../core/items";
+import { readMarks } from "../core/marks";
 import { flood, type Spot, type Thing } from "../core/map";
 import { addGadget } from "../core/gadgets";
 import { addUnit } from "../core/merge";
@@ -52,9 +53,9 @@ export class Mirror extends Game {
       const boss = !!(flags & 1), f = this.addFoe({ x: 0, y: 0, foe: KINDS[kind]!, pack, boss, captain: !!(flags & 2), sack: !!(flags & 4), ...(trait && TRAITS[trait] ? { trait } : {}) }); if (!boss && !FOES[KINDS[kind]!] && !BOSSES[KINDS[kind]!]) continue; f.id = id; f.max = f.health = 1000; f.guard = 0; const row = s.f?.find(r => r[0] === id); if (row) { f.x = row[1] as number; f.y = row[2] as number; }
     }
     if (s.nf || s.fx) this.nextId = 1e9;
-    for (const [id, x, y, health, state, b] of (s.f ?? []) as number[][]) {
+    for (const [id, x, y, health, state, b, marks] of (s.f ?? []) as number[][]) {
       const f = this.foes.find(f => f.id === id); if (!f) continue; glide(f, x!, y!); const next = STATES[state!]!;
-      if (next !== f.state) f.t = next === "rest" ? f.def.rest : 0; f.state = next; if (health! < f.health) f.flash = 0.12; f.health = health!; f.face = b! & 1 ? 1 : -1; f.moving = !!(b! & 2); f.stun = b! & 4 ? 1 : 0; f.slow = b! & 8 ? 0.4 : 0; f.angry = !!(b! & 16); f.guard = b! & 32 ? 1 : 0; f.hidden = !!(b! & 64); f.bare = !!(b! & 128); f.loot = b! & 256 ? { gold: 0, owner: 0 } : null; f.act = b! & 512 ? "roll" : ""; f.look = ((b! >> 10) * Math.PI) / 8;
+      if (next !== f.state) f.t = next === "rest" ? f.def.rest : 0; f.state = next; if (health! < f.health) f.flash = 0.12; f.health = health!; f.face = b! & 1 ? 1 : -1; f.moving = !!(b! & 2); f.stun = b! & 4 ? 1 : 0; f.slow = b! & 8 ? 0.4 : 0; f.angry = !!(b! & 16); f.guard = b! & 32 ? 1 : 0; f.hidden = !!(b! & 64); f.bare = !!(b! & 128); f.loot = b! & 256 ? { gold: 0, owner: 0 } : null; f.act = b! & 512 ? "roll" : ""; f.look = ((b! >> 10) * Math.PI) / 8; readMarks(f, marks ?? 0);
     }
     if (s.fx) { for (const f of this.foes) if (s.fx.includes(f.id)) { f.gone = true; this.paths.delete(f); } this.foes = this.foes.filter(f => !f.gone); }
     for (const [id, x, y, b, health, max, down, help] of (s.p ?? []) as number[][]) {

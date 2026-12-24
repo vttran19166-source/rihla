@@ -2,6 +2,7 @@ import { BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js"
 import { TOOL } from "../content/gadgets";
 import { drawing } from "./shapes";
 import { sx, sy, TX, TY } from "./iso";
+import { markTextures, type Mark } from "./marks";
 
 interface Live { t: number; life: number; step: (k: number, dt: number) => void; end: () => void }
 const ease = (k: number) => 1 - (1 - k) ** 3;
@@ -10,6 +11,7 @@ const ease = (k: number) => 1 - (1 - k) ** 3;
 export class Effects {
   readonly low = new Container(); readonly high = new Container(); readonly texts = new Container();
   private live: Live[] = []; private spare: Sprite[] = []; private spareText: BitmapText[] = []; private dot: Texture; private chip: Texture; private puff: Texture; private star: Texture; private halo: Texture; private beam: Texture;
+  /** The shapes of marks.ts, all in one picture. */ readonly marks = markTextures();
   constructor() {
     const tex = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => Texture.from(drawing(w, h, 0, g => { g.translate(0, -h / 2); paint(g); }, 2).canvas);
     const soft = (g: CanvasRenderingContext2D, r: number, stops: [number, number][]) => { const l = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [k, a] of stops) l.addColorStop(k, `rgba(255,255,255,${a})`); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); };
@@ -53,9 +55,23 @@ export class Effects {
   /** Its light on the ground. */
   pool(color: string, wide: number) { const s = new Sprite(this.halo); s.anchor.set(0.5); s.tint = color; s.blendMode = "add"; s.alpha = 0.4; s.scale.set(wide / 128, wide / 256); return s; }
   /** What it needs, so that it is on the graphics card before the first fight. */
-  get textures() { return [this.dot, this.chip, this.puff, this.star, this.halo, this.beam]; }
+  get textures() { return [this.dot, this.chip, this.puff, this.star, this.halo, this.beam, this.marks.source]; }
   burst(x: number, y: number, color: string | number, size = 1, up = 46) { if (size > 1.2) this.glow(x, y, color, size * 0.8, up, 0.22); const s = this.sprite(this.star, color, this.high), turn = Math.random() * 3; s.position.set(sx(x, y), sy(x, y) - up); this.add(0.14, k => { s.rotation = turn + k; s.scale.set(size * (0.35 + k * 0.45)); s.alpha = 1 - k * k; }, () => this.drop(s)); }
   sparks(x: number, y: number, color: string | number, n: number, rise = 90) { for (let i = 0; i < n; i++) { const s = this.sprite(this.dot, color, this.high), ox = (Math.random() - 0.5) * 60, wait = Math.random() * 0.3; s.blendMode = "add"; this.add(0.9 + wait, k => { s.position.set(sx(x, y) + ox + Math.sin(k * 6 + ox) * 6, sy(x, y) - 10 - rise * k); s.scale.set(0.34 * (1 - k)); }, () => this.drop(s)); } }
+
+  /** Small bits of one shape that jump up from a place and fall. fall: how fast; below zero they rise. */
+  spray(kind: Mark, x: number, y: number, color: string, n: number, up = 40, fall = 420) { for (let i = 0; i < n; i++) this.bit(kind, sx(x, y) + (Math.random() - 0.5) * 34, sy(x, y) - up + (Math.random() - 0.5) * 20, color, (Math.random() - 0.5) * 190, fall > 0 ? -60 - Math.random() * 110 : -20, fall, 0.5 + Math.random() * 0.3); }
+  /** One bit, from a point in pixels of the world. */
+  bit(kind: Mark, px: number, py: number, color: string, vx: number, vy: number, fall: number, life: number, size = 0.4) {
+    if (this.live.length > 300) return; const s = this.sprite(this.marks.all[kind], color, this.high), flat = kind === "streak" || kind === "wave", spin = flat ? 0 : (Math.random() - 0.5) * 7; s.rotation = flat ? Math.atan2(vy, vx) : 0;
+    this.add(life, (k, dt) => { vy += fall * dt; px += vx * dt; py += vy * dt; s.position.set(px, py); s.rotation += spin * dt; s.scale.set(size * (k > 0.6 ? (1 - k) / 0.4 : Math.min(1, 0.6 + k * 3))); }, () => this.drop(s));
+  }
+  private flying = 0;
+  /** A bit that flies in an arc to somebody who may walk on. to: where that is now, in pixels of the world. then: when it arrives. */
+  fly(kind: Mark, x: number, y: number, color: string, to: () => { x: number; y: number }, then?: () => void, wait = 0) {
+    if (this.flying > 22 || this.live.length > 340) return; this.flying++; const s = this.sprite(this.marks.all[kind], color, this.high), ax = sx(x, y) + (Math.random() - 0.5) * 26, ay = sy(x, y) - 44, side = (Math.random() - 0.5) * 110, life = 0.42 + wait; let was = { x: ax, y: ay };
+    this.add(life, k => { const q = Math.max(0, (k * life - wait) / 0.42), e = q * q, b = to(), arc = Math.sin(q * Math.PI), nx = ax + (b.x - ax) * e + side * arc, ny = ay + (b.y - ay) * e - 46 * arc; s.visible = q > 0; s.position.set(nx, ny); if (q > 0.02) s.rotation = Math.atan2(ny - was.y, nx - was.x) - Math.PI / 2; was = { x: nx, y: ny }; s.scale.set(0.46 - q * 0.12); }, () => { this.flying--; s.visible = true; this.drop(s); then?.(); });
+  }
 
   /** Words in Arabic letters need real text, because the letters join. */
   word(x: number, y: number, text: string, color: string, size = 30, up = 120) {

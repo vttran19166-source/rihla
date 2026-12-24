@@ -1,3 +1,4 @@
+import { packMarks } from "../core/marks";
 import { STAGES } from "../content/acts";
 import { ARROWS } from "../content/arrows";
 import { PARTY } from "../content/balance";
@@ -194,7 +195,7 @@ function wire(g: Game, e: GameEvent): WireEvent {
 const bits = (...b: boolean[]) => b.reduce((n, x, i) => n | (Number(x) << i), 0);
 const until = (g: number, left: number) => (left > 0 ? Math.round((g + left) * 10) / 10 : 0);
 const newFoe = (f: Game["foes"][number]): Row => [f.id, KINDS.indexOf(f.boss ? f.boss.id : f.def.id), f.trait, bits(!!f.boss, f.captain, !!f.sack), f.pack];
-const foeRow = (f: Game["foes"][number]): Row => [f.id, r2(f.x), r2(f.y), Math.max(1, Math.ceil((f.health / f.max) * 1000)), STATES.indexOf(f.state), bits(f.face > 0, f.moving, f.stun > 0, f.slow > 0, f.angry, f.guard > 0, f.hidden, f.bare, !!f.loot, f.act === "roll") | (f.def.trick === "shield" ? (Math.round(f.look / (Math.PI / 8)) & 15) << 10 : 0)];
+const foeRow = (f: Game["foes"][number]): Row => [f.id, r2(f.x), r2(f.y), Math.max(1, Math.ceil((f.health / f.max) * 1000)), STATES.indexOf(f.state), bits(f.face > 0, f.moving, f.stun > 0, f.slow > 0, f.angry, f.guard > 0, f.hidden, f.bare, !!f.loot, f.act === "roll") | (f.def.trick === "shield" ? (Math.round(f.look / (Math.PI / 8)) & 15) << 10 : 0), packMarks(f)];
 const playerRow = (p: Player): Row => { const h = p.hero; return [p.id, r2(h.x), r2(h.y), bits(h.face > 0, h.moving, h.dodge > 0, h.spin > 0, h.ward > 0, h.dead, h.close, !!p.word, h.unseen > 0), Math.ceil(h.health), p.sheet.health, Math.ceil(h.down), Math.round(h.help * 20) / 20]; };
 const areaRow = (a: Game["areas"][number]): Row => [a.id, SHAPES.indexOf(a.shape), r2(a.x), r2(a.y), r2(a.angle), r2(a.r), r2(a.width), r2(a.t), r2(a.wait), a.by === "foe" ? 1 : 0, r2(a.life), LOOKS.indexOf(a.look), a.owner];
 const shotRow = (s: Game["shots"][number]): Row => [s.id, r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), r2(s.left), s.by === "foe" ? 1 : 0, SHOTS.indexOf(s.look), s.back ? 1 : 0, s.owner, ARROWS.findIndex(a => a.id === s.tip)];
