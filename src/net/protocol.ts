@@ -14,7 +14,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 20;
+export const PROTOCOL = 21;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -88,7 +88,7 @@ export interface Member { id: number; name: string; look: Look; level: number; h
 export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: number[]; al?: Row[]; ax?: number[]; ar?: Row[]; arx?: number[]; sh?: Row[]; shx?: number[]; u?: number[]; g?: { text: string; have: number; need: number; done: boolean; wave: number; leaving: number }; n?: number; /** The leader who asks, when something about it changed. */ lu?: Lure; e?: WireEvent[] }
 /** What only one player gets. */
 export interface Own { /** Number of the last finds in e. The page says which number it has; what got lost on the way is sent again. */ n?: number; m?: number[]; e?: WireEvent[]; d?: Row[]; dx?: number[] }
-export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; props: GameMap["props"]; things: GameMap["things"]; packs: number }
+export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; mains: number; props: GameMap["props"]; things: GameMap["things"]; packs: number }
 export type ToClient =
   | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; tw: TwistId[]; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null; /** Another number for every journey: a page that comes back knows whether it is still the same one. */ run: number; /** This player was here before. */ back: boolean; /** The map had to begin again, which costs no try. */ again: boolean }
   | { k: "s"; s: Shared; o: Own } | { k: "travel"; by: number; stage: number | null; stars: number; left: number; /** Who still has words of the gate to answer; until then nobody leaves. */ wait: number[] } | { k: "stay"; by: number } | /** A friend would like to go there; the host decides. */ { k: "wish"; n: number; by: number; stage: number | null; stars: number } | { k: "pong"; c: number } | { k: "no"; why: "full" | "none" | "old" | "idle" | "busy" | "moved" };
@@ -108,5 +108,5 @@ export const r2 = (n: number) => Math.round(n * 100) / 100;
 export const skillIndex = (p: Player, s: Skill) => { const i = p.kind.skills.indexOf(s); return i >= 0 ? i : stepCode(p, s); };
 export const skillAt = (p: Player, i: number): Skill | undefined => (i <= -20 ? p.nearSteps[-20 - i] ?? p.basic : i <= -10 ? p.steps[-10 - i] ?? p.basic : p.kind.skills[i]);
 export const memberOf = (id: number, name: string, here: boolean, host: boolean, profile: Profile): Member => { const h = heroOf(profile), look = dressed(h); return { id, name, look, level: h.level, here, host, hero: h.id, arm: look.arm }; };
-export const packMap = (m: GameMap): WireMap => ({ width: m.width, height: m.height, tiles: m.tiles.join(""), start: m.start, arena: m.arena, exit: m.exit, rooms: m.rooms, packs: m.packs, things: m.things, props: m.props.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), size: r2(p.size) })) });
+export const packMap = (m: GameMap): WireMap => ({ width: m.width, height: m.height, tiles: m.tiles.join(""), start: m.start, arena: m.arena, exit: m.exit, rooms: m.rooms, mains: m.mains, packs: m.packs, things: m.things, props: m.props.map(p => ({ ...p, x: r2(p.x), y: r2(p.y), size: r2(p.size) })) });
 export const unpackMap = (m: WireMap): GameMap => ({ ...m, tiles: Uint8Array.from(m.tiles, Number), foes: [] });

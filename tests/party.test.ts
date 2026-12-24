@@ -90,6 +90,13 @@ describe("a party over a connection", () => {
     pass(w, 5, h => ({ ...noInput(), attack: h.id === 1 })); expect(g.defeated).toBe(5); expect(w.homes[0]!.mirror!.defeated).toBe(5); expect(w.homes[0]!.mirror!.foes.length).toBe(0);
     for (const h of w.homes) { const s = h.profile.heroes[h.profile.hero!], there = g.playerOf(h.id)!.save; expect(s.level).toBe(there.level); expect(s.xp).toBe(there.xp); } expect(w.homes[0]!.profile.bag.length).toBeGreaterThan(0);
   });
+  it("a key found by one opens the door for all, and whoever comes later finds it open", () => {
+    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; for (const h of w.homes) { for (const s of STAGES.slice(0, 4)) h.profile.cleared[s.id] = 1; h.profile.heroes[h.profile.hero!].level = 20; h.send({ k: "gear", me: slim(h.profile) }); } pass(w, 0.2);
+    let g = w.room.game; for (let n = 0; n < 8 && !g.map.things.some(t => t.type === "door"); n++) { w.room.start(4, 0); g = w.room.game; } pass(w, 0.5); g.foes = []; const door = g.map.things.find(t => t.type === "door")!, key = g.map.things.find(t => t.type === "key" && t.lock === door.lock)!, shut = (h: Home) => door.shuts!.every(i => h.mirror!.map.tiles[i] === 4);
+    expect(shut(a) && shut(b)).toBe(true); Object.assign(g.playerOf(a.id)!.hero, { x: key.x, y: key.y }); pass(w, 0.5); expect(b.mirror!.hasKey(door.lock!)).toBe(true);
+    Object.assign(g.playerOf(b.id)!.hero, door.alongX ? { x: door.x - 1, y: door.y } : { x: door.x, y: door.y - 1 }); b.send({ k: "use" }); pass(w, 0.5); expect(door.used).toBe(true); expect(shut(a) || shut(b)).toBe(false);
+    b.close(); pass(w, 0.5); const again = new Home(w.room, w.clock, b.profile, 0, b.key); expect(shut(again)).toBe(false);
+  });
   it("the big moment fills and is shown on the own screen, and friends see it happen", () => {
     const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.profile.hero = "wanderer"; a.profile.heroes.wanderer.worn.weapon = makeItem(1, "wanderer", seeded(1), { base: baseOfType("twin"), exact: 1 }); a.send({ k: "gear", me: slim(a.profile) }); pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5);
     const g = w.room.game, p = g.playerOf(a.id)!; g.foes = []; const f = g.addFoe({ x: p.hero.x + 1.2, y: p.hero.y, foe: "tomato", pack: 1 }, true); f.health = f.max = 1e7; f.stun = 99; pass(w, 1.2, h => ({ ...noInput(), attack: h === a })); expect(p.load).toBeGreaterThan(0.1); expect(a.mirror!.me.load).toBeGreaterThan(0); expect(Math.abs(a.mirror!.me.load - p.load)).toBeLessThan(0.3);

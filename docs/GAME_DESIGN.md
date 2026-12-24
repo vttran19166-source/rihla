@@ -33,7 +33,7 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **While raiders are close** (within 9 steps and awake, or a leader, and 2.5 seconds after) a phone shows only what a fight needs: bag, skills and companions lie behind one button that opens them for 5 seconds, the small map is smaller, and the level is hidden. On a desktop there is room and they stay. The goal is shown whole with its Arabic for 8 seconds whenever it changes, then as one line, and not at all next to the bar of a leader.
 
-**The map** (`src/render/atlas.ts`): the small map in the corner follows the hero and shows only land that a hero has been near. A tap on it, or M, opens the large map: all land that was seen, as large as it fits, with a list of the marks that are in the picture, and names of the places in the camp. It never shows more than what was seen; the arrow gives the direction of the goal, as on the small map. It is a window like the others: alone the journey waits, with friends it goes on.
+**The map** (`src/render/atlas.ts`): the small map in the corner follows the hero and shows only land that a hero has been near. A tap on it, or M, opens the large map: all land that was seen, as large as it fits, with a list of the marks that are in the picture, and names of the places in the camp. It never shows more than what was seen; the arrow gives the direction of the goal once it was seen, as on the small map; a locked door is a grey-blue square, a key a yellow dot. On long maps the marks are smaller. It is a window like the others: alone the journey waits, with friends it goes on.
 
 **Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
 
@@ -336,7 +336,25 @@ Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Gu
 **Ten words to stand up again** (`COMEBACK` in `content/balance.ts`). When the hero, or everyone in a party, is knocked out while the leader is awake, the fight stands still and every player gets words until ten are right. A mistake does not count and brings another word. Then all stand up with full health, at least one health potion and rested skills, companions too, and nothing can hurt them for 3 seconds. The leader does not heal. It works any number of times and costs no try and no condition. Whoever gives up loses the map as before; in a party the button takes everyone to camp. A player who does not answer for 60 seconds is not waited for and stays on the ground until a friend helps or 20 seconds are over; when nobody answers, the map is lost.
 
 ## Maps
-Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 14 to 35 rooms (8 to 11 where waves come) and 60 to 280 raiders (fewer where waves come). An ordinary raider on the way gives 80% of the experience, gold and finds of one in a wave. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+
+**Maps are dungeons** (`core/map.ts`). Rooms never touch: between two rooms there is always a corridor, or a wall, water, wood or a drop. About half of the rooms lie on the main way; the others are branches of one to three rooms that end somewhere, so the way has to be found. The road and its signs follow the main way. In mazes and rings some branches lead round to a room one already knows. Every room has a task (`Room.role`):
+
+| Room | What is there |
+|---|---|
+| Way, hall | Raiders; a hall leads on to more rooms |
+| Rest | A well and no raiders, about one for every six rooms of the main way |
+| Treasure (dead end) | A chest or word chest with guards |
+| Trap (dead end) | A chest between six traps |
+| Store (dead end) | Jars, crates and barrels, sometimes a few raiders |
+| Den (dead end) | A key and its guards |
+| Gold room (dead end) | Three chests and jars behind a gold door |
+
+Captured travelers and captains wait off the main way where there is room.
+
+**Doors and keys.** From the second map on, four of five maps have an iron door across the main way, in its second half; from the third map on most have a gold door before a treasure room. The key of each door always lies on this side of it, and no other way leads around a door. Walking over a key takes it; it counts for everyone in a party. There are no doors on the first map and where waves come. Nobody has to open a gold door.
+
+**Finding the way.** The arrow on the map points to the goal or the gate only after a hero has been near it, and to a door when its key was found. On the first map it always points the way. Waves go on while raiders in side rooms sleep.
 
 **Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
 

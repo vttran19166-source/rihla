@@ -30,7 +30,8 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 
 ## M3: Places with a character
 - ~~Weather, bridges, villages, towers and other places on the maps~~ (done in 0.6).
-- Special rooms per region: bridges that break, (simple gusts, rocks, lightning and arrows are in since 0.3) watchtowers, locked doors with keys.
+- ~~Maps like dungeons: dead ends, treasure rooms, locked doors with keys~~ (done in 0.37).
+- Special rooms per region: bridges that break, (simple gusts, rocks, lightning and arrows are in since 0.3) watchtowers.
 - Hidden caves, small events along the road (a caravan under attack, a race against time), secrets.
 - Small and middle leaders; second pattern for the big five.
 - *Done when:* a map can be recognised from a screenshot, without its name.

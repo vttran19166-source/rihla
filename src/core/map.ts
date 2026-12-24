@@ -11,21 +11,27 @@ export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable"; used: boolean }
-export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: (Spot & { r: number })[]; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
+export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable"; used: boolean; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
+/** iron: a gate across the main way. gold: the door of a treasure room. */
+export type Lock = "iron" | "gold";
+/** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes. */
+export type Role = "start" | "way" | "rest" | "goal" | "hall" | "treasure" | "vault" | "den" | "store" | "trap";
+export interface Room extends Spot { r: number; role: Role; /** The room one comes from, by number; -1 for the start. */ from: number; /** The room of the main way that this one hangs on. */ root: number }
+export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: Room[]; /** Rooms on the main way; they come first in the list. */ mains: number; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
 /** Road signs on a map: one for every word of a lesson. */
 export const SIGNS = 8;
-const CELL = 15, EDGE = 5;
+/** Rooms lie on a coarse grid. No room reaches into the next cell, so there is always a wall, a drop or a corridor between two rooms. */
+const CELL = 18, EDGE = 5;
 export const tileAt = (m: Pick<GameMap, "width" | "height" | "tiles">, x: number, y: number): Tile => (x < 0 || y < 0 || x >= m.width || y >= m.height ? 0 : (m.tiles[Math.floor(y) * m.width + Math.floor(x)] as Tile));
 export const walkable = (t: Tile) => t !== 0 && t !== 3 && t !== 4;
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
-/** The main road through the coarse grid, and side rooms that hang on it. */
+/** The main way through the coarse grid, and branches of one to three rooms that hang on it and end somewhere. */
 function plan(stage: Stage, rng: Rng) {
-  const main: [number, number][] = [], side: [[number, number], number][] = [], used = new Set<string>(), key = (c: number, r: number) => `${c},${r}`;
+  const main: [number, number][] = [], side: { cell: [number, number]; /** Number of the room it hangs on. */ from: number; root: number }[] = [], used = new Set<string>(), key = (c: number, r: number) => `${c},${r}`;
   const put = (c: number, r: number) => { main.push([c, r]); used.add(key(c, r)); };
-  const length = stage.layout === "arena" ? stage.size : Math.max(4, Math.round(stage.size * (stage.layout === "maze" ? 0.65 : stage.layout === "cross" ? 0.6 : stage.layout === "ring" ? 0.75 : 0.85)));
+  const length = Math.max(4, Math.round(stage.size * { road: 0.6, ring: 0.55, cross: 0.48, maze: 0.45, arena: 0.6 }[stage.layout]));
   // a walk that never crosses itself; how it turns gives each layout its character
   const turn = { road: 0.35, cross: 0.25, maze: 0.75, ring: 0.5, arena: 0.2 }[stage.layout];
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -40,24 +46,43 @@ function plan(stage: Stage, rng: Rng) {
     }
     if (main.length === length) break;
   }
-  for (let left = stage.size - main.length, tries = 0; left > 0 && tries < 200; tries++) {
-    const at = Math.floor(rng() * (main.length - 1)), [c, r] = main[at]!, [dx, dy] = pick(NEXT, rng);
-    if (used.has(key(c + dx, r + dy))) continue;
-    used.add(key(c + dx, r + dy)); side.push([[c + dx, r + dy], at]); left--;
+  for (let left = stage.size - main.length, tries = 0; left > 0 && tries < 400; tries++) {
+    let from = Math.floor(rng() * (main.length - 1)), [c, r] = main[from]!; const root = from;
+    // most branches are more than one room deep, so the end cannot be seen from the main way
+    for (let deep = weighted([1, 2, 3], n => [3, 4, 2][n - 1]!, rng); deep > 0 && left > 0; deep--) {
+      const free = shuffle(NEXT, rng).find(([dx, dy]) => !used.has(key(c + dx, r + dy))); if (!free) break;
+      c += free[0]; r += free[1]; used.add(key(c, r)); side.push({ cell: [c, r], from, root }); from = main.length + side.length - 1; left--;
+    }
   }
   return { main, side };
 }
+/** Gives every room its task, and chooses the doors: `ways` are the numbers of the rooms behind them. */
+function roles(stage: Stage, mains: number, side: { from: number; root: number }[], rng: Rng) {
+  const last = mains - 1, role: Role[] = [...Array.from({ length: mains }, (_, i): Role => (i === 0 ? "start" : i === last ? "goal" : "way")), ...side.map((): Role => "hall")], doors: { lock: Lock; behind: number; key: number }[] = [];
+  const inner = new Set(side.map(s => s.from)), ends = shuffle(side.map((_, i) => mains + i).filter(i => !inner.has(i)), rng), root = (i: number) => side[i - mains]!.root, take = (ok: (i: number) => boolean) => { const at = ends.findIndex(ok); return at < 0 ? -1 : ends.splice(at, 1)[0]!; };
+  // the first map teaches the game, and where waves come nobody should search for a key first
+  const wants = stage.index > 0 && stage.goal !== "waves"; let gate = Infinity;
+  if (wants && rng() < 0.8) { const from = Math.max(2, Math.ceil(last * 0.45)), at = from + Math.floor(rng() * Math.max(1, last - from)), key = at < last ? take(i => root(i) < at) : -1; if (key > 0) { gate = at; role[key] = "den"; doors.push({ lock: "iron", behind: at + 1, key }); } }
+  if (wants && stage.index > 1 && ends.length > 3 && rng() < 0.8) {
+    // the key of the treasure room lies in another dead end
+    const vault = take(() => true), key = take(i => side[i - mains]!.from !== vault); role[vault] = "vault"; role[key] = "den"; doors.push({ lock: "gold", behind: vault, key });
+  }
+  const kinds: Role[] = ["treasure", "store", "trap", "treasure", "store"]; ends.forEach((i, n) => { const k = kinds[n % kinds.length]!; role[i] = k === "trap" && !stage.index ? "store" : k; });
+  // water on the way: one quiet room for every six or so
+  for (let k = 1, n = Math.max(1, Math.round(mains / 6)); k <= n; k++) { const at = Math.round((last * k) / (n + 1)); if (role[at] === "way") role[at] = "rest"; }
+  return { role, doors, gate };
+}
 
 export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap {
-  const rng = seeded(seed), { main, side } = plan(stage, rng), all = [...main, ...side.map(s => s[0])];
+  const rng = seeded(seed), { main, side } = plan(stage, rng), all = [...main, ...side.map(s => s.cell)], { role, doors, gate } = roles(stage, main.length, side, rng);
   const minC = Math.min(...all.map(c => c[0])), minR = Math.min(...all.map(c => c[1]));
   const width = (Math.max(...all.map(c => c[0])) - minC + 1) * CELL + EDGE * 2, height = (Math.max(...all.map(c => c[1])) - minR + 1) * CELL + EDGE * 2;
   const tiles = new Uint8Array(width * height), last = main.length - 1;
-  const room = ([c, r]: [number, number], big: number) => ({ x: EDGE + (c - minC + 0.5) * CELL + between(-1, 1, rng), y: EDGE + (r - minR + 0.5) * CELL + between(-1, 1, rng), r: big });
-  const wide = (i: number) => (i === last && (stage.goal === "boss" || stage.goal === "waves") ? 7.6 : i === 0 ? 5 : between(5, 7.1, rng));
-  const rooms = [...main.map((c, i) => room(c, wide(i))), ...side.map(s => room(s[0], between(4.4, 5.7, rng)))];
+  /** Small places at the ends, larger ones on the way. */
+  const wide = (i: number) => { const k = role[i]!; return k === "goal" && (stage.goal === "boss" || stage.goal === "waves") ? 7.6 : k === "start" ? 5 : k === "way" ? (rng() < 0.35 ? between(6.2, 7.1, rng) : between(4.6, 6, rng)) : k === "store" || k === "trap" ? between(3.9, 4.7, rng) : k === "vault" ? 5.2 : between(4.6, 5.7, rng); };
+  const rooms = all.map(([c, r], i): Room => { const big = wide(i), off = big > 7 ? 0.5 : 1, s = side[i - main.length]; return { x: EDGE + (c - minC + 0.5) * CELL + between(-off, off, rng), y: EDGE + (r - minR + 0.5) * CELL + between(-off, off, rng), r: big, role: role[i]!, from: s ? s.from : i - 1, root: s ? s.root : i }; });
   const set = (x: number, y: number, t: Tile) => { if (x >= 1 && y >= 1 && x < width - 1 && y < height - 1) tiles[y * width + x] = t; };
-  const { mood } = stage, straight = mood.around === "walls", kinds = rooms.map((_, i): RoomKind => (i === 0 ? "blob" : i === last && stage.goal === "boss" ? "octagon" : i === last && stage.goal === "waves" ? mood.rooms[0]! : pick(mood.rooms, rng)));
+  const { mood } = stage, straight = mood.around === "walls", kinds = rooms.map((_, i): RoomKind => (i === 0 ? "blob" : i === last && stage.goal === "boss" ? "octagon" : i === last && stage.goal === "waves" ? mood.rooms[0]! : role[i] === "vault" ? "court" : pick(mood.rooms, rng)));
   rooms.forEach((q, n) => {
     const kind = kinds[n]!, wobble = Array.from({ length: 9 }, () => between(0.78, 1.08, rng)), wide = rng() < 0.5; wobble[8] = wobble[0]!;
     const inside = (dx: number, dy: number): boolean => {
@@ -72,33 +97,38 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     for (let y = Math.floor(q.y - 9); y <= q.y + 9; y++) for (let x = Math.floor(q.x - 9); x <= q.x + 9; x++) if (inside(x + 0.5 - q.x, y + 0.5 - q.y)) set(x, y, kind === "court" && n !== last && Math.max(Math.abs(x + 0.5 - q.x), Math.abs(y + 0.5 - q.y)) < q.r * 0.88 - 1 ? 6 : 1);
   });
   /** Tiles that belong to a way and not to a room, for each way: they can become a bridge. */
-  const way = (a: Spot, b: Spot, half: number, isRoad: boolean) => {
-    const bridge = rng() < (mood.bridges ?? 0), along: Tile = Math.abs(a.x - b.x) > Math.abs(a.y - b.y) ? 5 : 8, bent = bridge ? 0 : 1.6, wide = bridge ? 1.3 : half;
-    const bend = { x: (a.x + b.x) / 2 + between(-bent, bent, rng), y: (a.y + b.y) / 2 + between(-bent, bent, rng) }, steps = 80, road: number[] = [], fresh = new Set<number>();
+  const way = (a: Spot, b: Spot, half: number, isRoad: boolean, door = false) => {
+    const bridge = !door && rng() < (mood.bridges ?? 0), along: Tile = Math.abs(a.x - b.x) > Math.abs(a.y - b.y) ? 5 : 8, bent = bridge || door ? 0 : 1.6, turns = straight && !bridge && !door, wide = bridge || door ? 1.3 : half;
+    const bend = { x: (a.x + b.x) / 2 + between(-bent, bent, rng), y: (a.y + b.y) / 2 + between(-bent, bent, rng) }, steps = 90, road: number[] = [], fresh = new Set<number>();
     for (let k = 0; k <= steps; k++) {
-      const t = k / steps, px = straight && !bridge ? (along === 5 ? a.x + (b.x - a.x) * t : t < 0.5 ? a.x : b.x) : (1 - t) ** 2 * a.x + 2 * t * (1 - t) * bend.x + t * t * b.x, py = straight && !bridge ? (along === 8 ? a.y + (b.y - a.y) * t : t < 0.5 ? a.y : b.y) : (1 - t) ** 2 * a.y + 2 * t * (1 - t) * bend.y + t * t * b.y;
-      const near = (x: number, y: number, r: number) => (straight && !bridge ? Math.max(Math.abs(x + 0.5 - px), Math.abs(y + 0.5 - py)) < r : Math.hypot(x + 0.5 - px, y + 0.5 - py) < r);
+      const t = k / steps, px = turns ? (along === 5 ? a.x + (b.x - a.x) * t : t < 0.5 ? a.x : b.x) : (1 - t) ** 2 * a.x + 2 * t * (1 - t) * bend.x + t * t * b.x, py = turns ? (along === 8 ? a.y + (b.y - a.y) * t : t < 0.5 ? a.y : b.y) : (1 - t) ** 2 * a.y + 2 * t * (1 - t) * bend.y + t * t * b.y;
+      const near = (x: number, y: number, r: number) => (turns ? Math.max(Math.abs(x + 0.5 - px), Math.abs(y + 0.5 - py)) < r : Math.hypot(x + 0.5 - px, y + 0.5 - py) < r);
       for (let y = Math.floor(py - wide - 0.5); y <= py + wide + 0.5; y++) for (let x = Math.floor(px - wide - 0.5); x <= px + wide + 0.5; x++) if (near(x, y, wide) && !tiles[y * width + x]) { set(x, y, 1); fresh.add(y * width + x); }
       if (isRoad) for (let y = Math.floor(py - 1); y <= py + 1; y++) for (let x = Math.floor(px - 1); x <= px + 1; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < 0.95) road.push(x, y);
     }
     if (bridge) for (const i of fresh) if (tiles[i]) tiles[i] = along;
     for (let i = 0; i < road.length; i += 2) if (!bridge || !fresh.has(road[i + 1]! * width + road[i]!)) set(road[i]!, road[i + 1]!, 2);
   };
-  for (let i = 0; i < last; i++) way(rooms[i]!, rooms[i + 1]!, straight ? 1.8 : 2.2, true);
-  side.forEach(([, from], i) => way(rooms[from]!, rooms[main.length + i]!, 1.5, false));
-  if (stage.layout === "ring" && main.length > 4) for (let i = 0; i < main.length; i++) for (let j = i + 3; j < main.length; j++) if (Math.hypot(rooms[i]!.x - rooms[j]!.x, rooms[i]!.y - rooms[j]!.y) < CELL * 1.25) way(rooms[i]!, rooms[j]!, 1.5, false);
+  const shut = (i: number) => doors.some(d => d.behind === i);
+  rooms.forEach((q, i) => { if (i) way(rooms[q.from]!, q, i <= last ? (straight ? 1.6 : 1.9) : 1.5, i <= last, shut(i)); });
+  // some ways lead round to a place one already knows, but never past a door
+  const joins = { road: 0, cross: 1, maze: 2, ring: 4, arena: 0 }[stage.layout], pairs: [number, number][] = [], open = (i: number) => i > 0 && i !== last && !shut(i);
+  for (let i = 0; i < rooms.length; i++) for (let j = i + 2; j < rooms.length; j++) if (open(i) && open(j) && rooms[j]!.from !== i && rooms[i]!.from !== j && (rooms[i]!.root > gate) === (rooms[j]!.root > gate) && Math.abs(all[i]![0] - all[j]![0]) + Math.abs(all[i]![1] - all[j]![1]) === 1) pairs.push([i, j]);
+  for (const [i, j] of shuffle(pairs, rng).slice(0, joins)) way(rooms[i]!, rooms[j]!, 1.5, false);
 
-  const map: GameMap = { width, height, tiles, start: { x: rooms[0]!.x, y: rooms[0]!.y }, arena: { x: rooms[last]!.x, y: rooms[last]!.y }, exit: { x: rooms[last]!.x, y: rooms[last]!.y }, rooms, props: [], foes: [], things: [], packs: 0 };
+  const map: GameMap = { width, height, tiles, start: { x: rooms[0]!.x, y: rooms[0]!.y }, arena: { x: rooms[last]!.x, y: rooms[last]!.y }, exit: { x: rooms[last]!.x, y: rooms[last]!.y }, rooms, mains: main.length, props: [], foes: [], things: [], packs: 0 };
   // the gate stands at the back of the last room, so it never hides the fight
   for (let d = 0; walkable(tileAt(map, map.arena.x - d - 0.9, map.arena.y - d - 0.9)); d += 0.25) map.exit = { x: map.arena.x - d, y: map.arena.y - d };
   // ponds, and solid things, but only where everything stays reachable
-  const everything = () => { const seen = flood(map, map.start); return [...rooms, map.exit].every(q => seen[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0); };
-  rooms.forEach((q, i) => { if (i && i !== last) setPiece(map, q, kinds[i]!, pick(mood.sets, rng), rng, everything); });
+  const whole = () => { const seen = flood(map, map.start); return [...rooms, map.exit].every(q => seen[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0); };
+  /** Most things stand free: when the ground around them hangs together, nothing was closed. Only otherwise the whole map is walked. */
+  const everything = (x1: number, y1: number, x2 = x1, y2 = y1) => ringed(map, x1, y1, x2, y2) || whole();
+  rooms.forEach((q, i) => { if (i && i !== last) setPiece(map, q, kinds[i]!, q.role === "vault" ? "vault" : q.role === "store" ? "store" : q.role === "rest" && mood.sets.includes("fountain") ? "fountain" : pick(mood.sets, rng), rng, everything); });
   if (stage.goal === "waves" || stage.goal === "boss") corners(map, rooms[last]!, mood.sets, rng, everything);
   for (const q of rooms.slice(1)) if (q.r > 5.6 && q !== rooms[last] && rng() < 0.3) {
     const a = rng() * 7, px = q.x + Math.cos(a) * q.r * 0.55, py = q.y + Math.sin(a) * q.r * 0.55, big = between(1, 1.7, rng), changed: number[] = [];
     for (let y = Math.floor(py - 2); y <= py + 2; y++) for (let x = Math.floor(px - 2); x <= px + 2; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) < big && tiles[y * width + x] === 1) { tiles[y * width + x] = 3; changed.push(y * width + x); }
-    if (!everything()) for (const i of changed) tiles[i] = 1;
+    if (!whole()) for (const i of changed) tiles[i] = 1;
   }
   const near = (s: Spot, d: number) => Math.hypot(s.x - map.start.x, s.y - map.start.y) < d || Math.hypot(s.x - map.exit.x, s.y - map.exit.y) < d || rooms.some(q => Math.hypot(s.x - q.x, s.y - q.y) < 1.3);
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
@@ -110,16 +140,43 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     const chance = edge ? 0.3 : 0.022;
     if (rng() > chance || near(s, 3)) { if (rng() < 0.035) map.props.push({ ...s, type: "bush", size: between(0.7, 1.05, rng), look: 0, solid: false }); continue; }
     const type = weighted(["tree", "rock", "bush", "stump", "flowers"] as const, t => ({ tree: front ? 0.4 : straight ? 1 : 6, rock: 4, bush: 3, stump: 1.2, flowers: 2 })[t], rng), solid = type !== "bush" && type !== "flowers";
-    if (solid) { tiles[i] = 4; if (!everything()) { tiles[i] = 1; continue; } }
+    if (solid) { tiles[i] = 4; if (!everything(x, y)) { tiles[i] = 1; continue; } }
     map.props.push({ ...s, type, size: between(0.85, 1.2, rng), look: Math.floor(rng() * 3), solid });
   }
   fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
+  for (const d of doors) lockUp(map, rooms[rooms[d.behind]!.from]!, rooms[d.behind]!, rooms[d.key]!, d.lock);
   return map;
 }
+/** True when the walkable tiles around a small box are joined to each other close by. */
+function ringed(m: GameMap, x1: number, y1: number, x2: number, y2: number): boolean {
+  const l = x1 - 3, t = y1 - 3, w = x2 - x1 + 7, h = y2 - y1 + 7, ok = (i: number, j: number) => i >= 0 && j >= 0 && i < w && j < h && walkable(tileAt(m, l + i, t + j)), seen = new Uint8Array(w * h), rim: number[] = [];
+  for (let j = 2; j < h - 2; j++) for (let i = 2; i < w - 2; i++) if (ok(i, j)) rim.push(j * w + i);
+  if (!rim.length) return false; const queue = [rim[0]!]; seen[rim[0]!] = 1;
+  for (let q = 0; q < queue.length; q++) { const i = queue[q]! % w, j = Math.floor(queue[q]! / w); for (const [dx, dy] of NEXT) { const n = (j + dy) * w + i + dx; if (ok(i + dx, j + dy) && !seen[n]) { seen[n] = 1; queue.push(n); } } }
+  return rim.every(i => seen[i]);
+}
+/** Closes the way between two rooms with a door and lays its key in a third one. Where that would not work the way stays open. */
+function lockUp(map: GameMap, a: Room, b: Room, den: Room, lock: Lock) {
+  const { width, tiles } = map, alongX = Math.abs(a.x - b.x) > Math.abs(a.y - b.y), at = (s: Spot) => Math.floor(s.y) * width + Math.floor(s.x);
+  for (const t of [0.5, 0.45, 0.55]) {
+    const x = Math.floor(a.x + (b.x - a.x) * t), y = Math.floor(a.y + (b.y - a.y) * t), step = alongX ? width : 1, shuts: number[] = [];
+    let i = y * width + x; if (!walkable(tiles[i] as Tile)) continue; while (walkable(tiles[i - step] as Tile)) i -= step; for (; walkable(tiles[i] as Tile); i += step) shuts.push(i); if (shuts.length > 5) continue;
+    const was = shuts.map(i => tiles[i]!), first = shuts[0]!, end = shuts.at(-1)!, mid = { x: ((first % width) + (end % width) + 1) / 2, y: (Math.floor(first / width) + Math.floor(end / width) + 1) / 2 };
+    for (const i of shuts) tiles[i] = 4; const seen = flood(map, map.start);
+    // what is behind an earlier door counts as open here, because its key comes first
+    const spots = map.things.filter(t => t.type !== "key" && Math.hypot(t.x - den.x, t.y - den.y) < den.r); let key: Spot | null = null;
+    for (let n = 0; n < 40 && !key; n++) { const w = n * 2.4, d = (n / 40) * den.r * 0.8, s = { x: Math.floor(den.x + Math.cos(w) * d) + 0.5, y: Math.floor(den.y + Math.sin(w) * d) + 0.5 }; if (walkable(tiles[at(s)] as Tile) && spots.every(t => Math.hypot(t.x - s.x, t.y - s.y) > 1.3)) key = s; }
+    const closed = map.things.filter(t => t.type === "door"), reach = (s: Spot) => { if (seen[at(s)]! >= 0) return true; for (const d of closed) for (const i of d.shuts!) tiles[i] = 2; const ok = flood(map, map.start)[at(s)]! >= 0; for (const d of closed) for (const i of d.shuts!) tiles[i] = 4; return ok; };
+    if (!key || reach(b) || !reach(key)) { shuts.forEach((i, n) => (tiles[i] = was[n]!)); continue; }
+    const far = (s: Spot) => Math.hypot(s.x - mid.x, s.y - mid.y) > 2.6; map.props = map.props.filter(p => p.solid || (p.type !== "spikes" && p.type !== "vent" && p.type !== "bush" && p.type !== "flowers") || far(p)); map.things = map.things.filter(t => t.type !== "keg" || far(t)); map.foes = map.foes.filter(f => tiles[at(f)] !== 4);
+    map.things.push({ ...mid, type: "door", used: false, lock, shuts, alongX }, { ...key, type: "key", used: false, lock }); return;
+  }
+}
+/** Opens the way behind a door. */
+export function unlock(map: GameMap, door: Thing) { for (const i of door.shuts ?? []) map.tiles[i] = 2; }
 
-type Room = Spot & { r: number };
 /** Builds one place in a room. Everything solid is taken back when it would close a way. */
-function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng, everything: () => boolean) {
+function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng, everything: (x1: number, y1: number, x2?: number, y2?: number) => boolean) {
   const { width, tiles, props } = map, at = (x: number, y: number) => Math.floor(y) * width + Math.floor(x), ground = (i: number) => tiles[i] === 1 || tiles[i] === 6 || tiles[i] === 7;
   /** r: how far around the middle it is solid; 0 for things one can walk through. */
   const put = (type: Prop["type"], x: number, y: number, r = 0.45, size = 1, look = Math.floor(rng() * 3)): boolean => {
@@ -127,7 +184,7 @@ function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng
     if (r) {
       const was: [number, number][] = [];
       for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) <= Math.max(r, 0.71)) { const i = ty * width + tx; if (!ground(i)) { for (const [j, t] of was) tiles[j] = t; return false; } was.push([i, tiles[i]!]); tiles[i] = 4; }
-      if (Math.hypot(x - q.x, y - q.y) < r + 1.2 || !everything()) { for (const [j, t] of was) tiles[j] = t; return false; }
+      if (Math.hypot(x - q.x, y - q.y) < r + 1.2 || !everything(Math.floor(x - r), Math.floor(y - r), Math.floor(x + r), Math.floor(y + r))) { for (const [j, t] of was) tiles[j] = t; return false; }
     }
     props.push({ x, y, type, size, look, solid: r > 0 }); return true;
   };
@@ -147,13 +204,15 @@ function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng
     case "quarry": some(7, r * 0.45, r, (x, y) => put(rng() < 0.75 ? "rock" : "crate", x, y, 0.45, between(0.9, 1.4, rng))); put("cart", tile(q.x + r * 0.5), tile(q.y - r * 0.4), 0.45); break;
     case "towers": pave(r * 0.55, 6); put("tower", ...back, 1.1); line("wall", q.x - r * 0.1, q.y - r * 0.85, q.x + r * 0.8, q.y - r * 0.85, 1, 0.25, 0); some(3, r * 0.6, r, (x, y) => put(pick(["banner", "crate", "wall"] as const, rng), x, y)); break;
     case "fountain": pave(r * 0.85, 6); put("fountain", tile(q.x - r * 0.45), tile(q.y - r * 0.45), 1.1); some(4, r * 0.6, r * 0.9, (x, y) => put("lamp", x, y)); some(6, r * 0.6, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "vault": pave(r * 1.2, 6); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) put("lamp", tile(q.x + i * r * 0.8), tile(q.y + j * r * 0.8)); some(4, r * 0.75, r * 0.9, (x, y) => put(rng() < 0.6 ? "banner" : "crate", x, y)); break;
+    case "store": pave(r * 0.8, 6); some(9, r * 0.6, r, (x, y) => put(pick(["crate", "barrel", "crate", "barrel", "hay"] as const, rng), x, y)); break;
     case "reeds": some(16, r * 0.4, r * 1.05, (x, y) => put("reeds", x + between(-0.3, 0.3, rng), y + between(-0.3, 0.3, rng), 0, between(0.8, 1.2, rng))); some(2, r * 0.6, r, (x, y) => put("log", x, y)); break;
   }
 }
 /** The last room stays open for the fight; only its corners are dressed. */
-function corners(map: GameMap, q: Room, sets: SetPiece[], rng: Rng, everything: () => boolean) {
+function corners(map: GameMap, q: Room, sets: SetPiece[], rng: Rng, everything: (x1: number, y1: number, x2?: number, y2?: number) => boolean) {
   const type: Prop["type"] = sets.includes("towers") || sets.includes("ruin") ? "pillar" : sets.includes("camp") ? "banner" : sets.includes("quarry") ? "rock" : "lamp";
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39, x = Math.floor(q.x + Math.cos(a) * q.r * 0.83) + 0.5, y = Math.floor(q.y + Math.sin(a) * q.r * 0.83) + 0.5, k = Math.floor(y) * map.width + Math.floor(x); if (map.tiles[k] !== 1 || Math.hypot(x - map.exit.x, y - map.exit.y) < 3) continue; map.tiles[k] = 4; if (everything()) map.props.push({ x, y, type, size: 1, look: Math.floor(rng() * 3), solid: true }); else map.tiles[k] = 1; }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39, x = Math.floor(q.x + Math.cos(a) * q.r * 0.83) + 0.5, y = Math.floor(q.y + Math.sin(a) * q.r * 0.83) + 0.5, k = Math.floor(y) * map.width + Math.floor(x); if (map.tiles[k] !== 1 || Math.hypot(x - map.exit.x, y - map.exit.y) < 3) continue; map.tiles[k] = 4; if (everything(Math.floor(x), Math.floor(y))) map.props.push({ x, y, type, size: 1, look: Math.floor(rng() * 3), solid: true }); else map.tiles[k] = 1; }
 }
 
 /** Raiders, chests, jars and what the goal needs. */
@@ -179,22 +238,29 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   const thing = (type: Thing["type"], q: Spot & { r: number }, spread = 0.75) => map.things.push({ ...free(q, spread, 1.3), type, used: false });
   taken.push({ ...map.start }, { ...map.exit }, { ...map.arena });
   /** The nearest place on the way here. */
-  const before = (q: Spot) => { const at = rooms.indexOf(q as Room); return rooms[at > 0 && at < mains ? at - 1 : 0]!; };
-  const size = () => Math.round(between(5, 8, rng) + stage.act * 0.8 + (stage.index === 0 ? -1 : 0));
+  const before = (q: Spot) => { return rooms[Math.max(0, (q as Room).from)]!; };
+  const size = () => Math.round(between(5, 8, rng) + stage.act * 0.8 + (stage.index === 0 ? -1 : 0)), chests: Room[] = [];
   rooms.forEach((q, i) => {
     if (i === 0 || (i === last && (stage.goal === "boss" || stage.goal === "waves"))) return;
-    pack(q, size(), before(q));
-    if (q.r > 5.9 && rng() < 0.7) pack(q, size() - 2, before(q));
+    switch (q.role) {
+      // quiet: there is water, and a moment to look at the map
+      case "rest": thing("well", q, 0.6); break;
+      case "store": if (rng() < 0.4) pack(q, 3 + (stage.act >> 1), before(q)); for (let k = 0; k < 4; k++) thing("jar", q, 0.9); break;
+      case "trap": pack(q, 3 + (stage.act >> 1), before(q)); chests.push(q); break;
+      case "treasure": pack(q, size() - 1, before(q)); chests.push(q); break;
+      case "vault": pack(q, size() - 2, before(q)); for (let k = 0; k < 3; k++) thing(k % 2 ? "wordchest" : "chest", q, 0.55); for (let k = 0; k < 3; k++) thing("jar", q, 0.9); break;
+      case "den": pack(q, size(), before(q)); break;
+      case "hall": pack(q, size() - 2, before(q)); break;
+      default: pack(q, size(), before(q)); if (q.r > 6.1 && rng() < 0.5) pack(q, size() - 2, before(q));
+    }
   });
-  // side rooms are worth the walk
-  const sides = rooms.slice(mains);
-  sides.forEach((q, i) => thing(i % 2 ? "wordchest" : "chest", q, 0.5));
-  if (!sides.length) thing("chest", rooms[Math.max(1, last - 1)]!);
+  // dead ends are worth the walk
+  chests.forEach((q, i) => thing(i % 2 ? "wordchest" : "chest", q, 0.5));
+  if (!map.things.some(t => t.type === "chest")) thing("chest", rooms[Math.max(1, last - 1)]!);
   if (!map.things.some(t => t.type === "wordchest") && stage.goal !== "waves") thing("wordchest", rooms[Math.ceil(last / 2)]!);
-  for (const q of rooms) for (let k = 0; k < 2; k++) if (rng() < 0.75) thing("jar", q, 0.9);
-  // water on the way: one well for every five rooms or so
-  if (rooms.length > 4) for (let k = 1, n = Math.max(1, Math.round(mains / 5.5)); k <= n; k++) thing("well", rooms[Math.min(last, Math.round((mains * k) / (n + 1)))]!, 0.6);
-  const far = shuffle(rooms.slice(2).filter(q => q !== rooms[last]), rng), spread = (n: number) => Array.from({ length: n }, (_, i) => far[i % Math.max(1, far.length)] ?? rooms[last]!);
+  for (const q of rooms) for (let k = 0; k < 2; k++) if (q.role !== "vault" && rng() < 0.6) thing("jar", q, 0.9);
+  // who has to be found is not on the main way, as long as there are other places
+  const far = shuffle(rooms.slice(2).filter(q => q !== rooms[last] && q.role !== "rest" && q.role !== "vault" && q.role !== "den"), rng).sort((a, b) => Number(b.root !== rooms.indexOf(b)) - Number(a.root !== rooms.indexOf(a))), spread = (n: number) => Array.from({ length: n }, (_, i) => far[i % Math.max(1, far.length)] ?? rooms[last]!);
   if (stage.goal === "rescue") for (const q of spread(3)) thing("cage", q, 0.5);
   if (stage.goal === "hunt") for (const q of spread(3)) pack(q, 3 + Math.min(3, stage.act), before(q), true);
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, before(rooms[last]!), true);
@@ -214,14 +280,14 @@ function danger(map: GameMap, stage: Stage, mains: number, rng: Rng) {
     // a row across the way: the plates go off one after the other, so there is always a gap to walk through
     if (rng() < 0.35 + stage.act * 0.1) { const t = between(0.42, 0.58, rng); for (let k = -1; k <= 1; k++) lay(a.x + (b.x - a.x) * t + nx * k * 1.3, a.y + (b.y - a.y) * t + ny * k * 1.3, k + 1); }
   }
-  for (const q of rooms.slice(1)) if (rng() < 0.3 + stage.act * 0.08) for (let k = 0; k < 2 + (stage.act >> 1); k++) { const a = rng() * 6.3, r = q.r * between(0.3, 0.8, rng); lay(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, k % 3); }
+  for (const q of rooms.slice(1)) if (q.role === "trap" || (q.role !== "rest" && rng() < 0.25 + stage.act * 0.08)) for (let k = 0; k < (q.role === "trap" ? 6 : 2 + (stage.act >> 1)); k++) { const a = rng() * 6.3, r = q.r * between(0.3, 0.8, rng); lay(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r, k % 3); }
   if (stage.goal !== "waves") map.ambush = shuffle(rooms.slice(2, mains - 1), rng).slice(0, 2 + (stage.act >> 1)).map(q => ({ x: q.x, y: q.y, r: q.r * 0.6, n: 3 + stage.act, used: false }));
 }
 
 /** Kegs of hot pepper that burst for everyone near, and sometimes a raider that runs away with a sack of loot. The first map has none. */
 function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (!stage.index) return; const { tiles, width, rooms } = map, way = flood(map, map.start);
-  for (const q of rooms.slice(1)) if (rng() < 0.5) for (let k = 0, n = 2 + Math.floor(rng() * 3); k < n; k++) {
+  for (const q of rooms.slice(1)) if (q.role !== "rest" && rng() < 0.4) for (let k = 0, n = 2 + Math.floor(rng() * 3); k < n; k++) {
     const a = rng() * 6.3, r = q.r * between(0.35, 0.75, rng), x = Math.floor(q.x + Math.cos(a) * r) + 0.5, y = Math.floor(q.y + Math.sin(a) * r) + 0.5, t = tiles[Math.floor(y) * width + Math.floor(x)];
     if (t !== undefined && walkable(t as Tile) && way[Math.floor(y) * width + Math.floor(x)]! >= 0 && t !== 5 && t !== 8 && Math.hypot(x - map.start.x, y - map.start.y) > 5 && Math.hypot(x - map.exit.x, y - map.exit.y) > 2.5 && map.things.every(o => Math.hypot(o.x - x, o.y - y) > 1.8) && map.props.every(p => Math.hypot(p.x - x, p.y - y) > 1)) map.things.push({ x, y, type: "keg", used: false });
   }
@@ -232,7 +298,7 @@ function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
 export function buildCamp(): GameMap {
   const width = 36, height = 36, tiles = new Uint8Array(width * height), mid = 18;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const d = Math.hypot(x + 0.5 - mid, y + 0.5 - mid); if (d < 13 + Math.sin(x * 1.3 + y) * 0.5) tiles[y * width + x] = d < 1.8 || Math.abs(x - y) < 1.1 || Math.abs(x + y - 35) < 1.1 || (d > 8 && d < 9.1 && x + y > 33) ? 2 : 1; }
-  const map: GameMap = { width, height, tiles, start: { x: 19.2, y: 19.2 }, arena: { x: 18, y: 18 }, exit: { x: 13, y: 13 }, rooms: [{ x: mid, y: mid, r: 12 }], props: [], foes: [], things: [], packs: 0 };
+  const map: GameMap = { width, height, tiles, start: { x: 19.2, y: 19.2 }, arena: { x: 18, y: 18 }, exit: { x: 13, y: 13 }, rooms: [{ x: mid, y: mid, r: 12, role: "start", from: -1, root: 0 }], mains: 1, props: [], foes: [], things: [], packs: 0 };
   const solid = (x: number, y: number, r: number) => { for (let ty = 0; ty < height; ty++) for (let tx = 0; tx < width; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) tiles[ty * width + tx] = 4; };
   map.props.push({ x: 12, y: 12, type: "gate", size: 1, look: 0, solid: true }, { x: 22.5, y: 12.6, type: "house", size: 1, look: 0, solid: true }, { x: 12.6, y: 22.5, type: "tent", size: 1, look: 0, solid: true });
   solid(12, 12, 1.7); solid(22.5, 12.6, 1.9); solid(12.6, 22.5, 1.9);

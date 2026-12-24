@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.37.0
+The maps are dungeons now.
+- **Many more rooms:** 14 to 35 on a map instead of 9 to 23. Rooms no longer run into each other; corridors, bridges and walls lie between them.
+- **You have to find the way.** About half of the rooms lie off the main way, in branches with dead ends. The arrow on the map only points to places you have already found. The first map still shows the way.
+- **Dead ends are worth it:** treasure rooms with guarded chests, store rooms full of jars, and chests between traps.
+- **Locked doors.** An iron door closes the main way on most maps, and a gold door hides a room with three chests. Their keys lie in guarded rooms somewhere before the door. In a party a key counts for everyone.
+- **Quiet rooms** with a well and no raiders, to rest and look at the map.
+- Captured travelers and captains wait in side rooms more often.
+- Locked doors and keys are on the map. On long maps the marks are smaller.
+- Raiders give a little more experience, gold and finds each, so a map brings about as much experience as before.
+
 ## 0.36.0
 The Carrot Chieftain can only be beaten with Arabic.
 - **Weapons hardly hurt him.** Around him are pits, each with the picture of what lies in it. He asks "Where is the key?" in Arabic, you answer "in the pit", and he runs after whoever said it. Lead him over the right pit: he falls in, and for 7 seconds every hit counts more than twice.

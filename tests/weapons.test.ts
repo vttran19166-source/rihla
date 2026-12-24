@@ -8,7 +8,7 @@ import { baseOf, baseOfType, fits, makeItem, slotOf } from "../src/core/items";
 import { heroOf, wearItem } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { weaponById } from "../src/content/weapons";
-import { empty, player } from "./helpers";
+import { empty, player, clearing } from "./helpers";
 import type { Game } from "../src/core/game";
 
 const run = (g: Game, seconds: number, input: Partial<Input> = {}) => { const all: Game["events"] = []; for (let t = 0; t < seconds; t += 1 / 60) { g.step(1 / 60, { ...noInput(), ...input }); all.push(...g.events); g.events = []; } return all; };
@@ -110,7 +110,7 @@ describe("named weapons after the owner's examples", () => {
   it("the Champion's Blade hits harder and throws far back", () => { const push = (p: PowerId) => { const { g, foe } = duel("great", 0, p); foe.stun = 1e6; const x = foe.x; run(g, 0.9, { attack: true }); return { back: foe.x - x, done: 1e9 - foe.health }; }, a = push("u-champion"), b = push("u-mountain"); expect(a.back).toBeGreaterThan(b.back + 0.5); expect(a.done).toBeGreaterThan(b.done * 1.05); });
   it("the Evening Storm shoots faster", () => { const n = (p: PowerId) => run(duel("shortbow", 0, p).g, 5, { attack: true }).filter(e => e.k === "cast").length; expect(n("u-evening")).toBeGreaterThan(n("u-locust") * 1.2); });
   it("the Echo of the Valley reaches further", () => { const far = (p: PowerId) => { const { g, foe } = duel("spear", 0, p); foe.stun = 1e6; foe.x = g.hero.x + 3.1 + foe.r; run(g, 0.35, { attack: true, aim: { x: foe.x, y: foe.y } }); return foe.health < 1e9; }; expect(far("u-valley")).toBe(true); expect(far("u-anchor")).toBe(false); });
-  it("the Whirlpool pulls raiders into the crash", () => { const { g, foe } = duel("maul", 0, "u-eddy"), far = { ...foe, id: 77, x: foe.x, y: foe.y + 3 }; foe.stun = far.stun = 1e6; g.foes.push(far); run(g, 1.6, { attack: true }); expect(Math.hypot(far.x - foe.x, far.y - foe.y)).toBeLessThan(2); });
+  it("the Whirlpool pulls raiders into the crash", () => { const { g, foe } = duel("maul", 0, "u-eddy"); clearing(g); const far = { ...foe, id: 77, x: foe.x, y: foe.y + 3 }; foe.stun = far.stun = 1e6; g.foes.push(far); run(g, 1.6, { attack: true }); expect(Math.hypot(far.x - foe.x, far.y - foe.y)).toBeLessThan(2); });
   it("Three Strings shoot three bolts that jump, Two Wings shoot at two", () => {
     const { g } = duel("crossbow", 0, "u-strings"); g.step(1 / 60, { ...noInput(), attack: true }); let most = 0; for (let i = 0; i < 40; i++) { g.step(1 / 60, noInput()); most = Math.max(most, g.shots.filter(s => s.by === "hero" && !s.ally).length); } expect(most).toBe(3);
     const w = duel("crossbow", 0, "u-wings"), other = { ...w.foe, id: 77, x: w.g.hero.x, y: w.g.hero.y + 3 }; w.foe.stun = other.stun = 1e6; w.g.foes.push(other); run(w.g, 3, { attack: true }); expect(other.health).toBeLessThan(1e9); expect(w.foe.health).toBeLessThan(1e9); expect(damage("crossbow", "u-wings").done).toBeGreaterThan(0);

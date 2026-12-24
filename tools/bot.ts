@@ -20,6 +20,7 @@ import { PLOTS } from "../src/content/village";
 import { claim, fillBoard, track } from "../src/core/bounties";
 import { heroById, TALENTS } from "../src/content/heroes";
 
+const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
 export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = []) {
   const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
@@ -60,7 +61,8 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
         const hunted = g.foes.filter(f => f.captain || f.boss), things = m.things.filter(t => !t.used && (t.type === "chest" || t.type === "wordchest" || (t.type === "well" && h.health < g.sheet.health * 0.6) || (t.type === "cage" && !g.goal.done)));
         const from = flood(m, h), steps = (s: Spot) => { const d = from[Math.floor(s.y) * m.width + Math.floor(s.x)]!; return d < 0 ? 9999 : d; };
         const near = [...things].sort((a, b) => steps(a) - steps(b)).find((t, _, all) => steps(t) < 30 || t.type === "cage" || all.length === 0), prey = [...hunted].sort((a, b) => steps(a) - steps(b))[0];
-        const to: Spot = near && (steps(near) < 30 || near.type === "cage") ? near : prey ?? (stage.goal === "waves" && !g.goal.done ? m.arena : stage.goal === "road" && !g.goal.done ? [...g.foes].sort((a, b) => steps(a) - steps(b))[0] ?? m.exit : m.exit);
+        const barred = (s: Spot) => steps(s) === 9999, key = m.things.find(t => !t.used && !barred(t) && t.type === "key"), door = m.things.find(t => !t.used && t.type === "door" && g.hasKey(t.lock!) && NEXT.some(([i, j]) => !barred({ x: t.x + i!, y: t.y + j! })));
+        const goal: Spot = near && (steps(near) < 30 || near.type === "cage") ? near : prey ?? (stage.goal === "waves" && !g.goal.done ? m.arena : stage.goal === "road" && !g.goal.done ? [...g.foes].sort((a, b) => steps(a) - steps(b))[0] ?? m.exit : m.exit), to: Spot = door ?? (barred(goal) || (key && steps(key) < 30) ? key ?? goal : goal);
         if (!wayTo || wayTo.x !== to.x || wayTo.y !== to.y) { wayTo = { x: to.x, y: to.y }; way = flood(m, to); }
       }
       const near = g.nearby();

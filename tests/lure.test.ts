@@ -6,12 +6,12 @@ import { ORDER } from "../src/content/order";
 import { Game, noInput, type GameEvent } from "../src/core/game";
 import { isRight, meaningOf, questionOf, the, whyNot } from "../src/core/lure";
 import { TAUGHT, wordOf } from "../src/core/words";
-import { player } from "./helpers";
+import { clearing, player } from "./helpers";
 
 const DT = 1 / 60, STAGE = 17;
-/** The Carrot Chieftain, awake, alone with the hero, who is hard to beat. */
-function meet(seed = 3) {
-  const g = new Game(STAGES[STAGE]!, player(), 0, seed), f = g.foes.find(f => f.boss)!; g.foes = [f]; g.hero.x = f.x - 2.5; g.hero.y = f.y; g.sheet.crit = 0; f.health = f.max = 1e7; f.state = "walk";
+/** The Carrot Chieftain, awake, alone with the hero, who is hard to beat, on open ground. asBuilt: on the map as it is, with its walls. */
+function meet(seed = 3, asBuilt = false) {
+  const g = new Game(STAGES[STAGE]!, player(), 0, seed), f = g.foes.find(f => f.boss)!; g.foes = [f]; g.hero.x = f.x - 2.5; g.hero.y = f.y; if (!asBuilt) clearing(g, 9); g.sheet.crit = 0; f.health = f.max = 1e7; f.state = "walk";
   const seen: GameEvent[] = [], run = (ok: () => boolean, most = 40) => { for (let t = 0; t < most; t += DT) { for (const p of g.players) p.hero.safe = 9; g.step(DT, noInput()); seen.push(...g.events.splice(0)); if (ok()) return true; } return false; };
   g.step(DT, noInput()); return { g, f, l: g.lure!, seen, run };
 }
@@ -22,7 +22,7 @@ const hit = (t: Fight, n = 1000) => { const was = t.f.health; t.g.hitFoe(t.f, n,
 const fall = (t: Fight) => { expect(asks(t)).toBe(true); expect(t.g.sayTo(right(t))).toBe(true); lead(t, t.l.item); expect(t.run(() => t.l.phase === "stuck", 6)).toBe(true); };
 
 describe("the Carrot Chieftain and the pits", () => {
-  it("only this leader has pits, and every journey finds at least three places for them", () => { for (const s of STAGES) { const g = new Game(s, player(), 0, 5); g.step(DT, noInput()); expect(!!g.lure, s.id).toBe(s.index === STAGE); } for (let seed = 1; seed < 40; seed++) expect(meet(seed).l.pits.length, `seed ${seed}`).toBeGreaterThanOrEqual(3); });
+  it("only this leader has pits, and every journey finds at least three places for them", () => { for (const s of STAGES) { const g = new Game(s, player(), 0, 5); g.step(DT, noInput()); expect(!!g.lure, s.id).toBe(s.index === STAGE); } for (let seed = 1; seed < 40; seed++) expect(meet(seed, true).l.pits.length, `seed ${seed}`).toBeGreaterThanOrEqual(3); });
   it("weapons, fire and cuts do almost nothing until he sits in the pit", () => {
     const t = meet(); expect(hit(t)).toBeLessThan(1000 * LURE.hard * 1.1); t.f.burn = 1000; t.f.burnTime = 1; const was = t.f.health; t.run(() => t.f.burnTime <= 0, 2); expect(was - t.f.health).toBeLessThan(1000 * LURE.hard * 1.1);
     fall(t); expect(hit(t)).toBeGreaterThan(1000 * LURE.soft * 0.9); const { x, y } = t.f; t.run(() => false, LURE.stuck - 1); expect([t.f.x, t.f.y, t.l.phase]).toEqual([x, y, "stuck"]); expect(t.f.stun).toBe(0);
