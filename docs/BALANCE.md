@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**Now (0.29.0), with raiders of its own for every map and groups that work together:** about as hard as 0.25.0, only different. 40 stories were played with each version (all five classes, slow and normal players). For one story, on average:
+**In 0.29.0, with raiders of its own for every map and groups that work together:** about as hard as 0.25.0, only different. 40 stories were played with each version (all five classes, slow and normal players). For one story, on average:
 
 | | 0.25.0 | 0.29.0 |
 |---|---|---|
@@ -47,6 +47,10 @@ To get there, raiders of Sea of Dunes and Red Canyon got a little less health an
 | Lost, quick player | 9 | 10 |
 
 So the story is somewhat harder, mostly for players who dodge little, in every region but the first; the difference is about twice what chance makes. This was left as it is: the owner wants fewer things to attack with, and that growing stays necessary. The bot uses its gadget as soon as it can and cannot run through raiders with the boots, slip away in the bush or save the whistle for a leader, so a person gets more out of it.
+
+**In 0.30.0, with big moments for fifteen types and five types that are hard to get:** the 15 stories (all classes, slow, normal and quick) took 53 to 91 visits (on average 68), of which about 15 are lost. The same stories in 0.29.0 took 84 visits, 28 of them lost, but those were unlucky ones: 40 stories gave 77 and 23. So the game is a little easier than in 0.29.0 for a bot that uses what its weapon can do, and close to 0.25.0 (75 visits, 20 lost). All 450 maps were beaten, the most for one map was 11 visits. One set of stories differs much from the next, so small differences say little.
+
+**What a weapon does** (`npx tsx tools/feel.ts`, damage in a second as a part of the hero's, one raider and a group of six standing still, a hit taken every 2.5 seconds, Rare): of the 40 types, 15 had a passive that hardly changed the damage or the way to fight. With passive and big moment together they do up to 75% more to one raider than without both, and up to 150% more to a group. The spear, the knives and the daggers show little here, because nobody moves in this test. The hard ones lead their class against groups or come close to it. Types of one class that are ordinary finds stay within 1.6 times of each other against one raider (tested).
 
 **In 0.23.0, with 20 more types of weapon:** the 30 maps took 57 to 111 visits (on average 69; 0.19.0: 70), of which about 16 are lost (0.19.0: 14). All 450 maps were beaten. The most for one map was 19 visits: a slow Swordsman at Captains' Court. New maps of Sea of Dunes and Red Canyon still nearly always need an older visit first; 15% were beaten at once.
 

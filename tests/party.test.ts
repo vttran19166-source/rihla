@@ -3,7 +3,7 @@ import { STAGES } from "../src/content/acts";
 import { HEROES } from "../src/content/heroes";
 import { PARTY } from "../src/content/balance";
 import { Game, noInput, type Input } from "../src/core/game";
-import { makeItem } from "../src/core/items";
+import { baseOfType, makeItem } from "../src/core/items";
 import { newProfile, type Profile } from "../src/core/profile";
 import { Mirror } from "../src/net/mirror";
 import { cleanName, fairProfile, newCode, PROTOCOL, readCode, readMessage, slim, type ToClient, type ToServer } from "../src/net/protocol";
@@ -81,6 +81,12 @@ describe("a party over a connection", () => {
     const w = world(3, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; g.foes = []; const p = g.players[0]!; for (let i = 0; i < 5; i++) { const f = g.addFoe({ x: p.hero.x + 1, y: p.hero.y + i * 0.2, foe: "tomato", pack: 1, trait: "swift" }, true); f.health = 2; }
     pass(w, 5, h => ({ ...noInput(), attack: h.id === 1 })); expect(g.defeated).toBe(5); expect(w.homes[0]!.mirror!.defeated).toBe(5); expect(w.homes[0]!.mirror!.foes.length).toBe(0);
     for (const h of w.homes) { const s = h.profile.heroes[h.profile.hero!], there = g.playerOf(h.id)!.save; expect(s.level).toBe(there.level); expect(s.xp).toBe(there.xp); } expect(w.homes[0]!.profile.bag.length).toBeGreaterThan(0);
+  });
+  it("the big moment fills and is shown on the own screen, and friends see it happen", () => {
+    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.profile.hero = "wanderer"; a.profile.heroes.wanderer.worn.weapon = makeItem(1, "wanderer", seeded(1), { base: baseOfType("twin"), exact: 1 }); a.send({ k: "gear", me: slim(a.profile) }); pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5);
+    const g = w.room.game, p = g.playerOf(a.id)!; g.foes = []; const f = g.addFoe({ x: p.hero.x + 1.2, y: p.hero.y, foe: "tomato", pack: 1 }, true); f.health = f.max = 1e7; f.stun = 99; pass(w, 1.2, h => ({ ...noInput(), attack: h === a })); expect(p.load).toBeGreaterThan(0.1); expect(a.mirror!.me.load).toBeGreaterThan(0); expect(Math.abs(a.mirror!.me.load - p.load)).toBeLessThan(0.3);
+    p.load = 0.99; p.loadLeft = 8; pass(w, 1, h => ({ ...noInput(), attack: h === a })); expect(p.frenzy).toBeGreaterThan(0); expect(a.mirror!.me.frenzy).toBeGreaterThan(0); expect(b.mirror!.playerOf(a.id)!.arm.id).toBe("twin");
+    a.mirror!.profile.hunts = {}; g.emit({ k: "hunt", id: "pick", n: 5 }); g.events.at(-1)!.p = a.id; pass(w, 0.3); expect(a.profile.hunts.pick).toBe(5); expect(b.profile.hunts.pick).toBeUndefined();
   });
   it("a map beaten together counts at home, and what was used leaves the store there", () => {
     const w = world(2, 0.04); for (const h of w.homes) { h.profile.stock.stamina = 2; h.send({ k: "gear", me: slim(h.profile) }); } pass(w, 0.2); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; g.foes = []; g.goal.done = true; g.map.things = g.map.things.filter(t => t.type === "exit"); for (const p of g.players) { p.hero.vigor = 5; p.hero.free = [0, 0, 0, 0]; }
