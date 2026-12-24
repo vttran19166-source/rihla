@@ -35,6 +35,7 @@ export function pronounce(line: string): string {
     if (word.startsWith("وَ") && word.length > 4 && !WHOLE.test(word)) { front = "wa-"; word = word.slice(2); joined = true; } else if (/^فَأَخَذ/.test(word)) { front = "fa-"; word = word.slice(2); }
     if (/^بِ(ال|سُرْع|جَان)/.test(word)) { front += "bi-"; word = word.slice(2); joined = true; }
     if (word.startsWith("لِلْ")) out = `li-l-${plain(word.slice(4))}`;
+    else if (/^لِل[^\u064b-\u0652][\u064b-\u0650]?\u0651/.test(word)) out = `li-${article(word.slice(3), true)}`;
     else if (/^ال(\u0652|[^\u064b-\u0652]\u0651)/.test(word) || /^ال[^\u064b-\u0652]\u0651?/.test(word)) out = article(word.replace(/^ال\u0652?/, ""), joined);
     else out = plain(word);
     vowelBefore = !mark && /[aiuāīū]$/.test(out);
