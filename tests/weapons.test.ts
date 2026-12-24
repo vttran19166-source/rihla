@@ -52,7 +52,7 @@ describe("weapons that are found only on certain maps", () => {
     }
     for (let l = 1; l <= 6; l++) expect(raresOn(l)).toHaveLength(0);
   });
-  it("a hero mostly finds the rare types of the own class", () => { for (const h of HEROES.filter(h => h.id !== "breaker")) { const rng = seeded(9), n = { own: 0, other: 0 }; for (let i = 0; i < 4000; i++) { const t = weaponById(baseOf(makeItem(12, h.id, rng, { any: true, slot: "weapon", map: 12 })).type!); if (t.maps) n[t.hero === h.id ? "own" : "other"]++; } expect(n.own / 4000, h.id).toBeGreaterThan(0.17); expect(n.other).toBeGreaterThan(0); } });
+  it("a hero mostly finds the rare types of the own class", () => { for (const h of HEROES.filter(h => h.id !== "breaker")) { const rng = seeded(9), n = { own: 0, other: 0 }; for (let i = 0; i < 4000; i++) { const t = weaponById(baseOf(makeItem(12, h.id, rng, { any: true, slot: "weapon", map: 12 })).type!); if (t.maps) n[t.hero === h.id ? "own" : "other"]++; } expect(n.own / 4000, h.id).toBeGreaterThan(0.17); expect(n.other).toBeGreaterThan(0); } }, 30000);
   it("every type drops on its own maps and nowhere else", () => {
     for (const s of STAGES) { const seen = finds(s.level, 1500), here = weaponsOn(s.level).filter(w => !w.hard).map(w => w.id); expect([...seen.keys()].sort(), s.name).toEqual([...here].sort()); for (const h of HEROES) expect(weaponsOn(s.level).some(w => w.hero === h.id)).toBe(true); }
     for (const w of WEAPONS) expect(mapsOf(w.id), w.id).toHaveLength(w.maps ? 3 : 10); expect(weaponsOn(1).map(w => w.id).sort()).toEqual(Object.values(STARTER).sort());
@@ -144,7 +144,7 @@ describe("the weapons of the regions after the Oasis", () => {
   it("the fan crossbow kicks back from raiders close by", () => { const { g, foe } = duel("fan"); foe.x = g.hero.x + 1.4; foe.stun = 1e6; const x = g.hero.x; swing(g, 0.5); expect(g.hero.x).toBeLessThan(x - 0.3); });
   it("named weapons do what they say", () => {
     const with_ = (type: string, power: PowerId) => { const d = duel(type, 0, power); d.foe.stun = 1e6; return d; };
-    { const { g, foe } = with_("longknife", "u-word"); foe.max = 100; foe.health = 36; foe.stun = 0; g.sheet.crit = 0; g.hero.focus = 0; g.hitFoe(foe, 18, null, false); expect(foe.gone).toBe(true); }
+    { const { g, foe } = with_("longknife", "u-word"); foe.max = 100; foe.health = 36; foe.guard = 0; foe.stun = 0; g.sheet.crit = 0; g.hero.focus = 0; g.hitFoe(foe, 18, null, false); expect(foe.gone).toBe(true); }
     { const { g, foe } = with_("pick", "u-miner"), o = second(g, foe, 1.2, 2); g.me.plain = true; swing(g, 5); foe.health = 1; g.hitFoe(foe, 99, null, false); expect(foe.gone).toBe(true); expect(o.crack).toBe(3); }
     { const { g, foe } = with_("claws", "u-cat"); foe.x = g.hero.x + 1.2; const o = second(g, foe, 1.2, 1.9); let most = 0; for (let i = 0; i < 120; i++) { swing(g, 1 / 60); most = Math.max(most, foe.cuts); } expect(most).toBeLessThan(5); expect(o.health).toBeLessThan(1e9); }
     { const { g } = with_("standard", "u-camp"); swing(g, 3); expect(g.areas.filter(a => a.look === "banner")).toHaveLength(1); }

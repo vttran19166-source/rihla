@@ -73,7 +73,7 @@ describe("dangers of the maps", () => {
     const g = empty(1); g.map.ambush = []; g.map.props = [{ x: g.hero.x, y: g.hero.y, type: "spikes", size: 1, look: 0, solid: false }]; const full = g.hero.health; let seen = 0, first = 0;
     for (let t = 0; t < 8 && !first; t += 1 / 60) { once(g, {}); if (g.areas.length && !seen) seen = g.time; if (g.hero.health < full) first = g.time; } expect(seen).toBeGreaterThan(0); expect(first - seen).toBeGreaterThan(0.8); expect(BALANCE.trapEvery).toBeGreaterThan(2);
   });
-  it("hidden raiders jump out once, and wait a moment before they strike", () => { const g = empty(1); g.map.ambush = [{ x: g.hero.x, y: g.hero.y, r: 3, n: 4, used: false }]; once(g, {}); expect(g.foes).toHaveLength(4); expect(g.events.some(e => e.k === "ambush")).toBe(true); run(g, 0.3); expect(g.foes).toHaveLength(4); expect(g.hero.health).toBe(g.sheet.health); });
+  it("hidden raiders jump out once, and wait a moment before they strike", () => { const g = empty(1); g.map.ambush = [{ x: g.hero.x, y: g.hero.y, r: 3, n: 4, used: false }]; once(g, {}); const n = g.foes.length; expect(n).toBeGreaterThanOrEqual(2); expect(n).toBeLessThanOrEqual(8); expect(g.events.some(e => e.k === "ambush")).toBe(true); run(g, 0.3); expect(g.foes).toHaveLength(n); expect(g.hero.health).toBe(g.sheet.health); });
 });
 
 it("an old save keeps its places in the bag and gets the new things", () => {

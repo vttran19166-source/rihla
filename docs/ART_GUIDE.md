@@ -24,9 +24,10 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 Before a public release, confirm that everyone who made the Qal'a pictures agrees to their use here.
 
 ## Pictures wanted (milestone 2), most useful first
-1. **Raiders:** wind-up and strike for the 26 kinds that have one picture now (leaders already have them).
-2. **Travelers** to rescue: 4 different people. The trader stands in for them now.
-3. **Smith and gatekeeper** for the camp. The smith talks since 0.16, with a picture of the smithy in place of a face. An own farmer, teacher, carpenter and stable keeper would help too: all four use the picture of the trader.
+1. **Raiders:** wind-up and strike for the 27 kinds that have one picture now (leaders already have them).
+2. **New raiders,** so that later regions need fewer guests from earlier ones. One of each would help most: a peach that rides or rolls for Sea of Dunes, a garlic or turnip in heavy armor for Red Canyon, a cabbage or a head of corn with a flag that makes its group faster for Storm Plains, a fig or date bandit for Night Citadel. Same rules as all figures: eyes covered or not drawn, no horns.
+3. **Travelers** to rescue: 4 different people. The trader stands in for them now.
+4. **Smith and gatekeeper** for the camp. The smith talks since 0.16, with a picture of the smithy in place of a face. An own farmer, teacher, carpenter and stable keeper would help too: all four use the picture of the trader.
 
 **Weapons (0.11):** these are drawn in code (`src/render/armor.ts`) until the Art Lab has made them. In all eight styles: double blade (two blades on one shaft), javelins, chain ball (a round, smooth ball on a chain, no spikes like horns), shepherd's crook, sickle. As named items: `u-winds`, `u-reeds`, `u-landslide`, `u-herder`, `u-harvest`, and Champion's Blade (`u-champion`: broad pale blade, blue guard that slopes down), Evening Storm (`u-evening`: violet bow with silver bands), Echo of the Valley (`u-valley`: blue shaft, pale point like three leaves, no fork), The Whirlpool (`u-eddy`: violet block with a pale diamond), Three Strings (`u-strings`: dark iron, three light blue strings), Two Wings (`u-wings`: brown wood, green leaves as wings, no insect).
 

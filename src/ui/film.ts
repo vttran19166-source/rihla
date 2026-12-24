@@ -3,7 +3,7 @@ import { STAGES } from "../content/acts";
 import { picture } from "../content/pictures";
 import { actorOf, type StoryScene } from "../content/story";
 import type { Word } from "../core/game";
-import { againWords, askLines, askWord, helpOf, keysFor, quietWords, sameLetter, stepOf, tilesOf, withoutMarks, type AgainAsk, type LineAsk } from "../core/lines";
+import { againWords, askLines, askWord, fewerMarks, helpOf, keysFor, quietWords, sameLetter, stepOf, tilesOf, withoutMarks, type AgainAsk, type LineAsk } from "../core/lines";
 import type { Look } from "../core/look";
 import type { Profile } from "../core/profile";
 import { pronounce } from "../core/script";
@@ -48,7 +48,7 @@ export class Film {
   private said = ""; private hear(asked = false) { if (this.said && (asked || hearing())) speak(this.said); }
   /** Two quick taps do not jump over a line. */
   private tap() { const now = performance.now(); if (!this.go || now - this.since < 250) return; this.since = now; this.go(); }
-  private text(ar: string) { return this.step.marks ? ar : withoutMarks(ar); }
+  private text(ar: string) { return this.step.marks ? ar : fewerMarks(this.o.profile, ar); }
   private by(who: string) { const a = who ? actorOf(who) : null; return a ? `<p class="by"><bdi lang="ar">${this.text(a.ar)}</bdi> ${this.step.english ? a.name : ""}</p>` : ""; }
   /** The bubble. With a button it waits for a tap, without one for an answer. */
   private show(body: string, o: { who?: string; button?: string; go?: () => void; cls?: string; said?: string; note?: string }) {
@@ -82,7 +82,7 @@ export class Film {
   /** mean: what does it say? gap: which word is missing? */
   private choose(a: LineAsk) {
     const [who, ar] = this.scene.lines[a.line]!, mean = a.kind === "mean"; if (mean) this.help(false, this.helps[a.line]!.sound, false);
-    this.show(`${mean ? `<p class="ar" lang="ar">${this.text(ar)}</p><p class="tr">${pronounce(ar)}</p><p class="ask">What does it mean?</p>` : `${this.holed(a, '<b class="hole">؟</b>')}${this.clue(a.found!.word)}<p class="ask">Which word is missing?</p>`}<div class="picks1 ${mean ? "long" : ""}">${a.options.map((o, i) => `<button data-pick="${i}">${mean ? o : `<bdi lang="ar">${this.text(o)}</bdi>`}</button>`).join("")}</div>`, { who, said: mean ? ar : "" }); if (mean) this.hear();
+    this.show(`${mean ? `<p class="ar" lang="ar">${this.text(ar)}</p><p class="tr">${pronounce(ar)}</p><p class="ask">What does it mean?</p>` : `${this.holed(a, '<b class="hole">؟</b>')}${this.clue(a.found!.word)}<p class="ask">Which word is missing?</p>`}<div class="picks1 ${mean ? "long" : ""}">${a.options.map((o, i) => `<button data-pick="${i}">${mean ? o : `<bdi lang="ar">${/* marks on only some of the answers would give something away */ this.o.profile.arabic === 3 ? this.text(o) : o}</bdi>`}</button>`).join("")}</div>`, { who, said: mean ? ar : "" }); if (mean) this.hear();
     this.picks(i => this.solved(a, a.options[i] === a.answer));
   }
   private picks(then: (i: number) => void) { this.root.querySelectorAll<HTMLElement>("[data-pick]").forEach(b => (b.onclick = e => { e.stopPropagation(); this.since = performance.now(); then(Number(b.dataset.pick)); })); }

@@ -7,12 +7,18 @@ import { makeItem, nameOf } from "../src/core/items";
 import { mergeGroups } from "../src/core/merge";
 import { mustLearn, newProfile, readProfile, scrapItem, unseal, wearItem } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
-import { answered, isPhrase, partsOf, PHRASE_FROM, PHRASES, knows, LESSON, LESSON_MAX, lessonOf, lettersOf, meet, metWords, questionFor, REVIEW, sealOf, sealWords, setLesson, WORDS } from "../src/core/words";
+import { answered, isPhrase, partsOf, PHRASE_FROM, PHRASES, knows, LESSON, LESSON_MAX, lessonOf, lettersOf, meet, metWords, questionFor, REVIEW, sealOf, sealWords, setLesson, STORY_WORDS, TAUGHT, WORDS } from "../src/core/words";
 import { noInput } from "../src/core/game";
 import { empty, player } from "./helpers";
 
 describe("words", () => {
   it("every word is complete, once, with vowel marks", () => { expect(WORDS.length).toBeGreaterThan(150); expect(new Set(WORDS.map(w => w.ar)).size).toBe(WORDS.length); for (const w of WORDS) { expect(w.ar, w.en).toMatch(/^[\u0621-\u0652\u0670\u0671 ]+$/); expect(w.ar, w.en).toMatch(/[\u064b-\u0652]/); expect(w.tr && w.en && w.pic).toBeTruthy(); expect(lettersOf(w.ar).join(""), w.en).toBe(w.ar.replace(/ /g, "")); } });
+  it("useful words are taught first, each word once, and words of one kind apart", () => {
+    expect(TAUGHT.every(Boolean)).toBe(true); expect(TAUGHT).toHaveLength(WORDS.length + STORY_WORDS.length); expect(new Set(TAUGHT).size).toBe(TAUGHT.length);
+    const first = TAUGHT.slice(0, 48).map(w => w.en); for (const en of ["water", "yes", "no", "I", "you", "where?", "I want", "big", "good", "here", "now"]) expect(first).toContain(en); for (const en of ["submarine", "paper clip", "umbrella", "duck"]) expect(first).not.toContain(en);
+    const kinds = [["red", "blue", "green", "yellow", "black", "white", "brown", "purple", "orange colour"], ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred"], ["right", "left", "above", "below", "here", "there", "near"], ["big", "small", "hot", "cold", "open", "closed"], ["yes", "no"], ["who?", "where?", "why?", "how many?"]];
+    TAUGHT.forEach((w, i) => { for (const k of kinds) if (k.includes(w.en)) for (const o of TAUGHT.slice(i + 1, i + LESSON)) expect(k, `${w.en}, ${o.en}`).not.toContain(o.en); });
+  });
   it("every drawn picture exists", () => { for (const w of WORDS) expect(picture(w.pic), w.en).not.toBe(""); });
   it("every map teaches new words until all have been met", () => { const p = newProfile(), seen = new Set<string>(); for (let i = 0; i < 30; i++) { const l = lessonOf(p); expect(l.filter(w => !isPhrase(w))).toHaveLength(LESSON); expect(l.filter(isPhrase)).toHaveLength(i * LESSON >= PHRASE_FROM ? 1 : 0); for (const w of l) { expect(seen.has(w.ar)).toBe(false); seen.add(w.ar); } setLesson(p, l, seeded(i)); p.lesson = []; } expect(metWords(p).filter(w => !isPhrase(w)).length).toBe(30 * LESSON); for (const w of [...WORDS, ...PHRASES]) meet(p, w); expect(lessonOf(p)).toHaveLength(LESSON); });
   it("the gate asks the new words and some weak old ones, and closes new maps until they are answered", () => {
