@@ -1,6 +1,9 @@
 import { dayOf } from "../core/plays";
 export const canSpeak = () => "speechSynthesis" in window && speechSynthesis.getVoices().some(v => v.lang.startsWith("ar"));
-export function speak(text: string) { if (!("speechSynthesis" in window)) return; const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ar")); if (!v) return; u.voice = v; u.lang = v.lang; u.rate = 0.8; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+let lastVoice = "";
+/** The Arabic voices of the device take turns: a word heard from several people is understood better from a new one. A voice that needs the internet is not mixed with one that does not. */
+export function nextVoice<V extends { lang: string; localService: boolean; voiceURI: string }>(all: readonly V[], last: string, random = Math.random): V | undefined { const ar = all.filter(v => v.lang.startsWith("ar")), same = ar.filter(v => v.localService === ar[0]!.localService), other = same.filter(v => v.voiceURI !== last); return (other.length ? other : same)[Math.floor(random() * (other.length || same.length))]; }
+export function speak(text: string) { if (!("speechSynthesis" in window)) return; const u = new SpeechSynthesisUtterance(text), v = nextVoice(speechSynthesis.getVoices(), lastVoice); if (!v) return; lastVoice = v.voiceURI; u.voice = v; u.lang = v.lang; u.rate = 0.8; speechSynthesis.cancel(); speechSynthesis.speak(u); }
 export const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not on this device */ } };
 export const isTouch = () => matchMedia("(pointer: coarse)").matches;
 /** Small things that belong to this device and not to the save. */

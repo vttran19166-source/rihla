@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0
+Arabic taught the way strong research says it stays best.
+- **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.
+- **Old words before new ones.** When many words are waiting for you, a map teaches fewer new ones and asks more of the old ones. There are not more questions. Before, the words that waited could pile up into the hundreds.
+- **A new word is asked twice** at the gate and in the school: first what it means, and at the end you choose the Arabic yourself.
+- **Vowel marks leave one word at a time.** Near the end of the story only words you know well lose them, no longer all at once.
+- **More than one voice.** If your device has several Arabic voices, they take turns.
+- Word chests also ask the words of the story.
+
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
 - **Go back to an earlier journey.** Under Account in the menu you can look at your account at a time up to 29 days ago, and keep that or return.
