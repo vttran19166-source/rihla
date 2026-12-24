@@ -17,35 +17,37 @@ import { faceOf } from "../render/art";
 import { Scene } from "../render/scene";
 import { paintMates } from "./party";
 import { keyName, type Controls } from "./input";
+import { Notices, readTime } from "../core/notices";
+import { isTouch } from "../platform/device";
 import { $, icon } from "./dom";
 
 /** Everything on top of the world while playing. */
 export class Hud {
-  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private toastWait = 0; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; onAgree = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; onAgree = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
   /** The party is about to leave. left: seconds, or -1 without a countdown; mine: this player still has to answer; host: this player can stop it; wish: a friend suggested it, and the host decides. */
   road(text: string, left = -1, mine = false, host = false, wish = false) { this.roadText = text; this.roadLeft = left; const box = $("#road", this.root), stop = $("[data-wait]", box); box.hidden = !text; box.querySelector("span")!.textContent = text; $("[data-words]", box).hidden = !mine; $("[data-agree]", box).hidden = !wish; stop.hidden = !host; stop.textContent = wish ? "No" : "Stop"; }
   /** The connection to the party is broken, or "" when it is back. */
   trouble(text: string) { const e = $("#trouble", this.root); e.hidden = !text; e.textContent = text; }
   constructor(private root: HTMLElement, private controls: Controls) {}
   show(game: Game) {
-    this.game = game; this.tools = game.save.tools.join(); this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
+    this.game = game; this.notices.clear(); this.waiting = []; this.fighting = this.goalAge = 0; this.goalWas = ""; this.unpack(0); this.root.classList.remove("fight", "speaking"); this.tools = game.save.tools.join(); this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
-        <div class="goal"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+        <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><i id="life"></i><i id="shell"></i><b id="lifeN"></b></div>
-      <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
+      <div class="side"><button class="pack" data-pack aria-label="Bag, skills and companions">${icon("bag")}<em id="packN" hidden></em></button><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
       ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
         <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.supplies[i]![0]!)}</kbd><em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${icon(id)}<i></i><kbd>${keyName(keys.tools[i]![0]!)}</kbd><span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i><kbd>${keyName(keys.arrows)}</kbd><em></em></button>` : ""}</div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
     this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
     this.mini = $("#mini", this.root);
-    this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
+    this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("[data-pack]", this.root).onclick = () => this.unpack(5); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
     const pad = this.root.querySelector<HTMLElement>(".pad"); if (pad) this.wirePad(pad);
     this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach(b => (b.onpointerdown = () => this.controls.press("supply", Number(b.dataset.supply))));
@@ -96,8 +98,8 @@ export class Hud {
   update(dt: number) {
     if (this.game.save.tools.join() !== this.tools) { const seen = this.seen, joined = this.joined; this.show(this.game); this.seen = seen; this.joined = joined; }
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
-    const part = (id: string, n: number) => $(id, this.root).style.setProperty("--n", String(Math.max(0, Math.min(1, n)))); part("#life", h.health / g.sheet.health); part("#vigor", h.vigor / 100); const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } part("#shell", h.shell / g.sheet.health); this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
-    this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
+    const part = (id: string, n: number) => $(id, this.root).style.setProperty("--n", String(Math.max(0, Math.min(1, n)))); part("#life", h.health / g.sheet.health); part("#vigor", h.vigor / 100); const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); if (low) this.warn(); } part("#shell", h.shell / g.sheet.health); this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
+    this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.badge("packN", pointsFree(s) + g.found + this.joined); this.paintTeam();
     this.set("goalAr", !g.stage ? "الْمُخَيَّم" : g.goal.done ? "الْبَوَّابَة مَفْتُوحَة" : GOAL_ARABIC[g.stage.goal]);
     if (g.stage) {
       const steps = g.goal.need > 1 && !g.goal.done, way = $("#goalBar", this.root); way.hidden = !steps; if (steps) (way.firstElementChild as HTMLElement).style.width = `${Math.min(100, (100 * g.goal.have) / g.goal.need)}%`;
@@ -113,10 +115,32 @@ export class Hud {
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
-    this.toastWait -= dt;
+    this.calm(dt); this.speak(dt);
   }
-  toast(html: string, color = "") { const box = $("#toasts", this.root), e = document.createElement("div"); e.innerHTML = html; if (color) e.style.borderColor = color; box.append(e); while (box.children.length > 4) box.firstChild!.remove(); setTimeout(() => e.remove(), 2600); }
-  banner(title: string, sub = "", color = "", ar = "") { const b = $("#banner", this.root); b.hidden = false; b.classList.toggle("great", !!color); b.style.setProperty("--c", color); b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), ...(ar ? [Object.assign(document.createElement("i"), { textContent: ar, lang: "ar", dir: "rtl" })] : []), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; }
+  private notices = new Notices(); private waiting: { html: string; color: string }[] = []; private fighting = 0; private goalAge = 0; private goalWas = ""; private open3 = 0; private warned = 0;
+  /** A small line about something found or done. On a phone it shares its place with the large messages and waits for them. */
+  toast(html: string, color = "") { this.waiting.push({ html, color }); if (this.waiting.length > 5) this.waiting.shift(); }
+  /** A large message. Only one is shown at a time, see core/notices.ts. rank: 1 ordinary, 2 a great find, 3 something to act on now. */
+  banner(title: string, sub = "", color = "", ar = "", rank = color ? 2 : 1) {
+    const b = $("#banner", this.root), time = color ? 3.4 : readTime(sub.length, 1.9, 3.4);
+    this.notices.add({ rank, time, keep: 10, hide: () => { b.hidden = true; }, show: () => { b.hidden = false; b.classList.toggle("great", !!color); b.style.setProperty("--c", color); b.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), ...(ar ? [Object.assign(document.createElement("i"), { textContent: ar, lang: "ar", dir: "rtl" })] : []), Object.assign(document.createElement("span"), { textContent: sub })); b.style.animation = "none"; void b.offsetWidth; b.style.animation = ""; b.style.animationDuration = `${time}s`; } });
+  }
+  /** The sign for low health. The bar at the feet, the edges and the heartbeat go on after it. */
+  private warn() { if (this.warned > 0) return; this.warned = 10; const e = $("#danger", this.root); this.notices.add({ rank: 3, time: 2.2, keep: 4, still: () => this.low, show: () => { e.hidden = false; }, hide: () => { e.hidden = true; } }); }
+  /** Bag, skills and companions behind one button lie open for some seconds. */
+  private unpack(seconds: number) { this.open3 = seconds; this.root.classList.toggle("unpacked", seconds > 0); }
+  /** While raiders are close only what a fight needs is shown. */
+  private calm(dt: number) {
+    const g = this.game, h = g.hero, close = !!g.stage && g.foes.some(f => f.state !== "sleep" && (f.boss || Math.hypot(f.x - h.x, f.y - h.y) < 9)); this.fighting = close ? 2.5 : this.fighting - dt; this.warned -= dt;
+    if (this.open3 > 0 && (this.open3 -= dt) <= 0) this.unpack(0);
+    const goal = $("#goal", this.root).textContent!; if (goal !== this.goalWas) { this.goalWas = goal; this.goalAge = 0; } this.goalAge += dt;
+    this.root.classList.toggle("fight", this.fighting > 0); $("#aim", this.root).classList.toggle("brief", !!g.stage && this.goalAge > 8);
+  }
+  private speak(dt: number) {
+    this.notices.step(dt); const touch = isTouch(), wait = touch && !!this.notices.now, box = $("#toasts", this.root); this.root.classList.toggle("speaking", !!this.notices.now); if (wait) return;
+    for (const e of [...box.children] as HTMLElement[]) { const left = Number(e.dataset.left) - dt; e.dataset.left = String(left); if (left <= 0) e.remove(); }
+    while (this.waiting.length && box.children.length < (touch ? 2 : 3)) { const { html, color } = this.waiting.shift()!, e = document.createElement("div"); e.innerHTML = html; const time = readTime(e.textContent!.length, 2.4, 5.5); e.dataset.left = String(time); e.style.animationDuration = `${time}s`; if (color) e.style.borderColor = color; box.append(e); }
+  }
   /** A word from a road sign, for as long as it takes to read. */
   word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }
   private wordOff = 0;

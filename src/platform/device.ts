@@ -11,6 +11,12 @@ export const recall = (key: string) => { try { return localStorage.getItem(`rihl
 export const forget = (key: string) => { try { localStorage.removeItem(`rihla-${key}`); } catch { /* fine */ } };
 export const remember = (key: string, value: string) => { try { localStorage.setItem(`rihla-${key}`, value); } catch { /* fine */ } };
 
+/** How large text is, chosen in the menu for this device. */
+export const TEXT_SIZES = [["Normal", 1], ["Large", 1.15], ["Largest", 1.3]] as const;
+export const textStep = () => Math.max(0, TEXT_SIZES.findIndex(([name]) => name === recall("text")));
+export const textSize = () => TEXT_SIZES[textStep()]![1];
+export const applyText = () => { const page = document.documentElement; page.style.setProperty("--t", String(textSize())); page.classList.toggle("big", textStep() > 0); };
+
 /** The number of today, where the player is. */
 export const dayNow = () => dayOf(Date.now(), new Date().getTimezoneOffset());
 

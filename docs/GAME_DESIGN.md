@@ -22,13 +22,20 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
 
+## On top of the world
+**While raiders are close** (within 9 steps and awake, or a leader, and 2.5 seconds after) a phone shows only what a fight needs: bag, skills and companions lie behind one button that opens them for 5 seconds, the small map is smaller, and the level is hidden. On a desktop there is room and they stay. The goal is shown whole with its Arabic for 8 seconds whenever it changes, then as one line, and not at all next to the bar of a leader.
+
+**Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
+
+**Text** is at least 14 px. The menu has three sizes (1, 1.15 and 1.3 times) for windows, scenes and what is written in the world. The choice is kept on the device, not in the save.
+
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
 - **Dodge:** two charges; nothing hits you while you dodge. Pressed up to 0.25 seconds too early, it still comes. Without a direction the hero rolls out of red shapes and away from raiders (`wayOut`); without danger straight ahead. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
 - **Health potions** heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more. See Potions and food.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
-- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen. With "reduce motion" on the device nothing pulses.
+- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen for 2 seconds, at most every 10. Below half a bar at the hero's feet shows the health. With "reduce motion" on the device nothing pulses.
 - Knocked out: back to camp or try again; everything found is kept.
 
 ## Classes
