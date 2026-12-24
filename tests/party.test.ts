@@ -87,6 +87,11 @@ describe("a party over a connection", () => {
     let n = 0; pass(w, 1, h => ({ ...noInput(), supply: h.id === 1 && n++ === 5 ? 1 : -1 })); expect(w.homes[0]!.profile.stock.stamina).toBe(1); expect(w.homes[1]!.profile.stock.stamina).toBe(2); expect(w.homes[0]!.mirror!.players.find(p => p.id === 1)!.hero.belt[0]).toBe(2);
     for (const p of g.players) Object.assign(p.hero, { x: g.map.exit.x, y: g.map.exit.y }); w.homes[0]!.send({ k: "use" }); pass(w, PARTY.gateTime + 1); for (const h of w.homes) { expect(h.profile.cleared[STAGES[0]!.id]).toBe(1); expect(Object.values(h.profile.heroes[h.profile.hero!].worn)[0]!.wear).toBeGreaterThan(0); }
   });
+  it("a friend sees what a gadget puts down, and its own timers", () => {
+    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.profile.gadgets = { flag: 1, plates: 1 }; const h = a.profile.heroes[a.profile.hero!]; h.level = 8; h.tools = ["flag", "plates"]; a.send({ k: "gear", me: slim(a.profile) }); pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5);
+    const g = w.room.game; g.foes = []; const p = g.playerOf(a.id)!, f = g.addFoe({ x: p.hero.x + 1.5, y: p.hero.y, foe: "tomato", pack: 1 }, true); f.health = f.max = 1e6; let n = 0; pass(w, 1, x => ({ ...noInput(), tool: x === a ? (n++ === 3 ? 0 : n === 8 ? 1 : -1) : -1 }));
+    expect(b.mirror!.areas.some(x => x.look === "flag")).toBe(true); expect(p.hero.plated).toBeGreaterThan(5); expect(Math.abs(a.mirror!.hero.plated - p.hero.plated)).toBeLessThan(0.4); expect(b.mirror!.hero.plated).toBe(0);
+  });
   it("a challenge, gadgets and what they bring work with friends", () => {
     const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; for (const h of [a, b]) { h.profile.gadgets = { net: 1 }; h.profile.heroes[h.profile.hero!].tools = ["net"]; h.send({ k: "gear", me: slim(h.profile) }); } pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: ["fast"] }); pass(w, TIMES.travel + 0.5); expect(w.room.game.stars).toBe(0);
     a.profile.cleared[STAGES[0]!.id] = 1; a.send({ k: "gear", me: slim(a.profile) }); pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: ["fast", "dry", "tired"] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; expect(g.stars).toBe(4); expect(b.mirror!.stars).toBe(4); expect(b.mirror!.hero.potions).toBe(0);

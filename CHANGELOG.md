@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0
+## 0.20.0
 - **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
 - **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
 - **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
@@ -8,6 +8,13 @@
 - **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
 - **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.19.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+- Leaders and runaways have a gadget three times in four, before one in two.
 
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.

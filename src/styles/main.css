@@ -150,6 +150,7 @@ kbd{display:none}
 @media(max-height:480px) and (pointer:coarse){.pad .u1{right:250px;bottom:14px}.pad .u2{right:250px;bottom:70px}.pad .u3{right:250px;bottom:126px}}
 /* gadgets */
 .pad .tool{width:50px;height:50px;border-radius:15px;background:var(--c);color:#fff;box-shadow:inset 0 -4px 0 rgba(42,26,18,.35)}.tool svg{width:30px;height:30px;position:relative;stroke-width:2.2}.tool>i{position:absolute;inset:0;border-radius:11px;background:rgba(20,12,8,.72);transform-origin:bottom}.tool>span{position:absolute;font:400 20px Lalezar;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
+.pad .tool.on{box-shadow:0 0 0 3px #fff3cf,0 0 14px 4px var(--c)}
 .pad .t0{right:0;bottom:240px}.pad .t1{right:60px;bottom:244px}.pad .t2{right:120px;bottom:236px}@media(pointer:coarse){.use{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 306px)}}
 @media(max-height:480px) and (pointer:coarse){.pad .t0{right:306px;bottom:14px}.pad .t1{right:306px;bottom:72px}.pad .t2{right:306px;bottom:130px}.use{left:38%;bottom:76px}}
 @media(pointer:fine){.pad .tool{position:relative;inset:auto;width:54px;height:54px}}@media(pointer:fine) and (max-width:1100px){.pad{gap:7px}.pad .tool{width:48px;height:48px}}
@@ -240,7 +241,7 @@ body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .r
 .talk .ask{margin:12px 0 6px;font-size:16px}.replies{display:grid;gap:8px}.replies button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:4px 14px}.replies span{flex:1;display:grid;justify-items:center}.replies bdi{font:700 25px/1.5 "Noto Naskh Arabic",serif}.replies small{font-size:14px;line-height:1.25;color:#77492e;font-weight:700}.replies .en{color:var(--ink)}.replies i{font-style:normal;font-size:30px;line-height:1;width:36px}.replies button:disabled{opacity:.6}
 .talk .heard:empty{display:none}.talk .row:empty{display:none}.talk .row{margin:12px 0 0}.got{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 0}.got img{width:48px;height:48px}.talk [data-speak].listening{background:#8fd66f}.talk>.small{margin-top:12px}
 @media(max-height:480px){.talk{width:min(800px,calc(100% - 20px));padding:6px 14px 8px}.talk .dots{display:none}.talk .face1 .art{zoom:.75}.talk .asked{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}.talk .ask{margin:4px 0}.replies{gap:5px}.replies button{min-height:54px;padding:2px 10px}.replies bdi{font-size:22px;line-height:1.35}.bubble{margin-top:5px;padding:4px 10px 6px}.bubble .ar,.bubble.miss .ar{font-size:22px;line-height:1.4}.bubble .pic{font-size:26px}}
-/* 0.19: parties with a host */
+/* 0.20: parties with a host */
 .road [hidden]{display:none}.trouble{position:absolute;left:50%;translate:-50% 0;top:max(8px,env(safe-area-inset-top));z-index:4;padding:8px 16px;border:var(--line);border-radius:14px;background:#a8321f;color:#fff;font-weight:800;font-size:15px;white-space:nowrap}.trouble[hidden]{display:none}
 .party .mates em{margin-top:4px;padding:2px 12px;border-radius:10px;background:var(--ink);color:#ffd35c;font:800 14px/22px Nunito}.party .mates button{min-height:44px;margin-top:4px;padding:4px 10px;font-size:14px}.note.wish button{flex:none}
 .party .mates+.small{margin-top:12px}.party p+.stack{margin-top:12px}body:has(.panel .wish) .road:has([data-agree]:not([hidden])){display:none}
