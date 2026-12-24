@@ -12,33 +12,46 @@ const TICK = 33;
 /** Only the Worker sets this header, after checking the account. */
 const NAME = "x-rihla-name";
 
-/** One party of up to six players. It lives as long as someone is connected; nothing is stored. */
+/** Milliseconds: a party that everyone fell out of can be joined again this long; between two notes of who is in it. */
+const KEEP = 2 * 3_600_000, NOTE = 5000;
+
+/** One party of up to six players. While nobody is connected it stands still. Who was in it and on which map is kept, so that it outlives an update of the game. */
 export class Party extends DurableObject<Env> {
-  private room: Room | null = null; private timer: ReturnType<typeof setInterval> | null = null; private last = 0; private quiet = 0;
+  private room: Room | null = null; private timer: ReturnType<typeof setInterval> | null = null; private last = 0; private noted = 0;
+  constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); void ctx.blockConcurrencyWhile(async () => { const text = await ctx.storage.get<string>("room"); if (text) this.room = Room.load(text); }); }
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url), code = readCode(url.pathname.split("/").pop()), name = decodeURIComponent(request.headers.get(NAME) ?? "");
     if (!code || !name || request.headers.get("Upgrade") !== "websocket") return new Response("Not found", { status: 404 });
     const { 0: client, 1: server } = new WebSocketPair(); server.accept();
     const send = (text: string) => { try { server.send(text); } catch { /* already gone */ } }, close = () => { try { server.close(1000, "bye"); } catch { /* already gone */ } };
     if (!this.room && !url.searchParams.has("open")) { send('{"k":"no","why":"none"}'); close(); return new Response(null, { status: 101, webSocket: client }); }
-    const room = (this.room ??= new Room(code)); let seat: Seat | null = null; this.run();
+    let room: Room | null = null, seat: Seat | null = null;
     const late = setTimeout(() => { if (!seat) close(); }, 5000);
     server.addEventListener("message", e => {
-      try { if (seat) room.receive(seat, e.data); else if (!(seat = room.join(e.data, send, close, name))) close(); } catch (error) { console.error(error); close(); }
+      try {
+        if (seat) { room!.receive(seat, e.data); return; }
+        room = this.room ??= new Room(code); seat = room.join(e.data, send, close, name); if (seat) this.run(); else { close(); this.rest(); }
+      } catch (error) { console.error(error); close(); }
     });
-    const end = (e: Event) => { clearTimeout(late); if (seat) { if ((e as CloseEvent).reason === "bye" && seat.close === close) room.leave(seat); else room.drop(seat, close); } close(); };
+    const end = (e: Event) => { clearTimeout(late); if (seat && room) { if ((e as CloseEvent).reason === "bye" && seat.close === close) room.leave(seat); else room.drop(seat, close); } close(); this.rest(); };
     server.addEventListener("close", end); server.addEventListener("error", end);
     return new Response(null, { status: 101, webSocket: client });
   }
   private run() {
-    this.quiet = 0; if (this.timer !== null) return; this.last = Date.now();
+    if (this.timer !== null) return; this.last = Date.now();
     this.timer = setInterval(() => {
       const now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
-      // nobody left: the party is over, and the object can sleep
-      if (this.room!.empty && (this.quiet += dt) > 45) { clearInterval(this.timer!); this.timer = null; this.room = null; return; } if (!this.room!.empty) this.quiet = 0;
-      try { this.room!.tick(dt); } catch (error) { console.error(error); }
+      try { this.room!.tick(dt); if (this.room!.unsaved && now - this.noted > NOTE) this.note(); } catch (error) { console.error(error); }
+      this.rest();
     }, TICK);
   }
+  /** Nobody is connected: everything stands still. When the last one left on purpose, the party is over. */
+  private rest() {
+    if (!this.room?.empty) return; if (this.timer !== null) { clearInterval(this.timer); this.timer = null; }
+    if (this.room.seats.length) { if (this.room.unsaved) this.note(); } else { this.room = null; void this.ctx.storage.deleteAll(); void this.ctx.storage.deleteAlarm(); }
+  }
+  private note() { this.room!.unsaved = false; this.noted = Date.now(); void this.ctx.storage.put("room", this.room!.keep()); void this.ctx.storage.setAlarm(Date.now() + KEEP); }
+  override async alarm() { if (this.room && !this.room.empty) { this.note(); return; } this.room = null; await this.ctx.storage.deleteAll(); }
 }
 
 const json = (x: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(x, { status, headers: { "cache-control": "no-store", ...headers } });

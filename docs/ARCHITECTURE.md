@@ -28,7 +28,10 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Server:** `worker/index.ts` gives each code one Durable Object, which holds a `Room` (`net/room.ts`). The room runs the real `Game` 30 times a second, reads the players' input and sends what changed.
 - **Browser:** `Mirror` (`net/mirror.ts`) is a `Game` that takes over the server's state. It moves the own hero at once and corrects it, shows the others 0.1 second late, and never deals damage.
 - **Messages** are in `net/protocol.ts`, where everything from outside is checked (`readMessage`, `fairProfile`). Raise `PROTOCOL` when their form changes. The save stays with the player: loot and experience are sent and written there.
-- **Connection:** `net/link.ts` connects again by itself. The Worker only accepts its own page as origin.
+- **Host:** `Room.host` works out who chooses now, from the host by right (`chief`), who is connected and who touched something. `go` from anyone else becomes a `wish`, which the host takes with `agree`.
+- **Coming back:** the place is found by its key or by the name of the account. `run` is the number of a journey: when it is still the same, `App.resume` puts in a new `Mirror` without closing windows. What a player keeps (`KEPT`) is numbered and sent again until the page says it has it (`got`).
+- **Restart of the server:** `Room.keep` writes who is in the party and on which map, `Room.load` reads it. The Durable Object stores it at most every 5 seconds and deletes it 2 hours after the last player, or when everyone left. It holds the part of the save that friends need (`slim`). An older page gets `old`, loads itself again once and joins the same party.
+- **Connection:** `net/link.ts` connects again by itself, also when nothing was heard for 7 seconds, and rests while the page is in the background. The Worker only accepts its own page as origin.
 - **Cost:** within Cloudflare's free plan, about 28 hours of open party a day. Above that parties stop working until midnight UTC; there is no bill.
 
 ## Accounts

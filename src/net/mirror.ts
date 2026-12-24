@@ -23,10 +23,10 @@ type Path = { t: number; x: number; y: number }[];
 /** The game of a party as one player sees it. The room decides everything; this copy only shows it, and moves the own hero at once so walking feels direct. */
 export class Mirror extends Game {
   private paths = new Map<object, Path>(); private clock = 0; private heard = 0; private count_ = 0; private was = new Float64Array(HISTORY * 2); private acted = 0; private sent: InputMessage | null = null; private wait = 0; private helds: { t: number; e: GameEvent }[] = [];
-  /** Seconds from this device to the room and back. */ lag = 0.05; over: "finish" | "dead" | null = null;
+  /** Seconds from this device to the room and back. */ lag = 0.05; /** Which journey of the party this is. */ readonly run: number; over: "finish" | "dead" | null = null;
   constructor(m: Extract<ToClient, { k: "map" }>, readonly id: number, profile: Profile, private send: (m: ToServer) => void) {
     super(m.stage === null ? null : STAGES[m.stage]!, null, m.tier, 1, true, unpackMap(m.map), m.tw);
-    this.ghost = true; this.enter(id, profile); this.over = m.over; this.clock = m.s.t; this.hero.safe = 0; this.events = [];
+    this.ghost = true; this.enter(id, profile); this.over = m.over; this.run = m.run; this.clock = m.s.t; this.hero.safe = 0; this.events = [];
     this.take(m.s, m.o); const me = m.s.p?.find(r => r[0] === id); if (me) { this.hero.x = me[1] as number; this.hero.y = me[2] as number; }
   }
   /** Names and looks of the others. */
@@ -88,6 +88,8 @@ export class Mirror extends Game {
     // what was just used here is not yet known there
     if (n >= this.acted || n < 0) { h.vigor = Math.abs(h.vigor - m[3]!) > 1.5 ? m[3]! : h.vigor; h.dodges = m[6]!; h.dodgeWait = left(m[7]!); for (let i = 0; i < 4; i++) h.waits[i] = left(m[8 + i]!); h.momentum = left(m[12]!); h.rush = m[13]!; if (h.rush) h.rushTime = 1; }
   }
+  /** The end of a map in the own save. It is also called for someone who was away in that moment. */
+  settle(end: "finish" | "dead") { tire(this.profile, end === "finish"); const s = this.stage; if (end === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); }
   private jump(x: number, y: number) { const h = this.hero; h.x = x; h.y = y; for (let i = 0; i < HISTORY; i++) { this.was[i * 2] = x; this.was[i * 2 + 1] = y; } }
   private hear(e: GameEvent & { i?: number }, t: number) {
     const mine = e.p === this.id, p = this.playerOf(e.p ?? 0);
@@ -103,7 +105,7 @@ export class Mirror extends Game {
     if (e.k === "called" && e.p === this.id) this.playerOf(this.id)!.callWait = CALL.wait;
     if (e.k === "gave") { const { uid } = e; this.giving = this.giving.filter(x => String(x.item.uid) !== uid); return; }
     if (e.k === "loot" && e.gift) receive(this.profile, e.item); else if (e.k === "loot") { this.me.found++; const known = this.profile.looks.length, where = takeItem(this.profile, e.item); e = { ...e, where, fresh: this.profile.looks.length > known }; }
-    if (e.k === "finish" || e.k === "dead") { if (!this.over) { tire(this.profile, e.k === "finish"); const s = this.stage; if (e.k === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); } this.over = e.k; this.order = null; }
+    if (e.k === "finish" || e.k === "dead") { if (!this.over) this.settle(e.k); this.over = e.k; this.order = null; }
     // what others do is shown as late as they are
     if (!mine && (e.k === "begin" || e.k === "cast")) this.helds.push({ t, e }); else this.events.push(e);
   }
