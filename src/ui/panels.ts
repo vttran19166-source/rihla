@@ -11,7 +11,7 @@ import { gadgetLevel, gadgetPower, toggleGadget } from "../core/gadgets";
 import { PLAYS, playsLeft } from "../core/plays";
 import { canTwist, takeOff } from "../core/profile";
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
-import { BALANCE } from "../content/balance";
+import { BALANCE, EARLY } from "../content/balance";
 import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
 import { AFFIXES, POWERS, RARITIES, SLOT_NAMES, SLOTS, type Rarity, type Slot } from "../content/items";
 import { bonusText, DYES, SET_STEPS, STYLES } from "../content/styles";
@@ -20,7 +20,7 @@ import { plotById, PLOT_LEVELS, PLOTS, TRIPS, VILLAGE, type PlotId, type TripKin
 import { build, canBuild, canSend, greet, harvest, lessonPay, lives, plotCost, plotLevel, plotMost, putAway, rescues, send, storeSize, takeOut, tripBrings, tripSlots, waits } from "../core/village";
 import { canHire, canMerge, canMergeUnit, countOf, hire, hireCost, mergeAllUnits, mergeNeed, mergeCost, mergeGroups, mergeItems, mergeUnit, mergeWith, starOf, teamBonus, teamSize, toggleTeam } from "../core/merge";
 import { huntChance } from "../core/hunt";
-import { EDGES, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
+import { earlyMapsOf, earlyOn, EDGES, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
 import { armOf, pointsFree, pointsSpent, powerOf, practiceOf, raiseSkill, raiseTalent, setsOf, skillPower, skillWait, xpNeeded } from "../core/hero";
 import { arabicOf, baseOf, baseOfType, fits, levelFor, makeItem, nameOf, oddsOf, plainName, priceOf, scrapFor, slotOf, styleOf, upgradeCost, type Item } from "../core/items";
 import { heroGauges, itemGauges } from "../core/gauges";
@@ -56,6 +56,9 @@ import { emblem, SUPPLY_ART } from "./icons";
 
 /** Where a type of weapon is found, in words. */
 const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
+const armPic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
+/** Where harder play brings it earlier than that, in words. */
+const earlyOf = (id: WeaponId) => { const at = (step: number) => earlyMapsOf(id, step).map(l => STAGES[l - 1]!.name), one = at(1), two = at(2); return one.length ? `<p>Earlier with a challenge of ${EARLY.stars[0]} ★ or on Hard: ${one.join(", ")}.${two.length ? ` With ${EARLY.stars[1]} ★ or on Master: ${two.join(", ")}.` : ""}</p>` : ""; };
 export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys";
 /** What a window can spend, shown at its top. */
 const MONEY: Partial<Record<PanelId, Money[]>> = { bag: ["gold", "scrap"], smith: ["gold", "scrap"], trader: ["gold"], cook: ["gold", "herbs"], units: ["gold"], village: ["gold", "scrap", "herbs"], tasks: ["gold", "herbs"] };
@@ -144,7 +147,7 @@ export class Panels {
     const w = b.type && weaponById(b.type), e = EDGES[styleOf(i)]!, pieces = setsOf({ ...h.worn, ...(wrong ? {} : { [slotOf(i)]: i }) }).find(x => x.style === styleOf(i))?.pieces ?? 0;
     this.sheet(`<img src="${itemUrl(i)}" alt=""><div><h3>${esc(nameOf(i))}</h3><p><b class="rank">${RARITIES[i.rarity]!.name}</b> · level ${i.level}${gap ? ` · <b class="${gap > 0 ? "up" : "down"}">${gap > 0 ? "+" : "−"}${Math.abs(gap)}&nbsp;power</b>` : ""}</p><p class="word"><bdi lang="ar">${ar.ar}</bdi> ${ar.tr}${canSpeak() ? ` <button class="say" data-say="${ar.ar}" aria-label="Listen">${icon("sound")}</button>` : ""}</p></div>`,
       `${wrong ? `<p class="need">For the ${heroById(b.hero!).name}</p>` : h.level < levelFor(i) ? `<p class="need">Needs level ${levelFor(i)}</p>` : ""}${bars(itemGauges(shown ?? i, h.level, old))}${own || moment ? `<ul class="powers">${moment ? `<li class="moment">${icon("star")}<span><b>${moment.name}</b> <bdi lang="ar">${moment.ar}</bdi> ${moment.tr}. ${moment.text}.</span></li>` : ""}${own}</ul>` : ""}${extra ? `<ul class="chips">${extra}</ul>` : ""}
-      ${this.fold("item", "More about it", `${i.wear ? `<p>${100 - i.wear}% condition.${100 - i.wear < 100 - BALANCE.wearFree ? " Below half it is weaker: let the smith repair it." : ""}</p>` : ""}${w ? `<p><b>${w.name}.</b> ${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, i.rarity))}.</p><p style="--e:${e.color}"><b class="edge">${e.name} <bdi lang="ar">${e.ar}</bdi></b> ${e.info}.</p><p>${w.hard ? `Hard to get, only in ${placesOf(b.type!)}. It grows with you: worn by you it is never below your level.` : `Found in ${placesOf(b.type!)}.`}</p>` : ""}${this.set(styleOf(i), pieces)}`)}`, actions, color);
+      ${this.fold("item", "More about it", `${i.wear ? `<p>${100 - i.wear}% condition.${100 - i.wear < 100 - BALANCE.wearFree ? " Below half it is weaker: let the smith repair it." : ""}</p>` : ""}${w ? `<p><b>${w.name}.</b> ${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, i.rarity))}.</p><p style="--e:${e.color}"><b class="edge">${e.name} <bdi lang="ar">${e.ar}</bdi></b> ${e.info}.</p><p>${w.hard ? `Hard to get, only in ${placesOf(b.type!)}. It grows with you: worn by you it is never below your level.` : `Found in ${placesOf(b.type!)}.`}</p>${w.hard ? "" : earlyOf(b.type!)}` : ""}${this.set(styleOf(i), pieces)}`)}`, actions, color);
   }
   /** A style and what wearing 2, 4 or 6 pieces of it gives. */
   private set(style: number, pieces: number): string { const s = STYLES[style]!; return `<div class="set"><b>${s.name} set: ${pieces} of ${SLOTS.length}</b>${s.set.map((b, n) => `<span class="${pieces >= SET_STEPS[n]! ? "on" : ""}">${SET_STEPS[n]}: ${bonusText(b)}</span>`).join("")}</div>`; }
@@ -210,7 +213,7 @@ export class Panels {
   private challenge(): string {
     const p = this.profile(), s = STAGES[this.dare]!, n = starsOf(this.twists), most = starsOf(TWISTS.map(t => t.id)), best = p.stars[s.id] ?? 0, left = playsLeft(p, s.id, dayNow()), step = STAR_STEPS.find(x => x > best);
     return `<h3 class="first">${s.name} <bdi lang="ar">${s.ar}</bdi></h3><div class="list">${TWISTS.map(t => `<button class="twist" data-twist="${t.id}" aria-pressed="${this.twists.has(t.id)}"><i>${this.twists.has(t.id) ? "✓" : ""}</i><b>${t.name}<bdi lang="ar">${t.ar}</bdi></b><span>${t.info}</span><em aria-label="${t.stars} ${t.stars === 1 ? "star" : "stars"}">${"★".repeat(t.stars)}</em></button>`).join("")}</div>
-      <h3>Your reward: ${n} ★</h3>${bars([["Rare finds", n * STAR.fortune], ["Gold", Math.round(n * STAR.gold * 100)], ["XP", Math.round(n * STAR.xp * 100)]].map(([name, v]) => ({ name: String(name), text: `+${v}%`, part: n / most })))}<p class="small gapped">${step ? `Win with ${step} ★ for a gadget.` : "You took every gadget of this map."} Your best: ${best} ★</p><div class="row wide"><button data-totravel>Back</button><button class="main" data-dare ${n && left ? "" : "disabled"}>${left ? `Go with ${n} ★` : "No tries left today"}</button></div>`;
+      <h3>Your reward: ${n} ★</h3>${bars([["Rare finds", n * STAR.fortune], ["Gold", Math.round(n * STAR.gold * 100)], ["XP", Math.round(n * STAR.xp * 100)]].map(([name, v]) => ({ name: String(name), text: `+${v}%`, part: n / most })))}${this.early(s.level, n)}<p class="small gapped">${step ? `Win with ${step} ★ for a gadget.` : "You took every gadget of this map."} Your best: ${best} ★</p><div class="row wide"><button data-totravel>Back</button><button class="main" data-dare ${n && left ? "" : "disabled"}>${left ? `Go with ${n} ★` : "No tries left today"}</button></div>`;
   }
   /** Three alike become one of the next rarity. */
   private mergeList(): string {
@@ -261,9 +264,16 @@ export class Panels {
   }
   /** The weapons that can be found on this map: those for this hero with their names, those of the others as pictures. sure: the goal was not reached yet, so some drop for certain. */
   private weapons(level: number, sure: boolean): string {
-    const me = heroOf(this.profile()).id, pic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
+    const me = heroOf(this.profile()).id, pic = armPic;
     const row = (all: WeaponType[], rare: boolean) => { if (!all.length) return ""; const mine = all.filter(w => w.hero === me); return `<p class="small arms ${rare ? "rare" : ""}">${mine.map(w => `${pic(w)}<span>${rare ? "Rare: " : ""}<b>${w.name}</b></span>`).join("") || "<span>Rare, for others</span>"}<span class="rest">${all.filter(w => w.hero !== me).map(pic).join("")}</span></p>`; };
     const homes = sure ? homesOn(level) : []; return `${row(plainOn(level), false)}${row(raresOn(level).filter(w => !w.hard), true)}${this.hunts(level)}${homes.length ? `<p class="small">Drops for certain the first time: ${homes.map(w => `<b>${w.name}</b> (${SHORT[w.hero]})`).join(" and ")}.</p>` : ""}`;
+  }
+  /** Weapons of later maps that harder play brings to this one. stars: those chosen now in the challenge window; without it, for the travel window. */
+  private early(level: number, stars?: number): string {
+    const p = this.profile(), me = heroOf(p).id, base = stepsOf(p.tier, 0), have = stepsOf(p.tier, stars ?? 0);
+    const line = (all: WeaponType[], when: string, on: boolean) => { if (!all.length) return ""; const mine = all.filter(w => w.hero === me), rest = all.filter(w => w.hero !== me); return `<p class="small arms early ${on ? "on" : ""}"><em>${when}</em>${mine.map(w => `${armPic(w)}<span><b>${w.name}</b></span>`).join("")}<span class="rest">${rest.map(armPic).join("")}</span></p>`; };
+    const rows = line(earlyOn(level, base), TIERS[p.tier]!, true) + EARLY.stars.slice(0, EARLY.steps - base).map((n, i) => line(stepOn(level, base + i + 1), `${n} ★`, have > base + i)).join("");
+    return rows && `${stars === undefined ? '<p class="small">Weapons of later maps, when you play harder:</p>' : "<h3>Weapons of later maps</h3>"}${rows}`;
   }
   /** The weapons of this map that are hard to get: the one for this hero with its chance now, those of the others as a name. */
   private hunts(level: number): string {
@@ -281,7 +291,7 @@ export class Panels {
       ${p.lesson.length ? `<div class="note ask"><span>The gate asks ${p.lesson.length} ${p.lesson.length === 1 ? "word" : "words"} before a new map opens.</span><button class="main" data-learn>Answer</button></div>` : ""}
       <div class="region" style="background-image:url('${artUrl(`sky${a.sky}`)}')"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${spots.map(s => s.join()).join(" ")}"/></svg>${a.maps.map((m, i) => { const x = STAGES[this.act * 6 + i]!; return `<button class="node ${m.goal === "boss" ? "bossy" : ""} ${done(x.id) ? "done" : ""} ${x === next ? "next" : ""} ${isOpen(p, x.index) ? "" : "shut"}" style="left:${spots[i]![0]}%;top:${spots[i]![1]}%" data-spot="${x.index}" ${x === s ? 'aria-current="true"' : ""} aria-label="${m.name}">${m.goal === "boss" ? faceOf(a.boss, 52) : i + 1}</button>`; }).join("")}<p class="where"><b>${a.name}</b> <bdi lang="ar">${a.ar}</bdi></p></div>
       <div class="place"><h3>${s.name}${done(s.id) ? " ✓" : ""} <bdi lang="ar">${s.ar}</bdi></h3><p>${GOAL_TEXT[s.goal]} · level&nbsp;${s.level + BALANCE.tierLevels[p.tier]!}</p>
-        ${low ? `<p class="need">Needs a hero of level ${low}. Yours is level ${heroOf(p).level}.</p>` : open ? "" : '<p class="need">Beat the map before it first.</p>'}${isReached(p, s.index) ? this.weapons(s.level, !p.cleared[s.id]) : ""}
+        ${low ? `<p class="need">Needs a hero of level ${low}. Yours is level ${heroOf(p).level}.</p>` : open ? "" : '<p class="need">Beat the map before it first.</p>'}${isReached(p, s.index) ? this.weapons(s.level, !p.cleared[s.id]) : ""}${canTwist(p, s.index) || (p.tier && isReached(p, s.index)) ? this.early(s.level) : ""}
         ${open ? `<p class="tries">${pips(left(s.id), PLAYS, "tries left today: ")}<span>${left(s.id) ? `${left(s.id)} ${left(s.id) === 1 ? "try" : "tries"} left today` : "Tomorrow you can go again"}</span>${p.stars[s.id] ? `<span class="starline">Best ${p.stars[s.id]} ★</span>` : ""}</p><div class="row wide">${canTwist(p, s.index) ? `<button data-dared="${s.index}">★&nbsp;Challenge</button>` : ""}<button class="main" data-go="${s.index}" ${left(s.id) ? "" : "disabled"}>${this.goes}</button></div>` : ""}</div>
       <div class="row wide"><button data-tasks>${icon("tasks")} Notice board${this.ready()}</button><button data-story>${icon("play")} Story</button></div>
       <h3>Who waits here</h3><div class="faces">${foes.map(f => `<button data-who="${f.id}" ${f === foe ? 'aria-current="true"' : ""} aria-label="${f.name}">${faceOf(f.art, 46)}</button>`).join("")}</div>${foe ? `<p class="foe"><b>${foe.name} <bdi lang="ar">${foe.ar}</bdi></b><br>${foe.about}</p>` : ""}

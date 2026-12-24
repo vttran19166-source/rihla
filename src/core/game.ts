@@ -14,7 +14,7 @@ import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } 
 import type { Skill } from "../content/heroes";
 import { slowOfArea, slowOfArm, type SlowBy } from "./marks";
 import { bigHurt, bigPace } from "./moments";
-import { CHAIN_TIME, EDGES, homesOn } from "../content/weapons";
+import { CHAIN_TIME, EDGES, homesOn, stepsOf } from "../content/weapons";
 import type { PowerId } from "../content/items";
 import { STOCK_MAX, SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 import { gainXp, skillPower, skillWait } from "./hero";
@@ -631,7 +631,7 @@ export class Game {
 
   /* ---------- loot ---------- */
   dropItem(x: number, y: number, luck: LootLuck = {}) {
-    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, map: this.stage?.level, fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
+    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, map: this.stage?.level, steps: stepsOf(this.tier, this.stars), fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + (this.sheet.fortune + (this.sheet.craft.purse ?? 0)) / 100) * (1 + this.stars * STAR.gold))), t: 0 }); }

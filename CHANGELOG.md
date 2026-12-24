@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.0
+Weapons of later maps on earlier ones, for those who play harder.
+- **Play a map harder and it brings rare weapons that otherwise wait one or two regions further on.** A challenge of 4 stars, or Hard, brings those of the next region; 8 stars, or Master, also those of the region after that. The Broken Bridge with 4 stars has the Ribbon sword and the Caravan standard, for example.
+- They have the level of the map where you find them, and stay rarer there than on their own maps.
+- The travel window and the challenge window show which weapons a map has for harder play, and which stars bring them. Every weapon tells where it can be found early.
+- The five weapons that are hard to get stay on their own maps. Stars still make them more likely there.
+
 ## 0.37.0
 The maps are dungeons now.
 - **Many more rooms:** 14 to 35 on a map instead of 9 to 23. Rooms no longer run into each other; corridors, bridges and walls lie between them.
