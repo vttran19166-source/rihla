@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.22.0
+## 0.23.0
 - **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
 - **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
 - **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
@@ -8,6 +8,12 @@
 - **A full bag no longer turns Epic and Legendary finds into scrap.** They are always kept, even above the number of places. Only Common, Fine and Rare finds become scrap when there is no room.
 - Weapons you have stay as they are.
 - The "Wear" button is no longer cut off on small phones.
+
+## 0.22.0
+- **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
+- **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.
+- **Load them before you leave, or change in a fight** with the new arrow button (Y on a keyboard). An arrow is only used when a raider is in its way.
+- Players in a party need the same version; the page updates by itself.
 
 ## 0.21.0
 - **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.

@@ -169,4 +169,12 @@ describe("messages from outside", () => {
     const dig = put("sandgolem", { hidden: true, state: "rest", t: 99 }), lemon = put("lemon", { loot: { gold: 5, owner: 1 } }), nut = put("coconut", { bare: true }), carrot = put("carrot", { look: Math.PI / 2 }); expect(g).not.toBe(room); pass(w, 0.4);
     for (const h of w.homes) { const see = (id: number) => h.mirror!.foes.find(f => f.id === id)!; expect(see(dig.id).hidden).toBe(true); expect(see(lemon.id).loot).toBeTruthy(); expect(see(nut.id).bare).toBe(true); expect(see(carrot.id).look).toBeCloseTo(Math.PI / 2, 1); expect(see(carrot.id).hidden).toBe(false); }
   });
+  it("special arrows are counted by the room, and friends see them fly", () => {
+    const clock = { t: 0 }, room = new Room("BCDFG", seeded(5)), homes = [0, 1].map(() => { const p = newProfile(); p.hero = "archer"; p.heroes.archer.level = 20; p.arrows.pepper = 20; p.nock = "pepper"; return new Home(room, clock, p, 0.05); }), w = { clock, room, homes }, [a, b] = homes as [Home, Home];
+    pass(w, 0.5); room.start(0, 0); pass(w, 0.5); expect(a.mirror!.hero.quiver).toEqual([18, 0]);
+    const g = room.game, h = g.playerOf(a.id)!.hero; g.foes = []; const f = g.addFoe({ x: h.x + 4, y: h.y, foe: "tomato", pack: 1 }, true); f.health = f.max = 1e9; f.damage = f.speed = 0; let seen = 0;
+    pass(w, 2, home => { if (home === b && b.mirror!.shots.some(s => s.tip === "pepper")) seen++; return { ...noInput(), attack: home === a }; }); pass(w, 0.5);
+    const left = g.playerOf(a.id)!.hero.quiver[0]!; expect(left).toBeLessThan(18); expect(a.mirror!.hero.quiver[0]).toBe(left); expect(a.profile.arrows.pepper).toBe(left + 2); expect(seen).toBeGreaterThan(0); expect(b.profile.arrows.pepper).toBe(20);
+    let first = true; pass(w, 0.5, home => { const load = home === a && first ? 0 : -1; if (home === a) first = false; return { ...noInput(), load }; }); expect(g.playerOf(a.id)!.profile.nock).toBeNull(); expect(a.profile.nock).toBeNull();
+  });
 });

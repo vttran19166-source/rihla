@@ -9,9 +9,11 @@ import type { Spot, Thing } from "./map";
 import { teamBonus } from "./merge";
 import type { Order } from "./orders";
 import { heroOf, packed, type Profile } from "./profile";
+import { ARROWS } from "../content/arrows";
+import { usesArrows } from "./arrows";
 import { SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 
-export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0, 0, 0], belt: [0, 0, 0], free: [0, 0, 0, 0], drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, oily: 0, plated: 0, quick: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, rising: 0, risingTime: 0, shell: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, shoveX: 0, shoveY: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
+export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0, 0, 0], belt: [0, 0, 0], free: [0, 0, 0, 0], quiver: ARROWS.map(() => 0), drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, oily: 0, plated: 0, quick: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, rising: 0, risingTime: 0, shell: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, shoveX: 0, shoveY: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
 /** What heroes and raiders both gain per level. */
 const strength = (level: number) => growth(level) * (1 + (level - 1) * BALANCE.foeHealthMore);
 
@@ -33,7 +35,7 @@ export class Player {
   away = false;
   /** Chain ball: attacks without a pause. Double blade: turns that still come, and seconds until the next. Crook: the raider the companions go for, and how long. */
   swing = 0; turns = 0; turnWait = 0; flock = 0; flockTime = 0;
-  /** Hits since the last bit of rind. */ rind = 0;
+  /** Hits since the last bit of rind. */ rind = 0; /** Seconds until the next special arrow. */ tipWait = 0;
   /** For the weapons in arms.ts. When the last attack was, how many hits landed, and attacks that are still stronger after a skill. */ lastSwing = -9; landed = 0; ready = 0;
   /** Thrusting sword: the raider that is hit again and again. Great bow: arrows from the same place. Stone fists: the last attack that made the skills ready sooner. Standard: how much harder this player hits, and how long. */
   spot = 0; spotHits = 0; stance = 0; stanceAt: Spot = { x: 0, y: 0 }; warmed = 0; cheer = 0; cheerTime = 0;
@@ -48,7 +50,7 @@ export class Player {
   get more() { return this.sheet.powers.has("saddle") ? 2 : 0; }
   get carry() { return SUPPLY.health.carry + this.more; }
   /** Fills the belt before a map: free ones first, the rest from the store at home. */
-  pack(dry = false) { const h = this.hero, more = (id: SupplyId, extra = 0) => (dry ? Math.min(SUPPLY[id].carry + extra, this.profile.stock[id]) : packed(this.profile, id, extra)); h.potions = more("health", this.more); h.belt = [more("stamina"), more("power"), more("guard")]; h.free = SUPPLIES.map(s => (dry ? 0 : s.free)); }
+  pack(dry = false) { const h = this.hero, more = (id: SupplyId, extra = 0) => (dry ? Math.min(SUPPLY[id].carry + extra, this.profile.stock[id]) : packed(this.profile, id, extra)); h.potions = more("health", this.more); h.belt = [more("stamina"), more("power"), more("guard")]; h.free = SUPPLIES.map(s => (dry ? 0 : s.free)); h.quiver = ARROWS.map(a => (usesArrows(this.kind.id) ? Math.min(a.carry, this.profile.arrows[a.id]) : 0)); }
   /** What the hero can do. liftTo: friends of a lower level fight as if they had this level, so everyone can play together. */
   measure(liftTo = 0) {
     this.sheet = sheetOf(this.save, teamBonus(this.profile));

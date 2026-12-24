@@ -1,4 +1,5 @@
 import { BALANCE, growth } from "../content/balance";
+import { ARROWS } from "../content/arrows";
 import { FOES, BOSSES } from "../content/foes";
 import { readTwists, type TwistId } from "../content/twists";
 import type { Skill } from "../content/heroes";
@@ -12,7 +13,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 14;
+export const PROTOCOL = 15;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -24,7 +25,7 @@ export const cleanName = (x: unknown) => (typeof x === "string" ? x : "").normal
 
 /* ---------- what a player sends ---------- */
 /** n: count of steps on the screen of the player. foe: whom the hero was told to attack. */
-export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; /** Gadget 0 to 2, or -1. */ g: number; u: number; aim: [number, number] | null; foe: number }
+export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; /** Gadget 0 to 2, or -1. */ g: number; /** Loads special arrows: 0 plain, 1 and up a kind, or -1. */ w: number; u: number; aim: [number, number] | null; foe: number }
 export type ToServer =
   | InputMessage | { k: "hello"; v: number; name: string; key: string; /** Number of the last finds that arrived on this page, or -1 for a page that was just opened. */ got: number; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string }
   | { k: "go"; stage: number | null; tier: number; tw: TwistId[] } | /** The host stops the journey, or says no to a suggestion. */ { k: "wait" } | /** The host takes suggestion n. */ { k: "agree"; n: number } | /** The host makes someone else the host. */ { k: "host"; id: number } | /** Watches a scene of the story, or is back. */ { k: "story"; on: boolean } | /** Words of the gate that this player still has to answer. */ { k: "words"; n: number } | { k: "ping"; c: number; /** Touched or pressed something since the last one. */ a: boolean; got: number } | /** Puts an item on the ground for anyone. */ { k: "give"; item: Item } | { k: "take"; id: number };
@@ -40,7 +41,7 @@ export function readMessage(raw: unknown): ToServer | null {
     case "i": {
       if (!isNum(m.x, 1.01) || !isNum(m.y, 1.01)) return null;
       const aim = Array.isArray(m.aim) && isNum(m.aim[0], 1000) && isNum(m.aim[1], 1000) ? ([m.aim[0], m.aim[1]] as [number, number]) : null;
-      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), u: whole(m.u, 0, 3, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
+      return { k: "i", n: whole(m.n, 0, 1e12, 0), x: m.x, y: m.y, a: m.a === true, s: whole(m.s, 0, 3, -1), d: m.d === true, p: m.p === true, q: whole(m.q, 1, 3, -1), g: whole(m.g, 0, 2, -1), w: whole(m.w, 0, ARROWS.length, -1), u: whole(m.u, 0, 3, -1), aim, foe: whole(m.foe, 0, 1e9, 0) };
     }
     case "hello": return { k: "hello", v: whole(m.v, 0, 1e6, 0), name: cleanName(m.name), key: typeof m.key === "string" ? m.key.slice(0, 40) : "", got: whole(m.got, 0, 1e9, -1), me: m.me };
     case "gear": return { k: "gear", me: m.me };
@@ -58,7 +59,7 @@ export function readMessage(raw: unknown): ToServer | null {
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];
@@ -92,9 +93,9 @@ export type ToClient =
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
-export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "tired", "gadget", "stars"]);
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars"]);
 /** What a player keeps. It is sent again when the connection broke before it arrived. */
-export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "gadget", "stars"]);
+export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
 export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult"];
 export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin", "mill", "jar"];

@@ -163,4 +163,7 @@ describe("the weapons of the regions after the Oasis", () => {
     { const { g } = with_("lungs"); g.hero.vigor = 0; swing(g, 3); const a = g.hero.vigor, b = with_("cold").g; b.hero.vigor = 0; swing(b, 3); expect(a).toBeGreaterThan(b.hero.vigor); }
   });
   it("what belongs to the regions after the Oasis is never found in it", () => { const rng = seeded(2), late = (map: number) => { let n = 0; for (let i = 0; i < 3000; i++) { const p = makeItem(map, "wanderer", rng, { any: true, slot: "weapon", map, exact: i % 2 ? 4 : 3 }).power!; if (POWERS[p].late) n++; } return n; }; for (const m of [1, 3, 6]) expect(late(m)).toBe(0); expect(late(7)).toBeGreaterThan(100); });
+  it("special arrows work with every new weapon of the Archer", () => {
+    for (const type of ["repeater", "greatbow", "cord", "fan"]) { const { g, foe } = duel(type); foe.stun = 1e6; g.profile.arrows.pepper = 5; g.profile.nock = "pepper"; g.hero.quiver = [5, 0]; const e = swing(g, 4); expect(e.some(x => x.k === "arrow"), type).toBe(true); expect(g.profile.arrows.pepper, type).toBeLessThan(5); }
+  });
 });
