@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0
+- **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
+- **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
+- **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
+- **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
+- Raiders that were stopped by a rock beside their way now walk on.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.19.0
 - **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
 - They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.

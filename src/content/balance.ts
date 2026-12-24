@@ -6,7 +6,7 @@ export const BALANCE = {
   /** Heroes also grow by levels, points and extra values; foes keep up with this much more per level. */
   foeHealthMore: 0.036, bossHealthMore: 0.055, foeDamageMore: 0.006,
   /** The first map teaches the game. */
-  firstMapDamage: 0.38,
+  firstMapDamage: 0.34,
   weaponDamage: 9, gearHealth: 8.2, gearArmor: 5.8,
   heroHealthPerLevel: 0.06, heroDamagePerLevel: 0.03,
   /** armor / (armor + this × growth) is taken off every hit, at most armorMax. */
@@ -60,7 +60,7 @@ export const COMEBACK = { words: 10, potions: 1, safe: 3 } as const;
 /** Regions that are harder than their level says, on the first journey. */
 export interface Land { /** Health and damage of raiders, not of leaders. */ health: number; damage: number; /** Part of the experience. */ xp: number; /** Hero level asked for, above the level of the map: the same for every map of the region. */ need?: number }
 const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
-const LANDS: Record<number, Land> = { 1: { health: 1.4, damage: 1.45, xp: 0.36, need: 3 }, 2: { health: 1.55, damage: 1.5, xp: 0.36, need: 3 } };
+const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 }, /* only as much as groups there became easier to beat */ 3: { health: 1.05, damage: 1.05, xp: 1 } };
 export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
 /** Playing together. */
 export const PARTY = {

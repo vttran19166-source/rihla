@@ -2,10 +2,10 @@ import { GADGET, TOOL, type GadgetId } from "../content/gadgets";
 import { STAR, STAR_STEPS, starsOf, type TwistId } from "../content/twists";
 import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./gadgets";
 import { STURDY } from "../content/heroes";
-import { ACTS, GOAL_TEXT, type Stage } from "../content/acts";
+import { GOAL_TEXT, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, landOf, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
-import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, tricky, windTrick } from "./tricks";
+import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, takeCover, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
 import type { Skill } from "../content/heroes";
 import { CHAIN_TIME, EDGES, rareOn } from "../content/weapons";
@@ -24,6 +24,7 @@ import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
 import { noteAnswer, pickWord } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
+import { castOf, group, heftOf } from "./packs";
 import { pick, seeded, shuffle, type Rng } from "./rng";
 
 export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ supply: number; /** Which gadget is used, 0 to 2, or -1. */ tool: number; /** Which companion uses its ability, 3 to call all of them, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
@@ -673,7 +674,7 @@ export class Game {
     if (f.trait === "fiery" && (f.oil -= dt) <= 0) { f.oil = 1.1; this.addArea({ shape: "circle", x: f.x, y: f.y, angle: 0, r: 0.75, width: 0, t: 0, wait: 0.5, damage: f.damage * 0.35, by: "foe", from: f.id, life: 2.6, tick: 0, slow: 0, look: "oil", push: 0 }); }
     if (f.boss && !f.angry && f.health < f.max / 2) { f.angry = true; this.emit({ k: "say", text: `${f.name} is furious!` }); if (f.boss.id === "boss0") harden(this, f); }
 
-    if (f.trait === "caller" && !f.angry && f.health < f.max / 2) { f.angry = true; const kinds = ACTS[this.stage!.act]!.foes; this.emit({ k: "say", text: `${f.name} calls for help!` }); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
+    if (f.trait === "caller" && !f.angry && f.health < f.max / 2) { f.angry = true; const kinds = this.stage!.foes; this.emit({ k: "say", text: `${f.name} calls for help!` }); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
 
     if (stepTrick(this, f, dt, h, far, pace)) return;
     if (f.state === "wind") { if (f.t <= 0) this.strike(f); return; }
@@ -690,7 +691,8 @@ export class Game {
     if (far > 22) return;
     if (f.boss) { if (f.state === "walk" && f.t <= 0 && far < 7.5) { bossMove(this, f, Math.atan2(dy, dx), far); return; } if (far > 1.6 + f.r && f.state === "walk") this.chase(f, dt, pace, far, h); return; }
     const reach = f.def.range + f.r, ranged = f.def.ai === "shoot", sees = far < reach + 0.5 && this.sees(f, h);
-    if (f.state === "walk" && far < reach + (ranged || f.def.ai === "charge" ? 0 : 0.25) && sees && (ranged || this.busy() < (BALANCE.strikers + this.stage!.act * 0.5) * (1 + (this.crowd - 1) * 0.5))) { this.wind(f, Math.atan2(dy, dx)); return; }
+    if (f.state === "walk" && far < reach + (ranged || f.def.ai === "charge" ? 0 : 0.25) && sees && (ranged || this.mayStrike())) { this.wind(f, Math.atan2(dy, dx)); return; }
+    if (ranged && takeCover(this, f, dt, h, pace)) return;
     if (ranged && far < 3.2) { f.moving = this.go(f, (-dx / far) * f.speed * 0.8 * dt * pace, (-dy / far) * f.speed * 0.8 * dt * pace, BODY); return; }
     if (far > (ranged ? reach * 0.85 : f.r + 0.55) || !sees) this.chase(f, dt, pace, far, h);
   }
@@ -703,20 +705,23 @@ export class Game {
     f.moving = this.go(f, Math.cos(f.angle) * f.speed * pace * dt, Math.sin(f.angle) * f.speed * pace * dt, BODY);
   }
   /** Only a few raiders strike at the same time; the others wait for their turn. */
+  mayStrike() { return this.busy() < (BALANCE.strikers + this.stage!.act * 0.5) * (1 + (this.crowd - 1) * 0.5); }
   private busy() { return this.foes.reduce((n, f) => n + Number((f.state === "wind" || f.state === "dash") && f.def.ai !== "shoot" && !f.boss), 0); }
   chase(f: FoeState, dt: number, pace: number, far: number, h: Spot) {
-    const m = this.map; let ax = h.x - f.x, ay = h.y - f.y;
+    const m = this.map, straight = { x: h.x - f.x, y: h.y - f.y }; let ax = straight.x, ay = straight.y, turned = false;
     if (far > 1.5 && !(far < 9 && this.clear(f, h))) {
       const cx = Math.floor(f.x), cy = Math.floor(f.y), here = this.flow[cy * m.width + cx]!;
       if (here < 0) return;
       let best = here; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const d = this.flow[(cy + j) * m.width + cx + i]!; if (d >= 0 && d < best) { best = d; ax = cx + i + 0.5 - f.x; ay = cy + j + 0.5 - f.y; } }
     }
-    else if (far > 2 && far < 7 && f.def.ai !== "shoot" && !f.boss) { const side = (f.id % 3) - 1; const px = -ay * 0.45 * side, py = ax * 0.45 * side; ax += px; ay += py; } // from the sides, not in one line
+    else if (far > 2 && far < 7 && f.def.ai !== "shoot" && !f.boss) { const side = f.def.gait === "flank" ? (f.id % 2 ? 1.3 : -1.3) : ((f.id % 3) - 1) * 0.45; const px = -ay * side, py = ax * side; ax += px; ay += py; turned = true; } // from the sides, not in one line
     let n = Math.hypot(ax, ay) || 1; ax /= n; ay /= n;
     for (const o of this.foes) { if (o === f || o.gone) continue; const ox = f.x - o.x, oy = f.y - o.y, d = Math.hypot(ox, oy), want = f.r + o.r; if (d < want && d > 0.001) { ax += (ox / d) * (1 - d / want) * 2.2; ay += (oy / d) * (1 - d / want) * 2.2; } }
     n = Math.max(1, Math.hypot(ax, ay));
     const v = f.speed * pace * (f.state === "rest" ? 0.4 : 1) * dt;
-    f.moving = this.go(f, (ax / n) * v, (ay / n) * v, BODY);
+    const { x, y } = f; f.moving = this.go(f, (ax / n) * v, (ay / n) * v, BODY);
+    // something solid beside the way: straight on instead
+    if (turned && Math.hypot(f.x - x, f.y - y) < v * 0.3) f.moving = this.go(f, (straight.x / far) * v, (straight.y / far) * v, BODY);
   }
   warn(f: FoeState, a: Partial<Area> & Pick<Area, "shape" | "r">) { this.addArea({ x: f.x, y: f.y, angle: f.angle, width: 0, t: 0, wait: f.t, damage: f.damage, by: "foe", from: f.id, life: 0, tick: 0, slow: 0, look: "warn", push: 0, ...a }); }
   private wind(f: FoeState, angle: number) {
@@ -843,8 +848,8 @@ export class Game {
       const vent = p.type === "vent"; this.addArea({ shape: "circle", x: p.x, y: p.y, r: vent ? 0.95 : 0.8, wait: 0.9, damage: hit * (vent ? 0.45 : 1), look: vent ? "oil" : "warn", life: vent ? 0.9 : 0, angle: 0, width: 0, t: 0, by: "foe", from: 0, tick: 0, slow: 0, push: 0 });
     }
     for (const a of this.map.ambush ?? []) if (!a.used && near(a, a.r)) {
-      a.used = true; const kinds = ACTS[this.stage.act]!.foes; this.emit({ k: "ambush", x: a.x, y: a.y });
-      for (let i = 0; i < a.n; i++) { const w = (i / a.n) * TAU + this.rng() * 0.5, s = { x: a.x, y: a.y }; this.go(s, Math.cos(w) * (3 + this.rng()), Math.sin(w) * (3 + this.rng()), 0.3); this.addFoe({ ...s, foe: kinds[Math.floor(this.rng() * Math.min(kinds.length, 3 + this.stage.map))]!, pack: 2000 }, true).t = 0.7 + this.rng() * 0.6; }
+      a.used = true; const who = group(castOf(this.stage), a.n, heftOf(this.stage), this.rng); this.emit({ k: "ambush", x: a.x, y: a.y });
+      for (let i = 0; i < who.length; i++) { const w = (i / who.length) * TAU + this.rng() * 0.5, s = { x: a.x, y: a.y }; this.go(s, Math.cos(w) * (3 + this.rng()), Math.sin(w) * (3 + this.rng()), 0.3); this.addFoe({ ...s, foe: who[i]!.id, pack: 2000 }, true).t = 0.7 + this.rng() * 0.6; }
     }
   }
   private stepGoal(dt: number) {
@@ -859,10 +864,10 @@ export class Game {
     if (this.wave) this.progress();
     if (this.goal.done) { this.share(() => { for (let i = 0; i < 3; i++) this.dropItem(arena.x, arena.y, { least: i ? 0 : 1 }); }); return; }
     this.wave++; this.waveWait = 1.6; this.emit({ k: "wave", n: this.wave });
-    const kinds = ACTS[this.stage.act]!.foes, n = Math.round((5 + this.wave * 2 + this.stage.act) * (this.twist("crowd") ? 1.34 : 1));
+    const who = group(castOf(this.stage).slice(0, 2 + this.wave), Math.round((5 + this.wave * 2 + this.stage.act) * (this.twist("crowd") ? 1.34 : 1)), heftOf(this.stage, this.wave), this.rng), n = who.length, chief = Math.max(0, who.findIndex(f => f.weight > 2));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + this.rng(), s = { x: arena.x, y: arena.y }; this.go(s, Math.cos(a) * (3 + this.rng() * 2.4), Math.sin(a) * (3 + this.rng() * 2.4), 0.3);
-      this.addFoe({ ...s, foe: kinds[Math.floor(this.rng() * Math.min(kinds.length, 2 + this.wave))]!, pack: 1000 + this.wave, ...((this.wave >= 3 && i === 0) || (this.twist("named") && this.rng() < 0.14) ? { trait: pick(Object.keys(TRAITS) as Trait[], this.rng) } : {}) }, true).t = 0.6 + this.rng();
+      this.addFoe({ ...s, foe: who[i]!.id, pack: 1000 + this.wave, ...((this.wave >= 3 && i === chief) || (this.twist("named") && this.rng() < 0.14) ? { trait: pick(Object.keys(TRAITS) as Trait[], this.rng) } : {}) }, true).t = 0.6 + this.rng();
     }
   }
   /** The thing the hero can use now. */

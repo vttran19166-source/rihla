@@ -1,7 +1,8 @@
 import { PLOTS } from "../content/village";
 import { PLOT_AT } from "./village";
 import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
-import { BOSSES, FOES, TRAITS, type Trait } from "../content/foes";
+import { BOSSES, TRAITS, type Trait } from "../content/foes";
+import { castOf, group, heftOf, runner } from "./packs";
 import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
 
 /** 0 nothing (whatever lies around the land), 1 ground, 2 road, 3 water, 4 ground with something solid on it,
@@ -165,21 +166,25 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
     }
     return { x: q.x, y: q.y };
   };
-  const kinds = act.foes.map(id => FOES[id]!), first = kinds.slice(0, Math.min(kinds.length, 3 + stage.map));
-  const pack = (q: Spot & { r: number }, count: number, captain = false) => {
-    const id = map.packs++, lead = weighted(first, f => f.weight, rng), other = weighted(first, f => f.weight, rng), champion = !captain && stage.index > 0 && rng() < 0.38;
-    for (let i = 0; i < count; i++) {
-      const s = free(q, 0.8, 0.7), special = (captain || champion) && i === 0;
-      map.foes.push({ ...s, foe: (i % 3 === 2 ? other : lead).id, pack: id, ...(special ? { trait: pick(traits, rng), captain } : {}) });
+  const cast = castOf(stage), heft = heftOf(stage);
+  /** from: where the hero comes from. The front of a group stands on that side. */
+  const pack = (q: Spot & { r: number }, count: number, from: Spot, captain = false) => {
+    const id = map.packs++, who = group(cast, count, heft, rng), chief = Math.max(0, who.findIndex(f => f.weight > 2)), champion = !captain && stage.index > 0 && rng() < 0.38;
+    const spots = who.map(() => free(q, 0.8, 0.7)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+    for (let i = 0; i < who.length; i++) {
+      const special = (captain || champion) && i === chief;
+      map.foes.push({ ...spots[i]!, foe: who[i]!.id, pack: id, ...(special ? { trait: pick(traits, rng), captain } : {}) });
     }
   };
   const thing = (type: Thing["type"], q: Spot & { r: number }, spread = 0.75) => map.things.push({ ...free(q, spread, 1.3), type, used: false });
   taken.push({ ...map.start }, { ...map.exit }, { ...map.arena });
+  /** The nearest place on the way here. */
+  const before = (q: Spot) => { const at = rooms.indexOf(q as Room); return rooms[at > 0 && at < mains ? at - 1 : 0]!; };
   const size = () => Math.round(between(5, 8, rng) + stage.act * 0.8 + (stage.index === 0 ? -1 : 0));
   rooms.forEach((q, i) => {
     if (i === 0 || (i === last && (stage.goal === "boss" || stage.goal === "waves"))) return;
-    pack(q, size());
-    if (q.r > 5.9 && rng() < 0.7) pack(q, size() - 2);
+    pack(q, size(), before(q));
+    if (q.r > 5.9 && rng() < 0.7) pack(q, size() - 2, before(q));
   });
   // side rooms are worth the walk
   const sides = rooms.slice(mains);
@@ -191,8 +196,8 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (rooms.length > 4) for (let k = 1, n = Math.max(1, Math.round(mains / 5.5)); k <= n; k++) thing("well", rooms[Math.min(last, Math.round((mains * k) / (n + 1)))]!, 0.6);
   const far = shuffle(rooms.slice(2).filter(q => q !== rooms[last]), rng), spread = (n: number) => Array.from({ length: n }, (_, i) => far[i % Math.max(1, far.length)] ?? rooms[last]!);
   if (stage.goal === "rescue") for (const q of spread(3)) thing("cage", q, 0.5);
-  if (stage.goal === "hunt") for (const q of spread(3)) pack(q, 3 + Math.min(3, stage.act), true);
-  if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, true);
+  if (stage.goal === "hunt") for (const q of spread(3)) pack(q, 3 + Math.min(3, stage.act), before(q), true);
+  if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, before(rooms[last]!), true);
   if (stage.goal === "boss") map.foes.push({ x: map.arena.x, y: map.arena.y, foe: BOSSES[act.boss]!.id, pack: map.packs++, boss: true });
   // road signs on the way, each with a word
   const way = Math.max(1, last - 1); for (let k = 0; k < SIGNS; k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
@@ -220,7 +225,7 @@ function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
     const a = rng() * 6.3, r = q.r * between(0.35, 0.75, rng), x = Math.floor(q.x + Math.cos(a) * r) + 0.5, y = Math.floor(q.y + Math.sin(a) * r) + 0.5, t = tiles[Math.floor(y) * width + Math.floor(x)];
     if (t !== undefined && walkable(t as Tile) && way[Math.floor(y) * width + Math.floor(x)]! >= 0 && t !== 5 && t !== 8 && Math.hypot(x - map.start.x, y - map.start.y) > 5 && Math.hypot(x - map.exit.x, y - map.exit.y) > 2.5 && map.things.every(o => Math.hypot(o.x - x, o.y - y) > 1.8) && map.props.every(p => Math.hypot(p.x - x, p.y - y) > 1)) map.things.push({ x, y, type: "keg", used: false });
   }
-  if (stage.goal !== "waves" && mains > 3 && rng() < 0.22) { const q = pick(rooms.slice(2, mains - 1), rng); if (way[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0) map.foes.push({ x: q.x, y: q.y, foe: pick(ACTS[stage.act]!.foes.slice(0, 2), rng), pack: 3000, sack: true }); }
+  if (stage.goal !== "waves" && mains > 3 && rng() < 0.22) { const q = pick(rooms.slice(2, mains - 1), rng); if (way[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0) map.foes.push({ x: q.x, y: q.y, foe: runner(stage, rng), pack: 3000, sack: true }); }
 }
 
 /** The camp between the maps. The four places of the village are always solid; what stands on them comes from core/village.ts. */

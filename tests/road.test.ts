@@ -73,7 +73,7 @@ describe("dangers of the maps", () => {
     const g = empty(1); g.map.ambush = []; g.map.props = [{ x: g.hero.x, y: g.hero.y, type: "spikes", size: 1, look: 0, solid: false }]; const full = g.hero.health; let seen = 0, first = 0;
     for (let t = 0; t < 8 && !first; t += 1 / 60) { once(g, {}); if (g.areas.length && !seen) seen = g.time; if (g.hero.health < full) first = g.time; } expect(seen).toBeGreaterThan(0); expect(first - seen).toBeGreaterThan(0.8); expect(BALANCE.trapEvery).toBeGreaterThan(2);
   });
-  it("hidden raiders jump out once, and wait a moment before they strike", () => { const g = empty(1); g.map.ambush = [{ x: g.hero.x, y: g.hero.y, r: 3, n: 4, used: false }]; once(g, {}); expect(g.foes).toHaveLength(4); expect(g.events.some(e => e.k === "ambush")).toBe(true); run(g, 0.3); expect(g.foes).toHaveLength(4); expect(g.hero.health).toBe(g.sheet.health); });
+  it("hidden raiders jump out once, and wait a moment before they strike", () => { const g = empty(1); g.map.ambush = [{ x: g.hero.x, y: g.hero.y, r: 3, n: 4, used: false }]; once(g, {}); const n = g.foes.length; expect(n).toBeGreaterThanOrEqual(2); expect(n).toBeLessThanOrEqual(8); expect(g.events.some(e => e.k === "ambush")).toBe(true); run(g, 0.3); expect(g.foes).toHaveLength(n); expect(g.hero.health).toBe(g.sheet.health); });
 });
 
 it("an old save keeps its places in the bag and gets the new things", () => {
@@ -88,7 +88,7 @@ describe("Sea of Dunes and Red Canyon ask for more", () => {
   it("every map there asks for one level more than the one before it", () => { for (const s of hard) expect(needLevel(s, 0)).toBe(s.level + 3); });
   it("raiders are stronger and teach less, but only in these regions and on the first journey", () => {
     for (const s of STAGES) for (const tier of [0, 1, 2]) {
-      const l = landOf(s.act, tier); if (hard.includes(s) && !tier) { expect(l.health).toBeGreaterThan(1); expect(l.damage).toBeGreaterThan(1); expect(l.xp).toBeLessThan(0.5); } else { expect(l).toEqual({ health: 1, damage: 1, xp: 1 }); }
+      const l = landOf(s.act, tier); if (hard.includes(s) && !tier) { expect(l.health).toBeGreaterThan(1); expect(l.damage).toBeGreaterThan(1); expect(l.xp).toBeLessThan(0.5); } else if (s.act === 3 && !tier) { expect(l.health).toBeLessThan(1.2); expect(l.xp).toBe(1); expect(l.need).toBeUndefined(); } else { expect(l).toEqual({ health: 1, damage: 1, xp: 1 }); }
     }
   });
   it("a leader there keeps its strength", () => {
