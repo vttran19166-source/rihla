@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.34.0
+A clean fight bar, clear icons, and one style everywhere.
+- **The fight bar.** With mouse and keyboard, one slim dark bar holds everything: your weapon and abilities on the left, a heart with your health in the middle, potions and gadgets on the right, with thin lines for stamina and XP below. The two large balls in the corners are gone.
+- **On phones** the buttons stay round and where your thumbs know them, but all have the same quiet dark ground. Health and stamina are slimmer.
+- **Easier to read.** Stars, prices and what you cannot use yet stand out better from their background, and small text is a little larger in many places. Locked scenes and full-bag buttons were hard to read before.
+- **Everything looks like one game:** the windows, the story, the lessons, the end of a map and signing in now share the same text sizes, corners and colours.
+- **The green arrow for better items** is easy to see now, on its own dark badge. In the bag it was hidden behind the level number.
+- **Buttons give way when you press them.** When your device is set to reduce motion, nothing in the windows moves.
+- **Messages about finds** no longer break into two columns in narrow windows.
+- **Every ability has a picture of its own** in place of white lines: one clear, bright thing on a dark button, for all twenty abilities of the five classes, in a fight and in the Skills window.
+- **The other buttons of a fight too:** dodge, both potions, dates, soup, all twenty gadgets and the arrows of the Archer. The windows show the same pictures.
+- **Recharging is easier to read:** a light cover sinks inside the button and the number is larger, so you still see which ability it is.
+- **The six talents have pictures.** They had none.
+- **The menu buttons** for bag, skills, companions and playing together have the same style.
+
 ## 0.33.0
 You see what your weapon does.
 - **Stunned raiders really look stunned:** they sink together, sway from side to side, and stars go around their head.

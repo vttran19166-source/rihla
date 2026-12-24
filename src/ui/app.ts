@@ -79,7 +79,7 @@ export class App {
       // while the button is held the hero follows the mouse, but keeps the raider that was clicked
       if (!fresh && (g.order?.foe || g.order?.thing || o.thing)) return;
       if (!fresh && g.order && g.order.way) { o.way = g.order.way; o.wayX = g.order.wayX; o.wayY = g.order.wayY; o.wait = g.order.wait; }
-      g.order = o; if (fresh) this.scene.fx.pointer(o.x, o.y, o.foe ? "#ff5a3c" : "#8fe07a");
+      g.order = o; if (fresh) this.scene.fx.pointer(o.x, o.y, o.foe ? "#ff5a3c" : "#8ff08a");
     };
     if (import.meta.env.VITE_TEST) this.test = new TestTools(this.root, this.screen, {
         profile: () => this.profile, game: () => this.game, free: () => !this.modal && !this.over && !this.busy && !this.panels.open, open: () => { this.modal = true; this.controls.active = false; this.controls.release(); play("open"); }, close: () => this.closeModal(),
@@ -185,14 +185,14 @@ export class App {
   /** A friend sent a link: first the name, then in. */
   private accept() { const c = this.pending; if (!c) return; this.pending = null; if (this.party.name) { const fresh = Party.renewed(); this.party.join(c, fresh); if (fresh) this.hud.toast("The game was updated. Back to your party."); else this.openPanel("party"); return; } this.openPanel("party"); const code = this.screen.querySelector<HTMLInputElement>("#pcode"); if (code) code.value = c; this.screen.querySelector<HTMLInputElement>("#pname")?.focus(); }
   private go(stage: number | null, twists: TwistId[] = []) {
-    if (stage !== null && !playsLeft(this.profile, STAGES[stage]!.id, dayNow())) { this.hud.toast(`You used all ${PLAYS} tries of today on this map. Tomorrow you can go again.`, "#ff8a70"); play("no"); return; }
+    if (stage !== null && !playsLeft(this.profile, STAGES[stage]!.id, dayNow())) { this.hud.toast(`You used all ${PLAYS} tries of today on this map. Tomorrow you can go again.`, "#ff9d86"); play("no"); return; }
     // with friends the words come first before every map, alone before every new one
     if (stage !== null && this.party.hosting && (this.shared ? this.profile.lesson.length > 0 : mustLearn(this.profile, stage))) { const back = () => { if (this.over) this.showEnd(this.profile.lesson.length); else this.closeModal(); }; this.learn(() => { back(); this.go(stage, twists); }, back); return; }
     if (!this.party.hosting && this.shared) this.hud.toast(`You suggested ${Party.place(stage)}. ${esc(this.party.host)} decides.`);
     if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier, tw: twists }); if (this.panels.open) this.panels.close(); } else void this.enter(stage, null, twists);
   }
   private wireParty() {
-    const p = this.party; this.hud.onAgree = () => p.agree(); p.onNews = (text, good) => this.hud.toast(esc(text), good ? "#8fe07a" : "");
+    const p = this.party; this.hud.onAgree = () => p.agree(); p.onNews = (text, good) => this.hud.toast(esc(text), good ? "#8ff08a" : "");
     // the server is newer than this page: load it again and come back to the same party
     p.onOld = () => { this.busy = true; this.controls.active = false; this.controls.release(); this.shared?.reclaim(); store(this.profile); const to = p.url; void account.flush().finally(() => location.replace(to)); };
     this.hud.onWait = () => p.link?.send({ k: "wait" }); this.hud.onWords = () => this.learnForAll();
@@ -308,14 +308,14 @@ export class App {
       case "found": if (e.p !== g.me.id) { this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} found a ${e.rarity === 4 ? "legendary" : "epic"} item!`, rarityColor(e.rarity)); if (e.rarity === 4) play("legend"); } break;
       case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "gadget": { const x = GADGET[e.id], lv = gadgetLevel(this.profile, e.id), first = this.profile.gadgets[e.id] === 1; this.hud.banner(first ? `${x.name}!` : `${x.name}, level ${lv}`, first ? (heroOf(this.profile).tools.includes(e.id) ? "A new gadget. It is on the square button now." : "A new gadget. In the camp you can take it along instead of the other one.") : "You found this gadget again", "#ffd35c", x.ar); buzz(90); break; }
-      case "fled": this.hud.toast("The runaway got away with the sack", "#ff8a70"); break; case "stars": this.hud.toast(`Challenge beaten with ${e.n} ★`, "#ffd35c"); break;
-      case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "arrow": if (!e.left) this.hud.toast(`That was the last of your ${ARROW[e.id].name.toLowerCase()}`, ARROW[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff8a70"); buzz(80); break; case "level": this.hud.great("level", `Level ${e.level}`, usesArrows(g.kind.id) && ARROWS.some(a => a.level === e.level) ? `The smith can make ${ARROWS.find(a => a.level === e.level)!.name.toLowerCase()} for you now` : "You have a point for your skills", "#ffd35c", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
+      case "fled": this.hud.toast("The runaway got away with the sack", "#ff9d86"); break; case "stars": this.hud.toast(`Challenge beaten with ${e.n} ★`, "#ffd35c"); break;
+      case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "arrow": if (!e.left) this.hud.toast(`That was the last of your ${ARROW[e.id].name.toLowerCase()}`, ARROW[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff9d86"); buzz(80); break; case "level": this.hud.great("level", `Level ${e.level}`, usesArrows(g.kind.id) && ARROWS.some(a => a.level === e.level) ? `The smith can make ${ARROWS.find(a => a.level === e.level)!.name.toLowerCase()} for you now` : "You have a point for your skills", "#ffd35c", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`, "", "", ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة"][e.n - 1]); break; case "boss": this.hud.banner(e.name, g.foes.find(f => f.boss)?.boss?.hint ?? "", "", g.foes.find(f => f.boss)?.def.ar); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
-      case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up", "", "", 3); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff8a70"); break;
-      case "up": this.hud.toast(e.p === g.me.id ? "You are up again" : `${esc(g.playerOf(e.p!)?.name ?? "A friend")} is up again`, "#8fe07a"); break;
+      case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up", "", "", 3); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff9d86"); break;
+      case "up": this.hud.toast(e.p === g.me.id ? "You are up again" : `${esc(g.playerOf(e.p!)?.name ?? "A friend")} is up again`, "#8ff08a"); break;
       case "gate": this.hud.banner("To the gate!", `Everyone leaves in ${e.left} seconds, or as soon as all are there`, "", "", 3); break;
-      case "called": if (e.p === undefined || e.p === g.me.id) { this.hud.says(""); this.hud.toast(`<bdi lang="ar" class="arabic">${CALL.ar}</bdi> Your companions come!`, "#ffe14a"); play("win"); } break;
-      case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8fe07a"); break;
+      case "called": if (e.p === undefined || e.p === g.me.id) { this.hud.says(""); this.hud.toast(`<bdi lang="ar" class="arabic">${CALL.ar}</bdi> Your companions come!`, "#ffd35c"); play("win"); } break;
+      case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8ff08a"); break;
       case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
     }
   }
