@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1
+- **A page that finds a journey on a device:** `/find.html` shows the copies this browser still has, without starting the game, and can put one back into your account.
+- Going back to an earlier journey says why when Cloudflare refuses it.
+
 ## 0.27.0
 - **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
 - **The goal steps back.** Some seconds after it changes it becomes one line, and it is gone while a leader fights you.
