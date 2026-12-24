@@ -8,6 +8,9 @@
 - **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
 - In a party whoever watches is safe for three minutes, before two.
 
+## 0.23.1
+- **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
+
 ## 0.23.0
 - **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
 - **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
