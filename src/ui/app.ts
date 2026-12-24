@@ -39,6 +39,7 @@ import { accountWindow, passGate, stopScreen } from "./gate";
 import { Hud } from "./hud";
 import { findOf, findsView, playEnd, wireOffer, xpView, type Find } from "./rewards";
 import { betterFinds, gainOf, type Standing } from "../core/rewards";
+import type { ActionId } from "../core/keys";
 import { Controls } from "./input";
 import { arabicCards, Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
@@ -72,7 +73,10 @@ export class App {
     p.onScene = id => { void this.watch([sceneById(id)!]).then(on => { if (on && !this.busy && !this.over) { this.controls.active = false; this.panels.show("story", STAGES.find(s => s.id === sceneById(id)!.map)!.act); } }); };
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
     account.onStop = why => { this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
-    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyU") return this.toggle("units"); if (c === "KeyM") return this.toggle("area"); if (c === "KeyH" && !this.panels.open) return this.call(); if (c === this.controls.map.use && !this.panels.open) this.use(); };
+    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); const on = (id: ActionId) => this.controls.map[id].includes(c);
+      const id = (["bag", "skills", "units", "area", "tasks", "gadgets", "story", "village", "party"] as const).find(on); if (id) { if ((id !== "village" || !this.game.stage) && (id !== "party" || this.hud.canParty)) this.toggle(id); return; }
+      if (this.panels.open) return; if (on("call")) this.call(); else if (on("use")) this.use();
+    };
     this.controls.onOrder = (x, y, fresh, loose) => {
       const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
       const r = this.root.getBoundingClientRect(), at = this.scene.pointAt(x - r.left, y - r.top), o = orderAt(g, at.x, at.y); if (!o || (loose && !o.foe && !o.thing)) return;
@@ -100,7 +104,8 @@ export class App {
     requestAnimationFrame(t => this.frame(t));
     void this.party.look(); if (ALONE && !this.party.ready) await this.party.look(); if (ALONE && !this.party.ready) this.pending = null; if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }
   }
-  private applySettings() { if (this.controls.mode !== this.profile.controls) { this.controls.mode = this.profile.controls; if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  private keysWere = "";
+  private applySettings() { const keys = JSON.stringify([this.profile.controls, this.profile.binds]); if (this.keysWere !== keys) { this.keysWere = keys; this.controls.use(this.profile.controls, this.profile.binds); if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   /** Before the first journey: how the player wants to walk. The menu can change it at any time. */
   private askWalk() { return new Promise<void>(done => { this.modal = true; this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="modal walkask"><h2>How do you want to walk?</h2><p>You can change this at any time in the menu.</p>${walkCards()}</div></section>`; this.screen.querySelectorAll<HTMLElement>("[data-walk]").forEach(b => (b.onclick = () => { this.profile.controls = b.dataset.walk as "click"; this.profile.asked = true; store(this.profile); this.applySettings(); this.screen.innerHTML = ""; this.modal = false; done(); })); }); }
   /** How much Arabic the player knows. The scenes of the story start there and get harder on the way. */
@@ -266,8 +271,8 @@ export class App {
     }
     this.closeModal(); if (this.over) this.controls.active = false; return true;
   }
-  private teach() { const touch = isTouch(), tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? "Right-click to walk. Click a raider to attack it. Q uses your skill." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the green arrow to roll out of them." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${this.profile.controls === "click" ? "D" : "Q"} for a potion.`], [26000, touch ? "Skills and dodging use stamina, the green bar at the top. The green flask fills it." : `Skills and dodging use stamina. ${this.profile.controls === "click" ? "G" : "R"} drinks a stamina potion.`]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
-  private toggle(id: "bag" | "skills" | "units" | "area") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
+  private teach() { const touch = isTouch(), key = (id: ActionId) => this.controls.name(id), tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? `Right-click to walk. Click a raider to attack it. ${key("skill0")} uses your skill.` : `${key("up")} ${key("left")} ${key("down")} ${key("right")} to walk. Hold the left mouse button to attack. ${key("skill0")} uses your skill.`], [10500, touch ? "Red shapes on the ground will hurt. Tap the green arrow to roll out of them." : `Red shapes on the ground will hurt. Press ${key("dodge")} to dodge.`], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${key("potion")} for a potion.`], [26000, touch ? "Skills and dodging use stamina, the green bar at the top. The green flask fills it." : `Skills and dodging use stamina. ${key("supply0")} drinks a stamina potion.`], ...(touch ? [] : [[34000, `${key("bag")} opens your bag and ${key("area")} the map. The menu shows all keys, and you can change them.`] as [number, string]])], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
+  private toggle(id: Parameters<Panels["show"]>[0]) { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
   private openPanel(id: Parameters<Panels["show"]>[0]) { if (this.modal || this.over || this.busy) return; this.controls.active = false; this.controls.release(); this.panels.show(id); }
   private use() { if (this.modal || this.panels.open || !this.game) return; this.game.use(); }
 
