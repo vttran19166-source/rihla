@@ -3,10 +3,11 @@ import { ACTS } from "../src/content/acts";
 import { BOSSES, FOES, MOVES, type BossMove } from "../src/content/foes";
 import { inArea, layersOf, noInput, type FoeState, type Game, type GameEvent } from "../src/core/game";
 import { bossMove } from "../src/core/leaders";
-import { empty } from "./helpers";
+import { clearing, empty } from "./helpers";
 
 const DT = 1 / 60;
 const strong = (stage: number) => { const g = empty(stage); g.sheet.health = g.hero.health = 1e7; g.sheet.crit = 0; g.hero.x = g.map.arena.x; g.hero.y = g.map.arena.y; return g; };
+const wide = (stage: number, r = 6) => { const g = clearing(strong(stage), r); g.allies = []; return g; };
 const foe = (g: Game, id: string, dx = 1.2, pack = 1) => { const f = g.addFoe({ x: g.hero.x + dx, y: g.hero.y, foe: id, pack }, true); f.health = f.max = 1e6; f.cool = 0; return f; };
 /** Runs and collects events until something is true. */
 const until = (g: Game, ok: (seen: GameEvent[]) => boolean, seconds = 12) => { const seen: GameEvent[] = []; for (let t = 0; t < seconds; t += DT) { g.step(DT, noInput()); seen.push(...g.events.splice(0)); if (ok(seen)) return true; } return false; };
@@ -25,7 +26,7 @@ describe("tricks of the raiders", () => {
   });
   it("lemon: takes gold, runs, and gives all of it back", () => { const g = strong(6), f = foe(g, "lemon", 1); g.profile.gold = 500; expect(until(g, () => !!f.loot)).toBe(true); const took = f.loot!.gold; expect(took).toBeGreaterThan(0); expect(g.profile.gold).toBe(500 - took); expect(f.run).toBeGreaterThan(0); g.hitFoe(f, 1e9, null, false); expect(g.drops.some(d => d.kind === "gold" && d.amount === took)).toBe(true); const poor = strong(6), p = foe(poor, "lemon", 1); poor.profile.gold = 0; until(poor, () => false, 3); expect(p.loot).toBe(null); expect(poor.profile.gold).toBe(0); });
   it("orange: a second charge", () => { const g = strong(6), f = foe(g, "orange", 3); let n = 0, was = ""; until(g, () => { if (f.state === "dash" && was !== "dash") n++; was = f.state; return f.state === "rest" && n > 0; }); expect(n).toBe(2); });
-  it("radish: calls the next group once, and a stun stops it", () => { for (const stop of [false, true]) { const g = strong(12), f = foe(g, "radish", 3), o = g.addFoe({ x: g.hero.x + 13, y: g.hero.y, foe: "tomato", pack: 2 }); expect(until(g, said("Calls for help!"))).toBe(true); if (stop) g.hitFoe(f, 1, { stun: 0.5 }, true); until(g, said("Help is coming!"), 2); expect(o.state === "sleep").toBe(stop); } });
+  it("radish: calls the next group once, and a stun stops it", () => { for (const stop of [false, true]) { const g = wide(12, 16), f = foe(g, "radish", 3), far = g.hero.x + 15 < g.map.width ? 13 : -13, o = g.addFoe({ x: g.hero.x + far, y: g.hero.y, foe: "tomato", pack: 2 }); expect(until(g, said("Calls for help!"))).toBe(true); if (stop) g.hitFoe(f, 1, { stun: 0.5 }, true); until(g, said("Help is coming!"), 2); expect(o.state === "sleep").toBe(stop); } });
   it("onion: faster with every layer it loses", () => { expect([1, 0.8, 0.7, 0.3, 0.01].map(health => layersOf({ health, max: 1 }))).toEqual([4, 4, 3, 2, 1]); });
   it("juice slows the hero, a hot spot burns", () => { for (const [id, look] of [["beet", "juice"], ["chili", "oil"]] as const) { const g = strong(12), f = foe(g, id, 4); expect(until(g, () => g.areas.some(a => a.look === look)), id).toBe(true); f.t = 99; if (look === "juice") { until(g, () => false, 0.3); const a = g.areas.find(a => a.look === look)!, walk = () => { const x = g.hero.x = a.x, y = g.hero.y = a.y; g.step(DT, { ...noInput(), x: -1 }); return Math.hypot(g.hero.x - x, g.hero.y - y); }, slow = walk(); a.done = true; expect(walk()).toBeGreaterThan(slow * 1.5); } } });
   it("sweet potato: throws the hero back", () => { const g = strong(12), f = foe(g, "sweetpotato", 1), x = g.hero.x; until(g, () => Math.abs(g.hero.shoveX) > 1); f.t = 99; until(g, () => false, 1); expect(Math.hypot(g.hero.x - x, g.hero.y - g.map.arena.y)).toBeGreaterThan(1.5); });
@@ -35,8 +36,8 @@ describe("tricks of the raiders", () => {
     let g = strong(18), f = foe(g, "corn", 3); f.health = f.max * 0.4; g.step(DT, noInput()); expect(g.shots.filter(s => s.look === "corn")).toHaveLength(10);
     g = strong(24); f = foe(g, "coconut", 2); f.guard = 1000; const hard = loss(f, () => g.hitFoe(f, 500, null, false)); g.hitFoe(f, 5000, null, false); expect(f.bare).toBe(true); expect(loss(f, () => g.hitFoe(f, 500, null, false))).toBeGreaterThan(hard * 2.5);
     g = strong(24); f = foe(g, "pumpkinknight", 3); f.health = f.max * 0.4; g.step(DT, noInput()); expect(f.angry).toBe(true);
-    g = strong(18); f = foe(g, "broccoli", 1); let n = 0, was = ""; until(g, () => { if (f.state === "wind" && was !== "wind") n++; else if (f.state === "wind" && f.t > 0.33 && f.n > n - 1) n++; was = f.state; return f.state === "rest"; }); expect(n).toBe(3);
-    g = strong(24); f = foe(g, "artichoke", 5); let shots = 0; until(g, seen => { shots = seen.filter(e => e.k === "shot" && e.look === "arrow").length; return f.state === "rest"; }); expect(shots).toBe(3);
+    g = wide(18); f = foe(g, "broccoli", 1); let n = 0, was = ""; until(g, () => { if (f.state === "wind" && was !== "wind") n++; else if (f.state === "wind" && f.t > 0.33 && f.n > n - 1) n++; was = f.state; return f.state === "rest"; }); expect(n).toBe(3);
+    g = wide(24); f = foe(g, "artichoke", 5); let shots = 0; until(g, seen => { shots = seen.filter(e => e.k === "shot" && e.look === "arrow").length; return f.state === "rest"; }); expect(shots).toBe(3);
   });
 });
 describe("leaders", () => {

@@ -53,7 +53,7 @@ export const BALANCE = {
   /** So much slower levels come than one for every map: the road asks for work on older maps. */
   xpSlow: 2.85,
   /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
-  longRoad: 0.6,
+  longRoad: 0.8,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
   /** On a map with rare types of weapon: this part of its weapons is of those types, and one for the own class comes so many times as often as another. */ placeWeapon: 0.5, placeOwn: 3,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,

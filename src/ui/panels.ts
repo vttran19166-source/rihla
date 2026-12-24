@@ -258,7 +258,7 @@ export class Panels {
   market1: Market | null = null; /** The player wants to talk about the price. */ onBargain: (d: Deal) => void = () => {};
   private market(): string {
     const p = this.profile(), m = this.market1; if (!m) return ""; const left = m.deals.filter(d => !d.sold), d = left.find(d => d.item === this.chosen), full = p.bag.length >= p.bagSize;
-    if (d) this.card(d.item, `<button class="main" data-bargain>${icon("gold")}<span>${d.agreed ? "Pay" : "Bargain"} <bdi lang="ar">${d.agreed ? "اِدْفَعْ" : "سَاوِمْ"}</bdi></span></button>${full ? '<p class="need">Your bag is full</p>' : ""}`);
+    if (d) this.card(d.item, `<button class="main" data-bargain><span>${d.agreed ? "Pay" : "Bargain"} <bdi lang="ar">${d.agreed ? "اِدْفَعْ" : "سَاوِمْ"}</bdi></span></button>${full ? '<p class="need">Your bag is full</p>' : ""}`);
     return `<div class="goods">${left.map(d => `<div>${cell(d.item, `data-uid="${d.item.uid}" ${d.item === this.chosen ? 'aria-current="true"' : ""}`, this.better(d.item))}<span class="sacks">${d.ask} ${d.ask === 1 ? "sack" : "sacks"}</span>${price({ gold: costOf(m, d) })}</div>`).join("") || '<p class="hint">Everything is sold. Goodbye! <bdi lang="ar">مَعَ السَّلَامَة</bdi></p>'}</div>${d || !left.length ? "" : `<p class="hint">One sack is ${m.sack.toLocaleString("en")} gold. Tap something, then bargain in Arabic.</p>`}`;
   }
   private trader(): string {

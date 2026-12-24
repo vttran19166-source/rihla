@@ -15,7 +15,7 @@ export const sacks = (n: number) => `${COUNT[n]!}ُ أَكْيَاس`;
 export type SayKind = "hello" | "price" | "dear" | "please" | "bye" | "yes" | "no" | "thanks";
 /** What the player can say besides a number. */
 export const PHRASES: { id: SayKind; ar: string; en: string }[] = [
-  { id: "dear", ar: "غَالٍ!", en: "Too expensive!" }, { id: "please", ar: "مِنْ فَضْلِكَ", en: "Please" }, { id: "price", ar: "بِكَمْ هَذَا؟", en: "How much is this?" }, { id: "bye", ar: "لَا، شُكْرًا", en: "No, thank you" }, { id: "yes", ar: "نَعَم، مُوَافِق", en: "Yes, I agree" },
+  { id: "dear", ar: "غَالٍ!", en: "Too expensive!" }, { id: "please", ar: "مِنْ فَضْلِكَ", en: "Please" }, { id: "price", ar: "بِكَمْ هَذَا؟", en: "How much?" }, { id: "bye", ar: "لَا، شُكْرًا", en: "No, thanks" }, { id: "yes", ar: "نَعَم، مُوَافِق", en: "Yes, I agree" },
 ];
 export type Line = [ar: string, en: string];
 const N = (n: number) => COUNT[n]!, E = (n: number) => COUNT_EN[n]!, up = (s: string) => s[0]!.toUpperCase() + s.slice(1);

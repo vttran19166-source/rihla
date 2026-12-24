@@ -1,12 +1,25 @@
 # Changelog
 
-## 0.37.0
+## 0.38.0
 People on the way who talk Arabic with you.
 - **The gatekeeper.** On most maps a gate now stands across the way. The man next to it explains one small rule of Arabic, such as when you say هَذَا and when هَذِهِ, and asks three questions. Answer by tapping or by saying it aloud. A mistake costs nothing: he tells you why and asks about something else.
 - **Seven rules, one after the other,** from "this is" to "my, his, her". He moves on when you know one, and sometimes asks an older one again.
 - **With friends the gate opens when all of you have answered right.** Everyone gets a rule that fits them. A friend who lost the connection or does nothing for two and a half minutes is not waited for.
 - **The treasure keeper.** In a side room he stands between three chests and tells you in Arabic which one is right. You can open only one. The wrong one is not empty, but the right one holds much more.
 - **What he said stays at the top.** Tap "What he said" to read it, hear it, or see it in English. The rule of the gatekeeper is kept there too.
+- **Merchants on the way.** From the fourth map on, you sometimes meet one at his stall. He has three rare or epic things, one of them a weapon of that map, and his first price is high.
+- **Bargain in Arabic.** Say غَالٍ ("too expensive"), ask politely, walk away, or name a lower price: every one of them can bring the price down, to a little below what the camp would take. Speak, write (also "ghali" or "6"), or tap. He never raises his price again, and he never takes more than he asked for.
+
+## 0.36.0
+The maps are dungeons now.
+- **Many more rooms:** 14 to 35 on a map instead of 9 to 23. Rooms no longer run into each other; corridors, bridges and walls lie between them.
+- **You have to find the way.** About half of the rooms lie off the main way, in branches with dead ends. The arrow on the map only points to places you have already found. The first map still shows the way.
+- **Dead ends are worth it:** treasure rooms with guarded chests, store rooms full of jars, and chests between traps.
+- **Locked doors.** An iron door closes the main way on most maps, and a gold door hides a room with three chests. Their keys lie in guarded rooms somewhere before the door. In a party a key counts for everyone.
+- **Quiet rooms** with a well and no raiders, to rest and look at the map.
+- Captured travelers and captains wait in side rooms more often.
+- Locked doors and keys are on the map. On long maps the marks are smaller.
+- Raiders give a little more experience, gold and finds each, so a map brings about as much experience as before.
 
 ## 0.35.0
 A large map, a key for everything, and a clear mouse pointer.

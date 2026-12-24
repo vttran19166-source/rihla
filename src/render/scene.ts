@@ -188,7 +188,7 @@ export class Scene {
       else if (t.type === "gatekeep") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`gatekeep${t.alongX}${wide}${t.used}`, () => S.drawDoor("keeper", !!t.alongX, wide, t.used))); }
       else if (t.type === "pick") { const h = hueById(t.pick!.hue); box.addChild(this.draw(`pick${h.id}${t.used}`, () => S.drawPick(h.wood, h.shade, t.used), t.pick!.big ? 1.12 : 0.72)); }
       else if (t.type === "keeper" || t.type === "teller") { person(t.type === "keeper" ? "u_crossbow" : "u_falconer", 1.05, t.type === "keeper" ? "Gatekeeper" : "Treasure keeper"); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30; box.addChild(l); } }
-      else if (t.type === "merchant") { person("trader", 1.05, "Merchant"); const l = label("بَائِع", "#ffd35c", 22); l.y = -1.05 * TALL - 30; box.addChild(l); }
+      else if (t.type === "merchant") { person("trader", 1.05, "Merchant"); const l = label("؟", "#ffd35c", 34); l.y = -1.05 * TALL - 30; box.addChild(l); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
       else if (t.type === "trader") { person("trader", 1.05, "Trader"); asks(-1.05 * TALL - 30); } else if (t.type === "cook") { person("cook", 1.05, "Cook: words"); asks(-1.05 * TALL - 30); } else if (t.type === "units") person("u_crossbow", 1, "Companions");
       else if (t.type === "farm" || t.type === "wood" || t.type === "school" || t.type === "stable") {

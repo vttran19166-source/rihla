@@ -931,7 +931,8 @@ export class Game {
     if (this.stage?.goal !== "waves" || this.goal.done) return;
     const { arena } = this.map;
     if (!this.wave && !this.standing().some(({ hero: h }) => Math.hypot(h.x - arena.x, h.y - arena.y) <= 4.5)) return;
-    if (this.wave && this.foes.length) return;
+    // raiders that still sleep in other rooms do not hold up the next wave
+    if (this.wave && this.foes.some(f => f.state !== "sleep" || (f.pack >= 1000 && f.pack < 2000))) return;
     if ((this.waveWait -= dt) > 0) return;
     if (this.wave) this.progress();
     if (this.goal.done) { this.share(() => { for (let i = 0; i < 3; i++) this.dropItem(arena.x, arena.y, { least: i ? 0 : 1 }); }); return; }
@@ -947,7 +948,7 @@ export class Game {
   /** The thing the hero can use now. */
   nearby(): Thing | null {
     let best: Thing | null = null, d = 1.5;
-    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const far = Math.hypot(t.x - this.hero.x, t.y - this.hero.y); if (far < d) { d = far; best = t; } }
+    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const w = this.map.width, far = Math.min(Math.hypot(t.x - this.hero.x, t.y - this.hero.y), ...(t.shuts ?? []).map(i => Math.hypot((i % w) + 0.5 - this.hero.x, Math.floor(i / w) + 0.5 - this.hero.y))); if (far < d) { d = far; best = t; } }
     return best;
   }
   use() {
