@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.1
+- **Speaking on a computer: the game says what is wrong.** Brave cannot understand Arabic speech, even when the microphone is allowed. The game now says so once and lets you choose the answers, instead of blaming the microphone. In Chrome you can speak.
+- When speaking stops working, you see why: the microphone is not allowed, none was found, or the browser cannot understand speech now.
+- **Time to allow the microphone.** The six seconds to speak now begin after you answered the question of the browser.
+
 ## 0.28.0
 Arabic taught the way strong research says it stays best.
 - **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.
