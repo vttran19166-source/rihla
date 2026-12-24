@@ -48,6 +48,7 @@ import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
 import { Party } from "./party";
 import { Film } from "./film";
+import { loadTest, saveTest, TestTools } from "./test";
 import { sceneById, type StoryScene } from "../content/story";
 import { dueScenes, sawScene } from "../core/story";
 import { Mirror } from "../net/mirror";
@@ -58,7 +59,7 @@ const STEP = 1 / 60;
 const REST = 15_000;
 const TOOL_SOUND: Partial<Record<GadgetId, Sound>> = { firework: "rocket", oil: "flame", plates: "iron", kettle: "potion", coffee: "potion", flag: "wood", catapult: "wood", boots: "dodge", bush: "leaves", hive: "buzz", whistle: "whistle" };
 /** The day is not saved: otherwise a page that only stands open would have something new every morning. */
-const store = (p: Profile) => { p.today = dayNow(); account.store({ ...p, today: 0 }); };
+const store = (p: Profile) => { p.today = dayNow(); if (import.meta.env.VITE_TEST) { saveTest({ ...p, today: 0 }); return; } account.store({ ...p, today: 0 }); };
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
   profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: Find[] = []; /** Level and XP when this map began. */ private began: Standing & { hero: string } = { hero: "", level: 1, xp: 0 }; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited(); private resting = 0;
@@ -80,6 +81,10 @@ export class App {
       if (!fresh && g.order && g.order.way) { o.way = g.order.way; o.wayX = g.order.wayX; o.wayY = g.order.wayY; o.wait = g.order.wait; }
       g.order = o; if (fresh) this.scene.fx.pointer(o.x, o.y, o.foe ? "#ff5a3c" : "#8fe07a");
     };
+    if (import.meta.env.VITE_TEST) this.test = new TestTools(this.root, this.screen, {
+        profile: () => this.profile, game: () => this.game, free: () => !this.modal && !this.over && !this.busy && !this.panels.open, open: () => { this.modal = true; this.controls.active = false; this.controls.release(); play("open"); }, close: () => this.closeModal(),
+        changed: () => { this.panels.onChange(); play("pick"); }, enter: at => void this.enter(at), restart: p => { this.busy = true; this.profile = p; store(p); location.reload(); },
+    });
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
     if (isTouch()) guardBack(() => { if (this.modal || this.busy || !this.game) return !!this.game; if (!this.panels.open) { this.openPanel("menu"); return true; } if (this.panels.open === "menu") return false; this.panels.close(); return true; });
@@ -88,8 +93,8 @@ export class App {
   async start() {
     applyText();
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
-    await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
-    if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
+    await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove(); (window as { startWorked?: () => void }).startWorked?.();
+    if (!ALONE) await passGate(this.screen); this.profile = import.meta.env.VITE_TEST ? loadTest() : account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
     if (!this.profile.hero && this.profile.arabic === null) await this.askArabic();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
     requestAnimationFrame(t => this.frame(t));
@@ -220,6 +225,8 @@ export class App {
     // a chest that asked everyone did not wait
     if (this.screen.querySelector(".together") && !g.hero.dead) { this.still = []; this.closeModal(); } if (this.panels.open || this.modal) this.controls.active = false; link.gear(); this.hosted = this.party.hosting; this.road(); this.report();
   }
+  /** Only in the private test version (tools/build-page.mjs <folder> --test): the live game is built without it. */
+  private test: TestTools | null = null;
   /** Goes to a map, or to the camp. */
   async enter(stage: number | null, shared: Extract<ToClient, { k: "map" }> | null = null, twists: TwistId[] = []) {
     if (this.busy) return; this.busy = true; this.film?.cut(); this.called = false; this.controls.active = false; this.controls.release(); stopListening(); store(this.profile); this.learning = false;
@@ -262,6 +269,7 @@ export class App {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000 || 0)), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
     if (!g || this.busy || (this.film && !this.shared)) return;
+    if (import.meta.env.VITE_TEST) this.test?.before(g);
     const m0 = this.shared;
     if (m0) {
       // friends never wait: with a window open the hero stands still and the game goes on

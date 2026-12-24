@@ -14,6 +14,9 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 
 **The one rule:** `core` never imports from `render`, `ui` or `platform`. That is why a bot can play the story in seconds, and why the same rules can later run in an app or on a server.
 
+## Start
+Every publish gives the scripts in `/assets/` new names and removes the old ones, so a page that opens just then can miss a part. Browsers also keep a "not found" there for a year, because `public/_headers` covers those answers too. The small script in `index.html` therefore asks for all parts anew (`cache: "reload"`) and reloads, at most five times in about a minute (as long as an update takes), and then says what is wrong. It is in the page and not in the game, so that it works when the game does not arrive. `src/platform/startup.ts` tells a missing part from a fault.
+
 ## One moment of play
 `App.frame` reads `Controls` → `Game.step(1/60, input)` changes the state and adds **events** (`hit`, `drop`, `level`…) → `Scene.react` and the sounds answer to events → `Scene.render` draws the state → `Hud.update`.
 
@@ -44,6 +47,9 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **What is guarded:** parties and saves, by the server. The game itself is a public page, so for playing alone the gate is only in the page: enough for players, not for someone who changes the code.
 - **Without a server** (`npm run dev`, `tools/build-page.mjs`) there are no accounts (`ALONE`).
 - **Cost:** a page writes at most twice a minute, and only when something changed. This and the parties share Cloudflare's free daily limit. When the server does not answer, whoever played on that device before can go on.
+
+## The test version
+`node tools/build-page.mjs <folder> --test` builds a page for the owner alone, with everything unlocked and a window "Test" that makes any weapon or armor, sets class and level, and goes to any map. `core/testing.ts` has the save and the made-to-order items, `ui/test.ts` the window. It is not an account: the save stays on the device under `rihla-test-save`, so it never meets a real journey. The code is only reached behind `import.meta.env.VITE_TEST`, which `npm run build` does not set, so the live game does not contain it; keep it that way (`grep -r test-save dist` finds nothing). Weapons, abilities and maps come from the content, so new ones appear by themselves.
 
 ## Words
 `core/bounties.ts` holds the notice board. `track()` sees every event of a map once, from `app.ts` and from the bot, and counts work and practice. Potions and food are in `content/supplies.ts`; `Player.pack()` fills the belt, and a used one that was not free leaves `profile.stock` (at home in a party, through the `potion` event). Special arrows work the same way: `content/arrows.ts`, `core/arrows.ts`, `profile.arrows`, the `arrow` event. `profile.nock` is the kind that is loaded, `Shot.tip` makes a shot special, and `tipHits` in `game.ts` says what it does; a new weapon of the Archer that shoots needs nothing extra.

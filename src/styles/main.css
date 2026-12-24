@@ -6,7 +6,7 @@ h1,h2,h3{font-family:Lalezar,Nunito,sans-serif;font-weight:400;margin:0;line-hei
 p{margin:0}button,select{font:inherit;color:inherit}[hidden]{display:none!important}
 [lang=ar]{font-family:"Noto Naskh Arabic",serif;font-weight:700;direction:rtl}
 #game{position:fixed;inset:0;overflow:hidden}#game>canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important}
-#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:24px;background:#c78f4c}#loading b{font:400 72px Lalezar,sans-serif}
+#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:24px;background:#c78f4c}#loading b{font:400 72px Lalezar,sans-serif}#loading span,#loading small{max-width:520px;margin:0 auto}#loading small{font-size:13px;opacity:.75;overflow-wrap:anywhere}#loading button{justify-self:center;margin-top:8px}
 button{min-height:44px;padding:6px 16px;border:var(--line);border-radius:14px;background:var(--sand);box-shadow:inset 0 -4px 0 var(--sand2);cursor:pointer;font-weight:800}
 button:active:not(:disabled){translate:0 2px}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible{outline:4px solid #fff;outline-offset:2px}
 button.main{background:var(--orange);box-shadow:inset 0 -4px 0 var(--orange2)}button.danger{background:#f3a79b;box-shadow:inset 0 -4px 0 #d97a6c}button[aria-current]{background:var(--orange);box-shadow:inset 0 -4px 0 var(--orange2)}
