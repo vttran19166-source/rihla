@@ -1,12 +1,19 @@
 # Changelog
 
-## 0.27.0
+## 0.28.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.27.0
+- **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
+- **The goal steps back.** Some seconds after it changes it becomes one line, and it is gone while a leader fights you.
+- **One message at a time.** The most important one goes first, and none covers another any more. On phones small lines about finds wait for the large ones, and longer texts stay longer.
+- **Your health at your feet.** Below half, a bar shows below your hero, where you are looking anyway. The Danger sign comes once and then makes room.
+- **Larger text.** Nothing is below 14 px any more, and the menu has three text sizes: normal, large and largest. The choice belongs to the device.
 
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.

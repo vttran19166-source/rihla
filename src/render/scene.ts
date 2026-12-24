@@ -1,4 +1,5 @@
 import { plotById } from "../content/village";
+import { textSize } from "../platform/device";
 import { lives, villageProps, waits } from "../core/village";
 import { PEOPLE, type PersonId } from "../content/talks";
 import { wantsTalk } from "../core/talks";
@@ -53,7 +54,7 @@ const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a
 const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a"], ["#9a2756", "#e58ab0"]];
 
 export class Scene {
-  readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
+  readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); /** Your own health at your feet, above everybody who stands in front. */ private own = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
   fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
   private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
   readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
@@ -64,7 +65,7 @@ export class Scene {
     host.prepend(this.app.canvas);
     this.fx = new Effects(); this.things.sortableChildren = true;
     const sc = document.createElement("canvas"); sc.width = 128; sc.height = 64; const sg = sc.getContext("2d")!; sg.scale(1, 0.5); const soft = sg.createRadialGradient(64, 64, 8, 64, 64, 62); soft.addColorStop(0, "rgba(26,14,40,.62)"); soft.addColorStop(0.55, "rgba(26,14,40,.34)"); soft.addColorStop(1, "rgba(26,14,40,0)"); sg.fillStyle = soft; sg.fillRect(0, 0, 128, 128); this.shadowTex = Texture.from(sc);
-    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.hoops, this.things, this.air, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
+    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.hoops, this.things, this.air, this.own, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
     const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, light = g.createRadialGradient(128, 128, 0, 128, 128, 128); light.addColorStop(0, "rgba(255,214,140,.42)"); light.addColorStop(0.5, "rgba(255,180,90,.17)"); light.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = light; g.fillRect(0, 0, 256, 256); this.lamp = Texture.from(c);
     // all signs of the labels at once: otherwise the first numbers of a fight are drawn while it runs
     for (const t of [label(SIGNS, "#ffffff", 16), this.fx.figures(SIGNS)]) { void t.width; this.fx.texts.addChild(t); this.app.render(); t.destroy(); } this.warm([this.shadowTex, this.lamp, ...this.fx.textures]);
@@ -105,8 +106,11 @@ export class Scene {
     // a bush with two feet: it sways when the hero walks
     const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => S.drawBush(this.theme), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
+    if (mine) this.own.position.set(box.x, box.y + 12);
     // friends have a name and a bar; whoever is down shows how far the help is
     const part = h.health / p.sheet.health, key = `${mine ? "" : p.name}|${Math.round(part * 40)}|${h.dead ? Math.ceil(h.down) : ""}|${Math.round(h.help * 20)}`; if (v.shown === key) return; v.shown = key; const t = v.tag; t.clear();
+    // once health matters it is shown where you look in a fight
+    if (mine) { const o = this.own.clear(); if (!h.dead && part < 0.5) { o.roundRect(-34, 0, 68, 14, 6).fill("#2a1a12"); o.roundRect(-31, 3, 62, 8, 3).fill("#6b4a38"); o.roundRect(-31, 3, Math.max(4, 62 * part), 8, 3).fill(part < 0.33 ? "#ff4a32" : "#ffb03a"); } }
     if (v.name) { v.name.destroy(); v.name = null; } const text = h.dead && h.down > 0 ? (mine ? `Up in ${Math.ceil(h.down)}` : `Help ${p.name}!`) : mine ? "" : p.name;
     if (text) { v.name = nameLabel(text, h.dead ? "#ff8a70" : Scene.colorOf(p.id), 17); v.name.y = v.tag.y - 8; box.addChild(v.name); }
     if (h.dead && h.down > 0) { t.roundRect(-33, -2, 66, 13, 6).fill("#2a1a12"); t.roundRect(-30, 1, 60, 7, 3).fill("#6b4a38"); if (h.help > 0) t.roundRect(-30, 1, Math.max(5, 60 * Math.min(1, h.help)), 7, 3).fill("#ffd35c"); }
@@ -118,7 +122,7 @@ export class Scene {
     for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
+    this.heroes.clear(); this.own.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -204,7 +208,7 @@ export class Scene {
 
   /** How far away the camera is. A phone stands further back than its size asks for, to see what comes. */
   private lookFrom(width: number, height: number) {
-    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = 1 / back;
+    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = textSize() / back;
   }
   /** A phone that cannot keep up gets a slightly softer picture. When that does not make it faster, the sharp one comes back. */
   private speed = { time: 0, n: 0, was: 0, sharp: 0, done: false };
