@@ -1,9 +1,18 @@
 # Changelog
 
-## 0.21.0
+## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
 - **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.
 - **Load them before you leave, or change in a fight** with the new arrow button (Y on a keyboard). An arrow is only used when a raider is in its way.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.21.0
+- **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
+- **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
+- **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
+- **A locked phone or a short break no longer ends your party.** Your place stays free for 5 minutes, the party itself for 2 hours, and a fight stands still while everyone is away. When you come back the game goes on where you are, without a loading screen, and with what you found.
+- **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
+- **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
 - Players in a party need the same version; the page updates by itself.
 
 ## 0.20.0

@@ -47,7 +47,7 @@ describe("the story", () => {
   });
   it("in a party whoever watches is safe, for a while and once on a map, until the first step", () => {
     const room = new Room("BCDFG", seeded(1)), send = (seat: NonNullable<ReturnType<Room["join"]>>, m: object) => room.receive(seat, JSON.stringify(m)); const seat = room.join(JSON.stringify({ k: "hello", v: PROTOCOL, name: "Test", key: "", me: slim(player()) }), (t: string) => void (JSON.parse(t) as ToClient), () => {})!;
-    const hero = () => room.game.playerOf(seat.id)!.hero, wait = (s: number) => { for (let t = 0; t < s; t += 0.1) { seat.budget = 100; room.tick(0.1); } }, still = { k: "i", n: 1, x: 0, y: 0, a: false, s: -1, d: false, p: false, q: -1, g: -1, u: -1, aim: null, foe: 0 };
+    const hero = () => room.game.playerOf(seat.id)!.hero, wait = (s: number) => { for (let t = 0; t < s; t += 0.1) { seat.budget = 100; send(seat, { k: "ping", c: 1 }); room.tick(0.1); } }, still = { k: "i", n: 1, x: 0, y: 0, a: false, s: -1, d: false, p: false, q: -1, g: -1, u: -1, aim: null, foe: 0 };
     expect(readMessage('{"k":"story","on":1}')).toEqual({ k: "story", on: false }); room.start(0, 0); send(seat, { k: "story", on: true }); wait(20); send(seat, still); wait(1); expect(hero().safe).toBeGreaterThan(0);
     send(seat, { ...still, x: 1 }); wait(2); expect(hero().safe).toBe(0); send(seat, { k: "story", on: true }); wait(1); expect(hero().safe).toBe(0);
     room.start(0, 0); send(seat, { k: "story", on: true }); wait(TIMES.story + 2); expect(hero().safe).toBe(0);

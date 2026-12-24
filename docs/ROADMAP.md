@@ -52,4 +52,4 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - iOS and Android with Capacitor, controller support, language choice (English, Dutch, Arabic), tests with real players, store pages.
 
 ## Later, only if wanted
-Random parties with strangers, a party that outlives a restart of the server.
+Random parties with strangers.
