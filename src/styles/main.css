@@ -159,8 +159,8 @@ kbd{display:none}
 .walkpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}.walkpick button{display:grid;justify-items:center;gap:6px;padding:16px 14px;line-height:1.35}.walkpick svg{width:54px;height:54px}.walkpick b{font:400 26px/1 Lalezar}.walkpick span{font-size:15px;font-weight:600}.modal.walkask{width:min(640px,calc(100% - 20px))}.panel .walkpick button{padding:10px}.panel .walkpick svg{width:34px;height:34px}.panel .walkpick b{font-size:21px}.panel .walkpick span{font-size:14px}
 .craft{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.craft button{display:grid;align-content:start;gap:2px;text-align:left;padding:8px 11px;line-height:1.3;opacity:1}.craft button:disabled{color:#5a3421;background:#dcc08a}.craft span{font-size:14px;font-weight:600}.craft [aria-pressed=true],.craft [aria-pressed=true]:disabled{background:#d9f0b0;box-shadow:inset 0 0 0 4px #7fc65b}.sk.crafty{align-items:start}.sk.crafty .cell{flex:none;min-width:0}@media(max-width:480px){.craft{grid-template-columns:1fr}}
 @media(max-width:480px){.gadgets .sk{display:grid;grid-template-columns:auto minmax(0,1fr)}.gadgets .sk>button{grid-column:1/-1}.sk.crafty{flex-direction:column}.sk.crafty>div{width:100%}}
-.modal.together .note{margin-top:12px}.road button{flex:none}.road span{min-width:0}.road{width:max-content}
-body:has(.modal.lesson) .road,body:has(.modal.together) .road{display:none}body:has(.modal.end) .road{top:max(6px,env(safe-area-inset-top))}
+.modal.together .note{margin-top:12px}.modal.together .note:empty{display:none}.road button{flex:none}.road span{min-width:0}.road{width:max-content}
+body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .road{display:none}body:has(.modal.end) .road,body:has(.modal.back) .road{top:max(6px,env(safe-area-inset-top))}
 .modal.together h2{font-size:clamp(22px,4vw,30px)}@media(max-width:420px){.road{flex-wrap:wrap;justify-content:center;font-size:14px}.road span{flex:1 1 100%}}
 /* the finer an item, the more its place shines */
 .cell img,.ttl img,.reveal img,.tile img{filter:drop-shadow(0 2px 1px rgba(30,14,6,.45))}

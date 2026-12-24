@@ -55,6 +55,8 @@ export const BALANCE = {
   hireGold: 160, captainUnit: 0.25,
 } as const;
 export const growth = (level: number) => BALANCE.growth ** (level - 1);
+/** Everyone fell in front of a leader: right answers each player needs to stand up again, health potions they have then at least, and seconds nothing can hurt them. */
+export const COMEBACK = { words: 10, potions: 1, safe: 3 } as const;
 /** Playing together. */
 export const PARTY = {
   max: 6,

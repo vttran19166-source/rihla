@@ -3,9 +3,9 @@ import { STAR, STAR_STEPS, starsOf, type TwistId } from "../content/twists";
 import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./gadgets";
 import { STURDY } from "../content/heroes";
 import { ACTS, GOAL_TEXT, type Stage } from "../content/acts";
-import { BALANCE, growth, PARTY } from "../content/balance";
+import { BALANCE, COMEBACK, growth, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
-import { afterDash, dashStep, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, tricky, windTrick } from "./tricks";
+import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
 import type { Skill } from "../content/heroes";
 import { CHAIN_TIME, EDGES, rareOn } from "../content/weapons";
@@ -50,7 +50,7 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
-  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[] } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
+  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
   | /** So many javelins are stuck in a raider now. */ { k: "stuck"; foe: number; n: number } | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
 const TAU = Math.PI * 2;
@@ -80,7 +80,7 @@ export class Game {
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
   /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
   twist(id: TwistId) { return this.twists.includes(id); }
-  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { thing: Thing; slips: Set<number>; silent: Set<number> } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
+  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -121,7 +121,7 @@ export class Game {
     p.word = null; p.order = null; p.away = true; if (!away) this.players.splice(this.players.indexOf(p), 1);
     this.drops = this.drops.filter(d => d.owner !== id || away); if (this.me === p) this.me = this.players[0] ?? p; this.count();
   }
-  back(id: number) { const p = this.playerOf(id); if (!p) return null; const f = this.standing()[0]; if (f && p.away) { p.hero.x = f.hero.x; p.hero.y = f.hero.y; } p.away = false; p.hero.safe = 3; this.count(); return p; }
+  back(id: number) { const p = this.playerOf(id); if (!p) return null; const f = this.standing()[0]; if (f && p.away) { p.hero.x = f.hero.x; p.hero.y = f.hero.y; } p.away = false; p.hero.safe = 3; this.count(); if (p.hero.dead && this.asking?.back) { this.each(() => this.question(null), [p]); this.tellAnswers(); } return p; }
   /** More players: tougher raiders and fewer companions each. */
   protected count() {
     const n = Math.max(1, this.players.filter(p => !p.away).length), k = (n: number, f: FoeState) => 1 + (f.boss ? PARTY.bossHealth : PARTY.foeHealth) * (n - 1);
@@ -138,9 +138,9 @@ export class Game {
 
   addFoe(s: FoeSpot, awake = false): FoeState {
     const boss = s.boss ? BOSSES[s.foe]! : null, def = boss ? BOSS_BODY(boss) : FOES[s.foe]!, special = !!s.trait, k = growth(this.level);
-    const longer = 1 + (this.level - 1) * (boss ? BALANCE.bossHealthMore : BALANCE.foeHealthMore), health = Math.round((boss ? BALANCE.bossHealth : BALANCE.foeHealth * def.hp * (special ? BALANCE.eliteHealth : s.sack ? BALANCE.sackHealth : 1)) * k * longer * (this.twist("tough") ? 1.5 : 1));
+    const longer = 1 + (this.level - 1) * (boss ? BALANCE.bossHealthMore : BALANCE.foeHealthMore), health = Math.round((boss ? BALANCE.bossHealth * boss.hp : BALANCE.foeHealth * def.hp * (special ? BALANCE.eliteHealth : s.sack ? BALANCE.sackHealth : 1)) * k * longer * (this.twist("tough") ? 1.5 : 1));
     const f: FoeState = {
-      id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage : BALANCE.foeDamage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
+      id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
       speed: s.sack ? BALANCE.sackSpeed : def.speed * (s.trait === "swift" ? 1.35 : 1) * (this.twist("fast") ? 1.2 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : def.trick === "shell" ? health * 0.3 : boss?.id === "boss0" ? health * 0.16 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
       stun: 0, slow: 0, slowTime: 0, burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0,
     };
@@ -157,14 +157,14 @@ export class Game {
     this.time += dt; const inputOf = typeof input === "function" ? input : () => input;
     for (const p of [...this.players]) {
       if (p.away) continue; this.me = p;
-      if (p.hero.dead) { this.rest(dt); continue; }
+      if (p.hero.dead) { if (!this.asking?.back) this.rest(dt); continue; }
       if (Math.abs(p.hero.shoveX) + Math.abs(p.hero.shoveY) > 0.2) { const h = p.hero, keep = 0.0009 ** dt; this.go(h, h.shoveX * dt, h.shoveY * dt, BODY); h.shoveX *= keep; h.shoveY *= keep; }
       const i = p.word || this.asking ? noInput() : inputOf(p); if (this.asking) p.hero.safe = Math.max(p.hero.safe, 0.5);
       if (i.unit === 3) callAllies(this); else if (i.unit >= 0) useAbility(this, i.unit);
       this.stepHero(dt, this.shared ? i : follow(this, dt, i));
     }
     if (this.asking) { this.stepAsking(dt); return; }
-    const up = this.standing(); if (!up.length) { if (this.shared && this.players.some(p => !p.away) && !this.lost) { this.lost = this.finished = true; this.share(() => tire(this.profile, false)); this.emit({ k: "dead" }); } return; }
+    const up = this.standing(); if (!up.length) { if (!this.players.some(p => !p.away) || this.lost) return; if (this.facing) this.askBack(); else if (this.shared) this.lose(); return; }
     this.me = up[0]!;
     this.each(p => { if ((p.flowWait -= dt) <= 0) { p.flowWait = 0.25; flood(this.map, p.hero, 26, p.flow); } });
     for (const f of this.foes) if (!f.gone) { this.me = this.markOf(f, up); this.stepFoe(f, dt); }
@@ -172,6 +172,16 @@ export class Game {
     this.stepAreas(dt); this.stepShots(dt); this.stepDrops(dt); this.stepGoal(dt); if (this.leaving > 0) this.stepGate(dt);
     this.foes = this.foes.filter(f => !f.gone); this.areas = this.areas.filter(a => !a.done); this.shots = this.shots.filter(s => !s.done); this.drops = this.drops.filter(d => !d.done);
   }
+  /** The leader of this map is awake and not beaten: whoever falls now can come back with words. */
+  get facing() { return this.stage?.goal === "boss" && this.foes.some(f => f.boss && !f.gone && f.state !== "sleep"); }
+  /** The map is lost for everyone. */
+  private lose() {
+    this.lost = this.finished = true;
+    this.share(() => { const p = this.profile, id = this.stage?.id; if (!this.shared && id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); });
+    this.emit({ k: "dead" });
+  }
+  /** Alone: no more words, the map is lost. */
+  giveUp() { if (!this.asking?.back) return; this.asking = null; this.me.word = null; this.lose(); }
   /** Raiders go for the nearest player, and do not change their mind for a small difference. */
   private markOf(f: FoeState, up: Player[]): Player {
     if (up.length === 1) return up[0]!;
@@ -486,7 +496,8 @@ export class Game {
     if (crit && !ally && !chained) { if (this.has("embers")) k = { ...k, burn: Math.max(0.5, k?.burn ?? 0) }; if (this.has("u-smith")) for (let i = 0; i < 4; i++) this.hero.waits[i] = Math.max(0, this.hero.waits[i]! - 0.5); }
     if (k) {
       const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1;
-      if (k.stun) { f.stun = Math.max(f.stun, k.stun * tough); if (f.state === "wind" && !f.boss) this.stopFoe(f); }
+      // leaders cannot be stunned: with a few players they would hardly ever get to strike
+      if (k.stun && !f.boss) { f.stun = Math.max(f.stun, k.stun * tough); if (f.state === "wind") this.stopFoe(f); }
       if (k.slow) { f.slow = k.slow * tough; f.slowTime = 1.5; }
       if (k.burn) { f.burn = (amount * k.burn) / 3; f.burnTime = 3; }
       if (k.push) { const a = Math.atan2(f.y - this.hero.y, f.x - this.hero.x); f.pushX = Math.cos(a) * k.push * 9 * tough; f.pushY = Math.sin(a) * k.push * 9 * tough; }
@@ -611,7 +622,7 @@ export class Game {
     this.emit({ k: "hurt", n });
     if (this.has("thorns")) for (let i = 0; i < 8; i++) this.shoot(h.x, h.y, (i / 8) * TAU, 9, 5, 0.25, this.sheet.damage * 0.7, "hero", "thorn", true);
     if (h.health <= 0 && this.me.breath && this.has("second")) { this.me.breath = false; h.health = Math.round(this.sheet.health * 0.4); h.safe = 2; this.emit({ k: "say", text: "Second breath!" }, { k: "up" }); }
-    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; if (this.shared) { h.down = PARTY.downTime; h.help = 0; this.order = null; this.emit({ k: "down" }); } else { const p = this.profile, id = this.stage?.id; if (id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); this.emit({ k: "dead" }); } }
+    if (h.health <= 0) { h.health = 0; h.dead = true; h.cast = null; h.spin = 0; h.dodge = 0; h.down = PARTY.downTime; h.help = 0; this.order = null; if (this.shared) this.emit({ k: "down" }); else if (!this.facing) this.lose(); }
     return true;
   }
 
@@ -637,7 +648,7 @@ export class Game {
     if (f.sack) { if ((f.sack -= dt) <= 0) { f.sack = 0; f.gone = true; this.emit({ k: "fled" }); return; } this.flee(f, dt, 1 - f.slow); return; }
     if (f.run > 0) { f.run -= dt; f.state = "walk"; this.flee(f, dt, (1 - f.slow) * 1.2); return; }
     if (f.trait === "fiery" && (f.oil -= dt) <= 0) { f.oil = 1.1; this.addArea({ shape: "circle", x: f.x, y: f.y, angle: 0, r: 0.75, width: 0, t: 0, wait: 0.5, damage: f.damage * 0.35, by: "foe", from: f.id, life: 2.6, tick: 0, slow: 0, look: "oil", push: 0 }); }
-    if (f.boss && !f.angry && f.health < f.max / 2) { f.angry = true; this.emit({ k: "say", text: `${f.name} is furious!` }); }
+    if (f.boss && !f.angry && f.health < f.max / 2) { f.angry = true; this.emit({ k: "say", text: `${f.name} is furious!` }); if (f.boss.id === "boss0") harden(this, f); }
 
     if (f.trait === "caller" && !f.angry && f.health < f.max / 2) { f.angry = true; const kinds = ACTS[this.stage!.act]!.foes; this.emit({ k: "say", text: `${f.name} calls for help!` }); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
 
@@ -853,22 +864,37 @@ export class Game {
   }
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
   /** A word for this player: one that was met before and was answered less often; at the very start one of the first words. */
-  private question(t: Thing) {
-    const last = this.me.word?.word, seen = this.profile.words, met = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined && w !== last), word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6).filter(w => w !== last), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
+  private question(t: Thing | null) {
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6).filter(w => w !== last), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
     const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
-    this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng) });
+    back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */
   private askAll(t: Thing) {
     this.asking = { thing: t, slips: new Set(), silent: new Set() }; this.areas = this.areas.filter(a => a.by !== "foe"); this.shots = this.shots.filter(s => s.by !== "foe");
     this.each(() => this.question(t), this.players.filter(p => !p.away)); this.tellAnswers();
   }
+  /** Everyone fell in front of a leader: when each player has answered enough words right they all stand up again, and the leader keeps its wounds. */
+  private askBack() {
+    this.asking = { thing: null, slips: new Set(), silent: new Set(), back: { left: new Map(), asked: new Set() } }; this.areas = this.areas.filter(a => a.by !== "foe"); this.shots = this.shots.filter(s => s.by !== "foe");
+    this.each(() => this.question(null), this.players.filter(p => !p.away)); this.tellAnswers();
+  }
+  private standUp() {
+    const silent = this.asking!.silent, up = this.players.filter(p => !p.away && !silent.has(p.id)); this.asking = null; this.emit({ k: "answers", left: [] }); if (!up.length) { this.lose(); return; }
+    this.each(() => {
+      const h = this.hero; h.dead = false; h.help = h.down = 0; h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; if (h.potions < COMEBACK.potions) h.potions = h.free[0] = COMEBACK.potions; h.safe = COMEBACK.safe; h.cast = null; h.waits = h.waits.map(() => 0);
+      for (const a of this.allies) { a.down = 0; a.health = a.max; } this.emit({ k: "up" });
+    }, up);
+    for (const f of this.foes) if (f.state !== "sleep") { f.state = "rest"; f.t = COMEBACK.safe * 0.6; f.act = ""; f.hidden = false; }
+  }
   private tellAnswers() { this.emit({ k: "answers", left: this.players.filter(p => p.word && !p.away).map(p => p.id) }); }
   private stepAsking(dt: number) {
     const a = this.asking!; let changed = false;
     // whoever lost the connection or does not answer at all holds nobody up
-    for (const p of this.players) if (p.word && (p.away || (p.word.left -= dt) <= 0)) { p.word = null; a.silent.add(p.id); changed = true; }
+    if (a.back && !this.players.some(p => !p.away)) return;
+    for (const p of this.players) if (p.word && (p.away || (this.shared && (p.word.left -= dt) <= 0))) { p.word = null; a.silent.add(p.id); changed = true; }
     if (changed) this.tellAnswers(); if (this.players.some(p => p.word)) return;
+    if (!a.thing) { this.standUp(); return; }
     this.asking = null; const t = a.thing, best = t.type === "wordchest"; t.used = true; this.emit({ k: "answers", left: [] }); this.emit({ k: "open", x: t.x, y: t.y, type: t.type });
     // the first answer still counts: a mistake makes the own find smaller
     this.share(() => { const slip = a.slips.has(this.me.id), [items, least] = a.silent.has(this.me.id) ? [1, 0] : best && !slip ? [3, 2] : [2, 1]; for (let i = 0; i < items!; i++) this.dropItem(t.x, t.y, { least: (i ? 0 : least) as 0 | 1 | 2 }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); });
@@ -877,8 +903,9 @@ export class Game {
   answer(ar: string): boolean {
     const w = this.me.word; if (!w) return false;
     const right = ar === w.word.ar;
+    const back = this.asking?.back; if (back && right) { const id = this.me.id, left = (back.left.get(id) ?? COMEBACK.words) - 1; back.left.set(id, left); this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; if (left > 0) this.question(null); else { this.me.word = null; this.tellAnswers(); } return true; }
     if (this.asking) { if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.me.word = null; this.tellAnswers(); } else { this.asking.slips.add(this.me.id); this.question(w.thing); } return right; }
-    this.me.word = null; this.paused = false;
+    this.me.word = null; this.paused = false; if (!w.thing) return right;
     if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.openChest(w.thing, 3, 2); } else this.openChest(w.thing, 1, 0);
     return right;
   }

@@ -26,7 +26,7 @@ export class Player {
   press = 1; stoneWait = 4; eaten = 0; taken = 0; breath = true; trailWait = 0;
   /** Seconds the companions still stay close after a call, and seconds until the next call. */
   call = 0; callWait = 0;
-  allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing; left: number } | null = null;
+  allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing | null; left: number } | null = null;
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;
   /** Lost the connection: the hero is not on the map until the player is back. */
