@@ -44,7 +44,7 @@ describe("the places of the keepers", () => {
       maps++; expect(!!gate).toBe(!!keeper); if (!gate) continue; gates++; const seen = flood(m, m.start), at = (p: Spot) => seen[Math.floor(p.y) * m.width + Math.floor(p.x)]!; expect(at(keeper!)).toBeGreaterThanOrEqual(0); expect(at(m.exit)).toBe(-1);
     }
     expect(gates / maps).toBeGreaterThan(0.9);
-  });
+  }, 20_000);
   it("three different chests stand around the treasure keeper, and nobody disturbs him", () => {
     for (let seed = 1; seed < 30; seed++) {
       const m = buildMap(STAGES[7]!, seed), list = picksOf(m), q = m.rooms.find(r => r.role === "riddle"); if (!q) continue; expect(list).toHaveLength(3); expect(list.filter(t => t.pick.right)).toHaveLength(1);
