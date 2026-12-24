@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+- **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
+- Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.
+
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
 - **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.
