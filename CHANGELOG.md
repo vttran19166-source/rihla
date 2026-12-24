@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.36.0
+The maps are dungeons now.
+- **Many more rooms:** 14 to 35 on a map instead of 9 to 23. Rooms no longer run into each other; corridors, bridges and walls lie between them.
+- **You have to find the way.** About half of the rooms lie off the main way, in branches with dead ends. The arrow on the map only points to places you have already found. The first map still shows the way.
+- **Dead ends are worth it:** treasure rooms with guarded chests, store rooms full of jars, and chests between traps.
+- **Locked doors.** An iron door closes the main way on most maps, and a gold door hides a room with three chests. Their keys lie in guarded rooms somewhere before the door. In a party a key counts for everyone.
+- **Quiet rooms** with a well and no raiders, to rest and look at the map.
+- Captured travelers and captains wait in side rooms more often.
+- Locked doors and keys are on the map. On long maps the marks are smaller.
+- Raiders give a little more experience, gold and finds each, so a map brings about as much experience as before.
+
+
 ## 0.35.0
 A large map, a key for everything, and a clear mouse pointer.
 - **Tap or click the small map to open it large,** or press M. It shows all the land you have seen on this map, with raiders, chests, wells, travelers and the gate, and says what each mark means. An arrow next to you points to your goal.

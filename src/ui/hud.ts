@@ -170,7 +170,7 @@ export class Hud {
     const box = this.large(); if (!box) { this.largeOf = ""; return; }
     const canvas = $<HTMLCanvasElement>("canvas", box), dpr = Math.min(3, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr), key = `${w} ${h}`; if (!w || !h || (key === this.largeOf && canvas.width === w && !this.game.shared)) return; this.largeOf = key;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    const text = Number.parseFloat(getComputedStyle(canvas).fontSize) * dpr, on = drawMap(canvas.getContext("2d")!, this.game, this.seen, fit(this.game.map, this.seen, w, h, 24 * dpr, 0.4 * dpr), 0.85 * dpr, Scene.colorOf, { font: text });
+    const text = Number.parseFloat(getComputedStyle(canvas).fontSize) * dpr, view = fit(this.game.map, this.seen, w, h, 24 * dpr, 0.4 * dpr), /** On a long map the marks are smaller, so they do not cover the rooms. */ marks = Math.max(0.6, Math.min(0.85, (view.k / dpr) * 9)), on = drawMap(canvas.getContext("2d")!, this.game, this.seen, view, marks * dpr, Scene.colorOf, { font: text });
     const list = $(".signs", box), html = (Object.keys(SIGNS) as Sign[]).filter(s => on.has(s) && s !== "place").map(s => `<li><i class="${s}" style="--c:${SIGNS[s].color}"></i>${SIGNS[s].name}</li>`).join(""); if (list.dataset.on !== [...on].sort().join()) { list.dataset.on = [...on].sort().join(); list.innerHTML = html; this.largeOf = ""; }
   }
 }
