@@ -173,15 +173,24 @@ export class Scene {
     f.box.position.set(sx(x, y), sy(x, y)); f.box.zIndex = f.box.y;
   }
 
+  /** A phone that cannot keep up gets a slightly softer picture. When that does not make it faster, the sharp one comes back. */
+  private speed = { time: 0, n: 0, was: 0, sharp: 0, done: false };
+  private keepUp(dt: number) {
+    const s = this.speed; if (s.done || dt <= 0 || document.hidden) return; s.time += dt; if (++s.n < 120) return; const mean = s.time / s.n, { renderer, screen } = this.app, now = renderer.resolution; s.time = s.n = 0;
+    const set = (r: number) => renderer.resize(screen.width, screen.height, r);
+    if (s.was && mean > s.was * 0.9) { set(s.sharp); s.done = true; return; }
+    if (mean > 1 / 42 && now > 1.05) { s.was = mean; s.sharp = now; set(Math.max(1, now * 0.75)); } else { s.was = 0; if (now <= 1.05) s.done = true; }
+  }
   /** Draws the state of the game. alpha time dt is real time, so effects go on during a pause. */
   render(dt: number) {
-    const g = this.game, h = g.hero, { width, height } = this.app.screen; this.time += dt;
+    const g = this.game, h = g.hero, { width, height } = this.app.screen; this.time += dt; this.keepUp(dt);
     this.zoom = Math.max(0.6, Math.min(1.25, Math.min(width / 640, height / 620)));
+    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 : 0.47;
     const z = this.zoom, hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
     this.shake = Math.max(0, this.shake - dt * 28); const sh = this.shaking ? this.shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
-    this.world.scale.set(z); this.world.position.set(Math.round(width / 2 - this.camX * z + ox), Math.round(height * 0.47 - this.camY * z + oy));
+    this.world.scale.set(z); this.world.position.set(Math.round(width / 2 - this.camX * z + ox), Math.round(height * mid - this.camY * z + oy));
     this.shade.width = width; this.shade.height = height;
-    const left = this.camX - width / 2 / z - 80, right = this.camX + width / 2 / z + 80, top = this.camY - (height * 0.47) / z - 60, bottom = this.camY + (height * 0.53) / z + 200;
+    const left = this.camX - width / 2 / z - 80, right = this.camX + width / 2 / z + 80, top = this.camY - (height * mid) / z - 60, bottom = this.camY + (height * (1 - mid)) / z + 200;
     this.paintGround(left + 80, right - 80, top + 60, bottom - 190);
     const seen = (x: number, y: number) => { const px = sx(x, y), py = sy(x, y); return px > left && px < right && py > top && py < bottom; };
     for (const p of this.propViews) { p.s.visible = seen(p.x, p.y); if (p.dark) p.dark.visible = p.s.visible; if (p.sway && p.s.visible) p.s.skew.x = Math.sin(this.time * 1.5 + p.x * 0.7 + p.y * 0.4) * p.sway; if (p.s.visible && p.s.height > 100) { const dx = Math.abs(p.s.x - hx), dy = p.s.y - hy; p.s.alpha = dx < 62 && dy > 34 && dy < 190 ? 0.45 : 1; } }
