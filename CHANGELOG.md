@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0
+- **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
+- **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
+- **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
+- **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
+- **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
+- In a party whoever watches is safe for three minutes, before two.
+
 ## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
 - **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.

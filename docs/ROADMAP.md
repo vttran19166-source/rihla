@@ -40,7 +40,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - *Done when:* three clearly different ways to play exist for each hero.
 
 ## M5: Story and more regions
-- ~~A story in short scenes, for every map~~ (0.14, in easy Arabic). **Open:** real voices, and more poses for the figures.
+- ~~A story in short scenes, for every map~~ (0.14, in easy Arabic; with questions, less English on the way and an Arabic keyboard since 0.23). **Open:** real voices, and more poses for the figures.
 - ~~Talking with the people in the camp in Arabic~~ (0.16). **Open:** the Arabic read by a native speaker.
 - Characters in camp with their own story, rescued travelers who come to live in the camp and add something.
 - Regions 6 to 10 (sea coast, snowy mountains, old mines, great market city, the garden itself): 60 maps.

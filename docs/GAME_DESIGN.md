@@ -205,11 +205,24 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
 
-**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. The pronunciation and English are below it until the player hides them with "EN". A device with an Arabic voice reads the line aloud when the sound is on.
+**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. How much English and pronunciation stands below it depends on the step (see below); "EN" shows or hides it for a line. A device with an Arabic voice reads the line aloud when the sound is on.
+
+**From English to Arabic.** The scenes have six steps (`STEPS` in `src/content/arabic.ts`). Whoever is new to Arabic starts at the first one; "some words" starts one step further, "I can read" two and "I speak Arabic" four, and the last step is the end for everyone. The level is chosen before the first journey and can be changed in the Story window. It also counts as right answers for how hard the words of the gate, the school and the chests are asked.
+
+| From map | English | Pronunciation | Asked about the scene | Words from before |
+| --- | --- | --- | --- | --- |
+| 1 | every line | every line | nothing | none |
+| 4 | every line | every line | 1: meaning or missing word | 1, choose the meaning |
+| 7 | the longest 60% | every line | 2: missing word, meaning or order | 2, choose the meaning |
+| 13 | the longest 30% | the longest 60% | 2: write a word (10 letters), meaning or order | 2, choose the Arabic |
+| 19 | none | none | 3: missing word, order, write (16 letters) | 2, write |
+| 25 | none, and no vowel marks | none | 3: order, write (all letters) | 2, write |
+
+**Repetition.** The words that are asked are the ones that are due or shaky, then new ones that the story says most often. After the last line come words from earlier scenes, and once more each word that was missed. Every answer counts in the word review, so a word of the story also comes back at the gate, in the school and in chests. While scenes ask nothing yet, two of their words are kept for the gate all the same. A mistake costs nothing. When building a sentence or a word a wrong piece is not taken; one slip still counts as right, "Help" does not. Letters that differ only in their hamza count as the same.
 
 **The player decides.** A line stays until the player taps. "Skip" ends the scenes that wait, and they count as seen. Each scene plays once by itself: not on a second try, and not when "Play new scenes by themselves" is off. The Story window shows all scenes the road has led to. A save from before the story has every scene of its maps there.
 
-**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most two minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
+**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most three minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
 
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:

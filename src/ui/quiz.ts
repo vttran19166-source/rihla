@@ -58,7 +58,7 @@ export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
   const frame = (body: string, button = "") => { root.innerHTML = `<section class="modal lesson"><h2>${esc(l.title)}</h2><div class="dots" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${button}<button data-later>Later</button></div></section>`; $("[data-later]", root).onclick = () => { stopListening(); play("click"); l.later(); }; root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); };
   const next = () => {
     const w = left[0]; if (!w) { l.done(); return; }
-    if (!knows(p, w) && !shown.has(w.ar)) { shown.add(w.ar); meet(p, w); frame(`<p>${l.streak ? "Look at this word well" : isPhrase(w) ? "Remember this phrase" : "Remember this word"}</p>${wordCard(w)}${say(w)}`, '<button class="main" id="go">I know it now</button>'); speak(w.ar); $("#go", root).onclick = () => { play("click"); left.push(left.shift()!); if (left.every(x => shown.has(x.ar) || knows(p, x))) ask(); else next(); }; $("#go", root).focus(); return; }
+    if (!knows(p, w) && !shown.has(w.ar) && (p.arabic ?? 0) < 3) { shown.add(w.ar); meet(p, w); frame(`<p>${l.streak ? "Look at this word well" : isPhrase(w) ? "Remember this phrase" : "Remember this word"}</p>${wordCard(w)}${say(w)}`, '<button class="main" id="go">I know it now</button>'); speak(w.ar); $("#go", root).onclick = () => { play("click"); left.push(left.shift()!); if (left.every(x => shown.has(x.ar) || knows(p, x))) ask(); else next(); }; $("#go", root).focus(); return; }
     ask();
   };
   const ask = () => {
