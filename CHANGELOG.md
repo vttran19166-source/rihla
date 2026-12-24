@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.3
+- **Speaking on a computer: the game says what is wrong.** Brave cannot understand Arabic speech, even when the microphone is allowed. The game now says so once and lets you choose the answers, instead of blaming the microphone. In Chrome you can speak.
+- When speaking stops working, you see why: the microphone is not allowed, none was found, or the browser cannot understand speech now.
+- **Time to allow the microphone.** The six seconds to speak now begin after you answered the question of the browser.
+
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
 - **Go back to an earlier journey.** Under Account in the menu you can look at your account at a time up to 29 days ago, and keep that or return.
