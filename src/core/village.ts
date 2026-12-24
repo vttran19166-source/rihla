@@ -6,6 +6,8 @@ import { PLOT_LEVELS, plotById, PLOTS, STORE_MAX, TRIPS, VILLAGE, type PlotId, t
 import { gainXp, xpNeeded } from "./hero";
 import { makeItem, validItem, type Item } from "./items";
 import type { Prop } from "./map";
+import type { PersonId } from "../content/talks";
+import { readSpoke } from "./talks";
 import { countOf, starOf } from "./merge";
 import { BAG_MAX, collect, heroOf, type Profile } from "./profile";
 import type { Rng } from "./rng";
@@ -14,9 +16,9 @@ import type { Word } from "./game";
 
 /** A companion on its way. left: maps until it is back; 0 waits to be welcomed. */
 export interface Trip { unit: string; star: number; kind: TripKind; left: number }
-/** field and food: what waits to be harvested. lessons: how many wait. met: how many of PLOTS were already welcomed. */
-export interface Village { levels: Partial<Record<PlotId, number>>; field: number; food: number; lessons: number; trips: Trip[]; met: number }
-export const newVillage = (): Village => ({ levels: {}, field: 0, food: 0, lessons: 1, trips: [], met: 0 });
+/** spoke: who already had a conversation since the last beaten map. field and food: what waits to be harvested. lessons: how many wait. met: how many of PLOTS were already welcomed. */
+export interface Village { levels: Partial<Record<PlotId, number>>; field: number; food: number; lessons: number; trips: Trip[]; met: number; spoke: PersonId[] }
+export const newVillage = (): Village => ({ levels: {}, field: 0, food: 0, lessons: 1, trips: [], met: 0, spoke: [] });
 
 /** Different maps with captured travelers that were beaten. */
 export const rescues = (p: Profile) => STAGES.filter(s => s.goal === "rescue" && p.cleared[s.id]).length;
@@ -35,6 +37,7 @@ export function passMap(p: Profile): number {
   const v = p.village, farm = plotLevel(p, "farm"), herbs = farm ? VILLAGE.herbs[farm - 1]! : 0; let back = 0;
   v.field = Math.max(v.field, Math.min(herbs * VILLAGE.fieldWaits, v.field + herbs)); if (farm >= VILLAGE.foodFrom) v.food = Math.min(VILLAGE.fieldWaits, v.food + 1);
   if (plotLevel(p, "school")) v.lessons = Math.min(VILLAGE.lessonsWait, v.lessons + 1);
+  v.spoke = [];
   for (const t of v.trips) if (t.left > 0 && --t.left === 0) back++;
   return back;
 }
@@ -80,7 +83,7 @@ const obj = (x: unknown) => (typeof x === "object" && x !== null && !Array.isArr
 export function readVillage(p: Profile, raw: unknown, store: unknown) {
   const r = obj(raw), v = (p.village = newVillage()), top = VILLAGE.herbs[PLOT_LEVELS - 1]! * VILLAGE.fieldWaits;
   for (const { id } of PLOTS) { const n = num(obj(r.levels)[id], PLOT_LEVELS); if (n) v.levels[id] = n; }
-  v.field = num(r.field, top); v.food = num(r.food, VILLAGE.fieldWaits); if (r.lessons !== undefined) v.lessons = num(r.lessons, VILLAGE.lessonsWait); v.met = num(r.met, PLOTS.length);
+  v.field = num(r.field, top); v.food = num(r.food, VILLAGE.fieldWaits); if (r.lessons !== undefined) v.lessons = num(r.lessons, VILLAGE.lessonsWait); v.met = num(r.met, PLOTS.length); v.spoke = readSpoke(r.spoke);
   for (const t of (Array.isArray(r.trips) ? r.trips : []).map(obj)) {
     const star = num(t.star, STARS), unit = String(t.unit); if (!unitById(unit) || !star) continue;
     if (typeof t.kind === "string" && t.kind in TRIPS && v.trips.length < tripSlots(p)) v.trips.push({ unit, star, kind: t.kind as TripKind, left: num(t.left, TRIPS[t.kind as TripKind].maps) }); else (p.units[unit] ??= [0, 0, 0, 0, 0])[star - 1]!++;
