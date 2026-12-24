@@ -3,8 +3,8 @@
 :root{--t:1;--line:4px solid var(--ink);
 --s1:14px;--s2:16px;--s3:19px;--s4:22px;--s5:28px;--s6:42px;--s7:60px;--s8:clamp(72px,17vw,132px);
 --r1:8px;--r2:12px;--r3:16px;--r4:24px;
---ink:#2a1a12;--wood:#3b2418;--deep:#5a3421;--soft:#6f4329;--sand:#f7e3b5;--sand2:#e8c98d;--cream:#fff1cc;--paper:#fffaf0;--dune:#d9b87f;--stone:#b9a184;--gold:#ffd35c;--orange:#f08a24;--orange2:#c9621a;--rust:#94440e;--teal:#1c807b;--teal2:#146662;--aqua:#2fb0a8;--red:#d5352a;--red2:#a3170d;--flame:#ff5a3c;--coral:#ff9d86;--rose:#f3a79b;--rose2:#d97a6c;--blush:#ffd3c2;--green:#8fd66f;--green2:#5a9a3c;--leaf:#1d6b22;--mint:#d9f0b0;--glow:#8ff08a;--blue:#3a6f8f;--blue2:#274d66;--silver:#cfe0e6;
---shade:rgba(42,26,18,.3);--veil:rgba(30,16,8,.62);--glass:rgba(42,26,18,.9);--glint:rgba(255,240,200,.15)}
+--ink:#2a1a12;--wood:#3b2418;--deep:#5a3421;--soft:#6f4329;--sand:#f7e3b5;--sand2:#e8c98d;--cream:#fff1cc;--paper:#fffaf0;--dune:#d9b87f;--stone:#b9a184;--gold:#ffd35c;--orange:#f08a24;--orange2:#c9621a;--rust:#94440e;--teal:#1c807b;--teal2:#146662;--aqua:#2fb0a8;--red:#d5352a;--red2:#a3170d;--flame:#ff5a3c;--coral:#ff9d86;--rose:#f3a79b;--rose2:#d97a6c;--blush:#ffd3c2;--green:#8fd66f;--green2:#5a9a3c;--leaf:#1d6b22;--mint:#d9f0b0;--glow:#8ff08a;--blue:#3a6f8f;--blue2:#274d66;--silver:#cfe0e6;--slot:#2b221c;--size:54px;
+--shade:rgba(42,26,18,.3);--veil:rgba(30,16,8,.62);--glass:rgba(42,26,18,.9);--glint:rgba(255,240,200,.15);--edge:rgba(255,240,200,.26)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);overscroll-behavior:none}
 body{color:var(--ink);font:700 var(--s2)/1.4 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -379,3 +379,28 @@ input::placeholder{color:var(--soft);opacity:1}
 @media(max-width:480px){.panel.tasks h2{font-size:var(--s4)}}
 .big .might small{zoom:.85}
 @media(max-width:480px){.big .talk header{gap:6px}.big .talk .face1{zoom:.75}.big .talk header h2{font-size:var(--s4)}.big .talk header h2 bdi{display:block;width:fit-content;margin:0}}
+
+/* 0.34: the fight bar. Every slot is the same quiet dark ground, the picture in it does the talking; orange is only for the attack.
+   A phone keeps round slots where the thumbs are. With a mouse one slim bar holds everything: slots left and right of the heart, stamina and XP as thin lines below. */
+.wing,.fill{display:contents}.mid,.thin{display:none}
+#hud .pad button,#hud .side button,#hud .callbox [data-call]{background:var(--slot);border:2px solid var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--cream)}#hud .side button{border-radius:var(--r2)}
+#hud .pad .attack{box-shadow:inset 0 0 0 3px var(--orange)}#hud .pad .potion{color:var(--coral)}#hud .pad .dodge{color:var(--aqua)}#hud .pad :is(.sup,.tool,.quiver){color:color-mix(in srgb,var(--c) 70%,#fff)}#hud .pad :is(.sup,.tool).on{box-shadow:inset 0 0 0 3px var(--gold)}
+#hud .pad em{border:0;min-width:20px;height:20px;padding:0 4px;background:var(--ink);color:var(--cream);line-height:20px;border-radius:var(--r2)}
+@media(pointer:coarse){#hud .pad :is(.tool,.quiver){border-radius:50%}#hud .pad em{right:-3px;top:-4px;z-index:1}#hud .pad button:has(em){z-index:1}.life{height:22px}.vigor{top:calc(max(10px,env(safe-area-inset-top)) + 25px);height:12px}.vigor b{display:none}.life,.vigor{border-width:2px}.who{padding-top:41px}}
+@media(pointer:fine){
+
+.pad{bottom:0;height:auto;display:grid;grid-template-columns:1fr 78px 1fr;gap:0;align-items:end}
+.wing{position:relative;display:flex;gap:6px;justify-self:end;padding:9px 18px 23px 12px;background:var(--glass);border-radius:var(--r2) 0 0 0}.wing.aft{justify-self:start;padding:9px 12px 23px 18px;border-radius:0 var(--r2) 0 0}
+.mid{display:grid;align-items:end;justify-items:center;align-self:stretch;padding-bottom:4px;background:var(--glass);color:var(--cream);font:800 var(--s1)/16px Nunito;white-space:nowrap}
+.thin{display:block;position:absolute;left:12px;right:18px;bottom:9px;height:6px;border-radius:var(--r1);background:var(--glint);overflow:hidden}.thin u{display:block;height:100%;border-radius:var(--r1);background:var(--aqua)}.thin.xp2{left:18px;right:12px}.xp2 u{background:var(--gold)}.spent .thin:not(.xp2){box-shadow:0 0 0 2px var(--flame)}
+.pad button,.pad .attack,.pad .dodge,.pad .potion,.pad .sup,.pad .tool,.pad .quiver{width:var(--size);height:var(--size);min-height:0;border-radius:var(--r1)}.pad .potion{order:-1}.pad button i{border-radius:0}.attack img{width:46px;height:46px}
+.pad .sup.none{display:grid!important}.sup.none>svg,.sup.none>img{opacity:.28}.sup.none em{display:none}
+.pad kbd{left:auto;top:auto;right:-2px;bottom:-2px;min-width:20px;padding:0 4px;border:0;border-radius:var(--r1) 0;background:var(--ink);color:var(--cream);font:800 var(--s1)/18px Nunito}
+#hud .pad em{right:3px;top:1px;bottom:auto;min-width:0;padding:0;background:none;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink),0 0 3px var(--ink)}
+.vigor,#hud:not(:has(.pad)) .life,#hud:has(.pad) .who{display:none}
+.life{left:50%;translate:-50% 0;bottom:20px;width:104px;height:94px;z-index:1;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.life::before,.life .fill{content:"";display:block;position:absolute;inset:0;background:var(--ink);clip-path:path("M52 92C22 66 2 50 2 28C2 12 14 2 28 2C39 2 47 8 52 17C57 8 65 2 76 2C90 2 102 12 102 28C102 50 82 66 52 92Z")}.life .fill{scale:.86;background:var(--slot)}.life i{background:var(--red)}.life::after{left:21px;top:17px;width:18px;height:10px;opacity:.45}.life b{padding-bottom:12px}
+#hud.low .life{box-shadow:none;filter:drop-shadow(0 0 12px var(--flame))}
+.side{bottom:12px}.team{bottom:200px}#hud:has([data-open=party]) .team{bottom:258px}.use{bottom:124px}.peril,#offer{bottom:132px}#hud:has(.use:not([hidden])) #offer{bottom:184px}}
+@media(pointer:fine) and (max-width:1000px){#hud{--size:44px}.wing{gap:4px}.attack img{width:38px;height:38px}}
+@media(max-width:620px){.banner.great b{font-size:var(--s6)}.banner.epic b,.banner.legend b{font-size:var(--s7)}}
