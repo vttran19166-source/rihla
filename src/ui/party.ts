@@ -1,4 +1,4 @@
-import { STAGES } from "../content/acts";
+import { placeName } from "../content/deep";
 import { PARTY } from "../content/balance";
 import type { Profile } from "../core/profile";
 import { Link } from "../net/link";
@@ -35,7 +35,7 @@ export class Party {
   get hosting() { return !this.link || !this.members.length || !!this.members.find(m => m.id === this.id)?.host; }
   get host() { return this.members.find(m => m.host)?.name ?? "The host"; }
   /** A place in words. */
-  static place(stage: number | null, stars = 0) { return `${stage === null ? "the camp" : STAGES[stage]!.name}${stars ? ` with ${stars} ★` : ""}`; }
+  static place(stage: number | null, stars = 0) { return `${stage === null ? "the camp" : placeName(stage)}${stars ? ` with ${stars} ★` : ""}`; }
   async look() { try { const r = await fetch("api/party", { signal: AbortSignal.timeout(5000) }); this.ready = r.ok && !!((await r.json()) as { rihla?: number }).rihla; } catch { this.ready = false; } this.onChange(); }
   get name() { return ALONE ? cleanName(recall("name")) : account.name; }
   nameOf(id: number) { return this.members.find(m => m.id === id)?.name ?? "A friend"; }

@@ -43,6 +43,8 @@ export function floorStage(floor: number): Stage {
 }
 /** A map of the story or a floor, by its number. */
 export const stageAt = (n: number): Stage | undefined => (n > DEEP.at && n <= DEEP.at + DEEP.most ? floorStage(n - DEEP.at) : STAGES[n]);
+/** How a map is called when friends talk about it. */
+export const placeName = (n: number) => { const s = stageAt(n); return s?.floor ? `${DEEP.name}, floor ${s.floor}` : s?.name ?? "a map"; };
 export const stageById = (id: string | null): Stage | undefined => { const m = /^deep-(\d{1,3})$/.exec(id ?? ""); return m && Number(m[1]) ? floorStage(Number(m[1])) : STAGES.find(s => s.id === id); };
 
 /* ---------- the number of a floor in Arabic ---------- */
