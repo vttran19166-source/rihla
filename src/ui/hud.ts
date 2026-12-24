@@ -21,6 +21,7 @@ import type { Controls } from "./input";
 import { Notices, readTime } from "../core/notices";
 import { isTouch } from "../platform/device";
 import { $, icon } from "./dom";
+import { LureBox } from "./lure";
 import { emblem, SUPPLY_ART } from "./icons";
 
 interface Offer { html: string; color: string; gain: number; still: () => boolean; take: () => void }
@@ -38,7 +39,7 @@ export class Hud {
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><button id="mini" data-open="area" aria-label="Open the map"><canvas width="300" height="220"></canvas>${icon("larger")}${key("area")}</button></div>
-      <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
+      <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i><em id="might" hidden></em></div><div id="lure" hidden></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
@@ -49,7 +50,7 @@ export class Hud {
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${emblem(s.id)}<i></i>${key(`skill${i}` as ActionId)}<span></span></button>`).join("")}
         <i class="thin"><u id="vigor2"></u></i></div><div class="mid" id="lv2"></div><div class="wing aft"><button class="dodge" data-tap="dodge" aria-label="Dodge">${emblem("dodge")}${key("dodge")}<em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion">${emblem("potion")}${key("potion")}<em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${emblem(SUPPLY_ART[s.id])}<i></i>${key(`supply${i}` as ActionId)}<em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${emblem(id)}<i></i>${key("tool")}<span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i>${key("arrows")}<em></em></button>` : ""}<i class="thin xp2"><u id="xp2"></u></i></div></div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
-    this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
+    this.lure = new LureBox($("#lure", this.root), game); this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
     this.mini = $<HTMLCanvasElement>("#mini canvas", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("[data-pack]", this.root).onclick = () => this.unpack(5); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
@@ -63,6 +64,7 @@ export class Hud {
   private get loaded() { const g = this.game, i = ARROWS.findIndex(a => a.id === g.profile.nock); return i >= 0 && g.hero.quiver[i]! > 0 ? i + 1 : 0; }
   /** The kind after the loaded one that is still at hand; after the last one plain arrows again. */
   private nextArrows() { const q = this.game.hero.quiver; if (!q.some(n => n)) return -1; for (let i = this.loaded; i < q.length; i++) if (q[i]! > 0) return i + 1; return 0; }
+  /** The leader who asks in Arabic. */ lure!: LureBox;
   private arrows = "";
   private paintArrows() {
     const b = this.root.querySelector<HTMLElement>("[data-arrows]"); if (!b) return; const q = this.game.hero.quiver, at = this.loaded, key = `${at} ${q.join()}`; if (key === this.arrows) return; this.arrows = key;
@@ -113,7 +115,7 @@ export class Hud {
       this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach((b, i) => { const n = h.belt[i] ?? 0, left = [h.fresh / BALANCE.staminaTime, h.strong / BALANCE.foodTime, h.sturdy / BALANCE.foodTime][i]!; b.classList.toggle("none", !n && left <= 0); b.classList.toggle("on", left > 0); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${left})`; const e = b.querySelector("em")!, t = String(n); if (e.textContent !== t) e.textContent = t; });
       s.tools.forEach((id, i) => { const b = this.root.querySelector<HTMLElement>(`.t${i}`), wait = h.toolWaits[i]!; if (!b) return; (b.querySelector("i") as HTMLElement).style.setProperty("--left", String(Math.min(1, wait / GADGET[id].wait))); b.classList.toggle("wait", wait > 0.05); b.classList.toggle("on", (id === "oil" ? h.oily : id === "plates" ? h.plated : id === "coffee" ? h.quick : id === "boots" ? h.swift : id === "bush" ? h.unseen : 0) > 0); b.classList.toggle("poor", h.vigor < GADGET[id].cost); const t = wait > 0.05 ? String(Math.ceil(wait)) : "", e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.paintArrows();
-      const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
+      const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; } this.lure.step(dt); const might = g.lure?.might ?? 0, m = $("#might", this.root); m.hidden = !might; this.set("might", `Stronger ${"▲".repeat(might)}`);
     } else this.set("goal", "Camp");
     const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", jar: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }

@@ -76,6 +76,7 @@ export class Room {
       case "i": { if (m.x || m.y || m.a || m.s >= 0 || m.d) seat.story &&= 0; seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; if (m.g >= 0) t.g = m.g; if (m.w >= 0) t.w = m.w; break; }
       case "ping": if (m.a) seat.idle = 0; seat.unsure = seat.unsure.filter(x => x.n > m.got); this.tell(seat, { k: "pong", c: m.c }); break;
       case "use": if (!this.game.finished) { this.game.me = p; if (!p.away && !p.hero.dead) this.game.use(); } break;
+      case "tell": this.game.me = p; if (!p.away) this.game.sayTo(m.n); break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
       case "gear": this.dress(seat, m.me); this.party(); break;
       case "go": {
@@ -142,7 +143,7 @@ export class Room {
     if (this.game.events.length) this.broadcast(); this.taught = false; for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
     this.game = new Game(stage === null ? null : STAGES[stage]!, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
     for (const s of this.seats) { s.input = null; s.lastOwn = ""; s.drops.clear(); this.game.enter(s.id, s.profile, s.name); if (!s.send) this.game.leave(s.id, true); }
-    for (const m of Object.values(this.rows)) m.clear(); for (const k of Object.values(this.known)) k.clear(); this.goal = ""; this.count = -1; this.left = 0;
+    for (const m of Object.values(this.rows)) m.clear(); for (const k of Object.values(this.known)) k.clear(); this.goal = this.lured = ""; this.count = -1; this.left = 0;
     // what nobody picked up goes back to its owner; without one it lies at the start of the next map
     const home = new Map<Seat, WireEvent[]>(); for (const d of gifts) { const s = this.seats.find(s => s.id === d.by && s.send); if (s) home.set(s, [...(home.get(s) ?? []), { k: "loot", item: d.item!, where: "bag", fresh: false, gift: true, p: s.id }]); else this.game.drops.push({ ...d, x: this.game.map.start.x, y: this.game.map.start.y, id: this.game.nextId++, t: 0 }); }
     this.changes(); this.party(); for (const s of this.seats) this.show(s, false); for (const [s, e] of home) this.tell(s, { k: "s", s: { t: r2(this.game.time) }, o: { e } });
@@ -155,8 +156,9 @@ export class Room {
   /** The whole map, for someone who just arrived. */
   private show(s: Seat, back: boolean) {
     const g = this.game; s.lastOwn = ""; s.drops.clear();
-    this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again });
+    this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated, ...(g.lure && { lu: g.lure }) }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again });
   }
+  private lured = "";
   private goalNow() { const g = this.game; return { ...g.goal, wave: g.wave, leaving: g.leaving > 0 ? 1 : 0 }; }
   private changed(map: Map<number, string>, rows: Row[]): { rows?: Row[]; gone?: number[] } {
     const out: Row[] = [], here = new Set<number>(); for (const r of rows) { const id = r[0] as number, text = r.join(); here.add(id); if (map.get(id) !== text) { map.set(id, text); out.push(r); } }
@@ -171,7 +173,7 @@ export class Room {
     const p = this.changed(this.rows.p, g.players.filter(p => !p.away).map(playerRow)), al = this.changed(this.rows.al, allies(g)); if (p.rows) s.p = p.rows; if (al.rows) s.al = al.rows; if (al.gone) s.ax = al.gone;
     if (ar.rows) s.ar = ar.rows; if (ar.gone) s.arx = ar.gone; if (sh.rows) s.sh = sh.rows; if (sh.gone) s.shx = sh.gone;
     const used = g.map.things.flatMap((t, i) => (t.used && !this.known.used.has(i) ? [i] : [])); if (used.length) { s.u = used; for (const i of used) this.known.used.add(i); }
-    const goal = JSON.stringify(this.goalNow()); if (goal !== this.goal) { this.goal = goal; s.g = this.goalNow(); } if (g.defeated !== this.count) s.n = this.count = g.defeated;
+    const goal = JSON.stringify(this.goalNow()); if (goal !== this.goal) { this.goal = goal; s.g = this.goalNow(); } if (g.defeated !== this.count) s.n = this.count = g.defeated; const lure = g.lure ? JSON.stringify(g.lure) : ""; if (lure !== this.lured) { this.lured = lure; if (g.lure) s.lu = g.lure; }
     return s;
   }
   private own(s: Seat, events: WireEvent[]): Own {

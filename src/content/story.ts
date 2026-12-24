@@ -182,6 +182,8 @@ export const SCENES: StoryScene[] = [
     ["boss2", "أَنَا تَحْتَك!", "I am under you!", "shake; wait 0.5; show boss2; shake; sound slam; hop hero; hop falconer"],
     ["boss2", "هَذِهِ أَرْضِي أَنَا!", "This is my land!", "hop boss2"],
     ["falconer", "كُنْتَ جَزَرَةً طَيِّبَة.", "You were a good carrot."],
+    ["boss2", "أَيْنَ الْمِفْتَاح؟", "Where is the key?", "turn boss2; wait 0.6; turn boss2"],
+    ["falconer", "هُنَاكَ حُفْرَةٌ كَبِيرَة.", "There is a big pit.", "hop falconer"],
     ["boss2", "كُنْتُ عَطْشَان. الْآنَ أَنَا غَاضِب!", "I was thirsty. Now I am angry!", "strike boss2; wait 0.35; shake; sound roar"],
   ]),
   after("canyon-6", "The smallest plant", "hero -0.6, falconer 0.4, golem -1.7", "key 1.1 0.55, puddle 1.5 0.4, crop 2.2 0.1", [
