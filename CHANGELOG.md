@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.1
+The game starts again by itself after an update.
+- When a part of the game does not arrive, for example because an update is just going live, the game tries again by itself up to three times. Before, it said "This browser could not start the game", and in that browser it could keep saying so after a reload.
+- If it still does not start, the message says what is wrong and has a button to try again. It no longer blames the browser.
+
 ## 0.28.0
 Arabic taught the way strong research says it stays best.
 - **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.

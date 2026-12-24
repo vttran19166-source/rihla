@@ -14,6 +14,9 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 
 **The one rule:** `core` never imports from `render`, `ui` or `platform`. That is why a bot can play the story in seconds, and why the same rules can later run in an app or on a server.
 
+## Start
+Every publish gives the scripts in `/assets/` new names and removes the old ones, so a page that opens just then can miss a part. Browsers also keep a "not found" there for a year, because `public/_headers` covers those answers too. The small script in `index.html` therefore asks for all parts anew (`cache: "reload"`) and reloads, at most three times, and then says what is wrong. It is in the page and not in the game, so that it works when the game does not arrive. `src/platform/startup.ts` tells a missing part from a fault.
+
 ## One moment of play
 `App.frame` reads `Controls` → `Game.step(1/60, input)` changes the state and adds **events** (`hit`, `drop`, `level`…) → `Scene.react` and the sounds answer to events → `Scene.render` draws the state → `Hud.update`.
 

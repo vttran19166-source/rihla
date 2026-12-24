@@ -85,7 +85,7 @@ export class App {
   async start() {
     applyText();
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
-    await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
+    await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove(); (window as { startWorked?: () => void }).startWorked?.();
     if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
     if (!this.profile.hero && this.profile.arabic === null) await this.askArabic();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
