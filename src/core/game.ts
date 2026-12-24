@@ -3,7 +3,7 @@ import { STAR, STAR_STEPS, starsOf, type TwistId } from "../content/twists";
 import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./gadgets";
 import { STURDY } from "../content/heroes";
 import { ACTS, GOAL_TEXT, type Stage } from "../content/acts";
-import { BALANCE, COMEBACK, growth, PARTY } from "../content/balance";
+import { BALANCE, COMEBACK, growth, landOf, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
 import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
@@ -79,6 +79,9 @@ export class Game {
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
   /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
+  /** How hard this region is. */ get land() { return landOf(this.stage?.act, this.tier); }
+  /** What a plain raider of this map does with one hit: traps, kegs and the weather are measured by it. */
+  private get blow() { return BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * this.land.damage; }
   twist(id: TwistId) { return this.twists.includes(id); }
   goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
@@ -138,9 +141,9 @@ export class Game {
 
   addFoe(s: FoeSpot, awake = false): FoeState {
     const boss = s.boss ? BOSSES[s.foe]! : null, def = boss ? BOSS_BODY(boss) : FOES[s.foe]!, special = !!s.trait, k = growth(this.level);
-    const longer = 1 + (this.level - 1) * (boss ? BALANCE.bossHealthMore : BALANCE.foeHealthMore), health = Math.round((boss ? BALANCE.bossHealth * boss.hp : BALANCE.foeHealth * def.hp * (special ? BALANCE.eliteHealth : s.sack ? BALANCE.sackHealth : 1)) * k * longer * (this.twist("tough") ? 1.5 : 1));
+    const longer = 1 + (this.level - 1) * (boss ? BALANCE.bossHealthMore : BALANCE.foeHealthMore), health = Math.round((boss ? BALANCE.bossHealth * boss.hp : BALANCE.foeHealth * this.land.health * def.hp * (special ? BALANCE.eliteHealth : s.sack ? BALANCE.sackHealth : 1)) * k * longer * (this.twist("tough") ? 1.5 : 1));
     const f: FoeState = {
-      id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
+      id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * this.land.damage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
       speed: s.sack ? BALANCE.sackSpeed : def.speed * (s.trait === "swift" ? 1.35 : 1) * (this.twist("fast") ? 1.2 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : def.trick === "shell" ? health * 0.3 : boss?.id === "boss0" ? health * 0.16 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
       stun: 0, slow: 0, slowTime: 0, burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0,
     };
@@ -457,7 +460,7 @@ export class Game {
   /** A hit on a keg of pepper lights it: a moment later it bursts, for raiders and heroes alike. */
   private light(t: Thing) {
     if (t.used || this.ghost) return; t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "keg" });
-    this.addArea({ shape: "circle", x: t.x, y: t.y, r: 2.6, wait: 0.9, damage: BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * BALANCE.kegDamage, by: "foe", from: 0, look: "keg", angle: 0, width: 0, t: 0, life: 0, tick: 0, slow: 0, push: 1 });
+    this.addArea({ shape: "circle", x: t.x, y: t.y, r: 2.6, wait: 0.9, damage: this.blow * BALANCE.kegDamage, by: "foe", from: 0, look: "keg", angle: 0, width: 0, t: 0, life: 0, tick: 0, slow: 0, push: 1 });
   }
   private lightIn(a: Pick<Area, "shape" | "x" | "y" | "angle" | "r" | "width">) { for (const t of this.map.things) if (t.type === "keg" && !t.used && inArea(a, t.x, t.y, 0.3)) this.light(t); }
 
@@ -540,7 +543,7 @@ export class Game {
   private giveXp(xp: number) {
     // maps far below the hero teach little, and maps far above it not more than it can use
     const gap = this.save.level - this.level, base = this.lootLevel < this.level ? (BALANCE.xpBase + BALANCE.xpPerLevel * this.lootLevel) / (BALANCE.xpBase + BALANCE.xpPerLevel * this.level) : 1;
-    const n = Math.round(xp * base * (gap > 4 ? Math.max(0.1, 1 - (gap - 4) * 0.18) : 1)); this.emit({ k: "xp", n }); this.gain(n);
+    const n = Math.round(xp * base * (this.stage ? this.land.xp : 1) * (gap > 4 ? Math.max(0.1, 1 - (gap - 4) * 0.18) : 1)); this.emit({ k: "xp", n }); this.gain(n);
   }
   protected gain(n: number) {
     if (!gainXp(this.save, n)) return;
@@ -800,7 +803,7 @@ export class Game {
     const up = this.standing(); if (up.length > 1) this.me = pick(up, this.rng);
     const h = this.hero, act = this.stage.act; this.hazardWait = 1;
     if (!this.foes.some(f => f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) < 9)) return;
-    this.hazardWait = 7 + this.rng() * 5; const damage = BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore);
+    this.hazardWait = 7 + this.rng() * 5; const damage = this.blow;
     const put = (a: Partial<Area> & Pick<Area, "shape" | "x" | "y" | "r" | "wait" | "look">) => this.addArea({ angle: 0, width: 0, t: 0, damage, by: "foe", from: 0, life: 0, tick: 0, slow: 0, push: 0, ...a });
     const around = (d: number) => { const a = this.rng() * TAU, s = this.rng() * d; return { x: h.x + Math.cos(a) * s, y: h.y + Math.sin(a) * s }; };
     if (act === 1) { const angle = this.rng() * TAU; put({ shape: "line", x: h.x - Math.cos(angle) * 6, y: h.y - Math.sin(angle) * 6, angle, r: 12, width: 2.4, wait: 1.3, look: "warn", damage: damage * 0.6, push: 2 }); this.emit({ k: "say", text: "A gust of sand!" }); }
@@ -810,7 +813,7 @@ export class Game {
   }
   /** Plates in the ground go off by the clock, one after the other, while someone is near; hidden raiders jump out once. */
   private stepTraps(dt: number) {
-    if (!this.stage) return; const up = this.standing(), near = (s: Spot, r: number) => up.some(({ hero: h }) => Math.hypot(h.x - s.x, h.y - s.y) < r), hit = BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * BALANCE.trapDamage, every = BALANCE.trapEvery / (this.twist("traps") ? 2 : 1);
+    if (!this.stage) return; const up = this.standing(), near = (s: Spot, r: number) => up.some(({ hero: h }) => Math.hypot(h.x - s.x, h.y - s.y) < r), hit = this.blow * BALANCE.trapDamage, every = BALANCE.trapEvery / (this.twist("traps") ? 2 : 1);
     for (const p of this.map.props) {
       if (p.type !== "spikes" && p.type !== "vent") continue; const at = (p.look / 3) * every, now = Math.floor((this.time + at) / every);
       if (now === Math.floor((this.time - dt + at) / every) || !near(p, 9)) continue;

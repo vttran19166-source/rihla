@@ -57,6 +57,11 @@ export const BALANCE = {
 export const growth = (level: number) => BALANCE.growth ** (level - 1);
 /** Everyone fell in front of a leader: right answers each player needs to stand up again, health potions they have then at least, and seconds nothing can hurt them. */
 export const COMEBACK = { words: 10, potions: 1, safe: 3 } as const;
+/** Regions that are harder than their level says, on the first journey. */
+export interface Land { /** Health and damage of raiders, not of leaders. */ health: number; damage: number; /** Part of the experience. */ xp: number; /** Hero level asked for, above the level of the map: the same for every map of the region. */ need?: number }
+const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
+const LANDS: Record<number, Land> = { 1: { health: 1.4, damage: 1.45, xp: 0.36, need: 3 }, 2: { health: 1.55, damage: 1.5, xp: 0.36, need: 3 } };
+export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
 /** Playing together. */
 export const PARTY = {
   max: 6,

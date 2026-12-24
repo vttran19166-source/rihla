@@ -1,3 +1,4 @@
+import { landOf } from "./balance";
 export type Goal = "road" | "rescue" | "hunt" | "waves" | "boss";
 export type Layout = "road" | "ring" | "cross" | "arena" | "maze";
 /** What lies around the land: a drop, water, high walls or a dense wood. */
@@ -67,7 +68,7 @@ export const ACTS: Act[] = [
       { name: "Overlord's Hall", ar: "قَاعَة الزَّعِيم", goal: "boss", layout: "cross", size: 8, around: "walls", rooms: ["court", "hall"], sets: ["towers", "fountain"], weather: "embers" }] },
 ];
 /** The level a hero needs before a map opens. Maps that were beaten once stay open. */
-export const needLevel = (s: Stage, tier: number) => (s.index < 1 && !tier ? 1 : s.level + NEED[s.map]! + [0, 30, 60][tier]!);
+export const needLevel = (s: Stage, tier: number) => (s.index < 1 && !tier ? 1 : s.level + (landOf(s.act, tier).need ?? NEED[s.map]!) + [0, 30, 60][tier]!);
 const NEED = [1, 1, 1, 2, 2, 3];
 /** The plans above count the main places; so many times more rooms are built. */
 const LENGTH = 1.75;

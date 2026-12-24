@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { needLevel, STAGES } from "../src/content/acts";
-import { BALANCE } from "../src/content/balance";
+import { BALANCE, landOf } from "../src/content/balance";
 import { STOCK_MAX, SUPPLY, supplyGold } from "../src/content/supplies";
 import { BOUNTIES, bountyDone, bountyPay, claim, fillBoard, track } from "../src/core/bounties";
 import { Game, noInput, type Input } from "../src/core/game";
@@ -81,4 +81,18 @@ it("an old save keeps its places in the bag and gets the new things", () => {
   const p = readProfile(old); expect(p.bagSize).toBe(BAG_MAX); expect(p.herbs).toBeGreaterThan(0); expect(p.stock.health).toBe(0); expect(p.bounties).toEqual([]); expect(p.heroes.archer.practice).toEqual({});
   p.bagSize = 30; p.stock.guard = 999; p.herbs = 55; p.heroes.archer.practice = { [Object.keys(p.heroes.archer.practice)[0] ?? "nonsense"]: 5 }; p.heroes.archer.worn.weapon!.wear = 40; fillBoard(p, seeded(1)); const q = readProfile(JSON.parse(JSON.stringify(p)));
   expect(q.bagSize).toBe(30); expect(q.stock.guard).toBe(STOCK_MAX); expect(q.herbs).toBe(55); expect(q.heroes.archer.practice).toEqual({}); expect(q.heroes.archer.worn.weapon!.wear).toBe(40); expect(q.bounties).toEqual(p.bounties);
+});
+
+describe("Sea of Dunes and Red Canyon ask for more", () => {
+  const hard = STAGES.filter(s => s.act === 1 || s.act === 2);
+  it("every map there asks for one level more than the one before it", () => { for (const s of hard) expect(needLevel(s, 0)).toBe(s.level + 3); });
+  it("raiders are stronger and teach less, but only in these regions and on the first journey", () => {
+    for (const s of STAGES) for (const tier of [0, 1, 2]) {
+      const l = landOf(s.act, tier); if (hard.includes(s) && !tier) { expect(l.health).toBeGreaterThan(1); expect(l.damage).toBeGreaterThan(1); expect(l.xp).toBeLessThan(0.5); } else { expect(l).toEqual({ health: 1, damage: 1, xp: 1 }); }
+    }
+  });
+  it("a leader there keeps its strength", () => {
+    const at = (tier: number, boss: boolean) => { const g = new Game(STAGES[11]!, player(), tier, 1), f = g.addFoe({ x: 1, y: 1, foe: boss ? "boss1" : "lemon", pack: 1, boss }); return f.damage / (BALANCE.growth ** (g.level - 1) * (1 + (g.level - 1) * BALANCE.foeDamageMore)); };
+    expect(at(0, true)).toBeCloseTo(at(1, true)); expect(at(0, false) / at(1, false)).toBeCloseTo(landOf(1, 0).damage);
+  });
 });
