@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.0
+You see what your weapon does.
+- **Stunned raiders really look stunned:** they sink together, sway from side to side, and stars go around their head.
+- **Slowed raiders turn blue,** whatever slows them. A rope around the feet, sand, or knives in the way show where it comes from. Raiders on fire have flames on them.
+- **Life steal:** red drops of juice fly from the raider to you when a hit heals you. Stamina comes back as a blue-green wave, healing for companions as green drops.
+- **Every ability has its own sign.** In a fight small bits in its own shape and colour leave your weapon: drops, snowflakes, embers, sparks. The rind that absorbs damage stands around you as up to four green plates.
+- **Your weapon shines** when it has gathered strength, and when its next attack is the special one.
+- Cuts, soft spots, knives and the ropes of the cord bow can be seen too. Before, some of them had no picture at all.
+- In a party you see the marks on raiders and the abilities of your friends' weapons. Everyone needs the same version; the page updates by itself.
+- With many raiders, or on a slow phone, the small bits are left out and the signs stay. With "reduce motion" on your device the signs stand still.
+
 ## 0.32.0
 Your finds and your heroes at a glance.
 - **The bag shows your items first.** On a phone about 25 of them are on the first screen; before, there were none until you scrolled. Your hero and what you wear are a strip above them. Tap the number of your power for your strengths and sets.
