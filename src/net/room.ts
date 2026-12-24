@@ -1,4 +1,5 @@
 import { STAGES } from "../content/acts";
+import { ARROWS } from "../content/arrows";
 import { PARTY } from "../content/balance";
 import { UNITS } from "../content/units";
 import { Game, noInput, type GameEvent, type Input } from "../core/game";
@@ -12,7 +13,7 @@ const STEP = 1 / 60;
 export const TIMES = { back: 45, silent: 1.5, idle: 600, travel: 5, /** Without an answer to the words of the gate, until the others stop waiting. */ learn: 90, /** A player who watches the story is safe, at most this long and once on a map. */ story: 120 } as const;
 interface Seat {
   id: number; key: string; name: string; profile: Profile; send: ((text: string) => void) | null; close: (() => void) | null;
-  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null;
+  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; w: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null;
 }
 /** One party. It runs the real game; players send what they do and get back what happened. It knows nothing about sockets or Cloudflare. */
 export class Room {
@@ -30,7 +31,7 @@ export class Room {
     let seat = m.key ? this.seats.find(s => s.key === m.key) : undefined;
     if (seat) { const old = seat.close; seat.send = null; old?.(); } else if (this.seats.length >= PARTY.max) { const gone = this.seats.find(s => !s.send); if (!gone) return no("full"); this.remove(gone); }
     const profile = fairProfile(m.me);
-    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0, story: null }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
+    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0, story: null }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
     else { seat.profile = this.game.playerOf(seat.id)!.profile; this.game.back(seat.id); this.dress(seat, m.me); }
     Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0, words: profile.lesson.length, held: 0 });
     this.tell(seat, { k: "welcome", id: seat.id, key: seat.key, code: this.code }); this.party(); this.show(seat); return seat;
@@ -44,9 +45,9 @@ export class Room {
     // far more than anyone can press: not a player
     if ((seat.budget -= 1) < 0) { const c = seat.close; if (c) { this.drop(seat, c); c(); } return; }
     const m = readMessage(raw), p = this.game.playerOf(seat.id); if (!m || !p) return;
-    seat.quiet = 0; if (m.k !== "ping" && !(m.k === "i" && !m.x && !m.y && !m.a && m.s < 0 && !m.d && !m.p && m.q < 0 && m.g < 0 && m.u < 0)) seat.idle = 0;
+    seat.quiet = 0; if (m.k !== "ping" && !(m.k === "i" && !m.x && !m.y && !m.a && m.s < 0 && !m.d && !m.p && m.q < 0 && m.g < 0 && m.w < 0 && m.u < 0)) seat.idle = 0;
     switch (m.k) {
-      case "i": { if (m.x || m.y || m.a || m.s >= 0 || m.d) seat.story &&= 0; seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; if (m.g >= 0) t.g = m.g; break; }
+      case "i": { if (m.x || m.y || m.a || m.s >= 0 || m.d) seat.story &&= 0; seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; if (m.g >= 0) t.g = m.g; if (m.w >= 0) t.w = m.w; break; }
       case "ping": this.tell(seat, m.k === "ping" ? { k: "pong", c: m.c } : (m as never)); break;
       case "use": if (!this.game.finished) { this.game.me = p; if (!p.away && !p.hero.dead) this.game.use(); } break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
@@ -94,9 +95,9 @@ export class Room {
   }
   private inputOf(p: Player): Input {
     const s = this.seats.find(s => s.id === p.id), m = s?.input; if (!s || !m || s.quiet > TIMES.silent) { p.order = null; return noInput(); }
-    const t = s.tap; s.tap = { s: -1, d: false, p: false, q: -1, g: -1, u: -1 }; const aim = m.aim && { x: m.aim[0], y: m.aim[1] };
+    const t = s.tap; s.tap = { s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1 }; const aim = m.aim && { x: m.aim[0], y: m.aim[1] };
     p.order = m.foe ? { x: 0, y: 0, foe: m.foe, thing: null, way: null, wayX: 0, wayY: 0, wait: 0 } : null;
-    return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, supply: t.q, tool: t.g, unit: t.u, aim };
+    return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, supply: t.q, tool: t.g, load: t.w, unit: t.u, aim };
   }
   start(stage: number | null, tier: number, tw: TwistId[] = []) {
     if (this.game.events.length) this.broadcast(); this.taught = false; for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
@@ -158,7 +159,7 @@ const newFoe = (f: Game["foes"][number]): Row => [f.id, KINDS.indexOf(f.boss ? f
 const foeRow = (f: Game["foes"][number]): Row => [f.id, r2(f.x), r2(f.y), Math.max(1, Math.ceil((f.health / f.max) * 1000)), STATES.indexOf(f.state), bits(f.face > 0, f.moving, f.stun > 0, f.slow > 0, f.angry, f.guard > 0, f.hidden, f.bare, !!f.loot, f.act === "roll") | (f.def.trick === "shield" ? (Math.round(f.look / (Math.PI / 8)) & 15) << 10 : 0)];
 const playerRow = (p: Player): Row => { const h = p.hero; return [p.id, r2(h.x), r2(h.y), bits(h.face > 0, h.moving, h.dodge > 0, h.spin > 0, h.ward > 0, h.dead, h.close, !!p.word), Math.ceil(h.health), p.sheet.health, Math.ceil(h.down), Math.round(h.help * 20) / 20]; };
 const areaRow = (a: Game["areas"][number]): Row => [a.id, SHAPES.indexOf(a.shape), r2(a.x), r2(a.y), r2(a.angle), r2(a.r), r2(a.width), r2(a.t), r2(a.wait), a.by === "foe" ? 1 : 0, r2(a.life), LOOKS.indexOf(a.look), a.owner];
-const shotRow = (s: Game["shots"][number]): Row => [s.id, r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), r2(s.left), s.by === "foe" ? 1 : 0, SHOTS.indexOf(s.look), s.back ? 1 : 0, s.owner];
+const shotRow = (s: Game["shots"][number]): Row => [s.id, r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), r2(s.left), s.by === "foe" ? 1 : 0, SHOTS.indexOf(s.look), s.back ? 1 : 0, s.owner, ARROWS.findIndex(a => a.id === s.tip)];
 /** key: player × 10 + place in the team. */
 const allies = (g: Game): Row[] => g.players.filter(p => !p.away).flatMap(p => p.allies.map((a, i) => [p.id * 10 + i, UNITS.indexOf(a.kind), a.star, r2(a.x), r2(a.y), bits(a.face > 0, a.moving, a.state === "wind", a.act > 0, !!a.rush, a.rally > 0), Math.ceil((a.health / a.max) * 100), until(g.time, a.wait), until(g.time, a.down)]));
-const ownRow = (p: Player, t: number, n: number) => { const h = p.hero; return [n, r2(h.x), r2(h.y), Math.floor(h.vigor), h.potions, until(t, h.potionWait), h.dodges, h.dodges < p.charges ? until(t, h.dodgeWait) : 0, ...h.waits.map(w => until(t, w)), until(t, h.momentum), h.rush, h.rhythm, Math.floor(h.health), ...h.belt, until(t, h.drinkWait), until(t, h.fresh), until(t, h.strong), until(t, h.sturdy), ...h.toolWaits.map(w => until(t, w)), until(t, h.focus), Math.ceil(h.shell), h.rising]; };
+const ownRow = (p: Player, t: number, n: number) => { const h = p.hero; return [n, r2(h.x), r2(h.y), Math.floor(h.vigor), h.potions, until(t, h.potionWait), h.dodges, h.dodges < p.charges ? until(t, h.dodgeWait) : 0, ...h.waits.map(w => until(t, w)), until(t, h.momentum), h.rush, h.rhythm, Math.floor(h.health), ...h.belt, until(t, h.drinkWait), until(t, h.fresh), until(t, h.strong), until(t, h.sturdy), ...h.toolWaits.map(w => until(t, w)), until(t, h.focus), Math.ceil(h.shell), h.rising, ...h.quiver]; };

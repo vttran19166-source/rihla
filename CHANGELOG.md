@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+- **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
+- **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.
+- **Load them before you leave, or change in a fight** with the new arrow button (Y on a keyboard). An arrow is only used when a raider is in its way.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
 - **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.
