@@ -11,6 +11,7 @@ import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, arm
 import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, takeCover, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
 import type { Skill } from "../content/heroes";
+import { slowOfArea, slowOfArm, type SlowBy } from "./marks";
 import { bigHurt, bigPace } from "./moments";
 import { CHAIN_TIME, EDGES, homesOn } from "../content/weapons";
 import type { PowerId } from "../content/items";
@@ -44,7 +45,7 @@ export interface HeroState {
 export interface FoeState {
   id: number; def: Foe; boss: Boss | null; name: string; x: number; y: number; health: number; max: number; damage: number; speed: number; r: number; size: number; face: 1 | -1;
   state: "sleep" | "walk" | "wind" | "dash" | "rest"; t: number; angle: number; guard: number; trait: Trait | null; captain: boolean; pack: number;
-  stun: number; slow: number; slowTime: number; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number; /** Where a leader lands. */ leapX: number; leapY: number; /** Runs away with loot: seconds until it is gone; 0 for all others. */ sack: number;
+  stun: number; slow: number; slowTime: number; /** What slows it, for the picture. */ slowBy: SlowBy; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number; /** Where a leader lands. */ leapX: number; leapY: number; /** Runs away with loot: seconds until it is gone; 0 for all others. */ sack: number;
   /** For its trick: a count, seconds until the next time, what it is doing now, under the ground, armor or shell gone, which way its shield points, and stolen gold with the seconds it still runs. */ n: number; cool: number; act: string; hidden: boolean; bare: boolean; look: number; loot: { gold: number; owner: number } | null; run: number; /** Javelins that are stuck in it. */ stuck: number;
   /** Marks of the weapons in arms.ts: cracks, how much each adds in percent and how long; cuts, damage of each in a second, how long and by whom; seconds that it is tied to others or has a soft spot. */ crack: number; crackPart: number; crackTime: number; cracked: boolean; cuts: number; cut: number; cutTime: number; cutBy: number; tied: number; soft: number; /** Throwing knives in it, and seconds that it is nailed to the ground. */ pins: number; nailed: number;
 }
@@ -54,7 +55,7 @@ export interface Shot { id: number; owner: number; x: number; y: number; vx: num
 export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot; 0: put down by a player, for anyone. */ owner: number; id: number; /** Who put it down, and whether that player has walked away from it since. */ by?: number; off?: boolean }
 /** p: the player it is about. own: comes straight from a move of that player, who has already seen it. */
 export type GameEvent = { p?: number; own?: boolean } & (
-  | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | { k: "blocked"; x: number; y: number }
+  | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | /** A hit gave the hero something back, from a raider at this place: health, stamina, or health for the companions. */ { k: "gain"; what: "life" | "breath" | "allies"; x: number; y: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
@@ -155,7 +156,7 @@ export class Game {
     const f: FoeState = {
       id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * this.land.damage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
       speed: s.sack ? BALANCE.sackSpeed : def.speed * (s.trait === "swift" ? 1.35 : 1) * (this.twist("fast") ? 1.2 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : def.trick === "shell" ? health * 0.3 : boss?.id === "boss0" ? health * 0.16 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
-      stun: 0, slow: 0, slowTime: 0, burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, pins: 0, nailed: 0,
+      stun: 0, slow: 0, slowTime: 0, slowBy: "", burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, pins: 0, nailed: 0,
     };
     if (this.crowd > 1) { const m = 1 + (boss ? PARTY.bossHealth : PARTY.foeHealth) * (this.crowd - 1); f.health = f.max = Math.round(health * m); f.guard *= m; f.damage *= 1 + PARTY.foeDamage * (this.crowd - 1); }
     this.foes.push(f); return f;
@@ -336,7 +337,7 @@ export class Game {
         const tip = arm === "spear" && Math.hypot(f.x - h.x, f.y - h.y) - f.r > range * 0.5 ? 1 + v / 100 : 1;
         this.hitFoe(f, damage * power * tip, { ...k, ...extra, ...(arm === "long" && this.me.blows % 4 === 0 && { stun: v }), ...(arm === "knives" && { slow: v / 100 }), ...(arm === "crook" && k.push! < 0 && Math.hypot(f.x - h.x, f.y - h.y) - f.r < 1.1 && { push: 0 }) }, !basic); hits++;
       }
-      if (hits && arm === "twin") this.heal(this.sheet.health * v / 100, false);
+      if (hits && arm === "twin") this.drain(struck[0]!, this.sheet.health * v / 100);
       if (hits && basic) { this.gainVigor(); if (this.kind.id === "wanderer") { h.rhythm = Math.min(8, h.rhythm + 1); h.rhythmTime = 2.5; } }
       return hits;
     };
@@ -421,7 +422,7 @@ export class Game {
     const h = this.hero, id = this.me.edge.id, at = { x: h.x + Math.cos(angle) * far, y: h.y + Math.sin(angle) * far }, near = (r: number, n: number) => this.foes.filter(f => !f.gone && Math.hypot(f.x - at.x, f.y - at.y) < r + f.r).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).slice(0, n);
     const calm = { angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 } as const;
     this.emit({ k: "edge", e: EDGES.indexOf(this.me.edge), ...at, angle, own: true });
-    if (id === "water") { for (const f of near(1.6, 9)) this.hitFoe(f, damage * 0.3, { slow: 0.4 }, true, true); this.heal(this.sheet.health * 0.008, false); }
+    if (id === "water") { for (const f of near(1.6, 9)) this.hitFoe(f, damage * 0.3, { slow: 0.4, by: "" }, true, true); this.heal(this.sheet.health * 0.008, false); }
     if (id === "sand") this.field(at.x, at.y, 1.25, 1.8, damage * 0.12, 0.35, "sand");
     if (id === "mirror") this.shoot(h.x, h.y, angle, 13, 6.5, 0.5, damage * 0.5, "hero", "wave", true, 0, true);
     if (id === "stone") this.addArea({ ...calm, shape: "circle", ...at, r: 1.5, wait: 0.32, damage: damage * 0.5, look: "sand" });
@@ -452,6 +453,8 @@ export class Game {
   /** Standing friends of this player that are close by. */
   private eachFriend(range: number, run: (p: Player) => void) { const me = this.me, h = this.hero; if (this.players.length > 1) this.each(run, this.standing().filter(p => p !== me && Math.hypot(p.hero.x - h.x, p.hero.y - h.y) < range)); }
   private gainVigor() { this.hero.vigor = Math.min(BALANCE.vigorMax, this.hero.vigor + BALANCE.vigorPerHit); }
+  /** Health that comes out of a raider: seen on its way, without a number. */
+  drain(f: Spot, n: number) { const was = this.hero.health; this.heal(n, false); if (this.hero.health > was) this.emit({ k: "gain", what: "life", x: f.x, y: f.y }); }
   heal(n: number, show = true) { if (this.ghost) return; const h = this.hero, gain = Math.min(this.sheet.health - h.health, n); h.health += gain; if (show && gain >= 1) this.emit({ k: "heal", n: Math.round(gain) }); }
   private drink() {
     if (this.ghost) return;
@@ -526,7 +529,7 @@ export class Game {
   private lightIn(a: Pick<Area, "shape" | "x" | "y" | "angle" | "r" | "width">) { for (const t of this.map.things) if (t.type === "keg" && !t.used && inArea(a, t.x, t.y, 0.3)) this.light(t); }
 
   /* ---------- hitting ---------- */
-  hitFoe(f: FoeState, amount: number, k: Pick<Skill, "stun" | "slow" | "burn" | "push"> | null, skill: boolean, chained = false, ally = false) {
+  hitFoe(f: FoeState, amount: number, k: (Pick<Skill, "stun" | "slow" | "burn" | "push"> & { by?: SlowBy }) | null, skill: boolean, chained = false, ally = false) {
     if (f.gone || f.hidden || this.ghost) return;
     this.wake(f);
     const s = this.sheet, crit = this.rng() * 100 < s.crit || (!ally && this.hero.focus > 0);
@@ -556,19 +559,19 @@ export class Game {
     n = Math.max(1, Math.round(n)); f.health -= n; f.flash = 0.12;
     this.emit({ k: "hit", x: f.x, y: f.y, n, crit, foe: f.id });
     if (!skill && !ally && !chained) {
-      const h = this.hero; if (this.has("leech")) this.heal(Math.min(n * 0.04, s.health * 0.02), false);
+      const h = this.hero; if (this.has("leech")) this.drain(f, Math.min(n * 0.04, s.health * 0.02));
       if (this.has("rising")) { h.rising = Math.min(10, h.rising + 1); h.risingTime = 3; }
       if (this.has("absorb") && ++this.me.rind % 5 === 0) h.shell = Math.max(h.shell, Math.min(s.health * 0.2, h.shell + s.health * 0.05));
       if (this.has("fist") && this.rng() < 0.1) k = { ...k, stun: Math.max(0.8, k?.stun ?? 0) };
     }
     if (!ally && !chained) { if (!skill) armHit(this, f, amount); armShare(this, f, amount, !skill); }
-    if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25 };
+    if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25, by: "" };
     if (crit && !ally && !chained) { if (this.has("embers")) k = { ...k, burn: Math.max(0.5, k?.burn ?? 0) }; if (this.has("u-smith")) for (let i = 0; i < 4; i++) this.hero.waits[i] = Math.max(0, this.hero.waits[i]! - 0.5); }
     if (k) {
       const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1;
       // leaders cannot be stunned: with a few players they would hardly ever get to strike
       if (k.stun && !f.boss) { f.stun = Math.max(f.stun, k.stun * tough); if (f.state === "wind") this.stopFoe(f); }
-      if (k.slow) { f.slow = k.slow * tough; f.slowTime = 1.5; }
+      if (k.slow) { f.slow = k.slow * tough; f.slowTime = 1.5; f.slowBy = k.by ?? (skill ? "sand" : slowOfArm(this.arm.id)); }
       if (k.burn) { f.burn = (amount * k.burn) / 3; f.burnTime = 3; }
       if (k.push) { const a = Math.atan2(f.y - this.hero.y, f.x - this.hero.x); f.pushX = Math.cos(a) * k.push * 9 * tough; f.pushY = Math.sin(a) * k.push * 9 * tough; }
     }
@@ -826,12 +829,12 @@ export class Game {
       if (a.look === "flag") continue;
       if (a.look === "bees") {
         const o = this.me.hero; if (o.dead) { a.done = true; continue; } a.x = o.x; a.y = o.y;
-        for (const f of swarm(this.foes, a)) this.hitFoe(f, a.damage, { slow: a.slow }, true, true); continue;
+        for (const f of swarm(this.foes, a)) this.hitFoe(f, a.damage, { slow: a.slow, by: "" }, true, true); continue;
       }
       if (a.look === "kettle") { this.each(({ hero: h }) => { if (inArea(a, h.x, h.y, 0)) this.heal(this.sheet.health * a.heal! * 0.5, false); for (const o of this.allies) if (o.down <= 0 && inArea(a, o.x, o.y, 0)) o.health = Math.min(o.max, o.health + o.max * a.heal! * 0.5); }); continue; }
       if (a.look === "catapult") { a.tick = TOOL.stoneEvery; const f = this.foes.filter(f => !f.gone && !f.hidden && f.state !== "sleep" && Math.hypot(f.x - a.x, f.y - a.y) < TOOL.catapultFar).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (f) this.addArea({ shape: "circle", x: f.x, y: f.y, angle: 0, r: 1.3, width: 0, t: 0, wait: 0.45, damage: a.damage, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "rock", push: 0 }); continue; }
       if (a.by === "foe") { if (a.damage) this.each(({ hero: h }) => { if (inArea(a, h.x, h.y, 0)) this.hurtHero(a.damage, null); }); }
-      else for (const f of this.foes) if (!f.gone && inArea(a, f.x, f.y, f.r)) this.hitFoe(f, a.damage, a.slow ? { slow: a.slow } : null, true, false, a.look === "stones");
+      else for (const f of this.foes) if (!f.gone && inArea(a, f.x, f.y, f.r)) this.hitFoe(f, a.damage, a.slow ? { slow: a.slow, by: slowOfArea(a.look) } : null, true, false, a.look === "stones");
     }
     this.me = me;
   }
@@ -863,6 +866,7 @@ export class Game {
         s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4") { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
         if (s.tip) this.tipHits(s, f);
         if (s.basic) armPassed(this, s);
+        if (s.basic && this.arm.id === "sling" && this.allies.some(a => a.down <= 0 && a.health < a.max)) this.emit({ k: "gain", what: "allies", x: f.x, y: f.y });
         if (s.basic && this.arm.id === "sling") for (const a of this.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + (a.max * this.armPower) / 100);
         if (s.basic && s.look === "javelin" && !f.gone) this.stick(f);
         if (s.basic && this.has("u-strings") && this.rng() < 1 / 3) { const o = this.foes.filter(o => o !== f && !o.gone && !o.hidden && Math.hypot(o.x - f.x, o.y - f.y) < 4.5).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0]; if (o) { this.emit({ k: "chain", from: { x: f.x, y: f.y }, to: { x: o.x, y: o.y }, color: "#9fe7ff" }); this.hitFoe(o, s.damage, null, true, true); } }

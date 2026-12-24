@@ -1,12 +1,23 @@
 # Changelog
 
-## 0.33.0
+## 0.33.1
 Clean icons that you recognise at a glance.
 - **Every ability has a picture of its own** in place of white lines: one clear, bright thing on a dark button, for all twenty abilities of the five classes, in a fight and in the Skills window.
 - **The other buttons of a fight too:** dodge, both potions, dates, soup, all twenty gadgets and the arrows of the Archer. The windows show the same pictures.
 - **Recharging is easier to read:** a light cover sinks inside the button and the number is larger, so you still see which ability or gadget it is.
 - **The six talents have pictures.** They had none.
 - **The menu buttons** for bag, skills, companions and playing together have the same style.
+
+## 0.33.0
+You see what your weapon does.
+- **Stunned raiders really look stunned:** they sink together, sway from side to side, and stars go around their head.
+- **Slowed raiders turn blue,** whatever slows them. A rope around the feet, sand, or knives in the way show where it comes from. Raiders on fire have flames on them.
+- **Life steal:** red drops of juice fly from the raider to you when a hit heals you. Stamina comes back as a blue-green wave, healing for companions as green drops.
+- **Every ability has its own sign.** In a fight small bits in its own shape and colour leave your weapon: drops, snowflakes, embers, sparks. The rind that absorbs damage stands around you as up to four green plates.
+- **Your weapon shines** when it has gathered strength, and when its next attack is the special one.
+- Cuts, soft spots, knives and the ropes of the cord bow can be seen too. Before, some of them had no picture at all.
+- In a party you see the marks on raiders and the abilities of your friends' weapons. Everyone needs the same version; the page updates by itself.
+- With many raiders, or on a slow phone, the small bits are left out and the signs stay. With "reduce motion" on your device the signs stand still.
 
 ## 0.32.0
 Your finds and your heroes at a glance.
