@@ -2,7 +2,7 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 export const ICONS: Record<string, string> = {
   gold: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.500l4.500 4.500-4.500 4.500L7.500 12z"/>', scrap: '<path d="M12 2.500l8 4.700v9.600l-8 4.700-8-4.700V7.200zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>', herbs: '<path d="M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8zM12 11c0-5 3-8 8-8 0 5-3 8-8 8z"/>',
-  lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2.500"/>',
+  play: '<path d="M7 4l12 8-12 8z"/>', lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2.500"/>',
   party: '<path d="M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21c0-3 2.500-5 6-5s6 2 6 5M1.500 17c0-2.500 1.500-4 4-4.500M22.500 17c0-2.500-1.500-4-4-4.500"/>',
   bag: '<path d="M8 10V7a4 4 0 0 1 8 0v3M5 10h14l1 11H4z"/>', skills: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>', map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   units: '<path d="M8 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2 20c0-4 2.500-6 6-6s6 2 6 6M16 11a3 3 0 1 0-1-5.800M16.500 14c3.300 0 5.500 2 5.500 6"/>', merge: '<path d="M4 4l8 8M20 4l-8 8M12 12v9M8 17l4 4 4-4"/>',
