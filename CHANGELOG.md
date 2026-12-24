@@ -6,6 +6,9 @@
 - **Softer light in fights.** Strong hits, blows on the ground, a new level and finds glow. Lamps and fires no longer wash out who fights beside them by day. Thin lines between parts of the land are gone.
 - **Smoother walking.** The land is drawn beside the game before you get there, no longer in the middle of a step, and the pictures and letters of a map are ready before it opens. Nothing was taken away for it.
 
+## 0.23.1
+- **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
+
 ## 0.23.0
 - **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
 - **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.

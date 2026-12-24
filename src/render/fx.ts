@@ -27,10 +27,12 @@ export class Effects {
   private drop(s: Sprite) { s.removeFromParent(); if (this.spare.length < 300) this.spare.push(s); }
   private graphic(layer: Container, life: number, draw: (g: Graphics, k: number) => void) { const g = new Graphics(); layer.addChild(g); this.add(life, k => { g.clear(); draw(g, k); }, () => g.destroy()); return g; }
 
-  letters(text: string) { return new BitmapText({ text, style: { fontFamily: "Lalezar", fontSize: 44, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); }
+  /** Letters are this much larger, when the world is shown smaller. */
+  letters = 1;
+  figures(text: string) { return new BitmapText({ text, style: { fontFamily: "Lalezar", fontSize: 44, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); }
   number(x: number, y: number, text: string, color: string, size = 24) {
-    if (this.live.length > 420) return;
-    const t = this.spareText.pop() ?? this.letters("");
+    if (this.live.length > 420) return; size *= this.letters;
+    const t = this.spareText.pop() ?? this.figures("");
     t.text = text; t.tint = color; t.anchor.set(0.5); this.texts.addChild(t);
     const px = sx(x, y) + (Math.random() - 0.5) * 46, py = sy(x, y) - 74, side = (Math.random() - 0.5) * 40;
     this.add(0.75, k => { t.position.set(px + side * k, py - 46 * ease(k)); t.scale.set((size / 44) * (k < 0.15 ? 0.6 + (k / 0.15) * 0.7 : 1.3 - 0.3 * Math.min(1, (k - 0.15) * 5))); t.alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; }, () => { t.removeFromParent(); this.spareText.push(t); });
@@ -57,6 +59,7 @@ export class Effects {
 
   /** Words in Arabic letters need real text, because the letters join. */
   word(x: number, y: number, text: string, color: string, size = 30, up = 120) {
+    size *= this.letters;
     const t = new Text({ text, style: { fontFamily: /[a-z]/i.test(text) ? "Lalezar" : "'Noto Naskh Arabic', serif", fontWeight: /[a-z]/i.test(text) ? "400" : "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
     const px = sx(x, y), py = sy(x, y) - up; this.add(1.15, k => { t.position.set(px, py - 34 * ease(k)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => t.destroy());
   }
