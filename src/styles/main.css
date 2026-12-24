@@ -150,6 +150,7 @@ kbd{display:none}
 @media(max-height:480px) and (pointer:coarse){.pad .u1{right:250px;bottom:14px}.pad .u2{right:250px;bottom:70px}.pad .u3{right:250px;bottom:126px}}
 /* gadgets */
 .pad .tool{width:50px;height:50px;border-radius:15px;background:var(--c);color:#fff;box-shadow:inset 0 -4px 0 rgba(42,26,18,.35)}.tool svg{width:30px;height:30px;position:relative;stroke-width:2.2}.tool>i{position:absolute;inset:0;border-radius:11px;background:rgba(20,12,8,.72);transform-origin:bottom}.tool>span{position:absolute;font:400 20px Lalezar;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
+.pad .tool.on{box-shadow:0 0 0 3px #fff3cf,0 0 14px 4px var(--c)}
 .pad .t0{right:0;bottom:240px}.pad .t1{right:60px;bottom:244px}.pad .t2{right:120px;bottom:236px}@media(pointer:coarse){.use{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 306px)}}
 @media(max-height:480px) and (pointer:coarse){.pad .t0{right:306px;bottom:14px}.pad .t1{right:306px;bottom:72px}.pad .t2{right:306px;bottom:130px}.use{left:38%;bottom:76px}}
 @media(pointer:fine){.pad .tool{position:relative;inset:auto;width:54px;height:54px}}@media(pointer:fine) and (max-width:1100px){.pad{gap:7px}.pad .tool{width:48px;height:48px}}

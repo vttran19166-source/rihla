@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+- Leaders and runaways have a gadget three times in four, before one in two.
+
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
 - Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.
