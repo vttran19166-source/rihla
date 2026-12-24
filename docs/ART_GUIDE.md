@@ -3,7 +3,7 @@
 ## Style
 The style of Qal'a Defense: chunky figures about two heads tall, thick dark outline, flat colours with two or three shades, warm sand with teal, orange and purple. No eyes. Figures look to the right; the game mirrors them.
 
-- No ground shadow in the pictures of figures; the game lays a soft one under everything (`Scene.shadow`).
+- No ground shadow in the pictures of figures; the game lays a soft one under everything (`Scene.shadow`) and one in the shape of the picture, away from the sun in the upper left (`Scene.lay`, `SUN`).
 - In a series of poses the clothes, items, colours and size stay the same; the whole body moves, feet too; weapons are held in the hands.
 - An attack has at least: standing, wind-up, strike, recovery.
 - Effects are flat shapes in a few shades with a clear form (crescents, cracks, chips of fruit), never magic circles.
@@ -19,7 +19,7 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 | Land, water, walls, bridges, trees, rocks, buildings on the maps, chests, jars, well, cage | Drawn in code: `src/render/ground.ts`, `src/render/shapes.ts` (`world` adds light and shade) |
 | Button symbols | Drawn in code: `src/ui/dom.ts` |
 | Effects | Drawn in code: `src/render/fx.ts`; the attack of each weapon type in `Scene.attack` |
-| Weather, light, the screen at low health | `src/render/mood.ts` |
+| Weather, sunlight, waves and glints, the screen at low health | `src/render/mood.ts` |
 
 Before a public release, confirm that everyone who made the Qal'a pictures agrees to their use here.
 

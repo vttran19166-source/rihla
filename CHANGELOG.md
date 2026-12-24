@@ -1,12 +1,18 @@
 # Changelog
 
-## 0.24.0
+## 0.25.0
 - **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
 - **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
 - **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
 - **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
 - **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
 - In a party whoever watches is safe for three minutes, before two.
+
+## 0.24.0
+- **A richer world.** The sun shines in from the upper left, and trees, rocks, houses, raiders and heroes throw real shadows in their own shape. Indoors, at night and in rain they are fainter.
+- **Livelier ground.** Flowers and clover in the green lands, ripples in the sand, cracks in dry earth, grass that hangs over the edge, cracks in the cliffs, and soft fields of light and shade everywhere. Water has depth, moving waves and glints.
+- **Softer light in fights.** Strong hits, blows on the ground, a new level and finds glow. Lamps and fires no longer wash out who fights beside them by day. Thin lines between parts of the land are gone.
+- **Smoother walking.** The land is drawn beside the game before you get there, no longer in the middle of a step, and the pictures and letters of a map are ready before it opens. Nothing was taken away for it.
 
 ## 0.23.1
 - **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.

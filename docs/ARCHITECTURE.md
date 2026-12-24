@@ -21,6 +21,8 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 
 A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and attacks, and `follow` turns that into the same input as keys. World places are in tiles; `render/iso.ts` turns them into screen places. Random numbers come from `core/rng.ts`, so a seed always gives the same map and fight.
 
+**Speed.** `render/land.ts` has the land in parts of 512 px, drawn by `ground.ts` in a worker before they are needed; without a worker, or when a part is late, the page draws it. `ground.ts` therefore uses nothing of the page and gives the same picture for a part every time. `Scene.show` brings all pictures of a map to the graphics card (`warm`) while the loading screen is open. Whatever is on the screen all the time (rings, waves, light) is a sprite that moves; only what changes its shape is a `Graphics` drawn anew. Things far away are taken out of the list, because the list is sorted in every picture.
+
 ## Windows
 `ui/panels.ts` has one method for each window that gives its HTML. Small pieces (bars, prices, pips, tabs) are in `ui/parts.ts`. `sheet()` fills the part at the lower edge, `about()` is the text behind "?", `fold()` a line that opens. The numbers of bars come from `core/gauges.ts`.
 
