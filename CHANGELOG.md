@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+- **All five leaders are really hard now.** They have two and a half to five and a half times the health, and a hit that you do not dodge takes about a third to half of your health, a big one up to three quarters. The Melon Warlord grows a second rind at half health that has to be cracked again.
+- **Leaders cannot be stunned any more.** Hits, skills, gadgets and companions still stun all other raiders. When the rind of the melon cracks it is dizzy for 1.5 seconds instead of 2.4.
+- **Ten words to stand up again.** When you, or everyone in the party, is knocked out in the fight with a leader, every player answers ten Arabic words right. Then all stand up with full health, and the leader does not heal. A mistake brings another word and takes nothing away. This works as often as you need it, on all maps with a leader.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.12.0
 - **All windows are calmer and simpler.** Far fewer words, thinner lines, and one clear thing to do. What a window explains is behind its new "?" button.
 - **Bars instead of numbers in a row.** Your hero, every item, skill and companion shows its values as bars. An item shows in green what you win and in red what you lose compared with what you wear; at the smith you see what one step adds.

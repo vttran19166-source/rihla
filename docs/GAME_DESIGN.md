@@ -179,13 +179,15 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 
 | Leader | Own moves |
 |---|---|
-| Melon Warlord | Rind (half damage until cracked, then dizzy and in a pool of juice), seeds from side to side, rolling, juice where he lands |
+| Melon Warlord | Rind (half damage until cracked, then dizzy for 1.5 seconds and in a pool of juice; a second one grows at half health), seeds from side to side, rolling, juice where he lands |
 | Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
 | Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots |
 | Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
 | Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
 
-Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health.
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 5.5), and a fight takes one and a half to three minutes.
+
+**Ten words to stand up again** (`COMEBACK` in `content/balance.ts`). When the hero, or everyone in a party, is knocked out while the leader is awake, the fight stands still and every player gets words until ten are right. A mistake does not count and brings another word. Then all stand up with full health, at least one health potion and rested skills, companions too, and nothing can hurt them for 3 seconds. The leader does not heal. It works any number of times and costs no try and no condition. Whoever gives up loses the map as before; in a party the button takes everyone to camp. A player who does not answer for 60 seconds is not waited for and stays on the ground until a friend helps or 20 seconds are over; when nobody answers, the map is lost.
 
 ## Maps
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
@@ -374,7 +376,7 @@ Up to six players in one party, through a code or a link. One map, one server th
 - **Giving something away:** an item that is dragged out of the bag lies on the ground, for everyone to see. Whoever walks over it takes it, once, if there is room in the bag. The one who dropped it has to walk away first to take it back. What nobody takes goes back to its owner when the party moves on. Each player can have twelve items lying there.
 - Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
 - Low levels are lifted to the level of the map, so friends of any level can play together.
-- Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down.
+- Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down, and in front of a leader ten right words from everyone bring the party back.
 - The map ends 20 seconds after the first player uses the gate, or as soon as everyone is there. The game does not pause for windows.
 - The Support's care also heals friends. Whoever loses the connection keeps the place for 45 seconds.
 - **Chests open together.** When someone opens a chest, every player gets a word of their own. The chest opens when all have answered right; a mistake shows the answer and brings another word. Meanwhile the fight stands still and nobody can be hurt. Everyone gets own loot. In a word chest a player who made a mistake finds a little less.

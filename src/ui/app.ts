@@ -8,7 +8,7 @@ import type { TwistId } from "../content/twists";
 import { gadgetLevel } from "../core/gadgets";
 import { countPlay, PLAYS, playsLeft } from "../core/plays";
 import { dayNow } from "../platform/device";
-import { BALANCE } from "../content/balance";
+import { BALANCE, COMEBACK } from "../content/balance";
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
 import { HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
@@ -220,7 +220,7 @@ export class App {
       case "gate": this.hud.banner("To the gate!", `Everyone leaves in ${e.left} seconds, or as soon as all are there`); break;
       case "called": if (e.p === undefined || e.p === g.me.id) { this.hud.says(""); this.hud.toast(`<bdi lang="ar" class="arabic">${CALL.ar}</bdi> Your companions come!`, "#ffe14a"); play("win"); } break;
       case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8fe07a"); break;
-      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
+      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
     }
   }
   /** The word chest: a right answer opens the best chest of the map. */
@@ -244,12 +244,29 @@ export class App {
       if (!right) { $("#go", this.screen).onclick = () => { ($("#go", this.screen) as HTMLButtonElement).disabled = true; g.answer(ar); }; $("#go", this.screen).focus(); }
     });
   }
+  /** Everyone fell in front of a leader: ten right words each, and all stand up again. */
+  private askBack(e: Extract<GameEvent, { k: "word" }>, g: Game) {
+    if (this.over || this.game !== g) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
+    if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && g.hero.dead) this.askBack(e, g); }); return; }
+    const all = COMEBACK.words, q0: Question = { ask: knows(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0;
+    const show = (html: string, good: number, button = "") => {
+      this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${all} right words${g.shared ? " from everyone" : ""}, and ${g.shared ? "you all" : "you"} stand up again. The ${esc(g.foes.find(f => f.boss)?.name ?? "leader")} does not heal.</p><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${html}<div class="row">${button}<button id="stop">${g.shared ? "Take everyone to camp" : "Give up"}</button></div><p class="note" id="still"></p></section>`;
+      $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.waitFor(this.still, g);
+    };
+    if (!this.still.includes(g.me.id)) this.still = [...this.still, g.me.id]; show(questionView(q), all - e.left!);
+    wireQuestion(this.screen, q, (right, ar) => {
+      const good = all - e.left! + (right ? 1 : 0), last = good >= all; play(right ? "win" : "no"); speak(e.word.ar); if (g.shared || !right) answered(this.profile, e.word, right); store(this.profile);
+      // the last answer needs no button: the others may be waiting for it
+      if (last) { this.still = this.still.filter(id => id !== g.me.id); show(questionView(q, ar), good); g.answer(ar); return; }
+      show(questionView(q, ar), good, `<button class="main" id="go">${right ? "Next word" : "Try another word"}</button>`); const b = $<HTMLButtonElement>("#go", this.screen); b.onclick = () => { b.disabled = true; g.answer(ar); }; b.focus();
+    });
+  }
   private still: number[] = [];
   /** Who the chest still waits for; nobody: it opens. */
   private waitFor(left: number[], g: Game) {
     this.still = left; const box = this.screen.querySelector<HTMLElement>(".together"); if (!box) return; if (!left.length) { this.closeModal(); return; }
-    const others = left.filter(id => id !== g.me.id).map(id => esc(this.party.nameOf(id))); if (!left.includes(g.me.id)) box.querySelectorAll<HTMLButtonElement>("button:not([data-say])").forEach(b => (b.disabled = true));
-    $("#still", box).textContent = ""; $("#still", box).innerHTML = others.length ? `Still answering: ${others.join(", ")}` : "Everyone else is ready. They are waiting for you.";
+    const others = left.filter(id => id !== g.me.id).map(id => esc(this.party.nameOf(id))); if (!left.includes(g.me.id)) box.querySelectorAll<HTMLButtonElement>("button:not([data-say],#stop)").forEach(b => (b.disabled = true));
+    $("#still", box).textContent = ""; $("#still", box).innerHTML = others.length ? `Still answering: ${others.join(", ")}` : g.players.filter(p => !p.away).length > 1 ? "Everyone else is ready. They are waiting for you." : "";
   }
   private end(won: boolean, g: Game) {
     if (this.over) return; this.over = true; this.controls.active = false; this.controls.release(); store(this.profile); buzz(80);
