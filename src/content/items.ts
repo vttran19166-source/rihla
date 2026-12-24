@@ -38,6 +38,26 @@ export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr
   { slot: "weapon", hero: "breaker", type: "flail", ar: "كُرَة وَسِلْسِلَة", tr: "kura wa-silsila", names: ["Chain Ball", "Guard Chain Ball", "Rider Chain Ball", "Knight Chain Ball", "Quarry Chain Ball", "Storm Chain Ball", "Thunder Chain Ball", "Siege Chain Ball"] },
   { slot: "weapon", hero: "guide", type: "crook", ar: "عَصَا الرَّاعِي", tr: "ʿaṣā r-rāʿī", names: ["Shepherd's Crook", "Guard Crook", "Rider Crook", "Knight Crook", "Stone Crook", "Storm Crook", "Thunder Crook", "Captain Crook"] },
   { slot: "weapon", hero: "assassin", type: "sickles", ar: "مِنْجَلَانِ", tr: "minjalān", names: ["Twin Sickles", "Guard Sickles", "Rider Sickles", "Knight Sickles", "Heavy Sickles", "Quiet Sickles", "Thunder Sickles", "Night Sickles"] },
+  { slot: "weapon", hero: "wanderer", type: "ribbon", ar: "سَيْف مَرِن", tr: "sayf marin", names: ["Ribbon Sword", "Guard Ribbon Sword", "Rider Ribbon Sword", "Knight Ribbon Sword", "Heavy Ribbon Sword", "Storm Ribbon Sword", "Thunder Ribbon Sword", "Captain Ribbon Sword"] },
+  { slot: "weapon", hero: "archer", type: "repeater", ar: "نُشَّاب مُتَتَابِع", tr: "nushshāb mutatābiʿ", names: ["Repeating Crossbow", "Guard Repeating Crossbow", "Rider Repeating Crossbow", "Knight Repeating Crossbow", "Heavy Repeating Crossbow", "Storm Repeating Crossbow", "Thunder Repeating Crossbow", "Captain Repeating Crossbow"] },
+  { slot: "weapon", hero: "breaker", type: "pick", ar: "مِعْوَل", tr: "miʿwal", names: ["Quarry Pick", "Guard Quarry Pick", "Rider Quarry Pick", "Knight Quarry Pick", "Heavy Quarry Pick", "Storm Quarry Pick", "Thunder Quarry Pick", "Captain Quarry Pick"] },
+  { slot: "weapon", hero: "guide", type: "standard", ar: "رَايَة الْقَافِلَة", tr: "rāyat al-qāfila", names: ["Caravan Standard", "Guard Caravan Standard", "Rider Caravan Standard", "Knight Caravan Standard", "Heavy Caravan Standard", "Storm Caravan Standard", "Thunder Caravan Standard", "Captain Caravan Standard"] },
+  { slot: "weapon", hero: "assassin", type: "dart", ar: "حَبْل وَخَنْجَر", tr: "ḥabl wa-khanjar", names: ["Rope Dart", "Guard Rope Dart", "Rider Rope Dart", "Knight Rope Dart", "Heavy Rope Dart", "Storm Rope Dart", "Thunder Rope Dart", "Captain Rope Dart"] },
+  { slot: "weapon", hero: "wanderer", type: "needle", ar: "سَيْف الطَّعْن", tr: "sayf aṭ-ṭaʿn", names: ["Thrusting Sword", "Guard Thrusting Sword", "Rider Thrusting Sword", "Knight Thrusting Sword", "Heavy Thrusting Sword", "Storm Thrusting Sword", "Thunder Thrusting Sword", "Captain Thrusting Sword"] },
+  { slot: "weapon", hero: "archer", type: "greatbow", ar: "قَوْس كَبِير", tr: "qaws kabīr", names: ["Great Bow", "Guard Great Bow", "Rider Great Bow", "Knight Great Bow", "Heavy Great Bow", "Storm Great Bow", "Thunder Great Bow", "Captain Great Bow"] },
+  { slot: "weapon", hero: "breaker", type: "fists", ar: "قَبْضَتَانِ", tr: "qabḍatān", names: ["Stone Fists", "Guard Stone Fists", "Rider Stone Fists", "Knight Stone Fists", "Heavy Stone Fists", "Storm Stone Fists", "Thunder Stone Fists", "Captain Stone Fists"] },
+  { slot: "weapon", hero: "guide", type: "waterpole", ar: "عَصَا الْمَاء", tr: "ʿaṣā l-māʾ", names: ["Water Pole", "Guard Water Pole", "Rider Water Pole", "Knight Water Pole", "Heavy Water Pole", "Storm Water Pole", "Thunder Water Pole", "Captain Water Pole"] },
+  { slot: "weapon", hero: "assassin", type: "claws", ar: "نَصْلَانِ", tr: "naṣlān", names: ["Hand Blades", "Guard Hand Blades", "Rider Hand Blades", "Knight Hand Blades", "Heavy Hand Blades", "Storm Hand Blades", "Thunder Hand Blades", "Captain Hand Blades"] },
+  { slot: "weapon", hero: "breaker", type: "ram", ar: "مِدَكّ", tr: "midakk", names: ["Battering Ram", "Guard Battering Ram", "Rider Battering Ram", "Knight Battering Ram", "Heavy Battering Ram", "Storm Battering Ram", "Thunder Battering Ram", "Captain Battering Ram"] },
+  { slot: "weapon", hero: "assassin", type: "jars", ar: "جِرَار الْفُلْفُل", tr: "jirār al-fulful", names: ["Pepper Jars", "Guard Pepper Jars", "Rider Pepper Jars", "Knight Pepper Jars", "Heavy Pepper Jars", "Storm Pepper Jars", "Thunder Pepper Jars", "Captain Pepper Jars"] },
+  { slot: "weapon", hero: "guide", type: "net", ar: "رُمْح وَشَبَكَة", tr: "rumḥ wa-shabaka", names: ["Spear and Net", "Guard Spear and Net", "Rider Spear and Net", "Knight Spear and Net", "Heavy Spear and Net", "Storm Spear and Net", "Thunder Spear and Net", "Captain Spear and Net"] },
+  { slot: "weapon", hero: "archer", type: "cord", ar: "قَوْس الْحِبَال", tr: "qaws al-ḥibāl", names: ["Cord Bow", "Guard Cord Bow", "Rider Cord Bow", "Knight Cord Bow", "Heavy Cord Bow", "Storm Cord Bow", "Thunder Cord Bow", "Captain Cord Bow"] },
+  { slot: "weapon", hero: "wanderer", type: "buckler", ar: "سَيْف وَتُرْس", tr: "sayf wa-turs", names: ["Sword and Buckler", "Guard Sword and Buckler", "Rider Sword and Buckler", "Knight Sword and Buckler", "Heavy Sword and Buckler", "Storm Sword and Buckler", "Thunder Sword and Buckler", "Captain Sword and Buckler"] },
+  { slot: "weapon", hero: "archer", type: "fan", ar: "قَوْس الْمِرْوَحَة", tr: "qaws al-mirwaḥa", names: ["Fan Crossbow", "Guard Fan Crossbow", "Rider Fan Crossbow", "Knight Fan Crossbow", "Heavy Fan Crossbow", "Storm Fan Crossbow", "Thunder Fan Crossbow", "Captain Fan Crossbow"] },
+  { slot: "weapon", hero: "assassin", type: "longknife", ar: "سِكِّين طَوِيلَة", tr: "sikkīn ṭawīla", names: ["Long Knife", "Guard Long Knife", "Rider Long Knife", "Knight Long Knife", "Heavy Long Knife", "Storm Long Knife", "Thunder Long Knife", "Captain Long Knife"] },
+  { slot: "weapon", hero: "breaker", type: "millstone", ar: "حَجَر الرَّحَى", tr: "ḥajar ar-raḥā", names: ["Millstones", "Guard Millstones", "Rider Millstones", "Knight Millstones", "Heavy Millstones", "Storm Millstones", "Thunder Millstones", "Captain Millstones"] },
+  { slot: "weapon", hero: "wanderer", type: "sheath", ar: "سَيْف وَغِمْد", tr: "sayf wa-ghimd", names: ["Sheathed Sword", "Guard Sheathed Sword", "Rider Sheathed Sword", "Knight Sheathed Sword", "Heavy Sheathed Sword", "Storm Sheathed Sword", "Thunder Sheathed Sword", "Captain Sheathed Sword"] },
+  { slot: "weapon", hero: "guide", type: "tower", ar: "تُرْس كَبِير", tr: "turs kabīr", names: ["Tower Shield", "Guard Tower Shield", "Rider Tower Shield", "Knight Tower Shield", "Heavy Tower Shield", "Storm Tower Shield", "Thunder Tower Shield", "Captain Tower Shield"] },
 ];
 export const RARITIES: { name: string; color: string; weight: number; affixes: number; strength: number; scrap: number }[] = [
   { name: "Common", color: "#d9cdb8", weight: 70, affixes: 0, strength: 1, scrap: 1 },
@@ -61,10 +81,11 @@ export const AFFIXES: { id: StatId; min: number; max: number; grows?: boolean; s
   { id: "fortune", min: 4, max: 11, text: n => `+${n}% gold and loot` },
 ];
 export type PowerId = "wave" | "sandstep" | "chain" | "thorns" | "aftershock" | "momentum" | "giant" | "spring" | "coins" | "rush"
-  | "cold" | "embers" | "whirl" | "hunter" | "bulwark" | "shade" | "deflect" | "echo" | "feast" | "landing" | "falling" | "second" | "gust" | "saddle" | "duel" | "crowd" | "leech" | "rising" | "absorb" | "twice" | "net" | "fist" | "ripe" | UniqueId;
+  | "cold" | "embers" | "whirl" | "hunter" | "bulwark" | "shade" | "deflect" | "echo" | "feast" | "landing" | "falling" | "second" | "gust" | "saddle" | "duel" | "crowd" | "leech" | "rising" | "absorb" | "twice" | "net" | "fist" | "ripe" | "soft" | "seeds" | "calm" | "hand" | "nut" | "company" | "lungs" | UniqueId;
 /** Abilities that only one item in the game has. */
-export type UniqueId = "u-crescent" | "u-road" | "u-streams" | "u-mountain" | "u-forge" | "u-mill" | "u-anchor" | "u-gate" | "u-quarry" | "u-falcon" | "u-siege" | "u-locust" | "u-dusk" | "u-palm" | "u-moons" | "u-watch" | "u-caravan" | "u-fort" | "u-smith" | "u-pouch" | "u-goat" | "u-dune" | "u-night" | "u-winds" | "u-reeds" | "u-landslide" | "u-herder" | "u-harvest" | "u-champion" | "u-evening" | "u-valley" | "u-eddy" | "u-strings" | "u-wings";
-export interface Power { name: string; info: string; slots: Slot[]; /** Only on this one named item: which kind of weapon, its Arabic name and its style. */ unique?: { type?: WeaponId; ar: string; tr: string; style: number } }
+export type UniqueId = "u-crescent" | "u-road" | "u-streams" | "u-mountain" | "u-forge" | "u-mill" | "u-anchor" | "u-gate" | "u-quarry" | "u-falcon" | "u-siege" | "u-locust" | "u-dusk" | "u-palm" | "u-moons" | "u-watch" | "u-caravan" | "u-fort" | "u-smith" | "u-pouch" | "u-goat" | "u-dune" | "u-night" | "u-winds" | "u-reeds" | "u-landslide" | "u-herder" | "u-harvest" | "u-champion" | "u-evening" | "u-valley" | "u-eddy" | "u-strings" | "u-wings"
+  | "u-bend" | "u-hail" | "u-miner" | "u-camp" | "u-kite" | "u-bee" | "u-horizon" | "u-quake" | "u-well" | "u-cat" | "u-opener" | "u-spice" | "u-fisher" | "u-rope" | "u-answer" | "u-flock" | "u-word" | "u-oldmill" | "u-dawn" | "u-wall" | "u-breeze" | "u-wood" | "u-anvil" | "u-cloud" | "u-goodbye" | "u-pendulum";
+export interface Power { name: string; info: string; slots: Slot[]; /** Only found after the Green Oasis. */ late?: boolean; /** Only on this one named item: which kind of weapon, its Arabic name and its style. */ unique?: { type?: WeaponId; ar: string; tr: string; style: number } }
 /** What sets an item apart. Rare items sometimes have one, epic items always; a legendary item is one of the named ones at the end.
  *  They change how you play; the effect is in core/game.ts. Append only: saved items name them. */
 export const POWERS: Record<PowerId, Power> = {
@@ -102,6 +123,14 @@ export const POWERS: Record<PowerId, Power> = {
   net: { name: "of the Pulled Net", info: "Every 5th attack pulls the raiders around you close", slots: ["weapon"] },
   fist: { name: "of the Heavy Hand", info: "One hit in ten stuns for 0.8 seconds", slots: ["weapon"] },
   ripe: { name: "of Ripe Fruit", info: "Raiders you defeat burst and hurt everyone close by", slots: ["weapon"] },
+  // also only on weapons, and only found after the Green Oasis
+  soft: { name: "of the Soft Spot", info: "Every 4th hit leaves a soft spot: that raider takes 15% more damage for 4 seconds", slots: ["weapon"], late: true },
+  seeds: { name: "of Flying Seeds", info: "Every 5th attack also throws a seed at each of the three nearest raiders", slots: ["weapon"], late: true },
+  calm: { name: "of the Calm Start", info: "After 1.5 seconds without attacking, the first attack hits twice as hard", slots: ["weapon"], late: true },
+  hand: { name: "of the Ready Hand", info: "After a skill, your next three attacks hit 40% harder", slots: ["weapon"], late: true },
+  nut: { name: "of the Nutcracker", info: "Breaks guards and shells three times as fast", slots: ["weapon"], late: true },
+  company: { name: "of Good Company", info: "Hits heal your companions and friends within 6 steps by 1% health", slots: ["weapon"], late: true },
+  lungs: { name: "of Deep Lungs", info: "One hit in four gives you 8 more stamina", slots: ["weapon"], late: true },
   // named items: at least one for every kind of weapon, and one for every piece of armor
   "u-crescent": { name: "New Crescent", info: "The last cut of a chain throws three crescents that cut through everyone", slots: ["weapon"], unique: { type: "curved", ar: "الْهِلَال", tr: "al-hilāl", style: 3 } },
   "u-road": { name: "The Long Road", info: "Thrusts reach twice as far and stun", slots: ["weapon"], unique: { type: "long", ar: "الطَّرِيق الطَّوِيل", tr: "aṭ-ṭarīq aṭ-ṭawīl", style: 7 } },
@@ -138,9 +167,38 @@ export const POWERS: Record<PowerId, Power> = {
   "u-landslide": { name: "Landslide", info: "At full swing, two more crashes land beside every crash", slots: ["weapon"], unique: { type: "flail", ar: "الِانْهِيَار", tr: "al-inhiyār", style: 4 } },
   "u-herder": { name: "The Herder", info: "The last attack of a chain pulls in all raiders within 4.5 steps, and your companions hit 35% harder for 3 seconds", slots: ["weapon"], unique: { type: "crook", ar: "الرَّاعِي", tr: "ar-rāʿī", style: 2 } },
   "u-harvest": { name: "The Harvester", info: "Every leap ends with a cut all around", slots: ["weapon"], unique: { type: "sickles", ar: "الْحَصَّاد", tr: "al-ḥaṣṣād", style: 0 } },
+  // named items of the types that belong to one region, and six more for older types that are found from Sea of Dunes on
+  "u-bend": { name: "River Bend", info: "The last lash of a chain pulls in all raiders within 4.5 steps", slots: ["weapon"], unique: { type: "ribbon", ar: "مُنْعَطَف النَّهْر", tr: "munʿaṭaf an-nahr", style: 1 } },
+  "u-hail": { name: "Hailstorm", info: "The last bolt of every six brings a fan of six more", slots: ["weapon"], unique: { type: "repeater", ar: "الْبَرَد", tr: "al-barad", style: 6 } },
+  "u-miner": { name: "The Miner", info: "When a cracked raider falls, everyone within 3 steps gets all its cracks", slots: ["weapon"], unique: { type: "pick", ar: "عَامِل الْمَنْجَم", tr: "ʿāmil al-manjam", style: 4 } },
+  "u-camp": { name: "Heart of the Camp", info: "The last stroke plants a flag for 4 seconds: whoever stands near it hits 35% harder and heals", slots: ["weapon"], unique: { type: "standard", ar: "قَلْب الْمُخَيَّم", tr: "qalb al-mukhayyam", style: 2 } },
+  "u-kite": { name: "The Kite", info: "Every hit flies on to two more raiders for 60% damage", slots: ["weapon"], unique: { type: "dart", ar: "الطَّائِرَة الْوَرَقِيَّة", tr: "aṭ-ṭāʾira al-waraqiyya", style: 3 } },
+  "u-bee": { name: "The Bee", info: "Every 5th hit on the same raider bursts and hurts everyone within 2 steps", slots: ["weapon"], unique: { type: "needle", ar: "النَّحْلَة", tr: "an-naḥla", style: 2 } },
+  "u-horizon": { name: "The Horizon", info: "Every arrow goes through everyone, and gets 20% harder with each raider", slots: ["weapon"], unique: { type: "greatbow", ar: "الْأُفُق", tr: "al-ufuq", style: 5 } },
+  "u-quake": { name: "Two Boulders", info: "The blow with both fists shakes the ground all around you and stuns", slots: ["weapon"], unique: { type: "fists", ar: "الصَّخْرَتَانِ", tr: "aṣ-ṣakhratān", style: 4 } },
+  "u-well": { name: "The Deep Well", info: "The water also gives you and friends close by a rind that absorbs 6% of your health, up to 18%", slots: ["weapon"], unique: { type: "waterpole", ar: "الْبِئْر الْعَمِيقَة", tr: "al-biʾr al-ʿamīqa", style: 1 } },
+  "u-cat": { name: "The Desert Cat", info: "The fifth cut in a raider makes all of them burst, for it and everyone within 2 steps", slots: ["weapon"], unique: { type: "claws", ar: "قِطّ الصَّحْرَاء", tr: "qiṭṭ aṣ-ṣaḥrāʾ", style: 2 } },
+  "u-opener": { name: "The Gate Opener", info: "Charges go 50% further, and nothing can hurt you while you charge", slots: ["weapon"], unique: { type: "ram", ar: "فَاتِح الْبَوَّابَة", tr: "fātiḥ al-bawwāba", style: 4 } },
+  "u-spice": { name: "The Spice Seller", info: "Every jar that hits breaks into three small ones that burst around it", slots: ["weapon"], unique: { type: "jars", ar: "بَائِع التَّوَابِل", tr: "bāʾiʿ at-tawābil", style: 0 } },
+  "u-fisher": { name: "The Full Net", info: "The net is 60% wider and pulls everyone in it together", slots: ["weapon"], unique: { type: "net", ar: "الشَّبَكَة الْمَلِيئَة", tr: "ash-shabaka al-malīʾa", style: 1 } },
+  "u-rope": { name: "The Long Rope", info: "The last shot of a chain pulls all tied raiders to each other", slots: ["weapon"], unique: { type: "cord", ar: "الْحَبْل الطَّوِيل", tr: "al-ḥabl aṭ-ṭawīl", style: 3 } },
+  "u-answer": { name: "The Last Answer", info: "After you catch a hit, all your hits are critical for 2 seconds", slots: ["weapon"], unique: { type: "buckler", ar: "الْجَوَاب الْأَخِير", tr: "al-jawāb al-akhīr", style: 3 } },
+  "u-flock": { name: "Flock of Starlings", info: "The bolts turn around at the end and fly back through everyone for 60% damage", slots: ["weapon"], unique: { type: "fan", ar: "سِرْب الزَّرَازِير", tr: "sirb az-zarāzīr", style: 7 } },
+  "u-word": { name: "The Last Word", info: "Raiders that your hits leave below a fifth of their health fall at once, but not leaders", slots: ["weapon"], unique: { type: "longknife", ar: "الْكَلِمَة الْأَخِيرَة", tr: "al-kalima al-akhīra", style: 7 } },
+  "u-oldmill": { name: "The Old Mill", info: "The stones roll back to you and strike everyone again for 60% damage", slots: ["weapon"], unique: { type: "millstone", ar: "الطَّاحُونَة", tr: "aṭ-ṭāḥūna", style: 4 } },
+  "u-dawn": { name: "First Light", info: "A first cut after a second of waiting flies on through everyone, 7 steps far", slots: ["weapon"], unique: { type: "sheath", ar: "أَوَّل الضَّوْء", tr: "awwal aḍ-ḍawʾ", style: 3 } },
+  "u-wall": { name: "The City Wall", info: "Running with the shield sends a wide shock ahead that throws raiders back", slots: ["weapon"], unique: { type: "tower", ar: "سُور الْمَدِينَة", tr: "sūr al-madīna", style: 7 } },
+  "u-breeze": { name: "The Two Winds", info: "Every 12th hit gives back a dodge", slots: ["weapon"], late: true, unique: { type: "twin", ar: "الرِّيحَانِ", tr: "ar-rīḥān", style: 2 } },
+  "u-wood": { name: "The Woodcutter", info: "Raiders you defeat throw eight splinters in all directions", slots: ["weapon"], late: true, unique: { type: "axe", ar: "الْحَطَّاب", tr: "al-ḥaṭṭāb", style: 0 } },
+  "u-anvil": { name: "The Anvil", info: "The shield bash shakes the ground all around you and stuns", slots: ["weapon"], late: true, unique: { type: "mace", ar: "السَّنْدَان", tr: "as-sandān", style: 6 } },
+  "u-cloud": { name: "The Heavy Cloud", info: "The last shot of a chain makes arrows rain on that place", slots: ["weapon"], late: true, unique: { type: "bow", ar: "السَّحَابَة الثَّقِيلَة", tr: "as-saḥāba ath-thaqīla", style: 6 } },
+  "u-goodbye": { name: "The Quick Goodbye", info: "The last stab throws you back out of a cloud of smoke that stuns", slots: ["weapon"], late: true, unique: { type: "daggers", ar: "الْوَدَاع السَّرِيع", tr: "al-wadāʿ as-sarīʿ", style: 5 } },
+  "u-pendulum": { name: "The Pendulum", info: "Every far crash strikes the same place once more, for 60% damage", slots: ["weapon"], late: true, unique: { type: "flail", ar: "الْبَنْدُول", tr: "al-bandūl", style: 3 } },
 };
-/** Abilities an epic item of this kind can have, and the named items of a place. */
-export const powersFor = (slot: Slot) => (Object.keys(POWERS) as PowerId[]).filter(p => !POWERS[p].unique && POWERS[p].slots.includes(slot));
-export const uniquesFor = (slot: Slot, type?: WeaponId) => (Object.keys(POWERS) as PowerId[]).filter(p => POWERS[p].unique && POWERS[p].slots.includes(slot) && POWERS[p].unique!.type === type);
+/** The first map after Green Oasis: what is `late` is found from here on. */
+const FIRST_LATE = 7;
+/** Abilities an epic item of this kind can have, and the named items of a place. level: of the map in the story, or of the item when it does not come from a map. */
+export const powersFor = (slot: Slot, level = FIRST_LATE) => (Object.keys(POWERS) as PowerId[]).filter(p => !POWERS[p].unique && POWERS[p].slots.includes(slot) && (!POWERS[p].late || level >= FIRST_LATE));
+export const uniquesFor = (slot: Slot, type?: WeaponId, level = FIRST_LATE) => (Object.keys(POWERS) as PowerId[]).filter(p => POWERS[p].unique && POWERS[p].slots.includes(slot) && POWERS[p].unique!.type === type && (!POWERS[p].late || level >= FIRST_LATE));
 /** Part of the fine and rare items that have an ability, for weapons and for the other places. Epic items always have one. */
 export const POWER_ODDS = { weapon: [0, 0.3, 1], other: [0, 0, 0.35] } as const;

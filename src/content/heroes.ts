@@ -5,7 +5,7 @@ export interface Skill {
   /** Damage as a multiple of the hero's damage, per hit. */
   mult: number; cost: number; cooldown: number; unlock: number;
   range?: number; angle?: number; width?: number; count?: number; spread?: number; pierce?: boolean; time?: number;
-  /** What a shot looks like, and how fast it goes. */ shot?: "camel" | "dagger" | "stone" | "heavy" | "ring" | "javelin"; /** Comes back like a ring. */ back?: boolean; splash?: number; flight?: number; /** Heals this part of all health. */ heal?: number;
+  /** What a shot looks like, and how fast it goes. */ shot?: "camel" | "dagger" | "stone" | "heavy" | "ring" | "javelin" | "mill" | "jar"; /** Comes back like a ring. */ back?: boolean; splash?: number; flight?: number; /** Heals this part of all health. */ heal?: number;
   stun?: number; slow?: number; burn?: number; push?: number;
   /** Seconds before the hit, and after it. */
   wind: number; rest: number; color: string;
