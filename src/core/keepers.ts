@@ -9,7 +9,7 @@ export function placeKeepers(map: GameMap, stage: Stage, seed: number) {
   // the first map teaches the game, and where waves come nobody should be held up
   if (!stage.index || stage.goal === "waves") return;
   placeGate(map); if (stage.index > 1) placeTreasure(map, seeded(seed * 53 + 11));
-  const luck = seeded(seed * 71 + 29); if (stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
+  const luck = seeded(seed * 71 + 29); if (!stage.daily && stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
 }
 const at = (m: GameMap, s: Spot) => Math.floor(s.y) * m.width + Math.floor(s.x);
 

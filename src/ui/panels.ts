@@ -44,6 +44,8 @@ import { questionView, wireQuestion } from "./quiz";
 import { facing } from "./talk";
 import { personById, type PersonId } from "../content/talks";
 import { wantsTalk } from "../core/talks";
+import { dailyOpen } from "../core/daily";
+import type { Daily } from "./daily";
 import type { Party } from "./party";
 import { play } from "../platform/sound";
 import { iconUrl, itemUrl } from "../render/armor";
@@ -60,12 +62,12 @@ const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]
 const armPic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
 /** Where harder play brings it earlier than that, in words. */
 const earlyOf = (id: WeaponId) => { const at = (step: number) => earlyMapsOf(id, step).map(l => STAGES[l - 1]!.name), one = at(1), two = at(2); return one.length ? `<p>Earlier with a challenge of ${EARLY.stars[0]} ★ or on Hard: ${one.join(", ")}.${two.length ? ` With ${EARLY.stars[1]} ★ or on Master: ${two.join(", ")}.` : ""}</p>` : ""; };
-export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys" | "market";
+export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys" | "market" | "daily";
 /** What a window can spend, shown at its top. */
 const MONEY: Partial<Record<PanelId, Money[]>> = { bag: ["gold", "scrap"], smith: ["gold", "scrap"], trader: ["gold"], market: ["gold"], cook: ["gold", "herbs"], units: ["gold"], village: ["gold", "scrap", "herbs"], tasks: ["gold", "herbs"] };
 const TIERS = ["Story", "Hard", "Master"];
 /** Titles of the windows, and short names of the classes for small places. */
-const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة", area: "الْخَرِيطَة", keys: "الْمَفَاتِيح", market: "السُّوق" };
+const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة", area: "الْخَرِيطَة", keys: "الْمَفَاتِيح", market: "السُّوق", daily: "رِحْلَة الْيَوْم" };
 const SHORT: Record<HeroId, string> = { wanderer: "Sword", archer: "Archer", breaker: "Heavy", guide: "Support", assassin: "Assassin" };
 /** An item in a list. Its level always shows; a weapon of another class says whose it is. */
 const cell = (i: Item | undefined, attrs: string, better = false, empty = "", hero?: HeroId, low = 99) => i ? `<button class="cell r${i.rarity}" ${attrs} style="--c:${rarityColor(i.rarity)}" aria-label="${esc(nameOf(i))}, level ${i.level}"><img src="${itemUrl(i)}" alt=""><b class="lv ${low < levelFor(i) ? "high" : ""}">${i.level}</b>${(i.wear ?? 0) > BALANCE.wearFree ? `<small class="torn" aria-label="worn ${i.wear}%"><q style="width:${100 - i.wear!}%"></q></small>` : ""}${hero && !fits(i, hero) ? `<small class="for">${SHORT[baseOf(i).hero!]}</small>` : ""}${i.up ? `<em>+${i.up}</em>` : ""}${i.sealed ? `<s>${icon("lock")}</s>` : ""}${better ? '<u aria-label="stronger">▲</u>' : ""}</button>` : `<button class="cell none" ${attrs} disabled>${empty}</button>`;
@@ -84,19 +86,21 @@ export class Panels {
   onChange = () => {}; onClose = () => {}; onTravel: (stage: number, twists?: TwistId[]) => void = () => {}; onHero: (id: HeroId) => void = () => {}; onCamp = () => {}; inMap = () => false; onSound = () => {}; onReset = () => {}; onAccount = () => {};
   /** What is open inside a window: lines, the explanation, the tapped companion, gadget, hero or raider, the place on the map, and the words of the cook. */
   private folds = new Set<string>(); private help = false; private who = ""; private spot = -1; private words = false; private foot = "";
-  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party) { addEventListener("keydown", e => this.heard(e), true); }
+  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party, private today: Daily) { today.onChange = () => { if (this.open === "daily") this.paint(); }; addEventListener("keydown", e => this.heard(e), true); }
   private party() { return this.friends.view(); }
+  private daily() { return this.today.view(!this.friends.link); }
+  /** Sets out for the dungeon of the day. */ onDaily: () => void = () => {};
   /** Only the host sets out; the others suggest. */
   private get goes() { return this.friends.hosting ? "Go" : "Suggest"; }
   /** Talks with somebody in the camp. */ onTalk: (who: PersonId) => void = () => {};
   /** Plays a scene of the story. */ onScene: (id: string) => void = () => {};
-  show(id: PanelId, act?: number) { this.open = id; this.chosen = null; this.sure = false; this.note = ""; this.mode = ""; this.who = ""; this.help = false; this.folds.clear(); this.asking = ""; this.words = false; if (id === "travel") { this.act = nextStage(this.profile()).act; this.spot = nextStage(this.profile()).index; } if (id === "story") this.act = act ?? nextStage(this.profile()).act; if (id === "cook") this.asked = null; this.paint(); play("open"); }
+  show(id: PanelId, act?: number) { this.open = id; this.chosen = null; this.sure = false; this.note = ""; this.mode = ""; this.who = ""; this.help = false; this.folds.clear(); this.asking = ""; this.words = false; if (id === "travel") { this.act = nextStage(this.profile()).act; this.spot = nextStage(this.profile()).index; } if (id === "story") this.act = act ?? nextStage(this.profile()).act; if (id === "cook") this.asked = null; if (id === "daily") this.today.open(); this.paint(); play("open"); }
   close() { this.open = null; this.root.innerHTML = ""; this.onClose(); }
   private on(sel: string, run: (e: HTMLElement) => void) { this.root.querySelectorAll<HTMLElement>(sel).forEach(e => (e.onclick = () => run(e))); }
   private changed(ok: boolean, sound: "pick" | "level" | "open" = "pick") { play(ok ? sound : "no"); if (ok) this.onChange(); this.paint(); }
   paint() {
     if (!this.open) return;
-    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story", area: "Map", keys: "Keys", market: "Merchant" }[this.open], p = this.profile();
+    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story", area: "Map", keys: "Keys", market: "Merchant", daily: "Dungeon of the day" }[this.open], p = this.profile();
     this.foot = ""; const body = this[this.open](), about = this.about(), money = this.open === "smith" && this.mode === "arrows" ? (["gold", "scrap", "herbs"] as const) : MONEY[this.open] ?? [];
     this.root.innerHTML = `<section class="panel ${this.open}" role="dialog" aria-label="${title}"><header><h2>${title} <span lang="ar">${ARABIC[this.open]}</span></h2>${about ? `<button class="ask1" data-help aria-expanded="${this.help}" aria-label="Explain this window">?</button>` : ""}<button class="x" data-close aria-label="Close">${icon("close")}</button></header>${money.length ? `<p class="money">${money.map(k => coins(k, p[k])).join("")}</p>` : ""}<div class="body">${this.help && about ? `<div class="help">${about}</div>` : ""}${body}</div>${this.foot}</section>`;
     $(".body", this.root).scrollTop = scroll; const tab = this.root.querySelector<HTMLElement>('.tabs:not(.even) [aria-current]'); if (tab) tab.parentElement!.scrollLeft = tab.offsetLeft - 60; this.on("[data-close]", () => this.close()); this.wire();
@@ -127,6 +131,7 @@ export class Panels {
       case "tasks": return "<p>Work for travelers. It counts on every map, also on old ones.</p>";
       case "village": return `<p>${plotById(this.plot).about}</p><p>Free captured travelers to bring more people here.</p>`;
       case "party": return this.friends.help();
+      case "daily": return this.today.help();
       default: return "";
     }
   }
@@ -301,7 +306,7 @@ export class Panels {
     const p = this.profile(), a = ACTS[this.act]!, next = nextStage(p), done = (id: string) => (p.cleared[id] ?? 0) > p.tier, left = (id: string) => playsLeft(p, id, dayNow());
     if (Math.floor(this.spot / 6) !== this.act) this.spot = next.act === this.act ? next.index : this.act * 6;
     const spots = [[14, 74], [31, 44], [48, 70], [62, 36], [76, 66], [88, 32]], s = STAGES[this.spot]!, open = isOpen(p, s.index), low = isReached(p, s.index) ? tooLow(p, s.index) : 0, foes = [...s.foes.map(id => ({ id, art: FOES[id]!.art, name: FOES[id]!.name, ar: FOES[id]!.ar, about: FOES[id]!.about })), ...(s.goal !== "boss" ? [] : [{ id: a.boss, art: a.boss, name: `${BOSSES[a.boss]!.name} (leader)`, ar: BOSSES[a.boss]!.ar, about: `${BOSSES[a.boss]!.hint}.` }])], foe = foes.find(f => f.id === this.who);
-    return `${this.friends.wishView()}${this.friends.hosting ? "" : `<p class="small lead">${esc(this.friends.host)} is the host and chooses the map. You can suggest one.</p>`}<nav class="tabs" aria-label="Regions">${ACTS.map((x, i) => `<button data-act="${i}" ${i === this.act ? 'aria-current="true"' : ""} ${isReached(p, i * 6) ? "" : "disabled"}>${x.name}</button>`).join("")}</nav>
+    return `${this.friends.wishView()}${this.friends.hosting ? "" : `<p class="small lead">${esc(this.friends.host)} is the host and chooses the map. You can suggest one.</p>`}${dailyOpen(p) ? this.today.card() : ""}<nav class="tabs" aria-label="Regions">${ACTS.map((x, i) => `<button data-act="${i}" ${i === this.act ? 'aria-current="true"' : ""} ${isReached(p, i * 6) ? "" : "disabled"}>${x.name}</button>`).join("")}</nav>
       ${p.lesson.length ? `<div class="note ask"><span>The gate asks ${p.lesson.length} ${p.lesson.length === 1 ? "word" : "words"} before a new map opens.</span><button class="main" data-learn>Answer</button></div>` : ""}
       <div class="region" style="background-image:url('${artUrl(`sky${a.sky}`)}')"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${spots.map(s => s.join()).join(" ")}"/></svg>${a.maps.map((m, i) => { const x = STAGES[this.act * 6 + i]!; return `<button class="node ${m.goal === "boss" ? "bossy" : ""} ${done(x.id) ? "done" : ""} ${x === next ? "next" : ""} ${isOpen(p, x.index) ? "" : "shut"}" style="left:${spots[i]![0]}%;top:${spots[i]![1]}%" data-spot="${x.index}" ${x === s ? 'aria-current="true"' : ""} aria-label="${m.name}">${m.goal === "boss" ? faceOf(a.boss, 52) : i + 1}</button>`; }).join("")}<p class="where"><b>${a.name}</b> <bdi lang="ar">${a.ar}</bdi></p></div>
       <div class="place"><h3>${s.name}${done(s.id) ? " ✓" : ""} <bdi lang="ar">${s.ar}</bdi></h3><p>${GOAL_TEXT[s.goal]} · level&nbsp;${s.level + BALANCE.tierLevels[p.tier]!}</p>
@@ -412,6 +417,7 @@ export class Panels {
     this.on("[data-repair]", () => { const n = repairAll(p); this.changed(n > 0, "level"); }); this.on("[data-bagmore]", () => this.changed(biggerBag(p), "level")); this.on("[data-make]", e => this.changed(cookOne(p, e.dataset.make as SupplyId)));
     this.on("[data-arrow]", e => this.changed(makeArrows(p, e.dataset.arrow as ArrowId))); this.on("[data-nock]", e => { const id = e.dataset.nock; loadArrow(p, id && id in ARROW ? (id as ArrowId) : null); this.changed(true); });
     this.on("[data-tasks]", () => this.show("tasks")); this.on("[data-totravel]", () => { if (this.inMap()) return this.close(); this.show("travel"); }); this.on("[data-claim]", e => this.onQuest(Number(e.dataset.claim)));
+    this.on("[data-daily]", () => this.show("daily")); this.on("[data-old]", e => { play("click"); this.today.turn(!!e.dataset.old); this.paint(); }); this.on("[data-race]", () => { play("open"); this.onDaily(); });
     this.on("[data-hall]", () => this.show("hall")); this.on("[data-unseal]", () => this.onOpen(i!)); this.on("[data-learn]", () => this.onLearn());
     this.on("[data-mode]", e => { this.mode = e.dataset.mode as ""; this.chosen = null; this.note = ""; play("click"); this.paint(); });
     this.on("[data-mergeu]", e => { const s = Number(e.dataset.star), ok = mergeUnit(p, e.dataset.mergeu!, s); if (ok) this.note = `${UNITS.find(u => u.id === e.dataset.mergeu)!.name} now has ${s + 1} stars. ${STAR_TEXT[s]}`; this.changed(ok, "level"); });

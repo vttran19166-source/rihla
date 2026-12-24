@@ -2,6 +2,16 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
+**In 0.43.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
+
+| Saved after map | 3 | 6 | 9 | 12 | 18 | 24 | 30 |
+|---|---|---|---|---|---|---|---|
+| Level of the hero (middle) | 6 | 9 | 12 | 15 | 21 | 28 | 38 |
+| Won | 44% | 46% | 76% | 96% | 96% | 88% | 66% |
+| Seconds of a win (middle) | 212 | 166 | 178 | 164 | 143 | 146 | 146 |
+
+By class from 65% (Support) to 78% (Archer). The days differ a lot, from 31% ("Fierce raiders" with captains) to 100%. Raiders of the full level of the hero were far too strong: 24% of 210 plays won.
+
 **In 0.41.0, with more rooms from 4 stars on:** seven maps from The Broken Bridge to Echo Cliffs, 30 plays each with the same heroes (saved 8 maps further on for 4 stars, 14 for 8), 60% or 85% of the hits seen in time:
 
 | | 0.40.0 | 0.41.0 |

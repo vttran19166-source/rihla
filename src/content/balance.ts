@@ -75,6 +75,8 @@ export interface Land { /** Health and damage of raiders, not of leaders. */ hea
 const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
 const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 } };
 export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
+/** The dungeon of the day. rooms: how many; tries: on one day; after: so many maps of the story have to be beaten first; level: that of the raiders for a hero of this level, about as far behind as in the story, and further for a hero with few skills; gold: for every level, the first time on a day. */
+export const DAILY = { rooms: 20, tries: 5, after: 3, level: (hero: number) => Math.max(2, Math.round(Math.min(hero * 0.75, hero * 0.95 - 3.5))), gold: 30 } as const;
 /** Playing together. */
 export const PARTY = {
   max: 6,

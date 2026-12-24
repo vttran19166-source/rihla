@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.43.0
+A dungeon of the day.
+- **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.
+- **Two rules make each day different,** such as faster raiders or heavy legs, and raiders from all regions meet there.
+- **You can join with any level:** its raiders keep up with your hero.
+- **A list of the best times** shows the first 20 players, your own place, and who was fastest yesterday. The clock is at the top of the screen, and stands still while you answer questions.
+- **The first win of a day** brings one epic find and gold. After that you can try to be faster, five tries a day.
+- You play it alone, and you find no weapons there, because they belong to their own maps.
+
 ## 0.41.0
 Harder maps are bigger.
 - **A challenge of 4 stars or more has more rooms,** about one more for every five. With 8 stars or more it is one more for every three. Orchard Maze has 27 rooms, 32 with 4 stars and 36 with 8.

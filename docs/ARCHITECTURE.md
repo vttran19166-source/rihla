@@ -56,6 +56,11 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.review` has the day on which a word comes back and its step in `GAPS`, `profile.lesson` is what still has to be answered. `noteAnswer` is the only place that changes `words` and `review`; `byNeed` and `pickWord` choose what is asked. `src/core` has no clock: the page sets `profile.today`, which goes to the server with the hero of the player but is not saved.
 
+## Lists of records, and the dungeon of the day
+`net/board.ts` has the rules of a list that everybody shares, `worker/board.ts` is one Durable Object for each list, found by its name, and `/api/board/<name>` reads it (GET) or notes a record first (POST). `boardKind` decides from the name which lists there are, whether the lowest or the highest number is best, and when a list deletes itself. A list keeps the best of each account; the name comes from the account, never from the page. A new list needs a line in `boardKind` and in `boardsNow`.
+
+`core/daily.ts` makes the map of a day (`dailyStage`, with `Stage.daily` set to the day) and has its rules; `ui/daily.ts` the window, the list and the clock of the server (`skew`, because the clock of a device can be wrong). `Game` gets `luck` there: map and raiders come from the seed of the day, finds and hits from `luck`. **Cost:** two requests for each win and one each time the window is opened.
+
 ## Words with friends
 `Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. With `asking.back` there is no chest: everyone fell in front of a leader, alone or with friends, and `standUp` follows when nobody has words left. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
 
@@ -98,6 +103,7 @@ A party: the page sends `story` when it starts and stops watching, and the room 
 - **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`, or in the colors of `TINTS` in `forge.ts`. What is `late` is found only after Green Oasis. Abilities need their effect in `game.ts` and a test.
 - **Scene:** an entry in `SCENES` (`content/story.ts`), short easy Arabic with all vowel marks; a new speaker goes in `ACTORS`. `tests/story.test.ts` checks the words, the cast and what they do.
 - **Conversation:** the end of a person's list in `TALKS`; every last fitting answer needs a gift, never a weapon. `tests/talks.test.ts` checks the Arabic and that each answer can be told apart by voice.
+- **Durable Object:** a class exported by `worker/index.ts`, a binding, and a new tag at the end of `migrations` in `wrangler.jsonc`, never in between: Cloudflare only runs what comes after the last tag it knows.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. Also give it a place in `content/order.ts`, the order of teaching; `tests/words.test.ts` checks that every word is there once and that words of one kind stay apart.
 
 ## Saves

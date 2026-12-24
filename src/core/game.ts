@@ -4,8 +4,9 @@ import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./g
 import { ARROWS, TIP, type ArrowId } from "../content/arrows";
 import { loadArrow } from "./arrows";
 import { STURDY } from "../content/heroes";
-import { GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
-import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
+import { actOfLevel, GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
+import { BALANCE, COMEBACK, DAILY, growth, HUNT, PARTY } from "../content/balance";
+import { beatDaily } from "./daily";
 import { bossMove, bossStrike } from "./leaders";
 import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
 import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes } from "./arms";
@@ -111,13 +112,14 @@ export class Game {
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
   get allies() { return this.me.allies; } set allies(a) { this.me.allies = a; } get order() { return this.me.order; } set order(o) { this.me.order = o; }
 
-  /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). */
-  constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
+  /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). luck: the map and who is on it still come from the seed, but finds, hits and words from this. */
+  constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = [], luck?: number) {
     this.map = map ?? (stage ? buildMap(roomier(stage, this.stars), seed) : buildCamp());
     this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.words = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
     this.level = stage ? stage.level + BALANCE.tierLevels[tier]! + levelsUp(tier, this.stars) : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.band(this.map.foes)) this.addFoe(f);
+    if (luck !== undefined) { this.rng = seeded(luck); this.words = seeded(luck + 7); }
     if (stage?.goal === "road") this.goal.need = Math.max(1, Math.ceil(this.foes.filter(f => f.pack < 1000).length * BALANCE.roadPart));
     if (profile) this.enter(1, profile);
   }
@@ -202,7 +204,7 @@ export class Game {
   /** The map is lost for everyone. */
   private lose() {
     this.lost = this.finished = true;
-    this.share(() => { const p = this.profile, id = this.stage?.id; if (!this.shared && id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); });
+    this.share(() => { const p = this.profile, id = this.stage?.id; if (!this.shared && id && !this.stage!.daily) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); });
     this.emit({ k: "dead" });
   }
   /** Alone: no more words, the map is lost. */
@@ -621,7 +623,7 @@ export class Game {
   /** Friends of a lower level find things for a level they can use. */
   private get lootLevel() { return this.shared ? Math.min(this.level, this.save.level + PARTY.lootAhead) : this.level; }
   /** A companion comes along: mostly from this region, sometimes from one before it. */
-  private join() { const act = this.stage!.act, id = pick(UNITS.filter(u => (this.rng() < 0.65 ? u.region === act : u.region <= act)), this.rng)?.id ?? "slinger"; addUnit(this.profile, id); this.emit({ k: "unit", id }); gather(this); }
+  private join() { const s = this.stage!, act = s.daily ? Math.min(s.act, actOfLevel(s.level)) : s.act, id = pick(UNITS.filter(u => (this.rng() < 0.65 ? u.region === act : u.region <= act)), this.rng)?.id ?? "slinger"; addUnit(this.profile, id); this.emit({ k: "unit", id }); gather(this); }
   private giveXp(xp: number) {
     // maps far below the hero teach little, and maps far above it not more than it can use
     const gap = this.save.level - this.level, base = this.lootLevel < this.level ? (BALANCE.xpBase + BALANCE.xpPerLevel * this.lootLevel) / (BALANCE.xpBase + BALANCE.xpPerLevel * this.level) : 1;
@@ -634,7 +636,7 @@ export class Game {
 
   /* ---------- loot ---------- */
   dropItem(x: number, y: number, luck: LootLuck = {}) {
-    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, map: this.stage?.level, steps: stepsOf(this.tier, this.stars), fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
+    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, ...(this.stage?.daily ? { bare: true } : { map: this.stage?.level, steps: stepsOf(this.tier, this.stars) }), fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + (this.sheet.fortune + (this.sheet.craft.purse ?? 0)) / 100) * (1 + this.stars * STAR.gold))), t: 0 }); }
@@ -897,8 +899,8 @@ export class Game {
     if (g.done) return;
     if (++g.have >= g.need) { g.done = true; g.text = "The gate is open"; this.emit({ k: "goal" });
       // whoever reaches the goal here for the first time surely finds the weapon of this map
-      const homes = this.stage ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${homes.map(w => w.name).join(" and ")}` }); } });
-      if (this.stage) this.share(() => { const w = huntFor(this.stage!.level, this.save.id); if (!w) return; const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }); }
+      const homes = this.stage && !this.stage.daily ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${homes.map(w => w.name).join(" and ")}` }); } });
+      if (this.stage && !this.stage.daily) this.share(() => { const w = huntFor(this.stage!.level, this.save.id); if (!w) return; const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }); }
   }
   /** The land joins in while there is a fight: sand gusts, falling rocks, lightning, arrows from the walls. Always shown first. */
   private stepHazards(dt: number) {
@@ -1052,18 +1054,23 @@ export class Game {
     return right;
   }
   private finish() {
-    this.finished = true; const { id, index } = this.stage!;
+    this.finished = true; const { id, index, daily } = this.stage!;
     this.share(() => {
       // with friends a map counts for everyone who could have gone there alone
       if (this.profile.fell?.stage === id) delete this.profile.fell; tire(this.profile, true);
-      if (!this.shared || isOpen(this.profile, index, this.tier)) this.profile.cleared[id] = Math.max(this.profile.cleared[id] ?? 0, this.tier + 1);
+      if (!daily && (!this.shared || isOpen(this.profile, index, this.tier))) this.profile.cleared[id] = Math.max(this.profile.cleared[id] ?? 0, this.tier + 1);
       // the first map brings the first gadget; harder challenges bring one the first time
       if (!Object.keys(this.profile.gadgets).length) this.giveGadget();
-      const stars = this.stars, best = this.profile.stars[id] ?? 0; if (stars > best) { for (const n of STAR_STEPS) if (n > best && n <= stars) this.giveGadget(); this.profile.stars[id] = stars; this.emit({ k: "stars", n: stars }); }
+      if (daily) this.dayDone(daily); const stars = this.stars, best = this.profile.stars[id] ?? 0; if (!daily && stars > best) { for (const n of STAR_STEPS) if (n > best && n <= stars) this.giveGadget(); this.profile.stars[id] = stars; this.emit({ k: "stars", n: stars }); }
       // what still lies on the ground comes along
       for (const d of this.drops) if (d.owner !== this.me.id) continue; else if (d.item) { this.me.found++; const where = takeItem(this.profile, d.item); if (this.shared) this.emit({ k: "loot", item: d.item, where, fresh: false }); } else if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; if (this.shared) this.emit({ k: "gold", n: d.amount }); }
     });
     this.emit({ k: "finish" });
+  }
+  /** The dungeon of the day: the time counts, and the first time on a day brings an epic find and gold. */
+  private dayDone(day: number) {
+    const { first } = beatDaily(this.profile, day, Math.round(this.time * 1000)); if (!first) return;
+    const item = makeItem(this.save.level, this.save.id, this.rng, { bare: true, exact: 3 }), gold = DAILY.gold * this.save.level; item.sealed = true; this.me.found++; this.profile.gold += gold; this.me.gold += gold; this.emit({ k: "gold", n: gold }, { k: "loot", item, where: takeItem(this.profile, item), fresh: false });
   }
 }
 /** A leader uses the same body as a raider, with its own moves. */
