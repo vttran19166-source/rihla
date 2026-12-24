@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.43.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
+**In 0.45.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
 
 | Saved after map | 3 | 6 | 9 | 12 | 18 | 24 | 30 |
 |---|---|---|---|---|---|---|---|

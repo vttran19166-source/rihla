@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.43.0
+## 0.45.0
 A dungeon of the day.
 - **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.
 - **Two rules make each day different,** such as faster raiders or heavy legs, and raiders from all regions meet there.
@@ -8,6 +8,12 @@ A dungeon of the day.
 - **A list of the best times** shows the first 20 players, your own place, and who was fastest yesterday. The clock is at the top of the screen, and stands still while you answer questions.
 - **The first win of a day** brings one epic find and gold. After that you can try to be faster, five tries a day.
 - You play it alone, and you find no weapons there, because they belong to their own maps.
+
+## 0.42.0
+See who is online.
+- **Play together has a new page, Online:** everyone who has the game open right now, with their hero, level, the map they are on, and whether they play in a party.
+- The button for playing together, and the same one in the menu, shows how many others are online.
+- If you do not want to be seen, switch off "Others can see that I am online". You still see the others.
 
 ## 0.41.0
 Harder maps are bigger.

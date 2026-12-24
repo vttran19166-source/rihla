@@ -10,6 +10,8 @@ import { play } from "../platform/sound";
 import { heroView } from "../render/rig";
 import { Scene } from "../render/scene";
 import { esc } from "./dom";
+import type { Online } from "./online";
+import { tabs } from "./parts";
 
 const NO: Record<Extract<ToClient, { k: "no" }>["why"], string> = { full: `This party already has ${PARTY.max} players.`, none: "There is no party with this code. Check the letters, or start a new one.", old: "There is a newer version of the game. Load the page again, then go back to your party.", idle: "You were away for ten minutes, so the party went on without you.", busy: "The party is busy. Try again in a moment.", moved: "You went on with this party in another window." };
 /** Milliseconds: the way back to the last party is offered this long; not twice in this time does the page load itself again. */
@@ -18,7 +20,8 @@ const LAST = 2 * 3_600_000, AGAIN = 60_000;
 export class Party {
   link: Link | null = null; id = 0; members: Member[] = []; /** Is there a server behind this page? */ ready = false; note = ""; code = ""; /** What a friend suggested, until the host decides. */ wish: (Extract<ToClient, { k: "wish" }> & { until: number }) | null = null;
   onMap: (m: Extract<ToClient, { k: "map" }>) => void = () => {}; onMessage: (m: ToClient) => void = () => {}; onChange = () => {}; onEnd: (why: string) => void = () => {}; /** Someone came, left, or is the host now. */ onNews: (text: string, good: boolean) => void = () => {}; /** The page is older than the server. */ onOld: () => void = () => {};
-  constructor(private profile: () => Profile) {}
+  /** The list of who is online is open instead of the party. */ listing = false;
+  constructor(private profile: () => Profile, readonly online: Online) {}
   /** The code in a link that a friend sent. */
   static invited() { return readCode(new URLSearchParams(location.search).get("party")); }
   /** Remembers that the page loads itself for a new version. False when it just did, so it never goes round in circles. */
@@ -66,11 +69,12 @@ export class Party {
   private end(why: string) { const l = this.link; if (l && this.members.length) this.mark(); this.link = null; this.members = []; this.wish = null; this.note = why; l?.stop(); history.replaceState(null, "", location.pathname); this.onEnd(why); this.onChange(); }
 
   /* ---------- the window ---------- */
-  help() { return `<p>More players meet tougher raiders, and each brings fewer companions. Knocked out? A friend who stands next to you for ${PARTY.helpTime} seconds helps you up. Friends of a lower level are lifted to the level of the map.</p><p>The host chooses the next map and can stop the countdown. Everyone else can suggest a map. When the host leaves or does not react, someone else is the host. The place of a friend who is away stays free for ${TIMES.back / 60} minutes.</p><p>Chests and the next map wait until everyone has answered their words. To give something away, drag it out of your bag: it lies on the ground, and whoever walks over it takes it.</p>`; }
+  help() { return `<p>More players meet tougher raiders, and each brings fewer companions. Knocked out? A friend who stands next to you for ${PARTY.helpTime} seconds helps you up. Friends of a lower level are lifted to the level of the map.</p><p>The host chooses the next map and can stop the countdown. Everyone else can suggest a map. When the host leaves or does not react, someone else is the host. The place of a friend who is away stays free for ${TIMES.back / 60} minutes.</p><p>Chests and the next map wait until everyone has answered their words. To give something away, drag it out of your bag: it lies on the ground, and whoever walks over it takes it.</p>${this.online.on ? "<p>Online shows everyone who has the game open: name, hero, level and map. You can hide yourself there.</p>" : ""}`; }
   /** What a friend suggested, for the host, on top of a window. */
   wishView() { const w = this.wish; return w && w.until > Date.now() && this.link && this.hosting && w.by !== this.id ? `<div class="note ask wish"><span><b>${esc(this.nameOf(w.by))}</b> suggests ${Party.place(w.stage, w.stars)}</span><button class="main" data-agree>Go</button><button data-refuse>No</button></div>` : ""; }
   agree() { if (this.wish) this.link?.send({ k: "agree", n: this.wish.n }); }
-  view(): string {
+  view(): string { return this.online.on ? `${tabs("data-side", [["party", "Party"], ["online", `Online${this.online.count ? ` (${this.online.count})` : ""}`]], this.listing ? "online" : "party")}${this.listing ? this.online.view() : this.table()}` : this.table(); }
+  private table(): string {
     const name = !ALONE ? `<p>Friends see you as <b>${esc(this.name)}</b>.</p>` : `<label class="field"><span>Your name, as friends see it</span><input id="pname" maxlength="${NAME_MAX}" value="${esc(this.name)}" placeholder="Traveler" autocomplete="off" spellcheck="false"></label>`, note = this.note ? `<p class="hint" role="status">${esc(this.note)}</p>` : "";
     if (!this.link) return `<p class="lead">Play the journey with up to ${PARTY.max} people. Everyone keeps their own hero and finds their own loot.</p>${note}${name}<div class="stack">${this.last ? `<button class="main" data-last>Back to party ${this.last}</button>` : ""}<button class="${this.last ? "" : "main"}" data-begin>Start a party</button></div><h3>Or join a friend</h3><div class="row join"><input id="pcode" maxlength="${CODE_LENGTH + 2}" placeholder="Code" aria-label="Code of the party" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-join>Join</button></div>`;
     return `${this.wishView()}<p class="lead">Send this code or the link to your friends.</p><p class="code" aria-label="Code">${this.code}</p>${note}<div class="row wide">${"share" in navigator ? '<button class="main" data-share>Send link</button><button data-copy>Copy link</button>' : '<button class="main" data-copy>Copy link</button>'}</div><h3>${this.members.length} of ${PARTY.max} players</h3><div class="mates">${this.members.map(m => `<div style="--c:${Scene.colorOf(m.id)}" class="${m.here ? "" : "gone"}">${heroView(m.look, 100, 104)}<b>${esc(m.name)}${m.id === this.id ? " (you)" : ""}</b><span>${m.here ? `Level ${m.level}` : "Away"}</span>${m.host ? "<em>Host</em>" : this.hosting && m.here ? `<button data-make="${m.id}" aria-label="Make ${esc(m.name)} the host">Make host</button>` : ""}</div>`).join("")}</div><p class="small">${this.hosting ? "You choose the next map at the gate in the camp." : `${esc(this.host)} chooses the next map. You can suggest one at the gate in the camp.`}</p><div class="row"><button data-exit>Leave party</button></div>`;
@@ -78,6 +82,7 @@ export class Party {
   wire(root: HTMLElement) {
     const on = (sel: string, run: (b: HTMLElement) => void) => root.querySelectorAll<HTMLElement>(sel).forEach(b => (b.onclick = () => run(b))), name = root.querySelector<HTMLInputElement>("#pname"), code = root.querySelector<HTMLInputElement>("#pcode");
     const keep = () => { if (name) remember("name", cleanName(name.value)); }, go = () => { keep(); const c = readCode(code!.value); if (!c) { play("no"); this.note = `A code has ${CODE_LENGTH} letters and digits.`; this.onChange(); return; } play("click"); this.join(c); };
+    on("[data-side]", b => { play("click"); this.listing = b.dataset.side === "online"; if (this.listing) this.online.now(); this.onChange(); });
     if (name) name.onchange = keep; if (code) code.onkeydown = e => { if (e.key === "Enter") go(); };
     on("[data-begin]", () => { keep(); play("click"); void this.begin(); }); on("[data-join]", go); on("[data-last]", () => { const c = this.last; keep(); play("click"); if (c) this.join(c); else this.onChange(); }); on("[data-make]", b => { play("click"); this.link?.send({ k: "host", id: Number(b.dataset.make) }); });
     on("[data-share]", () => { play("click"); void navigator.share({ title: "Rihla", text: `Play Rihla with me. The code of the party is ${this.code}.`, url: this.url }).catch(() => { /* closed again */ }); }); on("[data-exit]", () => { play("click"); this.leave(); });
