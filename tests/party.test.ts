@@ -17,7 +17,7 @@ const run = (g: Game, seconds: number, input: Partial<Input> = {}) => { for (let
 /** A player at home: a profile, a line with a delay, and the copy of the game on the screen. */
 class Home {
   mirror: Mirror | null = null; seat: Seat | null = null; no = ""; id = 0; key = ""; members = 0; waits: number[] = []; got = 0; private out: { at: number; m: ToServer }[] = []; private inn: { at: number; text: string }[] = []; close = () => { if (this.seat) this.room.drop(this.seat, this.close); this.seat = null; };
-  constructor(private room: Room, private clock: { t: number }, readonly profile: Profile, private delay = 0, key = "") { const hello = { k: "hello", v: PROTOCOL, name: "Test", key, me: slim(profile) }; this.seat = room.join(JSON.stringify(hello), text => this.inn.push({ at: clock.t + delay, text }), this.close); this.pull(); }
+  constructor(private room: Room, private clock: { t: number }, readonly profile: Profile, private delay = 0, key = "") { const hello = { k: "hello", v: PROTOCOL, name: "Test", key, got: -1, me: slim(profile) }; this.seat = room.join(JSON.stringify(hello), text => this.inn.push({ at: clock.t + delay, text }), this.close); this.pull(); }
   send = (m: ToServer) => { this.out.push({ at: this.clock.t + this.delay, m }); };
   pull() {
     while (this.inn[0] && this.inn[0].at <= this.clock.t) { const text = this.inn.shift()!.text, m = JSON.parse(text) as ToClient; this.got += text.length; if (m.k === "no") this.no = m.why; if (m.k === "travel") this.waits = m.wait; if (m.k === "welcome") { this.id = m.id; this.key = m.key; } if (m.k === "party") { this.members = m.members.length; this.last = m; this.mirror?.members(m.members); } if (m.k === "map") { this.mirror = new Mirror(m, this.id, this.profile, this.send); this.mirror.lag = this.delay * 2; if (this.last) this.mirror.members(this.last.members); } if (m.k === "s") this.mirror?.take(m.s, m.o); }
@@ -111,7 +111,40 @@ describe("a party over a connection", () => {
   });
   it("sends little enough for a phone", () => { const w = world(6, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 1); const b = w.homes[0]!.got; pass(w, 5, h => ({ ...noInput(), attack: true, x: Math.sin(h.id), y: Math.cos(h.id) })); expect((w.homes[0]!.got - b) / 5).toBeLessThan(40_000); });
   it("changing the hero only works in the camp", () => { const w = world(1), h = w.homes[0]!; h.profile.hero = "archer"; h.send({ k: "gear", me: slim(h.profile) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); h.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, 1); h.send({ k: "gear", me: slim({ ...h.profile, hero: "guide" }) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); });
-  it("a closed map cannot be chosen, and anyone can stop the journey", () => { const w = world(2); w.homes[0]!.send({ k: "go", stage: 5, tier: 0, tw: [] }); pass(w, 7); expect(w.room.game.stage).toBeNull(); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, 2); w.homes[1]!.send({ k: "wait" }); pass(w, 6); expect(w.room.game.stage).toBeNull(); });
+  it("a closed map cannot be chosen, and the host can stop the journey", () => { const w = world(2); w.homes[0]!.send({ k: "go", stage: 5, tier: 0, tw: [] }); pass(w, 7); expect(w.room.game.stage).toBeNull(); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, 2); w.homes[0]!.send({ k: "wait" }); pass(w, 6); expect(w.room.game.stage).toBeNull(); });
+});
+describe("a host, and coming back", () => {
+  const join = (room: Room, name: string, more: object = {}) => { const got: ToClient[] = [], p = player(), end = { n: 0 }, close = () => { end.n++; }; const seat = room.join(JSON.stringify({ k: "hello", v: PROTOCOL, name, key: "", got: -1, me: slim(p), ...more }), t => got.push(JSON.parse(t)), close, name); return { seat: seat!, got, end, say: (m: object) => room.receive(seat!, JSON.stringify(m)), last: <K extends ToClient["k"]>(k: K) => got.filter(m => m.k === k).at(-1) as Extract<ToClient, { k: K }> | undefined }; };
+  type J = ReturnType<typeof join>;
+  const go = { k: "go", stage: 0, tier: 0, tw: [] }, live = (room: Room, seconds: number, who: J[]) => { for (let t = 0; t < seconds; t += 0.05) { for (const j of who) j.say({ k: "ping", c: 1, a: true, got: -1 }); room.tick(0.05); } };
+  const three = () => { const room = new Room("BCDFG", seeded(2)); return { room, a: join(room, "Ali"), b: join(room, "Bilal"), c: join(room, "Cem") }; };
+  it("only the host starts and stops the countdown, and nobody else can make it start again", () => {
+    const { room, a, b, c } = three(), all = [a, b, c]; expect(room.host).toBe(a.seat.id); a.say(go); live(room, 3, all); expect(a.last("travel")!.left).toBe(TIMES.travel);
+    const n = b.got.filter(m => m.k === "travel").length; b.say({ k: "wait" }); c.say(go); b.say({ ...go, stage: null }); a.say(go); live(room, TIMES.travel - 3 - 0.3, all); expect(b.got.filter(m => m.k === "travel").length).toBe(n); expect(a.last("stay")).toBeUndefined(); expect(room.game.stage).toBeNull(); live(room, 0.6, all); expect(room.game.stage).toBe(STAGES[0]);
+    a.say({ ...go, stage: null }); live(room, 1, all); a.say({ k: "wait" }); live(room, TIMES.travel + 1, all); expect(room.game.stage).toBe(STAGES[0]);
+  });
+  it("a friend suggests a map and the host decides", () => {
+    const { room, a, b, c } = three(), all = [a, b, c]; b.say(go); live(room, TIMES.travel + 1, all); expect(room.game.stage).toBeNull(); const w = a.last("wish")!; expect(w).toMatchObject({ by: b.seat.id, stage: 0 });
+    c.say({ k: "agree", n: w.n }); a.say({ k: "agree", n: w.n + 1 }); live(room, TIMES.travel + 1, all); expect(room.game.stage).toBeNull(); a.say({ k: "agree", n: w.n }); live(room, TIMES.travel + 1, all); expect(room.game.stage).toBe(STAGES[0]); expect(a.last("travel")!.by).toBe(b.seat.id);
+  });
+  it("someone else is the host while the host is gone or does nothing, and the host gets it back", () => {
+    const { room, a, b, c } = three(), names = () => b.last("party")!.members.find(m => m.host)!.name; expect(names()).toBe("Ali");
+    a.seat.close!(); room.drop(a.seat, a.seat.close!); live(room, TIMES.hostBack - 1, [b, c]); expect(names()).toBe("Ali"); live(room, 2, [b, c]); expect(names()).toBe("Bilal"); const back = join(room, "Ali", { key: a.seat.key }); expect(back.seat.id).toBe(a.seat.id); expect(names()).toBe("Ali");
+    for (let t = 0; t < TIMES.hostIdle + 1; t += 0.05) { back.say({ k: "ping", c: 1, a: false, got: -1 }); live(room, 0.05, [b, c]); } expect(names()).toBe("Bilal"); live(room, 0.1, [back, b, c]); expect(names()).toBe("Ali");
+    b.say({ k: "host", id: c.seat.id }); expect(names()).toBe("Ali"); back.say({ k: "host", id: c.seat.id }); expect(names()).toBe("Cem"); room.leave(c.seat); live(room, 0.1, [back, b]); expect(["Ali", "Bilal"]).toContain(names());
+  });
+  it("one account has one place: a second window takes it over", () => { const { room, a } = three(), again = join(room, "Ali"); expect(room.seats.length).toBe(3); expect(again.seat.id).toBe(a.seat.id); expect(a.last("no")!.why).toBe("moved"); expect(a.end.n).toBe(1); room.drop(again.seat, () => {}); expect(again.seat.send).toBeTruthy(); });
+  it("a phone that says nothing any more counts as away, and with everyone away the fight stands still", () => {
+    const { room, a, b, c } = three(); live(room, TIMES.lost + 1, [a, b]); expect(c.seat.send).toBeNull(); expect(c.end.n).toBe(1); expect(a.last("party")!.members.find(m => m.name === "Cem")!.here).toBe(false); for (const j of [a, b]) room.drop(j.seat, j.seat.close!); const t = room.game.time; for (let i = 0; i < 100; i++) room.tick(60); expect(room.game.time).toBe(t); expect(room.seats.length).toBe(3);
+  });
+  it("the party outlives a restart of the server, and an unfinished map begins again for free", () => {
+    const { room, a, b, c } = three(); a.say(go); live(room, TIMES.travel + 1, [a, b, c]); const next = Room.load(room.keep(), seeded(4))!, x = join(next, "Bilal", { key: b.seat.key }); expect(x.seat.id).toBe(b.seat.id); expect(next.game.stage).toBe(STAGES[0]); expect(x.last("map")).toMatchObject({ again: true, back: true, stage: 0 }); expect(x.last("party")!.members.map(m => m.name)).toEqual(["Ali", "Bilal", "Cem"]); const y = join(next, "Ali"); expect(next.host).toBe(y.seat.id);
+    next.game.finished = true; expect(Room.load(next.keep())!.game.stage).toBeNull(); for (const bad of ["", "{}", "null", '{"code":"BCDFG","seats":[null]}']) expect(Room.load(bad)).toBeNull();
+  });
+  it("what was found while the connection was dying arrives later, once", () => {
+    const { room, a, b } = three(), item = makeItem(4, "breaker", seeded(8), { any: true }), finds = (j: J) => j.got.flatMap(m => (m.k === "s" ? m.o.e ?? [] : [])).filter(e => e.k === "loot").length; room.game.emit({ k: "loot", item, where: "bag", fresh: false, p: a.seat.id } as never); room.game.events.at(-1)!.p = a.seat.id; live(room, 0.1, [a, b]); expect(finds(a)).toBe(1); expect(finds(b)).toBe(0);
+    room.drop(a.seat, a.seat.close!); const lost = join(room, "Ali", { got: 0 }); expect(finds(lost)).toBe(1); expect(lost.last("s")!.o.n).toBe(1); room.drop(lost.seat, lost.seat.close!); expect(finds(join(room, "Ali", { got: 1 }))).toBe(0);
+  });
 });
 describe("messages from outside", () => {
   it("odd messages are thrown away", () => { for (const x of [null, 5, "", "{", "[]", "null", '{"k":"i"}', '{"k":"i","x":9,"y":0}', '{"k":"i","x":null,"y":0}', '{"k":"zzz"}', `{"k":"word","a":"${"x".repeat(900)}"}`]) expect(readMessage(x), String(x)).toBeNull(); expect(readMessage('{"k":"i","x":1,"y":0,"s":99,"u":-5,"aim":[1e9,0]}')).toMatchObject({ s: -1, u: -1, aim: null }); });

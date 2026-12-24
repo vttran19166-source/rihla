@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.0
+- **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
+- **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
+- **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
+- **A locked phone or a short break no longer ends your party.** Your place stays free for 5 minutes, the party itself for 2 hours, and a fight stands still while everyone is away. When you come back the game goes on where you are, without a loading screen, and with what you found.
+- **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
+- **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.20.0
 - **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.
 - **A dodge is easier to get right.** Pressed a moment too early, it now comes as soon as it can. Without a direction your hero rolls out of the red and away from raiders, not into them. This works on a computer too.
