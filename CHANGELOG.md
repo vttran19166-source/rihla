@@ -1,8 +1,15 @@
 # Changelog
 
-## 0.26.2
+## 0.27.1
 - **A page that finds a journey on a device:** `/find.html` shows the copies this browser still has, without starting the game, and can put one back into your account.
 - Going back to an earlier journey says why when Cloudflare refuses it.
+
+## 0.27.0
+- **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
+- **The goal steps back.** Some seconds after it changes it becomes one line, and it is gone while a leader fights you.
+- **One message at a time.** The most important one goes first, and none covers another any more. On phones small lines about finds wait for the large ones, and longer texts stay longer.
+- **Your health at your feet.** Below half, a bar shows below your hero, where you are looking anyway. The Danger sign comes once and then makes room.
+- **Larger text.** Nothing is below 14 px any more, and the menu has three text sizes: normal, large and largest. The choice belongs to the device.
 
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
