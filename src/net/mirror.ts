@@ -76,7 +76,7 @@ export class Mirror extends Game {
     for (const [id, x, y, vx, vy, left, foe, look, back, owner, tip] of (s.sh ?? []) as number[][]) { const k = foe ? lead : 0; this.shots.push({ id: id!, x: x! + vx! * k, y: y! + vy! * k, vx: vx!, vy: vy!, r: 0.2, left: left! - k, damage: 0, by: foe ? "foe" : "hero", pierce: true, hits: new Set(), look: SHOTS[look!]!, back: !!back, slow: 0, basic: false, push: 0, skill: false, splash: 0, ally: false, done: false, owner: owner!, ...(ARROWS[tip!] && { tip: ARROWS[tip!]!.id }) }); }
     if (s.shx) for (const x of this.shots) if (s.shx.includes(x.id)) x.done = true;
     if (s.u) for (const i of s.u) { const t = this.map.things[i]; if (t) { t.used = true; if (t.shuts) unlock(this.map, t); } }
-    if (s.g) { const { wave, leaving, ...goal } = s.g; this.goal = goal; this.wave = wave; this.leaving = leaving; } if (s.n !== undefined) this.defeated = s.n;
+    if (s.g) { const { wave, leaving, ...goal } = s.g; this.goal = goal; this.wave = wave; this.leaving = leaving; } if (s.n !== undefined) this.defeated = s.n; if (s.lu) this.lure = s.lu;
     for (const [id, x, y, kind, amount, item, t, by] of (o.d ?? []) as Row[]) this.drops.push({ id: id as number, x: x as number, y: y as number, kind: kind as "gold", amount: amount as number, ...(item ? { item: JSON.parse(item as string) as Item } : {}), t: t as number, done: false, ...(by ? { owner: 0, by: by as number } : { owner: this.id }) });
     if (o.dx) for (const d of this.drops) if (o.dx.includes(d.id)) d.done = true;
     if (o.m) this.mine(o.m, s.t);
@@ -149,5 +149,6 @@ export class Mirror extends Game {
   override give(item: Item) { if (this.over || this.drops.filter(d => d.by === this.id).length + this.giving.length >= PARTY.gifts) return false; delete item.craft; this.giving.push({ item, t: 0 }); this.send({ k: "give", item }); return true; }
   override reclaim() { for (const x of this.giving.splice(0)) receive(this.profile, x.item); }
   override learn(left: number) { this.send({ k: "learn", n: left }); }
+  override sayTo(n: number) { this.send({ k: "tell", n }); return false; }
   override answer(ar: string) { this.send({ k: "word", a: ar }); return false; }
 }

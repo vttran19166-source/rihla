@@ -9,8 +9,8 @@ const WAIT: Partial<Record<BossMove, number>> = { cone: 0.75, slam: 0.95, charge
 const juicy = (f: FoeState) => f.boss!.id === "boss0" || f.boss!.id === "boss1";
 
 /** Chooses the next move and shows on the ground what is coming. */
-export function bossMove(g: Game, f: FoeState, angle: number, far: number) {
-  const h = g.hero; let move = f.boss!.moves[f.step++ % f.boss!.moves.length]!;
+export function bossMove(g: Game, f: FoeState, angle: number, far: number, only?: BossMove) {
+  const h = g.hero; let move = only ?? f.boss!.moves[f.step++ % f.boss!.moves.length]!;
   if (move === "cone" && far > 4.2) move = "charge";
   if (move === "summon" && g.foes.filter(o => o.state !== "sleep").length > 12) move = "slam";
   const own = MOVES[move]; f.move = move; f.state = "wind"; f.angle = angle; f.n = 0; f.act = ""; f.t = own?.wait ?? WAIT[move]!; if (own) g.emit({ k: "ability", x: f.x, y: f.y, name: own.name });

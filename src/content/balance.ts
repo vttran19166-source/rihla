@@ -89,3 +89,11 @@ export const PARTY = {
   /** Seconds without an answer at a chest until the others stop waiting for a player, and until everyone leaves through the gate. */
   wordTime: 60, /** The same for the gatekeeper, from one right answer to the next; his rule has to be read first. */ lessonTime: 150, gateTime: 20,
 } as const;
+/** A leader who can only be hurt after a trick in Arabic, see core/lure.ts. Damage as a part of a hit; seconds for times. */
+export const LURE = {
+  /** What gets through his skin, and while he sits in the pit. */ hard: 0.12, soft: 2.6, stuck: 7,
+  /** How long he waits for an answer, and how many attacks come before he asks again: normally, and after a mistake. */ ask: 9, moves: 3, soon: 1,
+  /** He runs after whoever answered: for so long, this fast, and stomps when he is this close. */ follow: 14, speed: 3.6, near: 1.9,
+  /** A wrong sentence: so much more damage and speed each time, at most so many times, and each fades after so long. */ might: 0.12, haste: 0.06, most: 3, fades: 20,
+  /** How close he has to come to the middle of a pit. */ pit: 0.95,
+} as const;

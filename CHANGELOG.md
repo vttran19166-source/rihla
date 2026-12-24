@@ -10,7 +10,7 @@ People on the way who talk Arabic with you.
 - **Merchants on the way.** From the fourth map on, you sometimes meet one at his stall. He has three rare or epic things, one of them a weapon of that map, and his first price is high.
 - **Bargain in Arabic.** Say غَالٍ ("too expensive"), ask politely, walk away, or name a lower price: every one of them can bring the price down, to a little below what the camp would take. Speak, write (also "ghali" or "6"), or tap. He never raises his price again, and he never takes more than he asked for.
 
-## 0.36.0
+## 0.37.0
 The maps are dungeons now.
 - **Many more rooms:** 14 to 35 on a map instead of 9 to 23. Rooms no longer run into each other; corridors, bridges and walls lie between them.
 - **You have to find the way.** About half of the rooms lie off the main way, in branches with dead ends. The arrow on the map only points to places you have already found. The first map still shows the way.
@@ -20,6 +20,15 @@ The maps are dungeons now.
 - Captured travelers and captains wait in side rooms more often.
 - Locked doors and keys are on the map. On long maps the marks are smaller.
 - Raiders give a little more experience, gold and finds each, so a map brings about as much experience as before.
+
+## 0.36.0
+The Carrot Chieftain can only be beaten with Arabic.
+- **Weapons hardly hurt him.** Around him are pits, each with the picture of what lies in it. He asks "Where is the key?" in Arabic, you answer "in the pit", and he runs after whoever said it. Lead him over the right pit: he falls in, and for 7 seconds every hit counts more than twice.
+- **Again and again.** Each time he climbs out he asks for another thing you have learned. Later you also have to choose between "he" and "she": the key is a he, the apple is a she.
+- **A wrong sentence makes him stronger** for a while, and the game shows you why it was wrong. It never costs loot, and he asks again.
+- Tap the answer, or say it aloud where the microphone works.
+- With friends, anyone can answer. He follows only that player; everybody can hit him in the pit.
+- New word in the story before the fight: حُفْرَة, pit.
 
 ## 0.35.0
 A large map, a key for everything, and a clear mouse pointer.

@@ -14,6 +14,8 @@ import { FOES } from "../content/foes";
 import { RARITIES } from "../content/items";
 import type { Area, Drop, FoeState, Game, GameEvent, Shot } from "../core/game";
 import { layersOf, swarm } from "../core/game";
+import { LURED } from "../core/lure";
+import { wordOf } from "../core/words";
 import { tileAt, type Prop, type Thing } from "../core/map";
 import { nameOf } from "../core/items";
 import { dressed, type Look } from "../core/look";
@@ -44,7 +46,7 @@ export const TALL = 92;
 const SUN = { x: 0.6, y: 0.27 }, LEAN = Math.atan2(-SUN.x, SUN.y), LONG = Math.hypot(SUN.x, SUN.y);
 /** Every sign that the labels need. */
 const SIGNS = " !\"'()*+,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz·";
-interface Figure { /** What weapons left on it. */ marks?: MarkState; sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { /** Hides what is below the edge of a pit. */ mask?: Graphics; /** What weapons left on it. */ marks?: MarkState; sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 /** On a phone the world is shown smaller, so the letters in it are made larger again. */
 let letters = 1;
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
@@ -133,7 +135,7 @@ export class Scene {
     for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.own.clear(); this.ropes?.done(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
+    this.heroes.clear(); this.own.clear(); this.ropes?.done(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1; for (const p of this.pits) p.hole.destroy(); this.pits = [];
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -236,15 +238,16 @@ export class Scene {
     if (s.was && mean > s.was * 0.9) { set(s.sharp); s.done = true; return; }
     if (mean > 1 / 42 && now > 1.05) { s.was = mean; s.sharp = now; set(Math.max(1, now * 0.75)); } else { s.was = 0; if (now <= 1.05) s.done = true; }
   }
+  /** From 0 to 1: a leader asks something. The question stands at the top of a phone, so the hero moves down a little. */ private asked = 0;
   /** The part of the world on the screen, in pixels of the drawings. */
   private view() {
     const { width, height } = this.app.screen; this.lookFrom(width, height); const z = this.zoom;
-    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 : 0.47;
+    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 + this.asked * 0.09 : 0.47 + (height < 480 ? this.asked * 0.15 : 0);
     return { width, height, mid, left: this.camX - width / 2 / z, right: this.camX + width / 2 / z, top: this.camY - (height * mid) / z, bottom: this.camY + (height * (1 - mid)) / z };
   }
   /** Draws the state of the game. alpha time dt is real time, so effects go on during a pause. */
   render(dt: number) {
-    const g = this.game, h = g.hero; this.time += dt; this.keepUp(dt);
+    const g = this.game, h = g.hero; this.time += dt; this.keepUp(dt); this.asked += (Number(!!g.lure?.open) - this.asked) * Math.min(1, dt * 6);
     const hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
     const v = this.view(), { width, height, mid } = v, z = this.zoom;
     this.shake = Math.max(0, this.shake - dt * 28); const sh = this.shaking ? this.shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
@@ -260,7 +263,7 @@ export class Scene {
     }
     for (const [t, o] of this.objects) { o.box.visible = seen(t.x, t.y); if (t.type === "exit") o.box.alpha = Math.abs(o.box.x - hx) < 95 && o.box.y - hy > 30 && o.box.y - hy < 215 ? 0.5 : 1; }
 
-    for (const p of g.players) this.paintMate(p, dt);
+    this.paintPits(); for (const p of g.players) this.paintMate(p, dt);
     for (const [id, v] of this.heroes) if (!g.players.some(p => p.id === id)) { v.figure.box.destroy({ children: true }); this.heroes.delete(id); }
 
     for (const f of g.foes) {
@@ -271,7 +274,7 @@ export class Scene {
         v = this.figure(art, f.size); this.figures.set(f.id, v);
       }
       v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0, blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0 || (!!g.lure && f.boss?.id === LURED && f.bare), blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
@@ -295,9 +298,26 @@ export class Scene {
     const mine = this.lights.children.find(l => l.label === "hero") as (Sprite & { at: [number, number] }) | undefined; if (mine) mine.at = [h.x, h.y];
     this.app.render();
   }
+  /** The pits of the leader who asks, each with a board and the picture of what lies in it. */
+  private pits: { hole: Sprite; board: Container; key: string }[] = [];
+  private paintPits() {
+    const l = this.game.lure, h = this.game.hero; if (!l) return; const hx = sx(h.x, h.y), hy = sy(h.x, h.y);
+    l.pits.forEach((p, i) => {
+      const state = l.phase === "stuck" && l.item === i ? "open" : p.shut ? "shut" : "set", key = `${state}${p.ar}`, was = this.pits[i], dy = (was?.board.y ?? 0) - hy;
+      // whoever stands behind a board is still seen
+      if (was) was.board.alpha = Math.abs(was.board.x - hx) < 40 && dy > 0 && dy < 110 ? 0.6 : 1;
+      if (was?.key === key) return; if (was) { was.hole.destroy(); was.board.destroy({ children: true }); this.fx.dust(p.x, p.y, 8, "#f3e2bd", 1.3); }
+      const hole = this.draw(`pit${state}`, () => S.drawPit(state)); hole.position.set(sx(p.x, p.y), sy(p.x, p.y)); this.world.addChildAt(hole, this.world.getChildIndex(this.shadows));
+      const board = new Container(); board.position.set(sx(p.x, p.y) - 72, sy(p.x, p.y) - 22); board.zIndex = board.y; board.addChild(this.draw("board", S.drawBoard)); board.visible = state !== "shut";
+      const pic = new Text({ text: wordOf(p.ar)?.pic ?? "", style: { fontSize: 88, fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", padding: 12 } }); pic.anchor.set(0.5); pic.scale.set(0.5); pic.position.set(0, -78); board.addChild(pic); this.things.addChild(board); this.pits[i] = { hole, board, key };
+    });
+  }
   /** What shows the trick of a raider: a rolling body, skins that fall off, a sack of stolen gold, a shining skin. */
   private trick(v: Figure, f: FoeState, dt: number) {
     const all = [v.body, v.flash];
+    // in the pit only the upper half looks out
+    const stuck = !!this.game.lure && f.boss?.id === LURED && f.bare; if (stuck) { if (!v.mask) { v.mask = new Graphics().rect(-260, -600, 520, 606).ellipse(0, 4, 58, 26).fill("#fff"); v.box.addChild(v.mask); for (const s of all) s.mask = v.mask; } for (const s of all) s.position.y += f.size * TALL * 0.42; if (Math.random() < dt * 5) this.fx.dust(f.x, f.y, 1, "#f3e2bd", 1); }
+    else if (v.mask) { for (const s of all) s.mask = null; v.mask.destroy(); v.mask = undefined; }
     if (f.state === "dash" && f.act === "roll") { v.spin = (v.spin ?? 0) + dt * 15; const up = f.size * TALL * 0.46; for (const s of all) { s.anchor.set(v.art.ax, v.art.ay - 0.46); s.rotation = v.spin * f.face; s.position.set(0, -up); } if (Math.random() < 0.4) this.fx.dust(f.x, f.y, 1, "#f3e2bd", f.size); }
     else if (v.spin) { v.spin = 0; for (const s of all) s.anchor.set(v.art.ax, v.art.ay); }
     // a hop: up and down again in the time it is in the air
@@ -528,6 +548,11 @@ export class Scene {
       }
       case "perfect": this.fx.number(h.x, h.y, "Perfect dodge!", "#9fe7ff", 27); this.fx.sparks(h.x, h.y, "#9fe7ff", 14); return 0.07;
       case "chain": this.fx.chain(e.from, e.to, e.color); return 0;
+      case "told": this.fx.word(e.x, e.y, `${e.text}\u200f`, e.right ? "#d9f0b0" : "#ffb0a0", 30, 130); return 0;
+      case "lure": {
+        if (e.text) this.fx.word(e.x, e.y, `${e.text}\u200f`, e.what === "wrong" || e.what === "not" ? "#ff9d86" : "#ffe08a", 34, 1.8 * TALL + 40);
+        if (e.what === "wrong" || e.what === "not") { this.fx.pillar(e.x, e.y, "#ff5a3c"); this.fx.slam(e.x, e.y, 2.2, "#ff7a5a", "#8c2f1a"); this.jolt(12); } else if (e.what === "fall") { this.fx.dust(e.x, e.y, 22, "#f3e2bd", 2); this.fx.chips(e.x, e.y, "#c79a5f", 18, 1.4, 20); this.jolt(22); return 0.08; } else if (e.what === "out") { this.fx.dust(e.x, e.y, 14, "#f3e2bd", 1.6); this.jolt(14); } return 0;
+      }
       case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;
       case "up": this.fx.pillar(h.x, h.y, "#8fe07a"); return 0;
       case "down": this.fx.dust(h.x, h.y, 9, "#fff3da", 1.2); return 0;
