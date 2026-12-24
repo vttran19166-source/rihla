@@ -11,7 +11,7 @@ for (const hero of HEROES) {
     const p = newProfile(); p.hero = hero.id;
     const all = STAGES.map(stage => {
       const last = beat(stage, p, skill); if (process.env.GEAR && skill === 0.6) console.error(stage.level, "gold", p.gold, "herbs", p.herbs, "scrap", p.scrap, "bag", p.bag.length, "/", p.bagSize, JSON.stringify(p.stock), "practice", Object.values(p.heroes[hero.id].practice).join());
-      return `${String(last.visits).padStart(2)}/${last.lost} ${last.potions}p ${String(Math.round(last.time)).padStart(3)}s L${String(p.heroes[hero.id].level).padStart(2)}${last.won ? " " : "!"}`;
+      return `${String(last.visits).padStart(2)}/${last.lost} ${last.potions}p ${String(Math.round(last.time)).padStart(3)}s L${String(p.heroes[hero.id].level).padStart(2)}${last.won ? " " : "!"}${last.comebacks ? `+${last.comebacks}` : ""}`;
     });
     days.push(p.plays.day + 1); return all;
   });

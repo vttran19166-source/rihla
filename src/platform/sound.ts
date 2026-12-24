@@ -1,6 +1,6 @@
 /** Short sound effects made in code. There is no music in this game. */
 let ctx: AudioContext | null = null, on = true, noise: AudioBuffer | null = null; const last = new Map<string, number>();
-export const setSound = (v: boolean) => { on = v; };
+export const setSound = (v: boolean) => { on = v; }, hearing = () => on;
 export function wakeSound() { if (!ctx && "AudioContext" in window) ctx = new AudioContext(); if (ctx?.state === "suspended") void ctx.resume(); }
 function tone(freq: number, to: number, time: number, type: OscillatorType, volume: number, wait = 0) { const c = ctx!, t = c.currentTime + wait, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + time); g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.0001, t + time); o.connect(g).connect(c.destination); o.start(t); o.stop(t + time); }
 function hiss(from: number, to: number, time: number, volume: number, wait = 0) {

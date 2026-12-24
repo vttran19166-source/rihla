@@ -9,10 +9,10 @@ import { fairProfile, KINDS, LOOKS, memberOf, packMap, PRIVATE, PROTOCOL, r2, re
 
 const STEP = 1 / 60;
 /** Seconds: a lost connection may come back; a silent one stands still; an idle player leaves; before travelling. */
-export const TIMES = { back: 45, silent: 1.5, idle: 600, travel: 5, /** Without an answer to the words of the gate, until the others stop waiting. */ learn: 90 } as const;
+export const TIMES = { back: 45, silent: 1.5, idle: 600, travel: 5, /** Without an answer to the words of the gate, until the others stop waiting. */ learn: 90, /** A player who watches the story is safe, at most this long and once on a map. */ story: 120 } as const;
 interface Seat {
   id: number; key: string; name: string; profile: Profile; send: ((text: string) => void) | null; close: (() => void) | null;
-  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number;
+  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null;
 }
 /** One party. It runs the real game; players send what they do and get back what happened. It knows nothing about sockets or Cloudflare. */
 export class Room {
@@ -30,7 +30,7 @@ export class Room {
     let seat = m.key ? this.seats.find(s => s.key === m.key) : undefined;
     if (seat) { const old = seat.close; seat.send = null; old?.(); } else if (this.seats.length >= PARTY.max) { const gone = this.seats.find(s => !s.send); if (!gone) return no("full"); this.remove(gone); }
     const profile = fairProfile(m.me);
-    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0 }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
+    if (!seat) { seat = { id: this.nextSeat++, key: this.key(), name: "", profile, send, close, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0, story: null }; this.seats.push(seat); this.game.enter(seat.id, profile, seat.name); }
     else { seat.profile = this.game.playerOf(seat.id)!.profile; this.game.back(seat.id); this.dress(seat, m.me); }
     Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0, words: profile.lesson.length, held: 0 });
     this.tell(seat, { k: "welcome", id: seat.id, key: seat.key, code: this.code }); this.party(); this.show(seat); return seat;
@@ -46,7 +46,7 @@ export class Room {
     const m = readMessage(raw), p = this.game.playerOf(seat.id); if (!m || !p) return;
     seat.quiet = 0; if (m.k !== "ping" && !(m.k === "i" && !m.x && !m.y && !m.a && m.s < 0 && !m.d && !m.p && m.q < 0 && m.g < 0 && m.u < 0)) seat.idle = 0;
     switch (m.k) {
-      case "i": { seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; if (m.g >= 0) t.g = m.g; break; }
+      case "i": { if (m.x || m.y || m.a || m.s >= 0 || m.d) seat.story &&= 0; seat.input = m; seat.age = 0; const t = seat.tap; if (m.s >= 0) t.s = m.s; if (m.u >= 0) t.u = m.u; t.d ||= m.d; t.p ||= m.p; if (m.q > 0) t.q = m.q; if (m.g >= 0) t.g = m.g; break; }
       case "ping": this.tell(seat, m.k === "ping" ? { k: "pong", c: m.c } : (m as never)); break;
       case "use": if (!this.game.finished) { this.game.me = p; if (!p.away && !p.hero.dead) this.game.use(); } break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
@@ -59,6 +59,7 @@ export class Room {
       }
       case "give": { const g = this.game, uid = String(m.item.uid); g.me = p; const ok = !p.away && !p.hero.dead && g.give(m.item); g.emit({ k: "gave", uid }); if (!ok) g.emit({ k: "loot", item: m.item, where: "bag", fresh: false, gift: true }); break; }
       case "take": this.game.me = p; if (!p.away) this.game.takeGift(m.id); break;
+      case "story": seat.story = m.on ? seat.story ?? (this.game.stage ? TIMES.story : 0) : 0; break;
       case "words": seat.words = m.n; seat.held = 0; break;
       case "wait": if (this.travel) { this.travel = null; this.all({ k: "stay", by: seat.id }); } break;
     }
@@ -84,6 +85,7 @@ export class Room {
       const wait = this.behind(); if (wait.join() !== t.wait.join()) { t.wait = wait; t.left = t.full; this.road(); }
       if (!wait.length && (t.left -= dt) <= 0) { this.travel = null; this.start(t.stage, t.tier, t.tw); return; }
     }
+    for (const s of this.seats) if (s.story) { s.story = Math.max(0, s.story - dt); const h = this.game.playerOf(s.id)?.hero; if (h) h.safe = Math.max(h.safe, 0.5); s.idle = 0; }
     this.left = Math.min(0.15, this.left + dt); let ran = false;
     while (this.left >= STEP - 1e-9) { this.left -= STEP; ran = true; this.game.step(STEP, p => this.inputOf(p)); for (const s of this.seats) s.age++; }
     // the words of a map wait for everyone who was there; how many, each player tells
@@ -97,7 +99,7 @@ export class Room {
     return { x: m.x, y: m.y, attack: m.a, skill: t.s >= 0 ? t.s : m.s, dodge: t.d, potion: t.p, supply: t.q, tool: t.g, unit: t.u, aim };
   }
   start(stage: number | null, tier: number, tw: TwistId[] = []) {
-    if (this.game.events.length) this.broadcast(); this.taught = false; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
+    if (this.game.events.length) this.broadcast(); this.taught = false; for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
     this.game = new Game(stage === null ? null : STAGES[stage]!, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
     for (const s of this.seats) { s.input = null; s.lastOwn = ""; s.drops.clear(); this.game.enter(s.id, s.profile, s.name); if (!s.send) this.game.leave(s.id, true); }
     for (const m of Object.values(this.rows)) m.clear(); for (const k of Object.values(this.known)) k.clear(); this.goal = ""; this.count = -1; this.left = 0;

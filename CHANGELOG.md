@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.0
+- **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
+- **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.
+- Hard and Master stay as they were.
+
+## 0.14.0
+- **The journey has a story now.** A short scene plays before each of the 30 maps, one before the first journey, and one after each of the five leaders: 36 scenes about five keys and the gate of the Great Garden. Your own hero is in them, with the equipment you wear.
+- **The scenes are in easy Arabic.** Short sentences with vowel marks, and the pronunciation and English below. The "EN" button hides both when you want to read alone, and the device says each line aloud when it has an Arabic voice.
+- **You set the pace.** Every line waits for your tap. "Skip" ends the scene at once.
+- **Story window,** from the menu and the travel window: watch every scene again that you have reached, and turn off that new ones play by themselves.
+- **With friends** nobody waits for a scene. Whoever still watches cannot be hurt until the first step, for at most two minutes.
+
+## 0.13.0
+- **All five leaders are really hard now.** They have two and a half to five and a half times the health, and a hit that you do not dodge takes about a third to half of your health, a big one up to three quarters. The Melon Warlord grows a second rind at half health that has to be cracked again.
+- **Leaders cannot be stunned any more.** Hits, skills, gadgets and companions still stun all other raiders. When the rind of the melon cracks it is dizzy for 1.5 seconds instead of 2.4.
+- **Ten words to stand up again.** When you, or everyone in the party, is knocked out in the fight with a leader, every player answers ten Arabic words right. Then all stand up with full health, and the leader does not heal. A mistake brings another word and takes nothing away. This works as often as you need it, on all maps with a leader.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.12.0
 - **All windows are calmer and simpler.** Far fewer words, thinner lines, and one clear thing to do. What a window explains is behind its new "?" button.
 - **Bars instead of numbers in a row.** Your hero, every item, skill and companion shows its values as bars. An item shows in green what you win and in red what you lose compared with what you wear; at the smith you see what one step adds.

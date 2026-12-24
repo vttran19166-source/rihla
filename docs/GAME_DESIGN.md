@@ -179,24 +179,37 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 
 | Leader | Own moves |
 |---|---|
-| Melon Warlord | Rind (half damage until cracked, then dizzy and in a pool of juice), seeds from side to side, rolling, juice where he lands |
+| Melon Warlord | Rind (half damage until cracked, then dizzy for 1.5 seconds and in a pool of juice; a second one grows at half health), seeds from side to side, rolling, juice where he lands |
 | Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
 | Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots |
 | Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
 | Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
 
-Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health.
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 5.5), and a fight takes one and a half to three minutes.
+
+**Ten words to stand up again** (`COMEBACK` in `content/balance.ts`). When the hero, or everyone in a party, is knocked out while the leader is awake, the fight stands still and every player gets words until ten are right. A mistake does not count and brings another word. Then all stand up with full health, at least one health potion and rested skills, companions too, and nothing can hurt them for 3 seconds. The leader does not heal. It works any number of times and costs no try and no condition. Whoever gives up loses the map as before; in a party the button takes everyone to camp. A player who does not answer for 60 seconds is not waited for and stays on the ground until a friend helps or 20 seconds are over; when nobody answers, the map is lost.
 
 ## Maps
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 5 to 23 rooms, a way of about 60 steps on the shortest and over 200 on the longest, and 70 to 270 raiders (fewer where waves come). Because maps are long, an ordinary raider on the way gives 60% of the experience, gold and finds of one in a wave. There is a well for about every five rooms. Side rooms hold chests. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
 
 **Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
 
-**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+
+**Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and often a gadget; otherwise it is gone.
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
+
+## Story
+The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
+
+**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. The pronunciation and English are below it until the player hides them with "EN". A device with an Arabic voice reads the line aloud when the sound is on.
+
+**The player decides.** A line stays until the player taps. "Skip" ends the scenes that wait, and they count as seen. Each scene plays once by itself: not on a second try, and not when "Play new scenes by themselves" is off. The Story window shows all scenes the road has led to. A save from before the story has every scene of its maps there.
+
+**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most two minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
 
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:
@@ -374,7 +387,7 @@ Up to six players in one party, through a code or a link. One map, one server th
 - **Giving something away:** an item that is dragged out of the bag lies on the ground, for everyone to see. Whoever walks over it takes it, once, if there is room in the bag. The one who dropped it has to walk away first to take it back. What nobody takes goes back to its owner when the party moves on. Each player can have twelve items lying there.
 - Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
 - Low levels are lifted to the level of the map, so friends of any level can play together.
-- Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down.
+- Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down, and in front of a leader ten right words from everyone bring the party back.
 - The map ends 20 seconds after the first player uses the gate, or as soon as everyone is there. The game does not pause for windows.
 - The Support's care also heals friends. Whoever loses the connection keeps the place for 45 seconds.
 - **Chests open together.** When someone opens a chest, every player gets a word of their own. The chest opens when all have answered right; a mistake shows the answer and brings another word. Meanwhile the fight stands still and nobody can be hurt. Everyone gets own loot. In a word chest a player who made a mistake finds a little less.

@@ -20,11 +20,13 @@ import { heroById, TALENTS } from "../src/content/heroes";
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
 export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = []) {
   const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
-  let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1;
+  let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1, comebacks = 0;
   const input = noInput();
   fillBoard(profile, rng); const hear = () => { for (const e of g.events) track(profile, e, stage.id); g.events.length = 0; };
-  while (!g.finished && !g.hero.dead && g.time < limit) {
+  while (!g.finished && (!g.hero.dead || g.facing) && g.time < limit) {
     hear();
+    // down in front of a leader: ten words, and on it goes
+    if (g.hero.dead) { if (g.me.word) { g.answer(g.me.word.word.ar); if (!g.me.word) comebacks++; } g.step(dt, noInput()); continue; }
     const h = g.hero, foe = g.target(archer ? 7.5 : 6), awake = foe && foe.state !== "sleep" && (g.sees(h, foe) || Math.hypot(foe.x - h.x, foe.y - h.y) < 2);
     Object.assign(input, noInput());
     const danger = g.areas.find(a => a.by === "foe" && a.wait - a.t < 0.35 && Math.hypot(a.x - h.x, a.y - h.y) < a.r + 0.6 && (a.damage > 0 || a.shape === "line") && (a.shape !== "ring" || Math.hypot(a.x - h.x, a.y - h.y) > a.r - a.width - 0.5));
@@ -62,7 +64,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     }
     g.step(dt, input);
   }
-  hear(); return { won: g.finished, time: g.time, potions, defeated: g.defeated, found: g.found, left: g.hero.health / g.sheet.health, game: g };
+  hear(); return { won: g.finished && !g.lost, comebacks, time: g.time, potions, defeated: g.defeated, found: g.found, left: g.hero.health / g.sheet.health, game: g };
 }
 /** Between maps: wear the best, spend points, visit the smith. */
 export function tidy(p: Profile) {
