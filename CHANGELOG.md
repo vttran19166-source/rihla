@@ -1,12 +1,20 @@
 # Changelog
 
-## 0.26.0
+## 0.27.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.26.0
+- **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
+- **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
+- **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
+- **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
+- **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
+- In a party whoever watches is safe for three minutes, before two.
 
 ## 0.25.0
 - **One gadget for each map.** Choose it in the camp under Bag, Gadgets. On the road it stays the same; only an empty place can be filled there.

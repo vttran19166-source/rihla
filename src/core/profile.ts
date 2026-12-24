@@ -8,6 +8,8 @@ import PHRASES from "../content/phrases.json";
 import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../content/items";
 import { DYES, STYLES } from "../content/styles";
 import { sceneById } from "../content/story";
+import { ARABIC } from "../content/arabic";
+import { STORY_LIST } from "../content/storywords";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
 import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../content/gadgets";
@@ -56,6 +58,8 @@ export interface Profile {
   controls: "click" | "keys"; /** The player chose how to walk. */ asked: boolean; sound: boolean; shake: boolean;
   /** Scenes of the story that were seen, and whether they play by themselves. */
   story: string[]; scenes: boolean;
+  /** How much Arabic the player knew at the start, as a place in ARABIC (content/arabic.ts); null: not asked yet. */
+  arabic: number | null;
   /** Conversations in the camp: how often each was held. */
   talks: Record<string, number>;
 }
@@ -67,12 +71,12 @@ export const BAG_MAX = 48;
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, talks: {} });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, arabic: null, talks: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
 
-const WORDS_OF: Record<string, true> = Object.fromEntries([...WORDS, ...PHRASES].map(w => [w.ar, true]));
+const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0])].map(ar => [ar, true]));
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);
@@ -117,7 +121,7 @@ export function readProfile(raw: unknown): Profile {
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
-  p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
+  p.arabic = typeof r.arabic === "number" ? num(r.arabic, 0, ARABIC.length - 1) : null; p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
