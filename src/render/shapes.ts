@@ -79,6 +79,13 @@ export function drawChest(open: boolean, word: boolean): Drawing {
     if (word && !open) { g.fillStyle = "#fff3cf"; g.font = "800 30px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; g.strokeStyle = INK; g.lineWidth = 5; g.strokeText("ض", 0, -70); g.fillText("ض", 0, -70); }
   });
 }
+/** One of the three chests of the treasure keeper, closed or open and empty: the find lies in front of it. */
+export const drawPick = (wood: string, shade: string, open: boolean) => world(110, 100, 12, g => {
+  if (open) shape(g, "M-38 -34 L-34 -72 Q0 -86 34 -72 L38 -34 Z", shade, 9);
+  shape(g, "M-38 4 L-40 -36 L40 -36 L38 4 Q0 12 -38 4 Z", wood, 9); shape(g, "M10 9 L12 -36 L40 -36 L38 4 Z", shade, 0);
+  if (open) shape(g, "M-35 -36 Q0 -50 35 -36 Q0 -28 -35 -36 Z", "#4b3222", 5); else { shape(g, "M-42 -34 Q-42 -66 0 -68 Q42 -66 42 -34 Z", wood, 9); mark(g, "M-28 -40 Q-28 -58 -8 -60", "rgba(255,255,255,.55)", 5); }
+  mark(g, "M-26 6 L-27 -34 M26 6 L27 -34", "#f2c14b", 7); if (!open) shape(g, "M-9 -42 L9 -42 L9 -24 L0 -16 L-9 -24 Z", "#ffd34f", 5);
+});
 export const drawCage = (front: boolean) => world(130, 150, 14, g => {
   if (!front) { shape(g, "M-52 0 Q0 -26 52 0 Q0 26 -52 0 Z", "#8a5a34", 8); return; }
   for (const x of [-46, -24, 0, 24, 46]) { const y = Math.sqrt(Math.max(0, 1 - (x / 52) ** 2)) * 13; mark(g, `M${x} ${y} L${x} ${y - 118}`, INK, 13); mark(g, `M${x} ${y} L${x} ${y - 118}`, "#c08a4c", 6); }
@@ -95,15 +102,15 @@ export const drawKey = (gold: boolean) => world(90, 96, 16, g => {
   ring(18, INK); mark(g, "M0 -52 L0 -6 M0 -10 L16 -10 M0 -24 L13 -24", INK, 17); ring(9, c); mark(g, "M0 -52 L0 -6 M0 -10 L16 -10 M0 -24 L13 -24", c, 8); mark(g, "M3 -50 L3 -8", d, 3); mark(g, "M-9 -73 Q-5 -79 3 -79", "rgba(255,255,255,.8)", 3.5);
 });
 /** A door between two stone posts across a corridor. wide: tiles that it closes. alongX: the way through runs along x. */
-export const drawDoor = (gold: boolean, alongX: boolean, wide: number, open: boolean) => world(wide * 52 + 130, wide * 26 + 150, wide * 26 + 46, g => {
-  const half = wide / 2, H = 84, c = gold ? "#ffcf3f" : "#8d99a5", at = (s: number, d: number, up: number) => (alongX ? P(d, s, up) : P(s, d, up)), post = (s: number) => { block(g, 0.2, 0.2, H + 16, "#b9a88c", "#8c7b63", "#dccdb0", 0, alongX ? 0 : s, alongX ? s : 0); block(g, 0.26, 0.26, 10, "#cbbb9e", "#9d8b70", "#eadcc0", H + 16, alongX ? 0 : s, alongX ? s : 0); };
+export const drawDoor = (gold: boolean | "keeper", alongX: boolean, wide: number, open: boolean) => world(wide * 52 + 130, wide * 26 + 150, wide * 26 + 46, g => {
+  const half = wide / 2, H = 84, ask = gold === "keeper", c = ask ? "#2fc0b6" : gold ? "#ffcf3f" : "#8d99a5", at = (s: number, d: number, up: number) => (alongX ? P(d, s, up) : P(s, d, up)), post = (s: number) => { block(g, 0.2, 0.2, H + 16, "#b9a88c", "#8c7b63", "#dccdb0", 0, alongX ? 0 : s, alongX ? s : 0); block(g, 0.26, 0.26, 10, "#cbbb9e", "#9d8b70", "#eadcc0", H + 16, alongX ? 0 : s, alongX ? s : 0); };
   const leaf = (p: (k: number, up: number) => string, planks: number) => {
-    const line = (k1: number, u1: number, k2: number, u2: number) => `M${p(k1, u1)} L${p(k2, u2)}`; shape(g, `M${p(0, 0)} L${p(1, 0)} L${p(1, H)} L${p(0, H)} Z`, gold ? "#9a5a2a" : "#7d5233", 8);
+    const line = (k1: number, u1: number, k2: number, u2: number) => `M${p(k1, u1)} L${p(k2, u2)}`; shape(g, `M${p(0, 0)} L${p(1, 0)} L${p(1, H)} L${p(0, H)} Z`, ask ? "#a8703a" : gold ? "#9a5a2a" : "#7d5233", 8);
     for (let i = 1; i < planks; i++) mark(g, line(i / planks, 2, i / planks, H - 2), "rgba(42,20,12,.5)", 3); for (const u of [18, H - 20]) { mark(g, line(0, u, 1, u), INK, 12); mark(g, line(0, u, 1, u), c, 7); }
   };
   post(-half - 0.05);
   if (open) leaf((k, up) => at(-half + 0.1, -k * 1.1, up), 3);
-  else { leaf((k, up) => at(-half + k * wide, 0, up), wide * 3); const [x, y] = at(0, 0, H * 0.48).split(" ").map(Number) as [number, number]; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fill(); shape(g, `M${x} ${y - 8} a5 5 0 0 1 3 9 l2 8 l-10 0 l2 -8 a5 5 0 0 1 3 -9 Z`, INK, 0); }
+  else { leaf((k, up) => at(-half + k * wide, 0, up), wide * 3); const [x, y] = at(0, 0, H * 0.48).split(" ").map(Number) as [number, number]; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fill(); if (ask) { g.fillStyle = INK; g.font = "800 26px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; g.fillText("؟", x, y + 9); } else shape(g, `M${x} ${y - 8} a5 5 0 0 1 3 9 l2 8 l-10 0 l2 -8 a5 5 0 0 1 3 -9 Z`, INK, 0); }
   post(half + 0.05);
 });
 /** A wooden road sign with a letter on it. */

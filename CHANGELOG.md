@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.0
+People on the way who talk Arabic with you.
+- **The gatekeeper.** On most maps a gate now stands across the way. The man next to it explains one small rule of Arabic, such as when you say هَذَا and when هَذِهِ, and asks three questions. Answer by tapping or by saying it aloud. A mistake costs nothing: he tells you why and asks about something else.
+- **Seven rules, one after the other,** from "this is" to "my, his, her". He moves on when you know one, and sometimes asks an older one again.
+- **With friends the gate opens when all of you have answered right.** Everyone gets a rule that fits them. A friend who lost the connection or does nothing for two and a half minutes is not waited for.
+- **The treasure keeper.** In a side room he stands between three chests and tells you in Arabic which one is right. You can open only one. The wrong one is not empty, but the right one holds much more.
+- **What he said stays at the top.** Tap "What he said" to read it, hear it, or see it in English. The rule of the gatekeeper is kept there too.
+
 ## 0.35.0
 A large map, a key for everything, and a clear mouse pointer.
 - **Tap or click the small map to open it large,** or press M. It shows all the land you have seen on this map, with raiders, chests, wells, travelers and the gate, and says what each mark means. An arrow next to you points to your goal.

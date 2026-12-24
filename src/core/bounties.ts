@@ -39,7 +39,7 @@ export const countWord = (p: Profile) => count(p, "words");
 export function track(p: Profile, e: GameEvent, stage: string | null, me = 1) {
   if (!stage) return;
   if (e.k === "defeat") { count(p, "raiders"); if (e.big) count(p, "strong"); }
-  else if (e.k === "open" && (e.type === "chest" || e.type === "wordchest")) count(p, "chests");
+  else if (e.k === "open" && (e.type === "chest" || e.type === "wordchest" || e.type === "pick")) count(p, "chests");
   else if (e.k === "finish") { for (const b of p.bounties) if (b.kind === "again" && b.stage === stage) b.have = 1; }
   else if (e.k === "cast" && e.p === me && e.skill.cost) { const h = heroOf(p); h.practice[e.skill.id] = Math.min(BALANCE.practice.at(-1)!, (h.practice[e.skill.id] ?? 0) + 1); }
 }

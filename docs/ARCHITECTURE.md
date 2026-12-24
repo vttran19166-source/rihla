@@ -59,6 +59,9 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 ## Words with friends
 `Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. With `asking.back` there is no chest: everyone fell in front of a leader, alone or with friends, and `standUp` follows when nobody has words left. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
 
+## People on the map
+`core/keepers.ts` places the gatekeeper and the treasure keeper at the end of `buildMap`, with a row of chance of its own, so a map stays the same as without them. The gate is a thing with `shuts`, like the iron door, and `unlock` opens it. `asking.lesson` is a gate that waits: it uses the same clock and the same waiting as a chest, but the questions are made and checked on the page of the player (`core/grammar.ts`, `ui/keeper.ts`), which tells the room with `learn` how many are left. `passed`, `tell` and `picked` are the events. `profile.grammar` counts right answers of each rule. The clue is made from the map itself (`clueOf`), so it is always true.
+
 ## Gadgets, craftwork, challenges, tries
 Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the rules around the save in `core/gadgets.ts`, `core/crafts.ts` and `core/plays.ts`; what they do in a fight is in `game.ts` (`useTool`, `twist`, `sheet.craft`). The two choices on an item come from its `uid` and are never saved, only what was chosen (`Item.craft`). Tries are counted in `app.ts` when a map begins, on the clock of the player.
 

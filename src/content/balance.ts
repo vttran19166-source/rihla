@@ -87,5 +87,5 @@ export const PARTY = {
   /** Items of one player that can lie on the ground for the others. */
   gifts: 12,
   /** Seconds without an answer at a chest until the others stop waiting for a player, and until everyone leaves through the gate. */
-  wordTime: 60, gateTime: 20,
+  wordTime: 60, /** The same for the gatekeeper, from one right answer to the next; his rule has to be read first. */ lessonTime: 150, gateTime: 20,
 } as const;

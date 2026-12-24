@@ -75,7 +75,7 @@ export class Mirror extends Game {
     if (s.arx) this.areas = this.areas.filter(a => !s.arx!.includes(a.id));
     for (const [id, x, y, vx, vy, left, foe, look, back, owner, tip] of (s.sh ?? []) as number[][]) { const k = foe ? lead : 0; this.shots.push({ id: id!, x: x! + vx! * k, y: y! + vy! * k, vx: vx!, vy: vy!, r: 0.2, left: left! - k, damage: 0, by: foe ? "foe" : "hero", pierce: true, hits: new Set(), look: SHOTS[look!]!, back: !!back, slow: 0, basic: false, push: 0, skill: false, splash: 0, ally: false, done: false, owner: owner!, ...(ARROWS[tip!] && { tip: ARROWS[tip!]!.id }) }); }
     if (s.shx) for (const x of this.shots) if (s.shx.includes(x.id)) x.done = true;
-    if (s.u) for (const i of s.u) { const t = this.map.things[i]; if (t) { t.used = true; if (t.type === "door") unlock(this.map, t); } }
+    if (s.u) for (const i of s.u) { const t = this.map.things[i]; if (t) { t.used = true; if (t.shuts) unlock(this.map, t); } }
     if (s.g) { const { wave, leaving, ...goal } = s.g; this.goal = goal; this.wave = wave; this.leaving = leaving; } if (s.n !== undefined) this.defeated = s.n;
     for (const [id, x, y, kind, amount, item, t, by] of (o.d ?? []) as Row[]) this.drops.push({ id: id as number, x: x as number, y: y as number, kind: kind as "gold", amount: amount as number, ...(item ? { item: JSON.parse(item as string) as Item } : {}), t: t as number, done: false, ...(by ? { owner: 0, by: by as number } : { owner: this.id }) });
     if (o.dx) for (const d of this.drops) if (o.dx.includes(d.id)) d.done = true;
@@ -98,7 +98,7 @@ export class Mirror extends Game {
     if (mine && (e.own || e.k === "begin" || e.k === "dodge" || e.k === "level" || e.k === "tired")) return;
     if (e.k === "cast" && p) { const skill = skillAt(p, e.i ?? -1); if (!skill) return; e = { ...e, skill }; }
     if (e.k === "stuck") { const { foe, n } = e, f = this.foes.find(f => f.id === foe); if (f) f.stuck = n; return; }
-    if (e.k === "sign") this.signs = e.n + 1; if (e.k === "word") { this.events.push(e); return; }
+    if (e.k === "sign") this.signs = e.n + 1; if (e.k === "tell") this.told = true; if (e.k === "word") { this.events.push(e); return; }
     if (e.k === "xp") { if (mine) this.gain(e.n); return; }
     if (e.k === "gold") { this.profile.gold += e.n; this.me.gold += e.n; }
     if (mine && e.k === "potion" && e.paid) this.profile.stock[e.id] = Math.max(0, this.profile.stock[e.id] - 1); if (e.k === "supply") this.profile.stock[e.id] = Math.min(STOCK_MAX, this.profile.stock[e.id] + 1); if (e.k === "herb") this.profile.herbs += e.n; if (e.k === "arrow") this.profile.arrows[e.id] = Math.max(0, this.profile.arrows[e.id] - 1);
@@ -148,5 +148,6 @@ export class Mirror extends Game {
   giving: { item: Item; t: number }[] = []; private askWait = 0;
   override give(item: Item) { if (this.over || this.drops.filter(d => d.by === this.id).length + this.giving.length >= PARTY.gifts) return false; delete item.craft; this.giving.push({ item, t: 0 }); this.send({ k: "give", item }); return true; }
   override reclaim() { for (const x of this.giving.splice(0)) receive(this.profile, x.item); }
+  override learn(left: number) { this.send({ k: "learn", n: left }); }
   override answer(ar: string) { this.send({ k: "word", a: ar }); return false; }
 }

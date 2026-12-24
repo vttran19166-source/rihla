@@ -19,10 +19,14 @@ import { paintMates } from "./party";
 import type { ActionId } from "../core/keys";
 import type { Controls } from "./input";
 import { Notices, readTime } from "../core/notices";
-import { isTouch } from "../platform/device";
+import { play } from "../platform/sound";
+import { pronounce } from "../core/script";
+import { canSpeak, isTouch, speak } from "../platform/device";
 import { $, icon } from "./dom";
 import { emblem, SUPPLY_ART } from "./icons";
 
+/** Something that was said on this map. hide: the English only on request. */
+export interface Told { who: string; art: string; lines: [ar: string, en: string][]; hide?: boolean; note?: string }
 interface Offer { html: string; color: string; gain: number; still: () => boolean; take: () => void }
 /** Everything on top of the world while playing. */
 export class Hud {
@@ -39,7 +43,7 @@ export class Hud {
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><button id="mini" data-open="area" aria-label="Open the map"><canvas width="300" height="220"></canvas>${icon("larger")}${key("area")}</button></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
-      <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
+      <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div id="told" class="told" hidden></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
@@ -49,7 +53,7 @@ export class Hud {
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${emblem(s.id)}<i></i>${key(`skill${i}` as ActionId)}<span></span></button>`).join("")}
         <i class="thin"><u id="vigor2"></u></i></div><div class="mid" id="lv2"></div><div class="wing aft"><button class="dodge" data-tap="dodge" aria-label="Dodge">${emblem("dodge")}${key("dodge")}<em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion">${emblem("potion")}${key("potion")}<em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${emblem(SUPPLY_ART[s.id])}<i></i>${key(`supply${i}` as ActionId)}<em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${emblem(id)}<i></i>${key("tool")}<span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i>${key("arrows")}<em></em></button>` : ""}<i class="thin xp2"><u id="xp2"></u></i></div></div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
-    this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
+    if (!again && game !== this.toldFor) { this.toldFor = game; this.told = []; } this.paintTold(); this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
     this.mini = $<HTMLCanvasElement>("#mini canvas", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("[data-pack]", this.root).onclick = () => this.unpack(5); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
@@ -116,7 +120,7 @@ export class Hud {
       this.paintArrows();
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
-    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", door: near.lock && g.hasKey(near.lock) ? "Open the door" : "Door (locked)", key: "", jar: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", door: near.lock && g.hasKey(near.lock) ? "اِفْتَحْ" : "مُغْلَق", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", keeper: "Talk to the gatekeeper", gatekeep: "Talk to the gatekeeper", teller: g.told ? "Ask again" : "Talk to the treasure keeper", pick: "Open this chest", door: near.lock && g.hasKey(near.lock) ? "Open the door" : "Door (locked)", key: "", jar: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", keeper: "السَّلَامُ عَلَيْكُمْ", gatekeep: "السَّلَامُ عَلَيْكُمْ", teller: "أَيْنَ الْكَنْز؟", pick: "اِفْتَحْ", door: near.lock && g.hasKey(near.lock) ? "اِفْتَحْ" : "مُغْلَق", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
@@ -159,6 +163,18 @@ export class Hud {
   /** A word from a road sign, for as long as it takes to read. */
   word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }
   private wordOff = 0;
+  /** What someone on this map said, to be read again at any time. It lies open at first, and one tap makes it a small button and back. */
+  private told: Told[] = []; private toldFor: Game | null = null; private toldOpen = false; private toldHelp = false;
+  tell(t: Told, open = true) { this.told = [t, ...this.told.filter(x => x.who !== t.who)]; this.toldOpen = open; this.toldHelp = false; this.paintTold(); }
+  untell(who: string) { this.told = this.told.filter(x => x.who !== who); this.toldOpen = false; this.paintTold(); }
+  private paintTold() {
+    const box = $("#told", this.root), top = this.told[0]; box.hidden = !top; box.classList.toggle("open", this.toldOpen); if (!top) { box.innerHTML = ""; return; }
+    const flip = () => { this.toldOpen = !this.toldOpen; play("click"); this.paintTold(); };
+    if (!this.toldOpen) { box.innerHTML = `<button data-flip aria-expanded="false" aria-label="Read again what the ${top.who.toLowerCase()} said">${faceOf(top.art, 34)}<span>What he said</span></button>`; $("[data-flip]", box).onclick = flip; return; }
+    const hides = this.told.some(t => t.hide);
+    box.innerHTML = `<header><b>${top.who}</b>${hides ? `<button data-en aria-pressed="${this.toldHelp}" aria-label="Show English">EN</button>` : ""}<button data-flip aria-expanded="true" aria-label="Make it small">${icon("close")}</button></header>${this.told.map((t, i) => `${i ? `<details><summary>${t.who}</summary>` : "<section>"}${t.note ?? ""}${t.lines.map(([ar, en]) => `<div class="line"><p class="ar" lang="ar">${ar}</p>${canSpeak() ? `<button class="say" data-say="${ar}" aria-label="Listen">${icon("sound")}</button>` : ""}<p class="tr">${pronounce(ar)}</p>${!t.hide || this.toldHelp ? `<p class="en">${en}</p>` : ""}</div>`).join("")}${i ? "</details>" : "</section>"}`).join("")}`;
+    $("[data-flip]", box).onclick = flip; const en = box.querySelector<HTMLElement>("[data-en]"); if (en) en.onclick = () => { this.toldHelp = !this.toldHelp; play("click"); this.paintTold(); }; box.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!)));
+  }
   /** Only places a hero has been near are drawn. */
   private paintMini() {
     const g = this.game, h = g.hero; for (const p of g.players) look(g.map, this.seen, p.hero);

@@ -18,6 +18,7 @@ import { starsOf, TWISTS } from "../content/twists";
 import { readCrafts } from "./crafts";
 import { PLAYS } from "./plays";
 import { ARROW, ARROWS, ARROWS_MAX, type ArrowId } from "../content/arrows";
+import { readGrammar } from "./grammar";
 import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
 import { WEAPONS } from "../content/weapons";
@@ -64,6 +65,8 @@ export interface Profile {
   arabic: number | null;
   /** Conversations in the camp: how often each was held. */
   talks: Record<string, number>;
+  /** Grammar of the gatekeeper: right answers for each of his rules. */
+  grammar: Record<string, number>;
   /** For each weapon that is hard to get: how often its maps were beaten without it. */ hunts: Record<string, number>;
 }
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
@@ -74,7 +77,7 @@ export const BAG_MAX = 48;
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, story: [], scenes: true, arabic: null, talks: {}, hunts: {} });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -137,7 +140,7 @@ export function readProfile(raw: unknown): Profile {
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
-  readVillage(p, r.village, r.store); p.talks = readTalks(r.talks); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
+  readVillage(p, r.village, r.store); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);
   for (const { id } of HEROES) for (const s of SLOTS) if ((p.heroes[id].look[s] ?? -1) >= 0 && !hasLook(p, id, s, p.heroes[id].look[s]!)) delete p.heroes[id].look[s];
