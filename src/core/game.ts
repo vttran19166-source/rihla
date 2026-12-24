@@ -3,6 +3,8 @@ import { STAR, STAR_STEPS, starsOf, type TwistId } from "../content/twists";
 import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./gadgets";
 import { ARROWS, TIP, type ArrowId } from "../content/arrows";
 import { loadArrow } from "./arrows";
+import { DEEP, floorTwists } from "../content/deep";
+import { choose, deepest, noteFloor } from "./deep";
 import { STURDY } from "../content/heroes";
 import { GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
@@ -98,7 +100,7 @@ export class Game {
   /** The player whose turn it is. The rules below are written for one hero; with friends they run once for each. On a screen this is always the person who looks at it. */ me!: Player;
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
-  /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
+  /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return this.stage?.floor ? 0 : starsOf(this.twists); }
   /** How hard this region is. */ get land() { return landAt(this.stage, this.tier, this.stars); }
   /** What a plain raider of this map does with one hit: traps, kegs and the weather are measured by it. */
   private get blow() { return BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * this.land.damage; }
@@ -106,6 +108,7 @@ export class Game {
   goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** The treasure keeper has spoken. */ told = false; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** At the gatekeeper: who has finished the lesson. */ passed?: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
   /** A leader who can only be beaten with a trick in Arabic. */ lure: Lure | null = null;
   /** The player whose turn it is answers him. */ sayTo(n: number): boolean { return !this.finished && reply(this, n); }
+  /** The player whose turn it is chooses a thing on the stairs of the endless dungeon. */ pick(id: string): boolean { return !!this.stage?.floor && this.finished && !this.lost && choose(this.me, id); }
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -113,9 +116,10 @@ export class Game {
 
   /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). */
   constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
+    if (stage?.floor) { this.tier = 0; this.twists = floorTwists(stage.floor); }
     this.map = map ?? (stage ? buildMap(roomier(stage, this.stars), seed) : buildCamp());
     this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.words = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
-    this.level = stage ? stage.level + BALANCE.tierLevels[tier]! + levelsUp(tier, this.stars) : 1;
+    this.level = stage ? stage.level + BALANCE.tierLevels[this.tier]! + levelsUp(this.tier, this.stars) : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.band(this.map.foes)) this.addFoe(f);
     if (stage?.goal === "road") this.goal.need = Math.max(1, Math.ceil(this.foes.filter(f => f.pack < 1000).length * BALANCE.roadPart));
@@ -202,7 +206,7 @@ export class Game {
   /** The map is lost for everyone. */
   private lose() {
     this.lost = this.finished = true;
-    this.share(() => { const p = this.profile, id = this.stage?.id; if (!this.shared && id) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); });
+    this.share(() => { const p = this.profile, id = this.stage?.id; if (!this.shared && id && !this.stage!.floor) p.fell = { stage: id, n: p.fell?.stage === id ? p.fell.n + 1 : 1 }; tire(p, false); });
     this.emit({ k: "dead" });
   }
   /** Alone: no more words, the map is lost. */
@@ -634,7 +638,7 @@ export class Game {
 
   /* ---------- loot ---------- */
   dropItem(x: number, y: number, luck: LootLuck = {}) {
-    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, map: this.stage?.level, steps: stepsOf(this.tier, this.stars), fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
+    const item = makeItem(this.lootLevel + (this.rng() < 0.25 ? 1 : 0), this.save.id, this.rng, { any: true, map: this.stage?.place ?? this.stage?.level, steps: stepsOf(this.tier, this.stars), fortune: this.sheet.fortune + (BALANCE.tierLoot[this.tier]! - 1) * 100 + this.stars * STAR.fortune, ...luck }); if (item.rarity >= 3) item.sealed = true;
     const at = this.scatter(x, y); this.addDrop({ ...at, kind: "item", amount: 1, item, t: 0 }); this.emit({ k: "drop", ...at, rarity: item.rarity });
   }
   private dropGold(x: number, y: number, times: number) { this.addDrop({ ...this.scatter(x, y), kind: "gold", amount: Math.max(1, Math.round((3 + this.level * 1.4) * times * (0.7 + this.rng() * 0.6) * (1 + (this.sheet.fortune + (this.sheet.craft.purse ?? 0)) / 100) * (1 + this.stars * STAR.gold))), t: 0 }); }
@@ -645,7 +649,7 @@ export class Game {
   private part(f: FoeState) { return f.pack < 1000 && !f.captain && !f.boss ? BALANCE.longRoad : 1; }
   private lootFrom(f: FoeState) {
     const part = this.part(f), { x, y } = f, more = 1 + this.sheet.fortune / 200;
-    if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: this.stage && this.profile.cleared[this.stage.id] ? 2 : 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); if (this.rng() < BALANCE.gadgetBoss) this.giveGadget(); return; }
+    if (f.boss) { for (let i = 0; i < BALANCE.dropBoss; i++) this.dropItem(x, y, i === 0 ? { least: this.stage && (this.stage.floor ? this.stage.floor <= deepest(this.profile) : this.profile.cleared[this.stage.id]) ? 2 : 3 } : i === 1 ? { least: 2 } : { least: 1 }); for (let i = 0; i < 8; i++) this.dropGold(x, y, 2.5); if (this.rng() < BALANCE.gadgetBoss) this.giveGadget(); return; }
     if (f.sack) { for (let i = 0; i < 3; i++) this.dropItem(x, y, { least: i ? 1 : 2 }); for (let i = 0; i < 7; i++) this.dropGold(x, y, 2.5); this.herbs(x, y, 5); if (this.rng() < BALANCE.gadgetSack) this.giveGadget(); return; }
     if (f.trait) { if (this.rng() < part) this.dropItem(x, y, { least: f.captain ? 1 : 0 }); this.dropGold(x, y, 3); if (f.captain) this.dropGold(x, y, 3); }
     else if (f.def.weight) { if (this.rng() < BALANCE.dropFoe * part * more) this.dropItem(x, y); if (this.rng() < BALANCE.goldFoe * part) this.dropGold(x, y, 1); }
@@ -897,7 +901,7 @@ export class Game {
     if (g.done) return;
     if (++g.have >= g.need) { g.done = true; g.text = "The gate is open"; this.emit({ k: "goal" });
       // whoever reaches the goal here for the first time surely finds the weapon of this map
-      const homes = this.stage ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${homes.map(w => w.name).join(" and ")}` }); } });
+      if (this.stage?.floor) return; const homes = this.stage ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${homes.map(w => w.name).join(" and ")}` }); } });
       if (this.stage) this.share(() => { const w = huntFor(this.stage!.level, this.save.id); if (!w) return; const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }); }
   }
   /** The land joins in while there is a fight: sand gusts, falling rocks, lightning, arrows from the walls. Always shown first. */
@@ -1052,18 +1056,22 @@ export class Game {
     return right;
   }
   private finish() {
-    this.finished = true; const { id, index } = this.stage!;
+    this.finished = true; const { id, index, floor } = this.stage!;
     this.share(() => {
+      if (floor) { if (noteFloor(this.profile, floor, this.shared) && floor % DEEP.part === 0) this.giveGadget(); tire(this.profile, true, DEEP.wear); this.collect(); return; }
       // with friends a map counts for everyone who could have gone there alone
       if (this.profile.fell?.stage === id) delete this.profile.fell; tire(this.profile, true);
       if (!this.shared || isOpen(this.profile, index, this.tier)) this.profile.cleared[id] = Math.max(this.profile.cleared[id] ?? 0, this.tier + 1);
       // the first map brings the first gadget; harder challenges bring one the first time
       if (!Object.keys(this.profile.gadgets).length) this.giveGadget();
       const stars = this.stars, best = this.profile.stars[id] ?? 0; if (stars > best) { for (const n of STAR_STEPS) if (n > best && n <= stars) this.giveGadget(); this.profile.stars[id] = stars; this.emit({ k: "stars", n: stars }); }
-      // what still lies on the ground comes along
-      for (const d of this.drops) if (d.owner !== this.me.id) continue; else if (d.item) { this.me.found++; const where = takeItem(this.profile, d.item); if (this.shared) this.emit({ k: "loot", item: d.item, where, fresh: false }); } else if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; if (this.shared) this.emit({ k: "gold", n: d.amount }); }
+      this.collect();
     });
     this.emit({ k: "finish" });
+  }
+  /** What still lies on the ground comes along. */
+  private collect() {
+    for (const d of this.drops) if (d.owner !== this.me.id) continue; else if (d.item) { this.me.found++; const where = takeItem(this.profile, d.item); if (this.shared) this.emit({ k: "loot", item: d.item, where, fresh: false }); } else if (d.kind === "gold") { this.profile.gold += d.amount; this.me.gold += d.amount; if (this.shared) this.emit({ k: "gold", n: d.amount }); }
   }
 }
 /** A leader uses the same body as a raider, with its own moves. */

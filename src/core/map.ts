@@ -268,7 +268,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, before(rooms[last]!), true);
   if (stage.goal === "boss") map.foes.push({ x: map.arena.x, y: map.arena.y, foe: BOSSES[act.boss]!.id, pack: map.packs++, boss: true });
   // road signs on the way, each with a word
-  const way = Math.max(1, last - 1); for (let k = 0; k < SIGNS; k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
+  const way = Math.max(1, last - 1); for (let k = 0; k < (stage.floor ? 0 : SIGNS); k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
   map.things.push({ ...map.exit, type: "exit", used: false });
 }
 

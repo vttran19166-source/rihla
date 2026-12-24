@@ -1,4 +1,5 @@
-import { STAGES } from "../content/acts";
+import { DEEP, stageAt } from "../content/deep";
+import { choose, noteFloor } from "../core/deep";
 import { CALL } from "../content/calls";
 import { ARROWS } from "../content/arrows";
 import { PARTY } from "../content/balance";
@@ -27,8 +28,8 @@ export class Mirror extends Game {
   private paths = new Map<object, Path>(); private clock = 0; private heard = 0; private count_ = 0; private was = new Float64Array(HISTORY * 2); private acted = 0; private sent: InputMessage | null = null; private wait = 0; private helds: { t: number; e: GameEvent }[] = [];
   /** Seconds from this device to the room and back. */ lag = 0.05; /** Which journey of the party this is. */ readonly run: number; over: "finish" | "dead" | null = null;
   constructor(m: Extract<ToClient, { k: "map" }>, readonly id: number, profile: Profile, private send: (m: ToServer) => void) {
-    super(m.stage === null ? null : STAGES[m.stage]!, null, m.tier, 1, true, unpackMap(m.map), m.tw);
-    this.ghost = true; this.enter(id, profile); this.over = m.over; this.run = m.run; this.clock = m.s.t; this.hero.safe = 0; this.events = [];
+    super(m.stage === null ? null : stageAt(m.stage)!, null, m.tier, 1, true, unpackMap(m.map), m.tw);
+    this.ghost = true; this.enter(id, profile); if (m.b.length) { this.me.boons = m.b; this.me.measure(this.level); } this.over = m.over; this.run = m.run; this.clock = m.s.t; this.hero.safe = 0; this.events = [];
     this.take(m.s, m.o); const me = m.s.p?.find(r => r[0] === id); if (me) { this.hero.x = me[1] as number; this.hero.y = me[2] as number; }
   }
   /** Names and looks of the others. */
@@ -91,7 +92,7 @@ export class Mirror extends Game {
     if (n >= this.acted || n < 0) { h.vigor = Math.abs(h.vigor - m[3]!) > 1.5 ? m[3]! : h.vigor; h.dodges = m[6]!; h.dodgeWait = left(m[7]!); for (let i = 0; i < 4; i++) h.waits[i] = left(m[8 + i]!); h.momentum = left(m[12]!); h.rush = m[13]!; if (h.rush) h.rushTime = 1; }
   }
   /** The end of a map in the own save. It is also called for someone who was away in that moment. */
-  settle(end: "finish" | "dead") { tire(this.profile, end === "finish"); const s = this.stage; if (end === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); }
+  settle(end: "finish" | "dead") { const s = this.stage; if (s?.floor && end === "finish") { tire(this.profile, true, DEEP.wear); noteFloor(this.profile, s.floor, true); return; } tire(this.profile, end === "finish"); if (end === "finish" && s && isOpen(this.profile, s.index, this.tier)) this.profile.cleared[s.id] = Math.max(this.profile.cleared[s.id] ?? 0, this.tier + 1); }
   private jump(x: number, y: number) { const h = this.hero; h.x = x; h.y = y; for (let i = 0; i < HISTORY; i++) { this.was[i * 2] = x; this.was[i * 2 + 1] = y; } }
   private hear(e: GameEvent & { i?: number }, t: number) {
     const mine = e.p === this.id, p = this.playerOf(e.p ?? 0);
@@ -149,6 +150,7 @@ export class Mirror extends Game {
   override give(item: Item) { if (this.over || this.drops.filter(d => d.by === this.id).length + this.giving.length >= PARTY.gifts) return false; delete item.craft; this.giving.push({ item, t: 0 }); this.send({ k: "give", item }); return true; }
   override reclaim() { for (const x of this.giving.splice(0)) receive(this.profile, x.item); }
   override learn(left: number) { this.send({ k: "learn", n: left }); }
+  override pick(id: string) { if (!choose(this.me, id)) return false; this.send({ k: "pick", id }); return true; }
   override sayTo(n: number) { this.send({ k: "tell", n }); return false; }
   override answer(ar: string) { this.send({ k: "word", a: ar }); return false; }
 }

@@ -9,6 +9,8 @@ import type { Spot, Thing } from "./map";
 import { teamBonus } from "./merge";
 import type { Order } from "./orders";
 import { heroOf, packed, type Profile } from "./profile";
+import type { BoonId } from "../content/deep";
+import { strengthen } from "./deep";
 import { ARROWS } from "../content/arrows";
 import { usesArrows } from "./arrows";
 import { SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
@@ -33,6 +35,7 @@ export class Player {
   flow: Int16Array; flowWait = 0;
   /** Lost the connection: the hero is not on the map until the player is back. */
   away = false;
+  /** The endless dungeon: lasting things from the stairs, and what was chosen on these ones. */ boons: BoonId[] = []; pick: BoonId | null = null;
   /** Chain ball: attacks without a pause. Double blade: turns that still come, and seconds until the next. Crook: the raider the companions go for, and how long. */
   swing = 0; turns = 0; turnWait = 0; flock = 0; flockTime = 0;
   /** Hits since the last bit of rind. */ rind = 0; /** Seconds until the next special arrow. */ tipWait = 0;
@@ -58,5 +61,6 @@ export class Player {
   measure(liftTo = 0) {
     this.sheet = sheetOf(this.save, teamBonus(this.profile));
     if (liftTo > this.save.level) { const k = strength(liftTo) / strength(this.save.level); this.sheet.health = Math.round(this.sheet.health * k); this.sheet.damage *= k; }
+    strengthen(this.sheet, this.boons);
   }
 }

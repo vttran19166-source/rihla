@@ -1,5 +1,6 @@
 import { packMarks } from "../core/marks";
-import { STAGES } from "../content/acts";
+import { DEEP, stageAt, stageById } from "../content/deep";
+import { comeAlong, goesDown, readBoons, startsOf } from "../core/deep";
 import { ARROWS } from "../content/arrows";
 import { PARTY } from "../content/balance";
 import { UNITS } from "../content/units";
@@ -17,10 +18,10 @@ interface Seat {
   input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; w: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null; /** Finds that may not have arrived yet, and the number of the last one. */ unsure: { n: number; e: WireEvent }[]; finds: number; /** Seconds until this player can suggest again. */ pause: number;
 }
 /** What is left of a party when the server starts again: who was in it, and where. */
-interface Kept { code: string; next: number; chief: number; stage: string | null; tier: number; tw: TwistId[]; seats: { id: number; key: string; name: string; me: unknown }[] }
+interface Kept { code: string; next: number; chief: number; stage: string | null; tier: number; tw: TwistId[]; seats: { id: number; key: string; name: string; me: unknown; /** What was brought down the stairs. */ b?: string[] }[] }
 /** One party. It runs the real game; players send what they do and get back what happened. It knows nothing about sockets or Cloudflare. */
 export class Room {
-  readonly seats: Seat[] = []; game: Game; private left = 0; private travel: { by: number; stage: number | null; tier: number; tw: TwistId[]; left: number; full: number; wait: number[] } | null = null; /** The words of this map were given out. */ private taught = false; private nextSeat = 1; /** The host by right: who started the party, or who was made host. */ private chief = 0; private shownHost = 0; private wish: { n: number; by: number; stage: number | null; tier: number; tw: TwistId[]; left: number } | null = null; private wishes = 0; private run = 1; private again = false;
+  readonly seats: Seat[] = []; game: Game; private left = 0; private travel: { by: number; stage: number | null; tier: number; tw: TwistId[]; left: number; full: number; wait: number[] } | null = null; /** The words of this map were given out. */ private taught = false; private nextSeat = 1; /** The host by right: who started the party, or who was made host. */ private chief = 0; private shownHost = 0; private wish: { n: number; by: number; stage: number | null; tier: number; tw: TwistId[]; left: number } | null = null; private wishes = 0; private run = 1; private again = false; /** The party came down the stairs of the endless dungeon. */ private down = false;
   /** Something changed that keep() writes down. */ unsaved = false;
   private rows = { p: new Map<number, string>(), f: new Map<number, string>(), al: new Map<number, string>() }; private known = { f: new Set<number>(), ar: new Set<number>(), sh: new Set<number>(), used: new Set<number>() }; private goal = ""; private count = -1;
   constructor(readonly code: string, private random: () => number = Math.random) { this.game = new Game(null, null, 0, 1, true); }
@@ -33,13 +34,13 @@ export class Room {
   }
   /** Everything needed to go on after the server started again. A map that was not finished begins again. */
   keep(): string {
-    const g = this.game; return JSON.stringify({ code: this.code, next: this.nextSeat, chief: this.chief, stage: g.finished ? null : g.stage?.id ?? null, tier: g.tier, tw: g.twists, seats: this.seats.map(s => ({ id: s.id, key: s.key, name: s.name, me: slim(s.profile) })) } satisfies Kept);
+    const g = this.game; return JSON.stringify({ code: this.code, next: this.nextSeat, chief: this.chief, stage: g.finished ? null : g.stage?.id ?? null, tier: g.tier, tw: g.twists, seats: this.seats.map(s => ({ id: s.id, key: s.key, name: s.name, me: slim(s.profile), b: g.playerOf(s.id)?.boons ?? [] })) } satisfies Kept);
   }
   static load(text: string, random: () => number = Math.random): Room | null {
     try {
       const k = JSON.parse(text) as Kept, room = new Room(k.code, random); room.nextSeat = k.next; room.chief = k.chief;
       for (const s of k.seats) room.seats.push(room.seat(s.id, s.key, s.name, fairProfile(s.me)));
-      const stage = STAGES.find(s => s.id === k.stage); room.start(stage?.index ?? null, k.tier, k.tw); room.again = !!stage; return room;
+      const stage = stageById(k.stage); room.start(stage?.index ?? null, k.tier, k.tw); if (stage?.floor) for (const s of k.seats) { const p = room.game.playerOf(s.id); if (p) { p.boons = readBoons(s.b); p.measure(room.game.level); p.hero.health = p.sheet.health; } } room.again = !!stage; return room;
     } catch { return null; }
   }
   private seat(id: number, key: string, name: string, profile: Profile): Seat { return { id, key, name, profile, send: null, close: null, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0, story: null, unsure: [], finds: 0, pause: 0 }; }
@@ -81,14 +82,15 @@ export class Room {
       case "learn": this.game.me = p; if (!this.game.finished) this.game.learn(m.n); break;
       case "gear": this.dress(seat, m.me); this.party(); break;
       case "go": {
-        const s = m.stage === null ? null : STAGES[m.stage]; if (s === undefined || (s === null && !this.game.stage) || (s && !isOpen(seat.profile, s.index, m.tier))) break;
-        const tw = s && canTwist(seat.profile, s.index, m.tier) ? m.tw : [];
+        const s = m.stage === null ? null : stageAt(m.stage); if (s === undefined || (s === null && !this.game.stage) || (s && !(s.floor ? goesDown(this.game, s) || startsOf(seat.profile).includes(s.floor) : isOpen(seat.profile, s.index, m.tier)))) break;
+        const tw = s && !s.floor && canTwist(seat.profile, s.index, m.tier) ? m.tw : [];
         // only the host sets out; for everyone else it is a suggestion
         if (seat.id === this.host) { this.setOut(seat.id, m.stage, m.tier, tw); break; }
         if (seat.pause > 0) break; seat.pause = TIMES.wishPause; this.wish = { n: ++this.wishes, by: seat.id, stage: m.stage, tier: m.tier, tw, left: TIMES.wish }; this.all({ k: "wish", n: this.wish.n, by: seat.id, stage: m.stage, stars: starsOf(tw) }); break;
       }
       case "give": { const g = this.game, uid = String(m.item.uid); g.me = p; const ok = !p.away && !p.hero.dead && g.give(m.item); g.emit({ k: "gave", uid }); if (!ok) g.emit({ k: "loot", item: m.item, where: "bag", fresh: false, gift: true }); break; }
       case "take": this.game.me = p; if (!p.away) this.game.takeGift(m.id); break;
+      case "pick": this.game.me = p; if (this.game.pick(m.id)) seat.held = 0; break;
       case "story": seat.story = m.on ? seat.story ?? (this.game.stage ? TIMES.story : 0) : 0; break;
       case "words": seat.words = m.n; seat.held = 0; break;
       case "agree": { const w = this.wish; if (w && w.n === m.n && seat.id === this.host) this.setOut(w.by, w.stage, w.tier, w.tw); break; }
@@ -102,7 +104,12 @@ export class Room {
     this.travel = { by, stage, tier, tw, left: full, full, wait: [] }; this.travel.wait = this.behind(); this.road();
   }
   /** Who still has to answer words before everyone goes to the next map. */
-  private behind() { return this.travel?.stage == null ? [] : this.seats.filter(s => s.send && s.words > 0 && s.held < TIMES.learn).map(s => s.id); }
+  private behind() {
+    const to = this.travel?.stage == null ? null : stageAt(this.travel.stage)!; if (!to) return [];
+    // on the stairs everyone may choose something first; a floor asks for no words
+    if (to.floor) return goesDown(this.game, to) ? this.seats.filter(s => s.send && s.held < DEEP.wait && !this.game.playerOf(s.id)?.pick).map(s => s.id) : [];
+    return this.seats.filter(s => s.send && s.words > 0 && s.held < TIMES.learn).map(s => s.id);
+  }
   private road(to?: Seat) { const t = this.travel!, m: ToClient = { k: "travel", by: t.by, stage: t.stage, stars: starsOf(t.tw), left: t.left, wait: t.wait }; if (to) this.tell(to, m); else this.all(m); }
   /** Other equipment, points or companions; another hero only in the camp. */
   private dress(seat: Seat, raw: unknown) {
@@ -122,7 +129,7 @@ export class Room {
     }
     if (this.wish && (this.wish.left -= dt) <= 0) this.wish = null; if (this.host !== this.shownHost) this.party();
     if (this.travel) {
-      const t = this.travel; for (const s of this.seats) if (s.words > 0) s.held += dt;
+      const t = this.travel; for (const s of this.seats) if (s.words > 0 || stageAt(t.stage ?? -1)?.floor) s.held += dt;
       const wait = this.behind(); if (wait.join() !== t.wait.join()) { t.wait = wait; t.left = t.full; this.road(); }
       if (!wait.length && (t.left -= dt) <= 0) { this.travel = null; this.start(t.stage, t.tier, t.tw); return; }
     }
@@ -130,7 +137,7 @@ export class Room {
     this.left = Math.min(0.15, this.left + dt); let ran = false;
     while (this.left >= STEP - 1e-9) { this.left -= STEP; ran = true; this.game.step(STEP, p => this.inputOf(p)); for (const s of this.seats) s.age++; }
     // the words of a map wait for everyone who was there; how many, each player tells
-    if (this.game.finished && !this.game.lost && !this.taught) { this.taught = true; for (const s of this.seats) s.words = Math.max(1, s.words); }
+    if (this.game.finished && !this.game.lost && !this.taught && !this.game.stage?.floor) { this.taught = true; for (const s of this.seats) s.words = Math.max(1, s.words); }
     if (ran) this.broadcast();
   }
   private inputOf(p: Player): Input {
@@ -142,8 +149,10 @@ export class Room {
   start(stage: number | null, tier: number, tw: TwistId[] = []) {
     this.run = 1 + Math.floor(this.random() * 1e9); this.again = false; this.wish = null;
     if (this.game.events.length) this.broadcast(); this.taught = false; for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
-    this.game = new Game(stage === null ? null : STAGES[stage]!, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
+    const to = stage === null ? null : stageAt(stage)!, was = this.game; this.down = goesDown(was, to);
+    this.game = new Game(to, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
     for (const s of this.seats) { s.input = null; s.lastOwn = ""; s.drops.clear(); this.game.enter(s.id, s.profile, s.name); if (!s.send) this.game.leave(s.id, true); }
+    if (this.down) comeAlong(was, this.game);
     for (const m of Object.values(this.rows)) m.clear(); for (const k of Object.values(this.known)) k.clear(); this.goal = this.lured = ""; this.count = -1; this.left = 0;
     // what nobody picked up goes back to its owner; without one it lies at the start of the next map
     const home = new Map<Seat, WireEvent[]>(); for (const d of gifts) { const s = this.seats.find(s => s.id === d.by && s.send); if (s) home.set(s, [...(home.get(s) ?? []), { k: "loot", item: d.item!, where: "bag", fresh: false, gift: true, p: s.id }]); else this.game.drops.push({ ...d, x: this.game.map.start.x, y: this.game.map.start.y, id: this.game.nextId++, t: 0 }); }
@@ -157,7 +166,7 @@ export class Room {
   /** The whole map, for someone who just arrived. */
   private show(s: Seat, back: boolean) {
     const g = this.game; s.lastOwn = ""; s.drops.clear();
-    this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated, ...(g.lure && { lu: g.lure }) }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again });
+    this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated, ...(g.lure && { lu: g.lure }) }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again, b: g.playerOf(s.id)?.boons ?? [], down: this.down });
   }
   private lured = "";
   private goalNow() { const g = this.game; return { ...g.goal, wave: g.wave, leaving: g.leaving > 0 ? 1 : 0 }; }

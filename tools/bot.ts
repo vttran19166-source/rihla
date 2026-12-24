@@ -3,7 +3,9 @@ import { Game, noInput, type Area } from "../src/core/game";
 import { isRight } from "../src/core/lure";
 import { ARROWS } from "../src/content/arrows";
 import { makeArrows } from "../src/core/arrows";
-import { powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
+import { boonsFor, comeAlong } from "../src/core/deep";
+import { floorStage } from "../src/content/deep";
+import { xpNeeded, powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
 import { flood, type Spot } from "../src/core/map";
 import { biggerBag, canWear, cookOne, heroOf, repairAll, scrapAll, tooLow, unseal, upgradeItem, wearItem, type Profile } from "../src/core/profile";
 import { mergeAllUnits, mergeCost, mergeGroups, mergeItems, mergeNeed, starOf, teamSize } from "../src/core/merge";
@@ -22,10 +24,11 @@ import { heroById, TALENTS } from "../src/content/heroes";
 
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
-export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = []) {
+export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = [], above: Game | null = null) {
   const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
   let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1, comebacks = 0, reading = 0;
   const input = noInput(), lucky = rng() < 0.7;
+  if (above) comeAlong(above, g);
   fillBoard(profile, rng); const hear = () => { for (const e of g.events) track(profile, e, stage.id); g.events.length = 0; };
   while (!g.finished && (!g.hero.dead || g.facing) && g.time < limit) {
     hear();
@@ -113,4 +116,15 @@ export function beat(stage: Stage, p: Profile, skill: number, most = 40) {
   }
   return { ...last!, visits, lost };
 }
+/** Goes down the endless dungeon as far as it can, and takes something from every stairs: bread when it is hurt, otherwise what makes it stronger. */
+export function dive(p: Profile, skill: number, seed: number, from: number, most = 200) {
+  const rng = seeded(seed), log: { floor: number; time: number; won: boolean; left: number; comebacks: number; xp: number; found: number }[] = []; let above: Game | null = null;
+  for (let floor = from; floor < from + most; floor++) {
+    const s = sum(p), r = play(floorStage(floor), p, skill, seed + floor * 13, 900, [], above); log.push({ floor, time: r.time, won: r.won, left: r.left, comebacks: r.comebacks, xp: sum(p) - s, found: r.found });
+    if (!r.won) break; const list = boonsFor(rng); r.game.pick(r.left < 0.45 && list[0] === "bread" ? "bread" : list[rng() < 0.6 ? 2 : 1]!); above = r.game;
+  }
+  return log;
+}
+/** All experience a hero ever got. */
+const sum = (p: Profile) => { const h = heroOf(p); let n = h.xp; for (let l = 1; l < h.level; l++) n += xpNeeded(l); return n; };
 export { STAGES };
