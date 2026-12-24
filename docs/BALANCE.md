@@ -2,11 +2,11 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, uses gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**Now (0.14.0), with a harder Sea of Dunes and Red Canyon:** the 30 maps take 55 to 81 visits (on average 63; 0.13.0: 51), of which about 12 are lost (0.13.0: 9). All 450 maps were beaten. The most for one map was 13 visits: a quick Assassin at Canyon Mouth. Heroes reach Storm Plains at level 21, as before, so the last two regions did not change.
+**Now (0.15.0), with a harder Sea of Dunes and Red Canyon:** the 30 maps take 55 to 81 visits (on average 63; 0.13.0: 51), of which about 12 are lost (0.13.0: 9). All 450 maps were beaten. The most for one map was 13 visits: a quick Assassin at Canyon Mouth. Heroes reach Storm Plains at level 21, as before, so the last two regions did not change.
 
-30 more stories were played with the numbers of 0.13.0 and with those of 0.14.0, each pair with the same seeds. For one region, on average:
+30 more stories were played with the numbers of 0.13.0 and with those of 0.15.0, each pair with the same seeds. For one region, on average:
 
-| Region | Visits to older maps, 0.13.0 | 0.14.0 | Lost, 0.13.0 | 0.14.0 | New maps beaten without an older visit or a loss, 0.13.0 | 0.14.0 |
+| Region | Visits to older maps, 0.13.0 | 0.15.0 | Lost, 0.13.0 | 0.15.0 | New maps beaten without an older visit or a loss, 0.13.0 | 0.15.0 |
 |---|---|---|---|---|---|---|
 | Green Oasis | 3.3 | 3.3 | 2.9 | 2.9 | 42% | 42% |
 | Sea of Dunes | 2.6 | 7.8 | 0.6 | 2.0 | 63% | 11% |
@@ -43,7 +43,7 @@ A plain hit of the melon takes 28% to 54% of the health of the bot's heroes, a s
 
 **Classes.** Lost maps per story, average of three players. Before, the Heavy Swordsman was the toughest and also hit as fast as the others. Now his blows take 60% longer and most of them stun.
 
-| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.14.0 |
+| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 |
 |---|---|---|---|---|---|---|
 | Swordsman | 14 | 13 | 17 | 10 | 9 | 19 |
 | Archer | 10 | 6 | 11 | 10 | 9 | 10 |
