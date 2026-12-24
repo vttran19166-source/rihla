@@ -928,7 +928,8 @@ export class Game {
     if (this.stage?.goal !== "waves" || this.goal.done) return;
     const { arena } = this.map;
     if (!this.wave && !this.standing().some(({ hero: h }) => Math.hypot(h.x - arena.x, h.y - arena.y) <= 4.5)) return;
-    if (this.wave && this.foes.length) return;
+    // raiders that still sleep in other rooms do not hold up the next wave
+    if (this.wave && this.foes.some(f => f.state !== "sleep" || (f.pack >= 1000 && f.pack < 2000))) return;
     if ((this.waveWait -= dt) > 0) return;
     if (this.wave) this.progress();
     if (this.goal.done) { this.share(() => { for (let i = 0; i < 3; i++) this.dropItem(arena.x, arena.y, { least: i ? 0 : 1 }); }); return; }
