@@ -10,7 +10,7 @@ A clean fight bar, clear icons, and one style everywhere.
 - **Buttons give way when you press them.** When your device is set to reduce motion, nothing in the windows moves.
 - **Messages about finds** no longer break into two columns in narrow windows.
 - **Every ability has a picture of its own** in place of white lines: one clear, bright thing on a dark button, for all twenty abilities of the five classes, in a fight and in the Skills window.
-- **The other buttons of a fight too:** dodge, both potions, dates and soup.
+- **The other buttons of a fight too:** dodge, both potions, dates, soup, all twenty gadgets and the arrows of the Archer. The windows show the same pictures.
 - **Recharging is easier to read:** a light cover sinks inside the button and the number is larger, so you still see which ability it is.
 - **The six talents have pictures.** They had none.
 - **The menu buttons** for bag, skills, companions and playing together have the same style.

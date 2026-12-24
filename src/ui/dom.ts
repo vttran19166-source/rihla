@@ -8,16 +8,16 @@ export const ICONS: Record<string, string> = {
   merge: '<path d="M4 4l8 8M20 4l-8 8M12 12v9M8 17l4 4 4-4"/>',
   thrust: '<path d="M3 21L17 7M14 3l7 0 0 7-4-3z"/>', 
   quickshot: '<path d="M8 3c8 4 8 14 0 18M8 3v18M3 12h18M17 8l4 4-4 4"/>', stab: '<path d="M4 20l5-5M7 12l5 5M10 13L20 3l-3 10-5 3M4 6l5 3"/>', 
-  pepper: '<path d="M7 9h10l1 10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM8 9V6h8v3M12 6c0-2 1-3 3-3M10 13c0 3 2 4 5 4-1-1-2-2-2-4"/>', net: '<path d="M12 3L3 9l3 11h12l3-11zM12 3v17M3 9h18M5 15h14M7 9l1 11M17 9l-1 11"/>', rope: '<path d="M7 21V10a5 5 0 0 1 10 0c0 3-4 3-4 0M4 14l3 3 3-3M7 5V3"/>', skin: '<path d="M10 3h4v4l4 5c2 5-1 9-6 9s-8-4-6-9l4-5zM8 15c2 2 6 2 8 0"/>',
-  shield: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v6M12 15v6M3 12h6M15 12h6"/>', barrel: '<path d="M7 3h10c3 6 3 12 0 18H7C4 15 4 9 7 3zM5 8h14M5 16h14"/>', wind: '<path d="M12 15C6 15 3 11 3 6c3-2 6-3 9-3s6 1 9 3c0 5-3 9-9 9zM12 15v6M12 3v12M7 4l3 10M17 4l-3 10"/>', whetstone: '<path d="M3 17h13l5-5H8zM8 9l7-6 2 3-6 5M3 17v3h13v-3M16 20l5-5v-3"/>', sand: '<path d="M8 8C4 11 3 15 5 19c1 2 13 2 14 0 2-4 1-8-3-11zM8 8l-1-4c3 1 7 1 10 0l-1 4zM10 14h.1M14 13h.1M12 17h.1"/>',
-  firework: '<path d="M8 21l4-8M10 11l3-6 4 2-3 6zM13 5l3-3 1 5M18 11l3 1M17 15l3 3M6 5l.1.1M4 10l3 1M7 8l-2-2"/>', oil: '<path d="M10 3h4v4l3 4v9H7v-9l3-4zM12 18c-3 0-3-3 0-6 3 3 3 6 0 6z"/>', plates: '<path d="M6 3l6 2 6-2 2 6-2 11-6 1-6-1L4 9zM12 5v16M5 12h14M8 8h.1M16 8h.1M8 16h.1M16 16h.1"/>',
-  boots: '<path d="M8 3h7v9l5 3a3 3 0 0 1 1 3v2H8zM8 17h13M8 7h4M2 8h3M1 12h4M2 16h3"/>', bush: '<path d="M5 18a4 4 0 0 1-1-7 4 4 0 0 1 4-5 5 5 0 0 1 9 1 4 4 0 0 1 3 5 4 4 0 0 1-1 6zM9 18v3M15 18v3M9 11l2 2M14 10l-1 3"/>', hive: '<path d="M8 4h8l3 5-2 5H7L5 9zM7 14l2 4h6l2-4M5 9h14M12 18v3M20 17h.1M22 14h.1M3 17h.1"/>', whistle: '<path d="M3 8h11v4a6 6 0 1 1-11 3zM14 8h7v4h-7M9 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 5V3M11 5l1-2M3 5L2 3"/>',
-  kettle: '<path d="M3 11h18c0 6-3 9-9 9s-9-3-9-9zM6 11a6 5 0 0 1 12 0M10 3c-1 1 1 2 0 3M14 3c-1 1 1 2 0 3M7 22l1-3M17 22l-1-3"/>', coffee: '<path d="M9 7h6l-1 4 3 9H7l3-9zM10 7l2-4 2 4M14 11l6-4-2 6-3 1M8 11c-5-1-5 6-1 6"/>', flag: '<path d="M6 22V3M6 4c4-2 7 2 13 0v9c-6 2-9-2-13 0"/>', catapult: '<path d="M3 18h18M8 18l4-7 4 7M12 11L5 4M12 11l5 3M6 2a3 3 0 1 0-3 4M6 21a1.500 1.500 0 1 0 0-3M18 21a1.500 1.500 0 1 0 0-3"/>',
+  
+  
+  
+  
+  
   mic: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>', village: '<path d="M3 11l6-6 6 6v9H3zM15 12l3-3 3 3v8h-6M7 20v-5h4v5"/>', drop: '<path d="M12 3v11M7 10l5 5 5-5M4 20h16"/>', walk: '<path d="M5 3l14 8-6 2-3 6z"/>', keysicon: '<path d="M9 3h6v6H9zM2 11h6v6H2zM9 11h6v6H9zM16 11h6v6h-6z"/>', star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
-  herb: '<path d="M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8zM12 11c0-5 3-8 8-8 0 5-3 8-8 8z"/>', health: '<path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3M7 15h10"/>', stamina: '<path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3M13 11l-3 4h4l-3 4"/>', power: '<path d="M8 21c-4-2-4-9 0-11 4 2 4 9 0 11zM16 19c-3-2-3-8 0-10 4 2 4 8 0 10zM8 10c1-4 4-6 8-7M16 9V3"/>', guard: '<path d="M3 12h18c0 5-4 8-9 8s-9-3-9-8zM8 8c-1-2 1-2 0-4M12 8c-1-2 1-2 0-4M16 8c-1-2 1-2 0-4"/>', tasks: '<path d="M5 4h14v17H5zM9 2h6v4H9zM8 11h8M8 15h5"/>',
+  herb: '<path d="M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8zM12 11c0-5 3-8 8-8 0 5-3 8-8 8z"/>', tasks: '<path d="M5 4h14v17H5zM9 2h6v4H9zM8 11h8M8 15h5"/>',
   looks: '<path d="M9 3c0 4 6 4 6 0l6 4-3 5-2-1v10H8V11l-2 1-3-5z"/>',
-  arrowplain: '<path d="M6 18L20 4M14 4h6v6M6 18l-4 0 4-4 4 0zM6 18l0 4 4-4 0-4"/>', arrowpepper: '<path d="M3 21L12 12M3 17v4h4M15 3c1 3 5 4 5 8a5 5 0 0 1-10 0c0-2 1-3 2-4 0 1 1 2 2 2 1-2 0-4 1-6z"/>', arrowlightning: '<path d="M3 21l7-7M3 17v4h4M16 2l-6 9h5l-2 8 7-10h-5z"/>',
-  dodge: '<path d="M4 16c4-9 10-10 15-6M19 4v6h-6M4 20h7"/>', hand: '<path d="M8 12V6a1.6 1.6 0 0 1 3.2 0v4-6a1.6 1.6 0 0 1 3.2 0v6-4.500a1.6 1.6 0 0 1 3.200 0V15a6 6 0 0 1-11 3.400L4 14a1.700 1.700 0 0 1 2.600-2z"/>', sound: '<path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/>',
+  
+  hand: '<path d="M8 12V6a1.6 1.6 0 0 1 3.2 0v4-6a1.6 1.6 0 0 1 3.2 0v6-4.500a1.6 1.6 0 0 1 3.200 0V15a6 6 0 0 1-11 3.400L4 14a1.700 1.700 0 0 1 2.600-2z"/>', sound: '<path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"/>',
   cut: '<path d="M4 20C6 10 12 5 21 3c0 9-6 14-13 14M4 20l4-3"/>', 
   arrow: '<path d="M4 20L20 4M12 4h8v8M4 15v5h5"/>', bolt: '<path d="M13 2L5 13h6l-1 9 9-13h-6z"/>',
   smash: '<path d="M5 3h12l2 7H7zM12 10L9 22"/>', 

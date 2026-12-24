@@ -22,7 +22,7 @@ const great = o("M-3.500 10H3.500V27H-3.500z", WOOD) + o("M0 -34L9 -24V8H-9V-24z
 /** A round bottle with a cork. */
 const flask = (fill: string, shade: string, extra: string) => o("M25 6H39V24C50 28 55 36 55 43 55 53 48 59 40 59H24C16 59 9 53 9 43 9 36 14 28 25 24z", "#eaf6f7") + f("M13 39H51C54 48 48 56 40 56H24C16 56 10 48 13 39z", fill) + f("M43 39H51C54 48 48 56 40 56H33C41 52 45 46 43 39z", shade) + l("M12.500 38.500H51.500", INK, 2.6) + l("M18 33C20 30 23 28 27 27", WHITE, 3) + o("M22 4H42V12H22z", WOOD) + extra;
 
-/** The picture of each: twenty abilities, six talents, five more buttons of a fight and four of the menu. */
+/** The picture of each: twenty abilities, six talents, the other buttons of a fight, twenty gadgets, three kinds of arrow and four buttons of the menu. */
 export const PICTURES: Record<string, string> = {
   /* Swordsman */
   crescent: f("M8 9C40 -3 72 26 51 61 47 38 32 20 8 9z", GOLD) + f("M8 9C40 -3 72 26 51 61 58 34 40 13 8 9z", WHITE),
@@ -62,6 +62,31 @@ export const PICTURES: Record<string, string> = {
   vim: flask(TEAL, TEAL2, o("M35 30L23 45H31L28 56 42 41H34L38 30z", GOLD, 2.6)),
   dates: l("M32 5C31 13 30 17 32 24", INK, 8) + l("M32 5C31 13 30 17 32 24", LEAF, 3.6) + at(17, 37, 22, 1, o("M0 -17C9 -17 11 -6 10 3 9 12 5 17 0 17 -5 17 -9 12 -10 3 -11 -6 -9 -17 0 -17z", "#9c5427") + l("M-4 -8C-6 -2 -5 4 -3 8", "#e3a063", 3)) + at(47, 37, -22, 1, o("M0 -17C9 -17 11 -6 10 3 9 12 5 17 0 17 -5 17 -9 12 -10 3 -11 -6 -9 -17 0 -17z", "#7d3f1c") + l("M-4 -8C-6 -2 -5 4 -3 8", "#c98246", 3)) + at(32, 42, 0, 1, o("M0 -18C9 -18 11 -6 10 3 9 13 5 18 0 18 -5 18 -9 13 -10 3 -11 -6 -9 -18 0 -18z", "#b5652f") + l("M-4 -9C-6 -3 -5 4 -3 9", "#f2bd80", 3)),
   soup: b("M22 19C17 14 26 11 21 5M34 19C29 14 38 11 33 5M46 19C41 14 50 11 45 5", WHITE, 2.6) + o("M5 31H59C59 46 51 57 41 59H23C13 57 5 46 5 31z", TEAL) + f("M50 33H57C56 46 49 55 41 57H33C44 52 49 44 50 33z", TEAL2) + `<ellipse cx="32" cy="31" rx="27" ry="7.500" fill="#ffb13d" stroke="${INK}" stroke-width="3.4"/>` + c(23, 30, 2, "#d9621c", 0) + c(33, 32.500, 2, "#d9621c", 0) + c(42, 30, 2, "#d9621c", 0),
+  /* gadgets */
+  pepper: at(32, 0, 0, 1, o("M-15 20H15L18 27C27 36 26 52 14 60H-14C-26 52 -27 36 -18 27z", RED) + f("M9 28H16C25 37 24 51 13 58H2C14 52 17 40 9 28z", RED2) + o("M-19 12H19V24H-19z", SAND)) + at(32, 42, 0, 1, f("M-2 -9C6 -8 9 -1 4 5 1 9 -4 11 -8 10 -3 6 -3 0 -7 -5z", GOLD) + l("M-3 -8C-3 -11 -1 -12 1 -12", LEAF, 3)),
+  net: b("M32 6C14 14 8 36 6 56M32 6C50 14 56 36 58 56M32 6C27 22 24 40 24 58M32 6C37 22 40 40 40 58M17 19C26 25 38 25 47 19M10 36C24 43 40 43 54 36M6 55C22 60 42 60 58 55", "#7ccbe6", 3) + c(32, 7, 5, GOLD),
+  rope: `<circle cx="28" cy="38" r="17" fill="none" stroke="${INK}" stroke-width="15"/><circle cx="28" cy="38" r="17" fill="none" stroke="${SAND2}" stroke-width="9"/>` + l("M14 30L20 33M27 18V25M42 28L36 32M46 41H39M37 54L33 48M21 55L23 49M11 43L17 41", WOOD2, 3) + b("M40 26L50 14", SAND2, 6) + o("M42 5C52 1 63 8 61 19 60 23 56 24 54 21 56 14 51 10 45 12z", STEEL),
+  skin: o("M40 6L52 12 47 21 37 16z", WOOD2) + o("M34 14L49 21C57 33 57 47 45 55 32 63 13 58 9 44 5 29 21 26 34 14z", "#5fc9ef") + f("M46 21C54 33 54 46 43 53 34 58 22 57 15 51 31 53 44 42 41 19z", "#3595c4") + l("M17 41C17 36 21 34 25 32", WHITE, 4),
+  shield: c(32, 32, 26, WOOD) + f("M32 7.700A24.300 24.300 0 0 1 32 56.300C46 46 46 18 32 7.700z", WOOD2) + `<circle cx="32" cy="32" r="21" fill="none" stroke="${STEEL}" stroke-width="6"/>` + c(32, 32, 9, STEEL) + f("M32 24.800A7.200 7.200 0 0 1 32 39.200C36 35 36 29 32 24.800z", STEEL2),
+  barrel: o("M15 5H49C59 21 59 43 49 59H15C5 43 5 21 15 5z", WOOD) + f("M39 7H48C57 22 57 42 48 57H39C46 42 46 22 39 7z", WOOD2) + l("M9 20H55M9 44H55", INK, 9) + l("M10 20H54M10 44H54", STEEL2, 4.500),
+  wind: o("M28 36H36V61H28z", WOOD) + o("M32 44L5 25C13 -1 51 -1 59 25z", LEAF) + f("M32 42L45 7C51 11 55 17 57 24z", LEAF2) + l("M32 42L18 10M32 42V6M32 42L46 10", INK, 2.6) + c(32, 43, 4.500, GOLD),
+  whetstone: o("M5 44L15 35H59L50 44V57H5z", STONE) + f("M50 44L57 37V48L50 55H28L50 50z", STONE2) + at(35, 24, 68, 0.98, dagger(RED2)),
+  sand: o("M22 17C8 27 3 46 10 58 22 62 42 62 54 58 61 46 56 27 42 17z", SAND) + f("M41 18C54 28 59 45 53 56.500 47 59 40 60 33 60 49 50 50 32 41 18z", SAND2) + o("M19 5C27 9 37 9 45 5L42 17H22z", SAND) + b("M20 18H44", RED, 4),
+  firework: at(32, 32, 40, 1, o("M-3 14H3V34H-3z", WOOD) + o("M-9 -12H9V18H-9z", RED) + f("M3 -10H7V16H3z", RED2) + f("M-9 -2H9V6H-9z", GOLD) + o("M0 -33L14 -11H-14z", GOLD)),
+  oil: flask(FIRE, "#d9621c", o("M32 32C33 37 40 40 38 47 37 51 34 53 31 53 27 53 24 50 25 46 26 42 31 40 32 32z", GOLD, 2.6)),
+  plates: o("M8 7H56V25H8z", STEEL) + f("M42 9H54V23H36z", STEEL2) + o("M12 24H52V42H12z", STEEL) + f("M40 26H50V40H34z", STEEL2) + o("M17 41H47V58H17z", STEEL) + f("M37 43H45V56H31z", STEEL2),
+  kettle: l("M12 25C12 -3 52 -3 52 25", INK, 9) + l("M12 25C12 -3 52 -3 52 25", STEEL2, 4) + o("M6 27H58C60 46 52 60 41 60H23C12 60 4 46 6 27z", "#7fae62") + f("M47 29H56C57 45 50 58 40 58H32C43 53 48 42 47 29z", "#55803f") + o("M3 22H61V31H3z", "#a5cf84"),
+  coffee: o("M44 30C60 26 62 50 43 50L44 44C52 44 52 35 43 37z", GOLD2) + o("M22 24L4 17C5 26 11 32 21 36z", GOLD2) + o("M23 24H42L40 34C48 42 48 52 45 59H18C15 52 16 42 24 34z", GOLD) + f("M36 25H40L38 34C46 42 46 51 43.500 57H34C40 48 39 41 34 34z", GOLD2) + o("M20 24C22 14 28 12 32 4 36 12 42 14 44 24z", GOLD),
+  flag: o("M8 5H15.500V61H8z", WOOD) + o("M15 9H59V41H15z", RED) + f("M46 11H57V39H34z", RED2),
+  catapult: l("M18 34L52 9", INK, 11) + l("M18 34L52 9", WOOD, 5.500) + o("M20 50L33 22 46 50z", WOOD2) + o("M4 44H60V53H4z", WOOD) + c(15, 54, 7.500, SAND2) + c(49, 54, 7.500, SAND2) + c(50, 12, 9.500, STONE) + f("M51 5A7.500 7.500 0 0 1 51 19.500C54 15 54 9 51 5z", STONE2),
+  boots: o("M3 17C11 11 19 14 22 21L20 38C12 36 5 28 3 17z", WHITE) + o("M20 6H43V27L56 35C61 39 61 45 60 50H20z", "#57b8a6") + f("M36 8H41V29L55 37C58 40 58 44 58 48H41C36 38 36 22 36 8z", "#328574") + o("M19 48H61V58H19z", SAND),
+  bush: o("M27 44H37V60H27z", WOOD) + o("M13 50C2 48 1 34 11 31 7 19 20 11 28 16 34 3 53 8 51 22 63 24 64 43 51 49 40 54 24 54 13 50z", LEAF) + f("M51 24C60 27 60 42 50 47 41 51 28 51 19 49 38 48 50 40 51 24z", LEAF2) + c(21, 32, 3.600, RED, 0) + c(36, 24, 3.600, RED, 0) + c(39, 41, 3.600, RED, 0),
+  hive: o("M20 5H44V17H20z", GOLD) + o("M12 16H52V30H12z", GOLD) + o("M7 29H57V43H7z", GOLD) + o("M14 42H50V57H14z", GOLD) + f("M36 7H42V15H36zM42 18H50V28H42zM46 31H55V41H46zM40 44H48V55H40z", GOLD2) + c(28, 37, 6.500, INK, 0),
+  whistle: o("M4 14H59V29H46C49 46 41 57 27 57 12 57 4 47 4 36z", "#a47fe0") + f("M57 23V27H44C47 44 39 55 27 55 21 55 15 53 11 49 28 51 38 40 36 23z", "#7a55b8") + c(25, 37, 8, INK, 0) + o("M31 14H42V22H31z", INK, 1),
+  /* arrows of the Archer */
+  arrowplain: at(32, 32, 45, 1.12, arrow()),
+  arrowpepper: at(29, 35, 45, 1.12, o("M-3.600 -6V20H3.600V-6z", WOOD) + o("M0 9L-8 16V28L0 21 8 28V16z", RED)) + o("M52 4C52 12 63 17 60 29 58 37 51 41 44 40 35 39 30 32 32 24 34 18 39 17 40 10 44 12 45 15 45 18 50 14 51 10 52 4z", FIRE) + f("M50 20C54 24 56 28 54 32 52 36 48 37 45 36 40 36 37 32 38 28 40 25 47 25 50 20z", GOLD),
+  arrowlightning: at(26, 38, 45, 1, o("M-3.600 -10V20H3.600V-10z", WOOD) + o("M0 9L-8 16V28L0 21 8 28V16z", "#5cc4f2")) + o("M50 2L29 28H41L35 47 60 20H47L56 2z", GOLD) + f("M55 3.500L46 21.500H57L38 42 44 27z", GOLD2),
   /* menu */
   bag: b("M22 19C20 4 44 4 42 19", WOOD2, 4) + o("M14 20H50C58 32 59 47 55 57H9C5 47 6 32 14 20z", WOOD) + f("M43 22H49C56 33 57 46 53.500 55H38C46 46 47 33 43 22z", WOOD2) + o("M11 17H53L55 33C46 42 18 42 9 33z", "#d98a45") + o("M26 34H38V47H26z", GOLD, 3) + l("M32 39V42", INK, 3),
   skills: o("M32 4L40 22 60 24 45 37 50 57 32 46 14 57 19 37 4 24 24 22z", GOLD) + f("M32 8L38.500 24 55 26 43 36.500 47 53 32 43.500z", GOLD2) + l("M29 17L26 24.500 17 26", WHITE, 3),
