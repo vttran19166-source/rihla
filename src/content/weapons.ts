@@ -76,6 +76,8 @@ export const weaponsOn = (level: number): WeaponType[] => [...plainOn(level), ..
 export const mapsOf = (id: WeaponId) => Array.from({ length: 30 }, (_, i) => i + 1).filter(l => weaponsOn(l).some(w => w.id === id));
 /** How far ahead harder play looks, 0 to 2 steps. tier: 0 Story, 1 Hard, 2 Master; stars: those of the challenge. */
 export const stepsOf = (tier: number, stars: number) => Math.min(EARLY.steps, tier + EARLY.stars.filter(n => stars >= n).length);
+/** The stars of a challenge that bring weapons of later maps also bring raiders as strong as there: so many levels more. Hard and Master have their own levels. */
+export const levelsUp = (tier: number, stars: number) => (stepsOf(tier, stars) - stepsOf(tier, 0)) * EARLY.ahead;
 /** The rare types that one step brings to a map: those of the map at the same place one region further, or two. Those that are hard to get never come early, and what fewer steps bring is not named again. */
 export const stepOn = (level: number, step: number) => raresOn(level + step * EARLY.ahead).filter(w => !w.hard && !Array.from({ length: step }, (_, i) => level + i * EARLY.ahead).some(l => w.maps!.includes(l)));
 /** All of them for so many steps. */

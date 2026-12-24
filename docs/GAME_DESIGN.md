@@ -151,7 +151,11 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | 1 | 4 to 7 ★ | up to 3 ★ | |
 | 2 | 8 ★ or more | 4 ★ or more | always |
 
-A quarter of the weapons found then are of these types, three times as often for the own class. They have the level of the map where they are found, so a challenge on a recent map gives a better one than on the first. Their abilities and names are those of the later regions. The five types that are hard to get never come early, and the certain first drop stays on the home map. Night Citadel has no region after it, so nothing is added there. In a party the difficulty and the stars of the map count for everyone. The travel window shows these weapons once a map was beaten. The numbers are `EARLY` in `src/content/balance.ts`, the rules `stepsOf`, `stepOn` and `earlyOn` in `src/content/weapons.ts`.
+A quarter of the weapons found then are of these types, three times as often for the own class. Their abilities and names are those of the later regions. The five types that are hard to get never come early, and the certain first drop stays on the home map. Night Citadel has no region after it, so nothing is added there. In a party the difficulty and the stars of the map count for everyone. 
+
+**Much stronger raiders come with them.** For every step that comes from stars, raiders and leaders have 6 levels more, as in the region the weapons come from, and raiders 1.4 times the health and damage on top. The land is at least as hard as there and gives no more experience than there. Finds have the higher level too. So a hero who has just beaten the map has almost no chance; the challenge window names the level it is meant for (`levelForStars`), which is what the map ahead asks for. Nobody is kept out. Hard and Master have 30 and 60 levels more already, so there only the stars that bring another step count. Up to 3 stars nothing changes.
+
+The travel window shows these weapons once a map was beaten. The numbers are `EARLY` in `src/content/balance.ts`, the rules `stepsOf`, `levelsUp`, `stepOn` and `earlyOn` in `src/content/weapons.ts` and `landAt` in `src/content/acts.ts`.
 
 | Class | Weapon | Maps |
 |---|---|---|

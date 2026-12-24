@@ -1,4 +1,5 @@
-import { landOf } from "./balance";
+import { BALANCE, EARLY, landOf, type Land } from "./balance";
+import { levelsUp } from "./weapons";
 export type Goal = "road" | "rescue" | "hunt" | "waves" | "boss";
 export type Layout = "road" | "ring" | "cross" | "arena" | "maze";
 /** What lies around the land: a drop, water, high walls or a dense wood. */
@@ -69,6 +70,10 @@ export const ACTS: Act[] = [
 ];
 /** The level a hero needs before a map opens. Maps that were beaten once stay open. */
 export const needLevel = (s: Stage, tier: number) => (s.index < 1 && !tier ? 1 : s.level + (landOf(s.act, tier).need ?? NEED[s.map]!) + [0, 30, 60][tier]!);
+/** How hard the land of a map is. With enough stars it is at least as hard as the region the weapons come from, and gives no more experience than that one. */
+export const landAt = (s: Stage | null, tier: number, stars: number): Land => { const here = landOf(s?.act, tier), up = levelsUp(tier, stars) / EARLY.ahead; if (!s || !up) return here; const there = landOf(s.act + up, tier), more = EARLY.hard ** up; return { ...here, health: Math.max(here.health, there.health) * more, damage: Math.max(here.damage, there.damage) * more, xp: Math.min(here.xp, there.xp) }; };
+/** The level a hero should have for a challenge: that of the map its raiders come from. Nobody is kept out. */
+export const levelForStars = (s: Stage, tier: number, stars: number) => { const up = levelsUp(tier, stars), from = STAGES[Math.min(STAGES.length - 1, s.index + up)]!; return Math.min(BALANCE.levelMax, needLevel(from, tier) + s.level + up - from.level); };
 const NEED = [1, 1, 1, 2, 2, 3];
 /** The plans above count the main places; so many times more rooms are built. */
 const LENGTH = 2.7;

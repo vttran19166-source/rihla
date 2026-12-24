@@ -1,8 +1,8 @@
 /** Every number that decides how hard and how rewarding the game is. After a change: npm run balance. */
 /** Weapons that are hard to get: the chance the first time, how much every time without it adds, and what a star of a challenge adds as a part of the whole. On average 9 times without a challenge. least: the rarity it has at least. */
 export const HUNT = { first: 0.03, more: 0.015, star: 0.15, least: 3 } as const;
-/** Harder play brings rare weapons of later maps to earlier ones: see earlyOn in content/weapons.ts. ahead: how many levels further one step looks (a region). stars: what a challenge needs for one step and for two; Hard counts as one step, Master as two. part: of the weapons found then. */
-export const EARLY = { ahead: 6, stars: [4, 8], steps: 2, part: 0.25 } as const;
+/** Harder play brings rare weapons of later maps to earlier ones: see earlyOn in content/weapons.ts. ahead: how many levels further one step looks (a region). stars: what a challenge needs for one step and for two; Hard counts as one step, Master as two. hard: on top of the levels, raiders (not leaders) have so many times the health and damage for every step that comes from stars. part: of the weapons found then. */
+export const EARLY = { ahead: 6, stars: [4, 8], steps: 2, hard: 1.4, part: 0.25 } as const;
 /** The big moments of weapons, see core/moments.ts. Damage is what comes on top, as a part of the attack (or of the damage of the hero, where it hits around); seconds for times. */
 export const BIG = {
   /** Until a filled one is lost, and between two of those that need no filling. */ stays: 8, again: 2.5,

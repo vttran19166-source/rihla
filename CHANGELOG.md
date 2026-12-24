@@ -3,7 +3,8 @@
 ## 0.39.0
 Weapons of later maps on earlier ones, for those who play harder.
 - **Play a map harder and it brings rare weapons that otherwise wait one or two regions further on.** A challenge of 4 stars, or Hard, brings those of the next region; 8 stars, or Master, also those of the region after that. The Broken Bridge with 4 stars has the Ribbon sword and the Caravan standard, for example.
-- They have the level of the map where you find them, and stay rarer there than on their own maps.
+- **These maps are much harder now.** With 4 stars the raiders have 6 levels more, with 8 stars 12, and on top of that much more health and harder hits. The Broken Bridge with 4 stars is meant for level 10, with 8 stars for level 16. A hero who has only just beaten a map has almost no chance there. The challenge window says which level it is meant for. Challenges with fewer stars are as before.
+- What you find there has the level of those raiders. Early weapons stay rarer than on their own maps.
 - The travel window and the challenge window show which weapons a map has for harder play, and which stars bring them. Every weapon tells where it can be found early.
 - The five weapons that are hard to get stay on their own maps. Stars still make them more likely there.
 

@@ -3,8 +3,8 @@ import { heroById, HEROES } from "../src/content/heroes";
 import { BASES, POWERS, RARITIES, uniquesFor, type PowerId } from "../src/content/items";
 import { EARLY } from "../src/content/balance";
 import { TWISTS } from "../src/content/twists";
-import { STAGES } from "../src/content/acts";
-import { earlyMapsOf, earlyOn, EDGES, homesOn, huntsOn, mapsOf, raresOn, STARTER, stepsOf, WEAPONS, weaponsOn } from "../src/content/weapons";
+import { levelForStars, needLevel, STAGES } from "../src/content/acts";
+import { earlyMapsOf, earlyOn, EDGES, homesOn, levelsUp, huntsOn, mapsOf, raresOn, STARTER, stepsOf, WEAPONS, weaponsOn } from "../src/content/weapons";
 import { noInput, type Input } from "../src/core/game";
 import { baseOf, baseOfType, fits, makeItem, slotOf } from "../src/core/items";
 import { heroOf, wearItem } from "../src/core/profile";
@@ -184,5 +184,14 @@ describe("weapons of later maps on earlier ones, when playing harder", () => {
   it("a map gives them only when it is played harder", () => {
     const found = (tier: number, twists: (typeof TWISTS)[number]["id"][]) => { const p = player("wanderer"), base = empty(0, "wanderer", p), g = new (base.constructor as typeof Game)(STAGES[0]!, p, tier, 3, false, undefined, twists); for (let i = 0; i < 600; i++) g.dropItem(g.hero.x, g.hero.y, { slot: "weapon" }); return g.drops.some(d => d.item && baseOf(d.item).type === "ribbon"); };
     expect(found(0, [])).toBe(false); expect(found(0, ["fast"])).toBe(false); expect(found(0, ["fast", "tough"])).toBe(true); expect(found(1, [])).toBe(true);
+  });
+  it("the stars that bring them bring raiders as strong as there, and finds of that level; fewer stars change nothing", () => {
+    const at = (index: number, twists: (typeof TWISTS)[number]["id"][], tier = 0) => { const p = player("wanderer"), base = empty(index, "wanderer", p); return new (base.constructor as typeof Game)(STAGES[index]!, p, tier, 3, false, undefined, twists); }, four = ["named", "traps", "dry", "tired"] as const, eight = ["fast", "crowd", "fierce", "tough"] as const;
+    expect([[0, 3], [0, 4], [0, 8], [1, 0], [1, 4], [1, 8], [2, 13]].map(([t, s]) => levelsUp(t!, s!))).toEqual([0, 6, 12, 0, 6, 6, 0]);
+    expect(at(0, ["named", "traps", "dry"]).level).toBe(1); const a = at(0, [...four]), b = at(0, [...eight]), there = at(6, []); expect(a.level).toBe(7); expect(b.level).toBe(13);
+    expect(a.land.health).toBeCloseTo(there.land.health * EARLY.hard); expect(a.land.damage).toBeCloseTo(there.land.damage * EARLY.hard); expect(a.land.xp).toBeLessThanOrEqual(there.land.xp); expect(at(13, [...four]).land.health).toBeGreaterThan(at(13, []).land.health);
+    const weakest = (g: Game) => Math.min(...g.foes.filter(f => f.def.id === "tomato" && !f.trait).map(f => f.health)); expect(weakest(a)).toBeGreaterThan(weakest(at(0, [])) * 2.5);
+    a.dropItem(a.hero.x, a.hero.y, { slot: "weapon" }); expect(a.drops.at(-1)!.item!.level).toBeGreaterThanOrEqual(7);
+    expect([levelForStars(STAGES[0]!, 0, 4), levelForStars(STAGES[0]!, 0, 8), levelForStars(STAGES[5]!, 0, 4)]).toEqual([needLevel(STAGES[6]!, 0), needLevel(STAGES[12]!, 0), needLevel(STAGES[11]!, 0)]); expect(levelForStars(STAGES[29]!, 0, 8)).toBeGreaterThan(needLevel(STAGES[29]!, 0));
   });
 });

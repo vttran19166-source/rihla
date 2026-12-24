@@ -10,7 +10,7 @@ import { choicesOf, craftAt, craftFree, raiseCraft } from "../core/crafts";
 import { gadgetLevel, gadgetPower, toggleGadget } from "../core/gadgets";
 import { PLAYS, playsLeft } from "../core/plays";
 import { canTwist, takeOff } from "../core/profile";
-import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
+import { ACTS, GOAL_TEXT, levelForStars, STAGES } from "../content/acts";
 import { BALANCE, EARLY } from "../content/balance";
 import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
 import { AFFIXES, POWERS, RARITIES, SLOT_NAMES, SLOTS, type Rarity, type Slot } from "../content/items";
@@ -20,7 +20,7 @@ import { plotById, PLOT_LEVELS, PLOTS, TRIPS, VILLAGE, type PlotId, type TripKin
 import { build, canBuild, canSend, greet, harvest, lessonPay, lives, plotCost, plotLevel, plotMost, putAway, rescues, send, storeSize, takeOut, tripBrings, tripSlots, waits } from "../core/village";
 import { canHire, canMerge, canMergeUnit, countOf, hire, hireCost, mergeAllUnits, mergeNeed, mergeCost, mergeGroups, mergeItems, mergeUnit, mergeWith, starOf, teamBonus, teamSize, toggleTeam } from "../core/merge";
 import { huntChance } from "../core/hunt";
-import { earlyMapsOf, earlyOn, EDGES, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
+import { earlyMapsOf, earlyOn, EDGES, levelsUp, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
 import { armOf, pointsFree, pointsSpent, powerOf, practiceOf, raiseSkill, raiseTalent, setsOf, skillPower, skillWait, xpNeeded } from "../core/hero";
 import { arabicOf, baseOf, baseOfType, fits, levelFor, makeItem, nameOf, oddsOf, plainName, priceOf, scrapFor, slotOf, styleOf, upgradeCost, type Item } from "../core/items";
 import { heroGauges, itemGauges } from "../core/gauges";
@@ -213,7 +213,12 @@ export class Panels {
   private challenge(): string {
     const p = this.profile(), s = STAGES[this.dare]!, n = starsOf(this.twists), most = starsOf(TWISTS.map(t => t.id)), best = p.stars[s.id] ?? 0, left = playsLeft(p, s.id, dayNow()), step = STAR_STEPS.find(x => x > best);
     return `<h3 class="first">${s.name} <bdi lang="ar">${s.ar}</bdi></h3><div class="list">${TWISTS.map(t => `<button class="twist" data-twist="${t.id}" aria-pressed="${this.twists.has(t.id)}"><i>${this.twists.has(t.id) ? "✓" : ""}</i><b>${t.name}<bdi lang="ar">${t.ar}</bdi></b><span>${t.info}</span><em aria-label="${t.stars} ${t.stars === 1 ? "star" : "stars"}">${"★".repeat(t.stars)}</em></button>`).join("")}</div>
-      <h3>Your reward: ${n} ★</h3>${bars([["Rare finds", n * STAR.fortune], ["Gold", Math.round(n * STAR.gold * 100)], ["XP", Math.round(n * STAR.xp * 100)]].map(([name, v]) => ({ name: String(name), text: `+${v}%`, part: n / most })))}${this.early(s.level, n)}<p class="small gapped">${step ? `Win with ${step} ★ for a gadget.` : "You took every gadget of this map."} Your best: ${best} ★</p><div class="row wide"><button data-totravel>Back</button><button class="main" data-dare ${n && left ? "" : "disabled"}>${left ? `Go with ${n} ★` : "No tries left today"}</button></div>`;
+      ${this.strength(s, n)}<h3>Your reward: ${n} ★</h3>${bars([["Rare finds", n * STAR.fortune], ["Gold", Math.round(n * STAR.gold * 100)], ["XP", Math.round(n * STAR.xp * 100)]].map(([name, v]) => ({ name: String(name), text: `+${v}%`, part: n / most })))}${this.early(s.level, n)}<p class="small gapped">${step ? `Win with ${step} ★ for a gadget.` : "You took every gadget of this map."} Your best: ${best} ★</p><div class="row wide"><button data-totravel>Back</button><button class="main" data-dare ${n && left ? "" : "disabled"}>${left ? `Go with ${n} ★` : "No tries left today"}</button></div>`;
+  }
+  /** How strong the raiders are with so many stars, and whom that is meant for. */
+  private strength(s: (typeof STAGES)[number], stars: number): string {
+    const p = this.profile(), up = levelsUp(p.tier, stars), first = EARLY.stars.find((_, i) => levelsUp(p.tier, EARLY.stars[i]!) > 0), level = heroOf(p).level, need = levelForStars(s, p.tier, stars);
+    return up ? `<p class="${level < need ? "need" : "note"} gapped">Much harder: raiders of level ${s.level + BALANCE.tierLevels[p.tier]! + up}, for heroes of level ${need} or more. Yours is level ${level}.</p>` : first ? `<p class="small gapped">From ${first} ★ on the raiders are much stronger.</p>` : "";
   }
   /** Three alike become one of the next rarity. */
   private mergeList(): string {

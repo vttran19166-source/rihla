@@ -4,8 +4,8 @@ import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./g
 import { ARROWS, TIP, type ArrowId } from "../content/arrows";
 import { loadArrow } from "./arrows";
 import { STURDY } from "../content/heroes";
-import { GOAL_TEXT, type Stage } from "../content/acts";
-import { BALANCE, COMEBACK, growth, HUNT, landOf, PARTY } from "../content/balance";
+import { GOAL_TEXT, landAt, type Stage } from "../content/acts";
+import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
 import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
 import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes } from "./arms";
@@ -14,7 +14,7 @@ import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } 
 import type { Skill } from "../content/heroes";
 import { slowOfArea, slowOfArm, type SlowBy } from "./marks";
 import { bigHurt, bigPace } from "./moments";
-import { CHAIN_TIME, EDGES, homesOn, stepsOf } from "../content/weapons";
+import { CHAIN_TIME, EDGES, homesOn, levelsUp, stepsOf } from "../content/weapons";
 import type { PowerId } from "../content/items";
 import { STOCK_MAX, SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 import { gainXp, skillPower, skillWait } from "./hero";
@@ -96,7 +96,7 @@ export class Game {
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
   /** Stars of the challenge: what the chosen twists add up to. */ get stars() { return starsOf(this.twists); }
-  /** How hard this region is. */ get land() { return landOf(this.stage?.act, this.tier); }
+  /** How hard this region is. */ get land() { return landAt(this.stage, this.tier, this.stars); }
   /** What a plain raider of this map does with one hit: traps, kegs and the weather are measured by it. */
   private get blow() { return BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * this.land.damage; }
   twist(id: TwistId) { return this.twists.includes(id); }
@@ -112,7 +112,7 @@ export class Game {
   constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
     this.map = map ?? (stage ? buildMap(stage, seed) : buildCamp());
     this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.words = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
-    this.level = stage ? stage.level + BALANCE.tierLevels[tier]! : 1;
+    this.level = stage ? stage.level + BALANCE.tierLevels[tier]! + levelsUp(tier, this.stars) : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.band(this.map.foes)) this.addFoe(f);
     if (stage?.goal === "road") this.goal.need = Math.max(1, Math.ceil(this.foes.filter(f => f.pack < 1000).length * BALANCE.roadPart));
