@@ -67,6 +67,9 @@ export interface Treasure { base: number; style: number; rarity: Rarity; level: 
 export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
 export const BAG_MAX = 48;
+/** Items from this rarity on (Epic) are always kept, also when the bag is full. Only so many can be in a save that it stays small. */
+export const KEPT = 3, BAG_HELD = 300;
+const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
   const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, arabic: null, talks: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
@@ -114,7 +117,7 @@ export function readProfile(raw: unknown): Profile {
     if (pointsSpent(hero) > hero.level - 1) { hero.ranks = {}; hero.talents = {}; }
   }
   const p: Profile = {
-    ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: (Array.isArray(r.bag) ? r.bag : []).filter(validItem).slice(0, BAG_MAX),
+    ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: bagOf((Array.isArray(r.bag) ? r.bag : []).filter(validItem)),
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
@@ -148,10 +151,10 @@ export const isOpen = (p: Profile, index: number, tier = p.tier) => isReached(p,
 export const tierOpen = (p: Profile, tier: number) => tier === 0 || (p.cleared[STAGES.at(-1)!.id] ?? 0) >= tier;
 export const nextStage = (p: Profile) => STAGES.find(s => (p.cleared[s.id] ?? 0) <= p.tier) ?? STAGES.at(-1)!;
 
-/** Puts a found item in the bag. "scrap": turned into scrap at once, because the bag is full or the player asked for it. */
+/** Puts a found item in the bag. "scrap": turned into scrap at once, because the bag is full or the player asked for it. Epic and Legendary items are never scrapped: they go into a full bag too. */
 export function takeItem(p: Profile, item: Item): "bag" | "scrap" {
   collect(p, item);
-  if (item.rarity <= p.autoScrap || p.bag.length >= p.bagSize) { p.scrap += scrapFor(item); return "scrap"; }
+  if (item.rarity < KEPT ? item.rarity <= p.autoScrap || p.bag.length >= p.bagSize : p.bag.length >= BAG_HELD) { p.scrap += scrapFor(item); return "scrap"; }
   p.bag.push(item); return "bag";
 }
 /** Opened, for this class, and not too far above the level of the hero. */

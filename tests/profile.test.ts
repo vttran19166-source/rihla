@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { needLevel, STAGES } from "../src/content/acts";
 import { BALANCE } from "../src/content/balance";
-import { BASES, POWERS, SLOTS, type Slot } from "../src/content/items";
+import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../src/content/items";
 import { BONUS_TEXT, bonusText, DYES, REGION_STYLES, STYLES } from "../src/content/styles";
 import { dressed } from "../src/core/look";
 import WORDS from "../src/content/words.json";
@@ -16,6 +16,11 @@ describe("equipment", () => {
   it("higher levels and improvements are stronger", () => { const d = (l: number) => makeItem(l, "wanderer", seeded(3), { slot: "weapon" }).stats.damage!; expect(d(20)).toBeGreaterThan(d(5) * 2); const i = makeItem(9, "wanderer", seeded(3), { slot: "weapon" }), before = statsOf(i).damage!; i.up = 5; expect(statsOf(i).damage!).toBeGreaterThan(before * 1.3); });
   it("wearing swaps with the bag and counts", () => { const p = player(); heroOf(p).level = 5; const a = makeItem(5, "wanderer", seeded(1), { slot: "armor" }), b = makeItem(6, "wanderer", seeded(2), { slot: "armor" }), base = sheetOf(heroOf(p)).health; p.bag.push(a, b); expect(wearItem(p, a)).toBe(true); expect(sheetOf(heroOf(p)).health).toBeGreaterThan(base); wearItem(p, b); expect(p.bag).toEqual([a]); });
   it("a full bag turns finds into scrap; nothing is lost silently", () => { const p = player(), rng = seeded(4); for (let i = 0; i < BALANCE.bagStart; i++) expect(takeItem(p, makeItem(1, "wanderer", rng))).toBe("bag"); expect(takeItem(p, makeItem(1, "wanderer", rng))).toBe("scrap"); expect(p.scrap).toBeGreaterThan(0); expect(p.bag).toHaveLength(BALANCE.bagStart); });
+  it("a full bag keeps Epic and Legendary finds, also after loading", () => {
+    const p = player(), rng = seeded(4), find = (exact: Rarity) => takeItem(p, makeItem(9, "wanderer", rng, { exact })); while (p.bag.length < p.bagSize) find(2);
+    expect(find(2)).toBe("scrap"); expect(find(0)).toBe("scrap"); for (let i = 0; i < 40; i++) expect(find(i % 2 ? 4 : 3)).toBe("bag"); expect(p.bag).toHaveLength(p.bagSize + 40); expect(p.bag.filter(i => i.rarity >= 3)).toHaveLength(40);
+    const again = readProfile(JSON.parse(JSON.stringify(p))); expect(again.bag.filter(i => i.rarity >= 3)).toHaveLength(40); expect(again.bag.length).toBe(p.bag.length); p.autoScrap = 2; expect(find(3)).toBe("bag");
+  });
   it("nobody pays without getting something", () => { const p = player(), i = makeItem(3, "wanderer", seeded(1)); expect(buyItem(p, i)).toBe(false); expect(upgradeItem(p, i)).toBe(false); expect(p.gold).toBe(0); p.gold = p.scrap = 9999; expect(buyItem(p, i)).toBe(true); expect(upgradeItem(p, i)).toBe(true); expect(i.up).toBe(1); });
 });
 describe("growth and saves", () => {

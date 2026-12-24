@@ -11,13 +11,13 @@ import { canTwist, takeOff } from "../core/profile";
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
 import { BALANCE } from "../content/balance";
 import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type TalentId } from "../content/heroes";
-import { AFFIXES, BASES, POWERS, RARITIES, SLOT_NAMES, SLOTS, type Rarity, type Slot } from "../content/items";
+import { AFFIXES, POWERS, RARITIES, SLOT_NAMES, SLOTS, type Rarity, type Slot } from "../content/items";
 import { bonusText, DYES, SET_STEPS, STYLES } from "../content/styles";
 import { passiveText, starStrength, STAR_TEXT, STARS, unitById, UNITS, type UnitKind } from "../content/units";
 import { plotById, PLOT_LEVELS, PLOTS, TRIPS, VILLAGE, type PlotId, type TripKind } from "../content/village";
 import { build, canBuild, canSend, greet, harvest, lessonPay, lives, plotCost, plotLevel, plotMost, putAway, rescues, send, storeSize, takeOut, tripBrings, tripSlots, waits } from "../core/village";
 import { canHire, canMerge, canMergeUnit, countOf, hire, hireCost, mergeAllUnits, mergeNeed, mergeCost, mergeGroups, mergeItems, mergeUnit, mergeWith, starOf, teamBonus, teamSize, toggleTeam } from "../core/merge";
-import { EDGES, mapsOf, passiveValue, rareOn, weaponById, WEAPONS, weaponsOn, type WeaponId, type WeaponType } from "../content/weapons";
+import { EDGES, mapsOf, homesOn, passiveValue, plainOn, raresOn, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
 import { armOf, pointsFree, pointsSpent, powerOf, practiceOf, raiseSkill, raiseTalent, setsOf, skillPower, skillWait, xpNeeded } from "../core/hero";
 import { arabicOf, baseOf, baseOfType, fits, levelFor, makeItem, nameOf, oddsOf, plainName, priceOf, scrapFor, slotOf, styleOf, upgradeCost, type Item } from "../core/items";
 import { heroGauges, itemGauges } from "../core/gauges";
@@ -164,7 +164,7 @@ export class Panels {
     return `${this.carried()}<div class="two"><div class="doll">${[LEFT, RIGHT].map(side => `<div class="slots">${side.map(at).join("")}</div>`).join(`<div class="stand">${heroView(dressed(h), 170, 230)}</div>`)}<div class="under">${at("weapon")}<p><b>${powerOf(h).toLocaleString("en")}</b> power</p></div></div>
       <div class="mine">${bars(heroGauges(h, teamBonus(p)))}${setsOf(h.worn).filter(x => x.pieces > 1).map(x => this.fold(`set${x.style}`, `${STYLES[x.style]!.name} set ${pips(x.steps, SET_STEPS.length, "bonus ")}`, this.set(x.style, x.pieces))).join("")}</div></div>
       ${this.said()}<div class="row head"><h3 class="${full ? "full" : ""}">Items ${p.bag.length}/${p.bagSize}</h3>${p.bag.some(x => this.better(x) && canWear(p, x)) ? '<button class="main" data-best>Wear best</button>' : ""}<button data-fold="tidy" aria-expanded="${!this.folded("tidy")}">Tidy up</button></div>
-      ${full ? '<p class="note bad">Your bag is full: new finds become scrap.</p>' : ""}${this.folded("tidy") ? "" : `<div class="tidy"><button data-mergeall>Merge all</button><button data-junk="1">Scrap common and fine</button>${worse ? this.repair() : ""}${this.bagMore()}${this.inMap() || !storeSize(p) ? "" : `<button data-store>Store ${p.store.length}/${storeSize(p)}</button>`}<label class="auto">Scrap new finds at once <select id="auto"><option value="-1">None</option><option value="0">Common</option><option value="1">Common and fine</option><option value="2">Up to rare</option></select></label></div>`}
+      ${full ? '<p class="note bad">Your bag is full: new finds become scrap. Epic and Legendary ones are always kept.</p>' : ""}${this.folded("tidy") ? "" : `<div class="tidy"><button data-mergeall>Merge all</button><button data-junk="1">Scrap common and fine</button>${worse ? this.repair() : ""}${this.bagMore()}${this.inMap() || !storeSize(p) ? "" : `<button data-store>Store ${p.store.length}/${storeSize(p)}</button>`}<label class="auto">Scrap new finds at once <select id="auto"><option value="-1">None</option><option value="0">Common</option><option value="1">Common and fine</option><option value="2">Up to rare</option></select></label></div>`}
       <div class="grid">${[...p.bag].sort((a, b) => b.rarity - a.rarity || b.level - a.level).map(x => cell(x, `data-uid="${x.uid}" ${x === i ? 'aria-current="true"' : ""}`, this.better(x), "", h.id, h.level)).join("") || '<p class="hint">Your bag is empty. Raiders, chests and captains drop equipment.</p>'}</div>`;
   }
   private said() { return this.note ? `<p class="note">${this.note}</p>` : ""; }
@@ -253,10 +253,11 @@ export class Panels {
     const i = this.chosen; if (i) this.card(i, `<button class="main" data-buy ${p.gold < priceOf(i) || p.bag.length >= p.bagSize ? "disabled" : ""}>${p.bag.length >= p.bagSize ? "Your bag is full" : `Buy ${price({ gold: priceOf(i) })}`}</button>`);
     return `${this.talk("trader")}<div class="goods">${this.stock.map(x => `<div>${cell(x, `data-uid="${x.uid}" ${x === i ? 'aria-current="true"' : ""}`, this.better(x))}${price({ gold: priceOf(x) })}</div>`).join("") || '<p class="hint">Sold out. New goods come after the next new map.</p>'}</div>${i || !this.stock.length ? "" : '<p class="hint">Tap something to look at it.</p>'}`;
   }
-  /** The weapons that can be found on this map: the one for this hero with its name, those of the others as pictures, and a rare one. */
-  private weapons(level: number): string {
-    const me = heroOf(this.profile()).id, rare = rareOn(level), all = weaponsOn(level).filter(w => w !== rare), mine = all.find(w => w.hero === me)!, pic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
-    return `<p class="small arms">${pic(mine)}<b>${mine.name}</b><span class="rest">${all.filter(w => w !== mine).map(pic).join("")}</span></p>${rare ? `<p class="small arms rare">${pic(rare)}<span>Rare: <b>${rare.name}</b> <bdi lang="ar">${BASES[baseOfType(rare.id)]!.ar}</bdi>, for the ${heroById(rare.hero).name}</span></p>` : ""}`;
+  /** The weapons that can be found on this map: those for this hero with their names, those of the others as pictures. sure: the goal was not reached yet, so some drop for certain. */
+  private weapons(level: number, sure: boolean): string {
+    const me = heroOf(this.profile()).id, pic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
+    const row = (all: WeaponType[], rare: boolean) => { if (!all.length) return ""; const mine = all.filter(w => w.hero === me); return `<p class="small arms ${rare ? "rare" : ""}">${mine.map(w => `${pic(w)}<span>${rare ? "Rare: " : ""}<b>${w.name}</b></span>`).join("") || "<span>Rare, for others</span>"}<span class="rest">${all.filter(w => w.hero !== me).map(pic).join("")}</span></p>`; };
+    const homes = sure ? homesOn(level) : []; return `${row(plainOn(level), false)}${row(raresOn(level), true)}${homes.length ? `<p class="small">Drops for certain the first time: ${homes.map(w => `<b>${w.name}</b> (${SHORT[w.hero]})`).join(" and ")}.</p>` : ""}`;
   }
   /** The map of a region. A tap on a place shows it below; the next one is chosen at the start. */
   private travel(): string {
@@ -267,7 +268,7 @@ export class Panels {
       ${p.lesson.length ? `<div class="note ask"><span>The gate asks ${p.lesson.length} ${p.lesson.length === 1 ? "word" : "words"} before a new map opens.</span><button class="main" data-learn>Answer</button></div>` : ""}
       <div class="region" style="background-image:url('${artUrl(`sky${a.sky}`)}')"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${spots.map(s => s.join()).join(" ")}"/></svg>${a.maps.map((m, i) => { const x = STAGES[this.act * 6 + i]!; return `<button class="node ${m.goal === "boss" ? "bossy" : ""} ${done(x.id) ? "done" : ""} ${x === next ? "next" : ""} ${isOpen(p, x.index) ? "" : "shut"}" style="left:${spots[i]![0]}%;top:${spots[i]![1]}%" data-spot="${x.index}" ${x === s ? 'aria-current="true"' : ""} aria-label="${m.name}">${m.goal === "boss" ? faceOf(a.boss, 52) : i + 1}</button>`; }).join("")}<p class="where"><b>${a.name}</b> <bdi lang="ar">${a.ar}</bdi></p></div>
       <div class="place"><h3>${s.name}${done(s.id) ? " ✓" : ""} <bdi lang="ar">${s.ar}</bdi></h3><p>${GOAL_TEXT[s.goal]} · level&nbsp;${s.level + BALANCE.tierLevels[p.tier]!}</p>
-        ${low ? `<p class="need">Needs a hero of level ${low}. Yours is level ${heroOf(p).level}.</p>` : open ? "" : '<p class="need">Beat the map before it first.</p>'}${isReached(p, s.index) ? this.weapons(s.level) : ""}
+        ${low ? `<p class="need">Needs a hero of level ${low}. Yours is level ${heroOf(p).level}.</p>` : open ? "" : '<p class="need">Beat the map before it first.</p>'}${isReached(p, s.index) ? this.weapons(s.level, !p.cleared[s.id]) : ""}
         ${open ? `<p class="tries">${pips(left(s.id), PLAYS, "tries left today: ")}<span>${left(s.id) ? `${left(s.id)} ${left(s.id) === 1 ? "try" : "tries"} left today` : "Tomorrow you can go again"}</span>${p.stars[s.id] ? `<span class="starline">Best ${p.stars[s.id]} ★</span>` : ""}</p><div class="row wide">${canTwist(p, s.index) ? `<button data-dared="${s.index}">★&nbsp;Challenge</button>` : ""}<button class="main" data-go="${s.index}" ${left(s.id) ? "" : "disabled"}>${this.goes}</button></div>` : ""}</div>
       <div class="row wide"><button data-tasks>${icon("tasks")} Notice board${this.ready()}</button><button data-story>${icon("play")} Story</button></div>
       <h3>Who waits here</h3><div class="faces">${foes.map(f => `<button data-who="${f.id}" ${f === foe ? 'aria-current="true"' : ""} aria-label="${f.name}">${faceOf(f.art, 46)}</button>`).join("")}</div>${foe ? `<p class="foe"><b>${foe.name} <bdi lang="ar">${foe.ar}</bdi></b><br>${foe.about}</p>` : ""}

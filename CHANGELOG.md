@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.23.0
+## 0.24.0
 - **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
 - **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
 - **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
 - **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
 - **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
 - In a party whoever watches is safe for three minutes, before two.
+
+## 0.23.0
+- **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
+- **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
+- **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
+- **They are not harder to find.** Half of the weapons on these maps are of the rare types, and the one for your own class comes most often. Each type has a home map where it drops for certain the first time, and the leader of a region has all five. The travel window shows what drops where.
+- **A full bag no longer turns Epic and Legendary finds into scrap.** They are always kept, even above the number of places. Only Common, Fine and Rare finds become scrap when there is no room.
+- Weapons you have stay as they are.
+- The "Wear" button is no longer cut off on small phones.
 
 ## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.

@@ -9,7 +9,7 @@ import type { Prop } from "./map";
 import type { PersonId } from "../content/talks";
 import { readSpoke } from "./talks";
 import { countOf, starOf } from "./merge";
-import { BAG_MAX, collect, heroOf, type Profile } from "./profile";
+import { BAG_HELD, BAG_MAX, collect, KEPT, heroOf, type Profile } from "./profile";
 import type { Rng } from "./rng";
 import { byNeed, lessonOf, metWords } from "./words";
 import type { Word } from "./game";
@@ -92,7 +92,7 @@ export function readVillage(p: Profile, raw: unknown, store: unknown) {
 }
 
 /** Something from a friend, or something of the own that comes back from the ground. It never becomes scrap while the bag has any room at all. */
-export function receive(p: Profile, item: Item, uid = Math.floor(Math.random() * 2 ** 48)): "bag" | "scrap" { const i = { ...item, stats: { ...item.stats }, uid }; delete i.craft; collect(p, i); if (p.bag.length < BAG_MAX) { p.bag.push(i); return "bag"; } if (p.store.length < storeSize(p)) { p.store.push(i); return "bag"; } p.scrap += 1; return "scrap"; }
+export function receive(p: Profile, item: Item, uid = Math.floor(Math.random() * 2 ** 48)): "bag" | "scrap" { const i = { ...item, stats: { ...item.stats }, uid }; delete i.craft; collect(p, i); if (p.bag.length < (i.rarity >= KEPT ? BAG_HELD : BAG_MAX)) { p.bag.push(i); return "bag"; } if (p.store.length < storeSize(p)) { p.store.push(i); return "bag"; } p.scrap += 1; return "scrap"; }
 
 /* ---------- how it looks ---------- */
 /** Where each place is in the camp: the middle of the building. Always solid, so the camp is the same for everyone in a party. */
