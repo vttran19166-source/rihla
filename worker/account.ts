@@ -77,10 +77,12 @@ export class Account extends DurableObject {
    * Puts everything in this account back to how it was: at a time, or at a mark from an earlier call. Cloudflare keeps 30 days.
    * It happens when the object starts again (restart). Gives the mark that leads back to now.
    */
-  async rewind(token: string, password: string, to: number | string): Promise<{ undo: string } | "out" | "wrong" | "wait" | "bad"> {
+  async rewind(token: string, password: string, to: number | string): Promise<{ undo: string } | { refused: string } | "out" | "wrong" | "wait" | "bad"> {
     if ((await this.who(token)) === null) return "out"; if (!this.mayTry("password")) return "wait"; const o = this.owner; if (!o) return "out"; if (!(await fits(password, o.password))) return "wrong";
     this.kv.delete("tries-password"); const now = Date.now(); if (typeof to === "number" && !(to > Math.max(o.made + MADE_TIME, now - BACK_DAYS * DAY) && to < now)) return "bad";
-    try { return { undo: await this.ctx.storage.onNextSessionRestoreBookmark(typeof to === "number" ? await this.ctx.storage.getBookmarkForTime(to) : to) }; } catch (error) { console.error(error); return "bad"; }
+    // what Cloudflare says goes to the owner of the account, because its logs are not at hand
+    let step = "sync"; const s = this.ctx.storage;
+    try { await s.sync(); step = "now"; await s.getCurrentBookmark(); step = "find"; const mark = typeof to === "number" ? await s.getBookmarkForTime(to) : to; step = "restore"; return { undo: await s.onNextSessionRestoreBookmark(mark) }; } catch (error) { console.error(step, error); return { refused: `${step}: ${String(error).slice(0, 300)}` }; }
   }
   restart() { this.ctx.abort("rewind"); }
 
