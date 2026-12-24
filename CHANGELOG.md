@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0
+- **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
+- **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
+- **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
+- **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
+- Raiders that were stopped by a rock beside their way now walk on.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.28.1
 - **Speaking on a computer: the game says what is wrong.** Brave cannot understand Arabic speech, even when the microphone is allowed. The game now says so once and lets you choose the answers, instead of blaming the microphone. In Chrome you can speak.
 - When speaking stops working, you see why: the microphone is not allowed, none was found, or the browser cannot understand speech now.
