@@ -37,9 +37,9 @@ import { loadItemArt } from "../render/itemart";
 import { accountWindow, passGate, stopScreen } from "./gate";
 import { Hud } from "./hud";
 import { Controls } from "./input";
-import { Panels, walkCards } from "./panels";
+import { arabicCards, Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
-import { aloud, type Question, lessonOf, knows, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
+import { aloud, type Question, lessonOf, skillOf, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
 import { runTalk } from "./talk";
 import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
@@ -86,6 +86,7 @@ export class App {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
     await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
     if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
+    if (!this.profile.hero && this.profile.arabic === null) await this.askArabic();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
     requestAnimationFrame(t => this.frame(t));
     void this.party.look(); if (ALONE && !this.party.ready) await this.party.look(); if (ALONE && !this.party.ready) this.pending = null; if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }
@@ -93,6 +94,8 @@ export class App {
   private applySettings() { if (this.controls.mode !== this.profile.controls) { this.controls.mode = this.profile.controls; if (this.game) this.hud.show(this.game); } setSound(this.profile.sound); this.scene.shaking = this.profile.shake && !matchMedia("(prefers-reduced-motion: reduce)").matches; }
   /** Before the first journey: how the player wants to walk. The menu can change it at any time. */
   private askWalk() { return new Promise<void>(done => { this.modal = true; this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="modal walkask"><h2>How do you want to walk?</h2><p>You can change this at any time in the menu.</p>${walkCards()}</div></section>`; this.screen.querySelectorAll<HTMLElement>("[data-walk]").forEach(b => (b.onclick = () => { this.profile.controls = b.dataset.walk as "click"; this.profile.asked = true; store(this.profile); this.applySettings(); this.screen.innerHTML = ""; this.modal = false; done(); })); }); }
+  /** How much Arabic the player knows. The scenes of the story start there and get harder on the way. */
+  private askArabic() { return new Promise<void>(done => { this.modal = true; this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="modal walkask"><h2>How much Arabic do you know?</h2><p>The people in the story speak Arabic and ask you about it. It gets harder on the way. You can change this at any time in the Story window.</p>${arabicCards()}</div></section>`; this.screen.querySelectorAll<HTMLElement>("[data-arabic]").forEach(b => (b.onclick = () => { play("click"); this.profile.arabic = Number(b.dataset.arabic); store(this.profile); this.screen.innerHTML = ""; this.modal = false; done(); })); }); }
   private title() {
     this.modal = true;
     this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span><span class="gauges">${STRENGTHS.map(s => { const n = Math.round(strengthsOf(h.id)[s.id] * 100); return `<span>${s.name}<i role="img" aria-label="${n} of 100"><u style="width:${n}%"></u></i></span>`; }).join("")}</span></button>`).join("")}</div></section>`;
@@ -232,8 +235,10 @@ export class App {
   private film: Film | null = null; private called = false;
   /** Plays scenes of the story one after the other. False when something else took the screen. */
   private async watch(list: StoryScene[], note = ""): Promise<boolean> {
+    // a journey from before there were levels: asked once, but never while friends go on
+    if (this.profile.arabic === null && !this.shared) { this.panels.open = null; this.controls.active = false; this.controls.release(); await this.askArabic(); this.modal = true; }
     for (const s of list) {
-      this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); const f = (this.film = new Film(this.screen, s, { look: dressed(heroOf(this.profile)), shake: this.profile.shake, note })), how = await f.over;
+      this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); const f = (this.film = new Film(this.screen, s, { look: dressed(heroOf(this.profile)), profile: this.profile, shake: this.profile.shake, note })), how = await f.over;
       for (const x of how === "skip" ? list : [s]) sawScene(this.profile, x.id); store(this.profile); if (this.film === f) this.film = null; if (how === "cut") return false; if (how === "skip") break;
     }
     this.closeModal(); if (this.over) this.controls.active = false; return true;
@@ -292,7 +297,7 @@ export class App {
   /** The word chest: a right answer opens the best chest of the map. */
   private ask(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.modal = true; this.controls.active = false; this.controls.release(); voiceReady(this.screen, () => { if (this.game === g) this.ask(e, g); }); return; }
-    const q0: Question = { ask: knows(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
+    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
     this.modal = true; this.controls.active = false; this.controls.release(); given(`<h2>Word chest</h2><p>The right answer opens it all the way.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); given(`<h2>${right ? "Right!" : "Not quite"}</h2>${questionView(q, ar)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button>`);
@@ -302,7 +307,7 @@ export class App {
   /** With friends every player answers a word, and the chest opens when all are right. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); voiceReady(this.screen, () => { if (this.game !== g || this.over) return; if (this.still.length) this.askWithFriends(e, g); else this.closeModal(); }); return; }
-    const q0: Question = { ask: knows(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
+    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
     this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); given(`<p>It opens when all of you have answered a word right.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); answered(this.profile, e.word, right); store(this.profile); if (right) { this.still = this.still.filter(id => id !== g.me.id); g.answer(ar); }
@@ -314,7 +319,7 @@ export class App {
   private askBack(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (this.over || this.game !== g) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
     if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && g.hero.dead) this.askBack(e, g); }); return; }
-    const all = COMEBACK.words, q0: Question = { ask: knows(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0;
+    const all = COMEBACK.words, q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0;
     const show = (html: string, good: number, button = "") => {
       this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${all} right words${g.shared ? " from everyone" : ""}, and ${g.shared ? "you all" : "you"} stand up again. The ${esc(g.foes.find(f => f.boss)?.name ?? "leader")} does not heal.</p><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${html}<div class="row">${button}<button id="stop">${g.shared ? (this.party.hosting ? "Take everyone to camp" : "Suggest going to camp") : "Give up"}</button></div><p class="note" id="still"></p></section>`;
       $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.waitFor(this.still, g);
