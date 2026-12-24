@@ -30,7 +30,7 @@ export function isDue(p: Profile, w: Word) { const r = p.review[w.ar]; return !!
 /** Days until the word comes back; 0 is today, null when it has no date yet. */
 export const backIn = (p: Profile, w: Word) => { const r = p.review[w.ar]; return r ? (isDue(p, w) ? 0 : r[0] - p.today) : null; };
 export const dueWords = (p: Profile) => ALL.filter(w => isDue(p, w));
-/** How much a word needs an answer: the more of its time is over, the nearer it is to being forgotten. Words without a date, also all of a save from before 0.16, come in between, the weakest first. Below 0: not yet. */
+/** How much a word needs an answer: the more of its time is over, the nearer it is to being forgotten. Words without a date, also all of a save from before 0.17, come in between, the weakest first. Below 0: not yet. */
 function need(p: Profile, w: Word) {
   const r = p.review[w.ar]; if (!r) return 1.5 - 0.25 * Math.min(4, knows(p, w));
   return isDue(p, w) ? (Math.max(0, p.today - r[0]) + 1) / Math.max(0.5, GAPS[r[1]]!) : p.today - r[0];

@@ -1,10 +1,16 @@
 # Changelog
 
-## 0.16.0
+## 0.17.0
 - **Arabic words come back just before you would forget them.** After a right answer a word returns after 1 day, then 3 days, a week, two weeks, a month and two months. A mistake brings it back at once, and then it starts again with a day.
 - **No extra work.** The gate, the school, word chests, sealed finds, the notice board and the ten words in front of a leader ask the words that are due first.
 - **You see it.** After a right answer the game says when the word comes back. At the cook, words of today stand first, and "Refresh" asks them.
 - Your words and dots stay as they are. Words you already know get their first day when you answer them again.
+
+## 0.16.0
+- **Talk with the people in your camp, in Arabic.** The smith, the trader, the cook and everyone who came to live there ask you something in easy Arabic. Tap your answer or say it aloud: 18 conversations, more of them as you travel on.
+- **You get what you say.** Ask the trader for a helmet and it is yours, ask the cook for soup, or tell the smith what to repair. Each person has something for you once after every map you beat; look for the green "؟". Weapons are still found only on the road.
+- **Mistakes are fun, not costly.** Say that you are a chair and see what the cook thinks of it. Then try again.
+- The first time you see the English of each question and pictures with the answers. Later you try without; "EN" always helps.
 
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.

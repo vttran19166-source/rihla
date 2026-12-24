@@ -37,6 +37,9 @@ import { Controls } from "./input";
 import { Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
 import { aloud, type Question, lessonOf, knows, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
+import { runTalk } from "./talk";
+import type { PersonId } from "../content/talks";
+import { endTalk, nextTalk } from "../core/talks";
 import { Party } from "./party";
 import { Film } from "./film";
 import { sceneById, type StoryScene } from "../content/story";
@@ -54,7 +57,7 @@ export class App {
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onCall = () => this.call(); this.hud.onChoice = ar => this.chosen(ar); this.hud.onUse = () => this.use(); const p = this.panels;
-    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = (n, tw) => this.go(n, tw); p.onCamp = () => this.go(null); p.onDrop = i => !!this.game && !this.over && this.game.putDown(i); p.onBuilt = () => this.scene.village(); p.onLesson = () => this.school(); p.onQuest = at => this.quest(at); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
+    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = (n, tw) => this.go(n, tw); p.onCamp = () => this.go(null); p.onDrop = i => !!this.game && !this.over && this.game.putDown(i); p.onBuilt = () => this.scene.village(); p.onLesson = () => this.school(); p.onQuest = at => this.quest(at); p.onTalk = who => this.talk(who); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
     p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.busy = true; this.profile = newProfile(); store(this.profile); void account.flush().finally(() => location.reload()); };
     p.onScene = id => { void this.watch([sceneById(id)!]).then(on => { if (on && !this.busy && !this.over) { this.controls.active = false; this.panels.show("story", STAGES.find(s => s.id === sceneById(id)!.map)!.act); } }); };
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
@@ -122,6 +125,14 @@ export class App {
   private school() {
     if (!lessonReady(this.profile)) return; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); const back = () => { store(this.profile); this.closeModal(); this.scene.village(); if (!this.busy) { this.controls.active = false; this.panels.visit("school"); } };
     runLesson(this.screen, this.profile, { title: "Lesson", lead: "The teacher is happy to see you.", words: schoolWords(this.profile, Math.random), later: back, done: () => { const pay = lessonPay(this.profile), up = endLesson(this.profile); play(up > 0 ? "level" : "win"); if (this.game) { this.game.refresh(); } this.party.link?.gear(); back(); this.hud.toast(`Lesson done: +${pay.toLocaleString("en")} XP${up > 0 ? `. You are now level ${heroOf(this.profile).level}!` : ""}`, "#ffd35c"); } });
+  }
+  /** A conversation with somebody in the camp. */
+  private talk(who: PersonId) {
+    if (this.game?.stage) return; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); const t = nextTalk(this.profile, who);
+    runTalk(this.screen, this.profile, t, {
+      end: gift => { const got = endTalk(this.profile, t, gift, Math.random); store(this.profile); if (got) { this.game?.refresh(); this.party.link?.gear(); if (got.up) play("level"); } return got; },
+      close: () => { store(this.profile); this.closeModal(); this.scene.village(); if (this.busy) return; if (who === "smith" || who === "trader" || who === "cook") this.openPanel(who); else { this.controls.active = false; this.panels.visit(who); } },
+    });
   }
   /** The pay for a quest: first say a word. */
   private quest(at: number) {
