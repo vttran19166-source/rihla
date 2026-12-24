@@ -7,6 +7,10 @@
 - Players in a party need the same version; the page updates by itself.
 - Leaders and runaways have a gadget three times in four, before one in two.
 
+## 0.17.1
+- **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
+- Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.
+
 ## 0.17.0
 - **Arabic words come back just before you would forget them.** After a right answer a word returns after 1 day, then 3 days, a week, two weeks, a month and two months. A mistake brings it back at once, and then it starts again with a day.
 - **No extra work.** The gate, the school, word chests, sealed finds, the notice board and the ten words in front of a leader ask the words that are due first.
