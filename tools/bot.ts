@@ -33,7 +33,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (danger && !seen.has(danger)) seen.set(danger, rng() < skill);
     if (h.health < g.sheet.health * 0.4) { const before = h.potions; input.potion = true; g.step(0, input); potions += before - h.potions; input.potion = false; }
     if (awake && h.vigor < 30) input.supply = 1; else if (awake && (foe.boss || foe.captain)) input.supply = h.strong > 0 ? 3 : 2;
-    if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
+    if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" || id === "kettle" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
     if (danger && seen.get(danger)) {
       const a = danger.shape === "ring" ? Math.atan2(danger.y - h.y, danger.x - h.x) : danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
       input.x = Math.cos(a); input.y = Math.sin(a); input.dodge = h.dodges > 0 && danger.wait - danger.t < 0.2;

@@ -63,7 +63,7 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 A party: the page sends `story` when it starts and stops watching, and the room keeps that hero safe (`TIMES.story`).
 
 ## Adding things
-- **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
+- **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool` (one that stands on the ground is a `field` with a `look` of its own, drawn in `Scene.paintAreas`; one that works for a while has its seconds in `HeroState`, also in `ownRow` and `Mirror.mine`), a sound in `TOOL_SOUND` (`app.ts`), an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
 - **Raider:** a line in `FOES` with its trick (rules in `core/tricks.ts`) and what it does in one line, its picture in `art.json` (`render/pictures.ts` decides which ones a map loads), its juice colour in `scene.ts`, then name it in a region.
 - **Leader:** `BOSSES` and `MOVES`; the moves in `core/leaders.ts`.

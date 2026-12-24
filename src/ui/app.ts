@@ -3,7 +3,7 @@ import { callChoice, isCall } from "../core/calls";
 import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
 import { plotById } from "../content/village";
 import { endLesson, lessonPay, lessonReady, passMap, schoolWords, welcome } from "../core/village";
-import { GADGET } from "../content/gadgets";
+import { GADGET, type GadgetId } from "../content/gadgets";
 import type { TwistId } from "../content/twists";
 import { gadgetLevel } from "../core/gadgets";
 import { countPlay, PLAYS, playsLeft } from "../core/plays";
@@ -45,6 +45,7 @@ import { Mirror } from "../net/mirror";
 import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
+const TOOL_SOUND: Partial<Record<GadgetId, Sound>> = { firework: "rocket", oil: "flame", plates: "iron", kettle: "potion", coffee: "potion", flag: "wood", catapult: "wood" };
 const store = (p: Profile) => account.store(p);
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
@@ -219,8 +220,8 @@ export class App {
   }
   private sound(e: GameEvent) {
     const g = this.game;
-    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", herb: "pick", supply: "pick", tired: "no", tool: "skill", gadget: "rare", fled: "no" };
-    if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
+    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", herb: "pick", supply: "pick", tired: "no", gadget: "rare", fled: "no" };
+    if (e.k === "tool") play(TOOL_SOUND[e.id] ?? "skill"); else if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
   }
   private tell(e: GameEvent, g: Game) {
     if (e.k === "word") this.film?.cut();

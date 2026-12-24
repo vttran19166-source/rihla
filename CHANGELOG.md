@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it and leave you alone. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.15.0
 - **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
 - **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.

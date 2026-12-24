@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { CRAFT_PLACES } from "../src/content/crafts";
-import { GADGET, GADGETS } from "../src/content/gadgets";
+import { GADGET, GADGETS, TOOL } from "../src/content/gadgets";
+import type { GadgetId } from "../src/content/gadgets";
 import { STAR_STEPS, starsOf, TWISTS, type TwistId } from "../src/content/twists";
 import { Game, noInput, type Input } from "../src/core/game";
 import { choicesOf, craftAt, craftFree, craftSpent, raiseCraft } from "../src/core/crafts";
@@ -25,9 +26,22 @@ describe("gadgets", () => {
       const p = player(); addGadget(p, id); const g = empty(0, "wanderer", p), f = foe(g); g.sheet.crit = 0; g.hero.health = 10; const x = f.x; g.shoot(g.hero.x + 3, g.hero.y, 0, 0.01, 9, 0.2, 5, "foe", "seed"); f.pushX = 0;
       g.step(1 / 60, { ...noInput(), tool: 0 }); expect(g.hero.toolWaits[0], id).toBeGreaterThan(wait - 0.1); expect(g.events.filter(e => e.k === "tool"), id).toHaveLength(1);
       if (id === "shield") expect(g.hero.safe).toBeGreaterThan(1.5); if (id === "whetstone") expect(g.hero.focus).toBeGreaterThan(3); if (id === "skin") expect(g.hero.health).toBeGreaterThan(g.sheet.health * 0.2); if (id === "wind") expect(g.shots.some(s => s.by === "foe")).toBe(false);
-      run(g, 1.5, { tool: 0 }); expect(g.events.filter(e => e.k === "tool"), id).toHaveLength(1); if (["pepper", "net", "rope", "barrel", "wind", "sand"].includes(id)) expect(f.health, id).toBeLessThan(f.max); if (id === "rope") expect(f.x).toBeLessThan(x);
+      run(g, 1.5, { tool: 0 }); expect(g.events.filter(e => e.k === "tool"), id).toHaveLength(1); if (["pepper", "net", "rope", "barrel", "wind", "sand", "firework", "catapult"].includes(id)) expect(f.health, id).toBeLessThan(f.max); if (id === "rope") expect(f.x).toBeLessThan(x);
     }
   });
+  const armed = (id: GadgetId, finds = 1) => { const p = player(); p.gadgets[id] = finds; p.heroes.wanderer.tools = [id]; return empty(0, "wanderer", p); }, use = (g: Game) => g.step(1 / 60, { ...noInput(), tool: 0 });
+  it("fireworks: the sparks reach raiders that the rocket misses, and stun", () => { const g = armed("firework"), f = foe(g, 4), o = foe(g, 4); o.x += 1.4; o.y += 2.4; o.stun = 0; run(g, 0.7, { tool: 0, aim: { x: f.x, y: f.y } }); expect(f.health).toBeLessThan(f.max); expect(o.health).toBe(o.max); let dizzy = 0; for (let i = 0; i < 60; i++) { g.step(1 / 60, noInput()); dizzy = Math.max(dizzy, o.stun); } expect(o.health).toBeLessThan(o.max); expect(dizzy).toBeGreaterThan(0.3); });
+  it("pepper oil: harder hits that burn, stronger with its level, and it ends", () => {
+    const hurt = (g: Game, on: boolean) => { const f = foe(g); g.sheet.crit = 0; if (on) use(g); let n = 0; for (let i = 0; i < 40; i++) { const was = f.health; g.hitFoe(f, 1000, null, false); n += was - f.health; } return { n, f }; };
+    const plain = hurt(armed("oil"), false), one = hurt(armed("oil"), true), five = hurt(armed("oil", 11), true); expect(one.n / plain.n).toBeCloseTo(1 + TOOL.oil, 1); expect(five.n / plain.n).toBeCloseTo(1 + TOOL.oil * 1.8, 1); expect(plain.f.burnTime).toBe(0); expect(one.f.burnTime).toBeGreaterThan(0);
+    const g = armed("oil"); foe(g); use(g); run(g, TOOL.oilTime + 0.1); expect(g.hero.oily).toBe(0);
+  });
+  it("iron plates: less hurt, and the raider is hit back", () => { const g = armed("plates"), f = foe(g), take = () => { let n = 0; for (let i = 0; i < 40; i++) { g.hero.health = g.sheet.health; g.hero.safe = 0; g.hurtHero(30, f); n += g.sheet.health - g.hero.health; } return n; }; const plain = take(); expect(f.health).toBe(f.max); use(g); expect(take() / plain).toBeCloseTo(1 - TOOL.plates, 1); expect(f.health).toBeLessThan(f.max); });
+  it("soup kettle: heals who stays near, and waits while everyone is healthy", () => { const heal = (away: number) => { const g = armed("kettle"); g.sheet.regen = 0; g.hero.health = 1; use(g); g.hero.x += away; run(g, TOOL.kettleTime + 0.5); return g.hero.health / g.sheet.health; }; expect(heal(0)).toBeCloseTo(TOOL.kettle * TOOL.kettleTime, 1); expect(heal(3.5)).toBeLessThan(0.05); const g = armed("kettle"); use(g); expect(g.hero.toolWaits[0]).toBe(0); });
+  it("coffee: walks and attacks faster", () => { const walk = (on: boolean) => { const g = armed("coffee"); if (on) use(g); const x = g.hero.x; run(g, 0.5, { x: 1 }); g.step(1 / 60, { ...noInput(), attack: true }); return { far: g.hero.x - x, wind: g.hero.cast!.wind }; }, a = walk(false), b = walk(true); expect(b.far / a.far).toBeCloseTo(1 + TOOL.coffee, 1); expect(b.wind).toBeLessThan(a.wind); });
+  it("red flag: raiders go for it, leaders do not, and then it is over", () => { const g = armed("flag"), f = foe(g, 2), to = { x: g.hero.x + 3, y: g.hero.y }; g.step(1 / 60, { ...noInput(), tool: 0, aim: to }); expect(g.prey(f).x).toBeCloseTo(to.x, 1); const b = g.addFoe({ x: f.x, y: f.y, foe: "boss0", pack: 2, boss: true }, true); expect(g.prey(b)).toBe(g.hero); g.foes = g.foes.filter(o => o !== b); run(g, TOOL.flag + 0.2); expect(g.prey(f)).toBe(g.hero); });
+  it("catapult: keeps throwing by itself", () => { const g = armed("catapult"), f = foe(g, 4); let hits = 0; use(g); for (let i = 0; i < 60 * TOOL.catapultTime; i++) { const was = f.health; g.step(1 / 60, noInput()); hits += Number(f.health < was); } expect(hits).toBeGreaterThanOrEqual(5); expect(g.areas).toHaveLength(0); });
+  it("new gadgets turn up more easily than known ones", () => { const p = player(); for (const g of GADGETS.slice(0, 8)) p.gadgets[g.id] = 1; const rng = seeded(4); let fresh = 0; for (let i = 0; i < 400; i++) if (!p.gadgets[pickGadget(p, rng)!]) fresh++; expect(fresh / 400).toBeCloseTo(2 / 3, 1); });
   it("nothing is wasted without a raider", () => { const p = player(); addGadget(p, "net"); const g = empty(0, "wanderer", p); g.step(1 / 60, { ...noInput(), tool: 0 }); expect(g.hero.toolWaits[0]).toBe(0); });
   it("finding one again makes it stronger, up to level 5", () => { const p = player(); const levels = Array.from({ length: 13 }, () => { addGadget(p, "rope"); return gadgetLevel(p, "rope"); }); expect(levels).toEqual([1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5]); for (const g of GADGETS) p.gadgets[g.id] = 11; expect(pickGadget(p, () => 0)).toBeNull(); });
   it("places open with levels, and only found ones can be carried", () => { const p = player(), h = p.heroes.wanderer; expect(toggleGadget(p, "net")).toBe(false); addGadget(p, "net"); addGadget(p, "rope"); expect(h.tools).toEqual(["net"]); expect(toggleGadget(p, "rope")).toBe(false); h.level = 8; expect(toolPlaces(h)).toBe(2); expect(toggleGadget(p, "rope")).toBe(true); expect(toggleGadget(p, "net")).toBe(true); expect(h.tools).toEqual(["rope"]); });

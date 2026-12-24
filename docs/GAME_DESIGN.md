@@ -229,7 +229,7 @@ A map that was beaten on this difficulty can be started with twists, chosen free
 Every star adds 5% luck with rare finds, 12% gold and 8% experience. The best number of stars is kept for each map; reaching 3, 6, 9 and 12 for the first time gives a gadget each. In a party the twists hold for everyone.
 
 ## Gadgets
-Hand-made tools without any magic. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
+Sixteen hand-made tools without any magic, for every class. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
 
 | Gadget | At level 1 | Again after |
 |---|---|---|
@@ -242,8 +242,15 @@ Hand-made tools without any magic. One can be carried from the start, two from l
 | Wind fan (مِرْوَحَة) | Blows raiders and everything they throw away from you, for 80% damage | 13 s |
 | Whetstone (مِسَنّ) | Every hit is critical for 3.5 seconds | 22 s |
 | Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 5 seconds and hurts them | 18 s |
+| Fireworks (أَلْعَاب نَارِيَّة) | A rocket bursts for 170% damage, then six sparks burst around it for 80% each and stun for 0.6 seconds | 17 s |
+| Pepper oil (زَيْت الْفُلْفُل) | For 8 seconds you hit 30% harder and everything you hit burns | 26 s |
+| Iron plates (صَفَائِح حَدِيد) | For 7 seconds hits hurt you 35% less, and whoever hits you takes 60% damage | 26 s |
+| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 8 seconds; heroes and companions near it get 4.5% health back every second | 38 s |
+| Coffee pot (دَلَّة الْقَهْوَة) | For 7 seconds you walk and attack 25% faster | 24 s |
+| Red flag (رَايَة حَمْرَاء) | Raiders within 7 steps that see it run to it and strike it instead of you, for 4.0 seconds; leaders do not | 24 s |
+| Small catapult (مَنْجَنِيق) | Stands for 8 seconds and throws a stone every 1.2 seconds by itself, for 100% damage | 28 s |
 
-The first map gives the first gadget. Others come from leaders, runaways and challenges. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
+The first map gives the first gadget. Others come from leaders, runaways and challenges. A gadget that was never found turns up twice as easily as one that is known. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
 
 ## Work and supplies
 **Notice board** (in the travel window and the menu): three pieces of work at a time, never two of the same kind: defeat raiders, defeat captains and raiders with a name, open chests, beat one of the last maps again, answer words right. It counts on every map. It pays about a quarter of a level, gold and herbs, and new work comes at once.
