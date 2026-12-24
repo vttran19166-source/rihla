@@ -1,0 +1,14 @@
+import type { Gauge } from "../core/gauges";
+import { icon } from "./dom";
+
+/** Small pieces that all windows are built from. */
+const less = (n: number) => `<em class="${n > 0 ? "up" : "down"}">${n > 0 ? "+" : "−"}${Math.abs(n)}</em>`;
+/** Bars with a name and a number. The part that is won is green, the part that is lost red. */
+export const bars = (list: Gauge[]) => `<div class="bars">${list.map(g => { const was = g.was ?? g.part, low = Math.min(was, g.part), gap = Math.abs(was - g.part); return `<div><span>${g.name}</span><i role="img" aria-label="${Math.round(g.part * 100)} of 100"><u style="width:${100 * low}%"></u>${gap > 0.004 ? `<s class="${g.part > was ? "won" : "lost"}" style="width:${100 * gap}%"></s>` : ""}</i><b>${g.text}${g.more ? less(g.more) : ""}</b></div>`; }).join("")}</div>`;
+export type Money = "gold" | "scrap" | "herbs";
+/** Money as a picture and a number. */
+export const coins = (kind: Money, n: number | string) => `<span class="coin ${kind}" aria-label="${n.toLocaleString("en")} ${kind}">${icon(kind)}${n.toLocaleString("en")}</span>`;
+export const price = (p: Partial<Record<Money, number>>) => `<span class="price">${(["gold", "scrap", "herbs"] as const).filter(k => p[k]).map(k => coins(k, p[k]!)).join("")}</span>`;
+export const pips = (n: number, most: number, label = "") => `<i class="pips" role="img" aria-label="${label}${n} of ${most}">${Array.from({ length: most }, (_, i) => `<u class="${i < n ? "on" : ""}"></u>`).join("")}</i>`;
+/** Tabs that all fit next to each other. */
+export const tabs = (attr: string, list: readonly (readonly [string, string])[], now: string) => `<nav class="tabs even">${list.map(([id, t]) => `<button ${attr}="${id}" ${id === now ? 'aria-current="true"' : ""}>${t}</button>`).join("")}</nav>`;

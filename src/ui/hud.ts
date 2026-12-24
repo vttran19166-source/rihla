@@ -27,8 +27,8 @@ export class Hud {
   show(game: Game) {
     this.game = game; this.tools = game.save.tools.join(); this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
     this.root.innerHTML = `
-      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><b>${k.name}</b><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
-        <div class="goal"><span id="goal"></span><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+      <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
+        <div class="goal"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
       <div class="stick" id="stick" hidden><i></i></div>
@@ -76,6 +76,7 @@ export class Hud {
     this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
     this.set("goalAr", !g.stage ? "الْمُخَيَّم" : g.goal.done ? "الْبَوَّابَة مَفْتُوحَة" : GOAL_ARABIC[g.stage.goal]);
     if (g.stage) {
+      const steps = g.goal.need > 1 && !g.goal.done, way = $("#goalBar", this.root); way.hidden = !steps; if (steps) (way.firstElementChild as HTMLElement).style.width = `${Math.min(100, (100 * g.goal.have) / g.goal.need)}%`;
       this.set("goal", g.goal.need > 1 && !g.goal.done ? `${g.goal.text} (${g.goal.have}/${g.goal.need})` : g.goal.text);
       g.kind.skills.forEach((k, i) => { const b = $(`.s${i}`, this.root), locked = s.level < k.unlock, wait = h.waits[i]!; b.classList.toggle("locked", locked); b.classList.toggle("poor", !locked && h.vigor < k.cost); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${locked ? 1 : wait / (k.cooldown || 1)})`; const t = locked ? `Lv ${k.unlock}` : wait > 0.05 ? wait.toFixed(wait < 1 ? 1 : 0) : ""; const e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0); $(".dodge", this.root).classList.toggle("poor", !h.dodges || h.vigor < BALANCE.dodgeCost); $(".vigor", this.root).classList.toggle("tired", h.vigor < 20);
