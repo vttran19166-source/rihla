@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+- **One gadget for each map.** Choose it in the camp under Bag, Gadgets. On the road it stays the same; only an empty place can be filled there.
+- **Every gadget takes stamina and rests longer,** 26 to 60 seconds, but does clearly more.
+- **Four new ones, twenty in all.** **Running boots:** run twice as fast and knock over everyone in your way. **Bush disguise:** raiders lose you, and your first hit out of it does three times the damage. **Bee hive:** bees fly with you and sting raiders. **Whistle:** a strong companion who is not in your team comes to help for 18 seconds, often another one each time.
+- **The coffee pot is different now:** faster attacks, and skills take no stamina while it works.
+- Everything you found stays, with its level. If you carried several, the first one comes along.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.23.1
 - **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
 
