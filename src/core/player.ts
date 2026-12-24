@@ -37,7 +37,7 @@ export class Player {
   /** For the weapons in arms.ts. When the last attack was, how many hits landed, and attacks that are still stronger after a skill. */ lastSwing = -9; landed = 0; ready = 0;
   /** Thrusting sword: the raider that is hit again and again. Great bow: arrows from the same place. Stone fists: the last attack that made the skills ready sooner. Standard: how much harder this player hits, and how long. */
   spot = 0; spotHits = 0; stance = 0; stanceAt: Spot = { x: 0, y: 0 }; warmed = 0; cheer = 0; cheerTime = 0;
-  blows = 0; harvest = 0; harvestTime = 0; switched = false; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
+  blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
   takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };

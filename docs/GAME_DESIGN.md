@@ -15,7 +15,7 @@ A player with a mouse is asked once how the hero should walk; the menu shows bot
 
 **Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T C V the gadgets (aimed with the mouse), Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
 
-**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
+**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. The rules for orders are in `src/core/orders.ts`.
 
 ## Windows
 One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
@@ -24,7 +24,7 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
-- **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
+- **Dodge:** two charges; nothing hits you while you dodge. Pressed up to 0.25 seconds too early, it still comes. Without a direction the hero rolls out of red shapes and away from raiders (`wayOut`); without danger straight ahead. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
 - **Health potions** heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more. See Potions and food.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
