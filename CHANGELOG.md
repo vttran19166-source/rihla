@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.19.0
+## 0.20.0
 - **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.
 - **A dodge is easier to get right.** Pressed a moment too early, it now comes as soon as it can. Without a direction your hero rolls out of the red and away from raiders, not into them. This works on a computer too.
 - **New places for your thumbs.** Dodge is bigger and right beside attack, and your thumb can slide onto it. Skills lie around them, the rest further out. The left side is free for walking, and sideways the middle of the screen stays clear.
@@ -8,6 +8,13 @@
 - **Health and stamina are bars at the top** on phones, no longer under your thumb.
 - **Back button and swipes from the edge** open the menu first and do not leave the game at once. On Android the menu has a switch for the full screen.
 - A phone that cannot keep up gets a slightly softer picture by itself. Pictures of equipment load while you choose your hero.
+
+## 0.19.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+- Leaders and runaways have a gadget three times in four, before one in two.
 
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.

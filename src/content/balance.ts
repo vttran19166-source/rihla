@@ -28,7 +28,7 @@ export const BALANCE = {
   /** Part of all raiders that has to go before the gate of a road map opens. */
   roadPart: 0.65,
   /** A raider that runs away with a sack: health, speed, seconds until it is gone, and how often it or a leader has a gadget. */
-  sackHealth: 2.4, sackSpeed: 3.7, sackTime: 24, gadgetSack: 0.5, gadgetBoss: 0.5,
+  sackHealth: 2.4, sackSpeed: 3.7, sackTime: 24, gadgetSack: 0.75, gadgetBoss: 0.75,
   /** A keg of pepper, as a part of the hit of a raider. */
   kegDamage: 1.1,
   /** Uses of a skill for each step of practice; every step adds damage and takes off waiting time. */
