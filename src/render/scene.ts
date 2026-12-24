@@ -27,6 +27,7 @@ import { Effects } from "./fx";
 import { CHUNK, Ground } from "./ground";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
+import { ARROW } from "../content/arrows";
 import { GADGET, TOOL } from "../content/gadgets";
 import * as S from "./shapes";
 
@@ -341,6 +342,8 @@ export class Scene {
         else if (s.look === "javelin") { g.poly([-92, 0, -30, -7, -30, 7]).fill({ color: metal ?? "#fff6b0", alpha: 0.55 }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#2a1a12", width: 12, cap: "round" }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#b98048", width: 6, cap: "round" }); g.poly([-46, -9, -30, -3, -30, 3, -46, 9, -41, 0]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3, join: "round" }); g.poly([10, -11, 40, 0, 10, 11, 16, 0]).fill(metal ?? "#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); }
         else if (s.look === "thorn") g.poly([-9, -5, 13, 0, -9, 5]).fill(s.by === "foe" ? "#c23a2a" : "#7fae4a").stroke({ color: "#2a1a12", width: 3 });
         else { const w = s.look === "heavy" ? 1.7 : 1; g.poly([-64 * w, 0, -8, -5 * w, -8, 5 * w]).fill({ color: s.look === "spear" ? "#ffb3a0" : (metal ?? "#fff6b0"), alpha: 0.6 }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: "#2a1a12", width: 9 * w }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: s.look === "spear" ? "#a86a3a" : col, width: 4 * w }); g.poly([8, -9 * w, 27 * w, 0, 8, 9 * w]).fill(s.look === "spear" ? "#d5dde2" : "#ffffff").stroke({ color: "#2a1a12", width: 3 }); }
+        // a special arrow glows, and carries what it does at its tip
+        if (s.tip) { const c = ARROW[s.tip].color; g.poly([-80, 0, 4, -9, 4, 9]).fill({ color: s.tip === "pepper" ? "#ffb45c" : "#9fe7ff", alpha: 0.7 }); if (s.tip === "pepper") { g.circle(16, 0, 12).fill(c).stroke({ color: "#2a1a12", width: 4 }); g.circle(12, -4, 3.5).fill("#ffd9a0"); } else g.poly([4, -13, 18, -4, 12, 0, 38, 0, 18, 13, 22, 4, 4, 4]).fill("#eafaff").stroke({ color: c, width: 4, join: "round" }); }
         this.things.addChild(g); v = g; this.shots.set(s, v);
       }
       v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : s.look === "peel" || s.look === "corn" ? this.time * 12 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
@@ -373,6 +376,7 @@ export class Scene {
       }
       case "ground": this.fx.slam(e.x, e.y, e.r, e.by === "hero" ? "#ffb45c" : "#ff7a5a", this.theme.cliffShade); this.jolt(5 + e.r * 2.5); return 0;
       case "defeat": this.fx.chips(e.x, e.y, JUICE[e.art] ?? "#ffffff", e.big ? 34 : 11, e.big ? 1.7 : 1.15, 40 * e.size); this.fx.dust(e.x, e.y, e.big ? 12 : 5, "#fff3da", e.size); this.fx.burst(e.x, e.y, "#ffffff", 1.3 * e.size); if (mineOrNear) this.count(e); if (e.big) this.jolt(20); return e.big ? 0.16 : 0.02;
+      case "burst": this.fx.slam(e.x, e.y, e.r, "#ff8a3c", "#8c2f1a"); this.fx.burst(e.x, e.y, "#ffd35c", 2.6, 30); this.fx.chips(e.x, e.y, "#e2573a", 9, 1.2, 20); this.fx.sparks(e.x, e.y, "#ff9d2e", 8); this.jolt(5); return 0;
       case "edge": { if (e.e < 0) { this.fx.cut(e.x, e.y, e.angle, 2.2, 3.1, who.edge.color, 1, 0.6, 0.28); return 0; } const m = EDGES[e.e]!; this.fx.metal(m.id, e.x, e.y, m.color, m.dark, 11); if (m.id === "stone") this.jolt(6); return 0; }
       case "blocked": this.fx.number(e.x, e.y, "Blocked", "#cfe3ef", 24); this.fx.burst(e.x, e.y, "#cfe3ef", 1.6); return 0.04;
       case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }

@@ -1,5 +1,7 @@
 import { STAGES, type Stage } from "../src/content/acts";
 import { Game, noInput, type Area } from "../src/core/game";
+import { ARROWS } from "../src/content/arrows";
+import { makeArrows } from "../src/core/arrows";
 import { powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
 import { flood, type Spot } from "../src/core/map";
 import { biggerBag, canWear, cookOne, heroOf, repairAll, scrapAll, tooLow, unseal, upgradeItem, wearItem, type Profile } from "../src/core/profile";
@@ -33,6 +35,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (danger && !seen.has(danger)) seen.set(danger, rng() < skill);
     if (h.health < g.sheet.health * 0.4) { const before = h.potions; input.potion = true; g.step(0, input); potions += before - h.potions; input.potion = false; }
     if (awake && h.vigor < 30) input.supply = 1; else if (awake && (foe.boss || foe.captain)) input.supply = h.strong > 0 ? 3 : 2;
+    if (awake) { const many = g.foes.filter(f => f.state !== "sleep" && Math.hypot(f.x - foe.x, f.y - foe.y) < 3).length, n = many > 2 || foe.trait ? h.quiver.findIndex(n => n > 0) + 1 : 0; input.load = n; }
     if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" || id === "kettle" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
     if (danger && seen.get(danger)) {
       const a = danger.shape === "ring" ? Math.atan2(danger.y - h.y, danger.x - h.x) : danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
@@ -72,6 +75,7 @@ export function tidy(p: Profile) {
   for (const { id } of PLOTS) if (p.gold > 400) build(p, id); harvest(p); while (endLesson(p) >= 0); for (let n = p.village.trips.length - 1; n >= 0; n--) greet(p, n, seeded(p.gold + n));
   repairAll(p); for (let n = 0; n < 3; n++) { claim(p, n, seeded(p.gold)); }
   for (const id of ["health", "stamina", "power", "guard"] as const) while (p.stock[id] < (id === "health" ? 6 : id === "stamina" ? 5 : 2) && cookOne(p, id));
+  if (!process.env.NO_ARROWS) for (const { id, carry } of ARROWS) while (p.arrows[id] < carry && makeArrows(p, id));
   for (const i of [...p.bag]) if (canWear(p, i) && powerOf(h, i) > powerOf(h)) wearItem(p, i);
   // what is left is merged, and what comes out better is worn
   const rng = seeded(p.gold + 1);
