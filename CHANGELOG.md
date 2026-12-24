@@ -1,12 +1,19 @@
 # Changelog
 
-## 0.27.0
+## 0.28.0
 - **Fifteen weapons have a big moment.** Fight the way the weapon wants and a ring fills around your feet; then one attack does far more than usual. Twin swords cut everything twice, the battle axe spins around you, the quarry pick breaks a cracked raider open, the mace catches a hit and strikes back, knives nail a raider to the ground. Each has its own Arabic word. An item says what fills it.
 - **Five weapons are hard to get now, one for each class:** Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. They no longer lie around on their maps. Beat one of their maps with the right class for a small chance, which grows every time and with challenge stars. The travel window shows it.
 - **They are worth it:** always Epic or better, with some of the strongest big moments, and they grow with you, so they never get too old. Those you have already stay yours, and grow too.
 - **The ring blade is held in the hand up close** and cuts all around you, instead of using the same daggers as the others.
 - The thrusting sword keeps to one raider when it stabs through several, so its passive also works in a crowd. The double blade hits a little harder.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.27.0
+- **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
+- **The goal steps back.** Some seconds after it changes it becomes one line, and it is gone while a leader fights you.
+- **One message at a time.** The most important one goes first, and none covers another any more. On phones small lines about finds wait for the large ones, and longer texts stay longer.
+- **Your health at your feet.** Below half, a bar shows below your hero, where you are looking anyway. The Danger sign comes once and then makes room.
+- **Larger text.** Nothing is below 14 px any more, and the menu has three text sizes: normal, large and largest. The choice belongs to the device.
 
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
