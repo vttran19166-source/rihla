@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.13.0
-- **The Melon Warlord is really hard now.** It has two and a half times the health, and its hits do two and a half times the damage: one that you do not dodge takes a third to three quarters of your health. At half health it grows a second rind that has to be cracked again.
+- **All five leaders are really hard now.** They have two and a half to five and a half times the health, and a hit that you do not dodge takes about a third to half of your health, a big one up to three quarters. The Melon Warlord grows a second rind at half health that has to be cracked again.
 - **Leaders cannot be stunned any more.** Hits, skills, gadgets and companions still stun all other raiders. When the rind of the melon cracks it is dizzy for 1.5 seconds instead of 2.4.
 - **Ten words to stand up again.** When you, or everyone in the party, is knocked out in the fight with a leader, every player answers ten Arabic words right. Then all stand up with full health, and the leader does not heal. A mistake brings another word and takes nothing away. This works as often as you need it, on all maps with a leader.
 - Players in a party need the same version; the page updates by itself.

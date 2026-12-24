@@ -48,13 +48,13 @@ export const MOVES: Partial<Record<BossMove, { wait: number; name: string }>> = 
   breath: { wait: 0.95, name: "Hot breath!" }, embers: { wait: 0.9, name: "Hot rain!" },
   vines: { wait: 1, name: "Vines!" }, fruit: { wait: 0.9, name: "Falling fruit!" }, swell: { wait: 1, name: "Swells up!" }, gloss: { wait: 0.6, name: "Arrows bounce off!" },
 };
-export interface Boss { id: string; name: string; ar: string; size: number; speed: number; /** Health and damage, as a multiple of what every leader has. */ hp: number; dmg: number; /** Shown when the fight starts. */ hint: string; moves: BossMove[] }
+export interface Boss { id: string; name: string; ar: string; size: number; speed: number; /** Health and damage, as a multiple of the values in balance.ts. Heroes outgrow health, so it rises from region to region; a plain hit takes about two fifths of the health of a hero of the right level. */ hp: number; dmg: number; /** Shown when the fight starts. */ hint: string; moves: BossMove[] }
 export const BOSSES: Record<string, Boss> = {
   boss0: { id: "boss0", name: "Melon Warlord", ar: "بِطِّيخ", size: 1.75, speed: 2.1, hp: 2.5, dmg: 2.5, hint: "Crack the hard rind first", moves: ["spit", "cone", "leap", "roll", "summon", "cone", "slam"] },
-  boss1: { id: "boss1", name: "Citrus Bandit King", ar: "بُرْتُقَال", size: 1.65, speed: 3, hp: 1, dmg: 1, hint: "Stand between the slices, stay out of the juice", moves: ["charge", "charge", "slices", "peel", "cone", "squirt"] },
-  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, hp: 1, dmg: 1, hint: "Keep moving when the ground shakes", moves: ["burrow", "rows", "slam", "summon", "burrow", "cone", "quake"] },
-  boss3: { id: "boss3", name: "Pepper General", ar: "فِلْفِل", size: 1.75, speed: 2.5, hp: 1, dmg: 1, hint: "Do not stand where it burns", moves: ["breath", "charge", "lanes", "embers", "cone", "rings", "summon"] },
-  boss4: { id: "boss4", name: "Eggplant Overlord", ar: "بَاذِنْجَان", size: 1.9, speed: 2.4, hp: 1, dmg: 1, hint: "No arrows while the skin shines", moves: ["cone", "vines", "leap", "fruit", "charge", "swell", "gloss", "summon"] },
+  boss1: { id: "boss1", name: "Citrus Bandit King", ar: "بُرْتُقَال", size: 1.65, speed: 3, hp: 3, dmg: 2.2, hint: "Stand between the slices, stay out of the juice", moves: ["charge", "charge", "slices", "peel", "cone", "squirt"] },
+  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, hp: 3.5, dmg: 2.3, hint: "Keep moving when the ground shakes", moves: ["burrow", "rows", "slam", "summon", "burrow", "cone", "quake"] },
+  boss3: { id: "boss3", name: "Pepper General", ar: "فِلْفِل", size: 1.75, speed: 2.5, hp: 4, dmg: 1.8, hint: "Do not stand where it burns", moves: ["breath", "charge", "lanes", "embers", "cone", "rings", "summon"] },
+  boss4: { id: "boss4", name: "Eggplant Overlord", ar: "بَاذِنْجَان", size: 1.9, speed: 2.4, hp: 5.5, dmg: 1.5, hint: "No arrows while the skin shines", moves: ["cone", "vines", "leap", "fruit", "charge", "swell", "gloss", "summon"] },
 };
 export type Trait = "swift" | "stone" | "thorny" | "fiery" | "leader" | "guarded" | "caller" | "bursting";
 /** What makes a captain or champion special. */
