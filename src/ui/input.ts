@@ -3,11 +3,11 @@ import { screenToWorldDir } from "../render/iso";
 import type { Scene } from "../render/scene";
 
 /** What a key does. "click": the mouse walks and attacks, so the left hand has QWER. "keys": WASD walks, the mouse only aims. */
-export interface Keys { skills: string[][]; potion: string[]; /** Stamina potion, dates, soup. */ supplies: string[][]; /** Gadgets. */ tools: string[][]; /** Changes the arrows. */ arrows: string; dodge: string[]; units: string[][]; use: string; stop?: string; attack: string }
+export interface Keys { skills: string[][]; potion: string[]; /** Stamina potion, dates, soup. */ supplies: string[][]; /** The gadget. */ tools: string[][]; /** Changes the arrows. */ arrows: string; dodge: string[]; units: string[][]; use: string; stop?: string; attack: string }
 const DIGITS = { units: [["Digit7"], ["Digit8"], ["Digit9"]], skills: ["Digit1", "Digit2", "Digit3", "Digit4"] };
 export const KEYS: Record<"click" | "keys", Keys> = {
-  click: { skills: ["KeyQ", "KeyW", "KeyE", "KeyR"].map((k, i) => [k, DIGITS.skills[i]!]), potion: ["KeyD", "Digit5"], supplies: [["KeyG"], ["KeyZ"], ["KeyX"]], tools: [["KeyT"], ["KeyC"], ["KeyV"]], arrows: "KeyY", dodge: ["Space", "ShiftLeft", "Digit6"], units: DIGITS.units, use: "KeyF", stop: "KeyS", attack: "KeyA" },
-  keys: { skills: DIGITS.skills.map(k => [k]), potion: ["KeyQ", "Digit5"], supplies: [["KeyR"], ["KeyZ"], ["KeyX"]], tools: [["KeyF"], ["KeyC"], ["KeyV"]], arrows: "KeyY", dodge: ["Space", "ShiftLeft", "Digit6"], units: DIGITS.units, use: "KeyE", attack: "KeyJ" },
+  click: { skills: ["KeyQ", "KeyW", "KeyE", "KeyR"].map((k, i) => [k, DIGITS.skills[i]!]), potion: ["KeyD", "Digit5"], supplies: [["KeyG"], ["KeyZ"], ["KeyX"]], tools: [["KeyT"]], arrows: "KeyY", dodge: ["Space", "ShiftLeft", "Digit6"], units: DIGITS.units, use: "KeyF", stop: "KeyS", attack: "KeyA" },
+  keys: { skills: DIGITS.skills.map(k => [k]), potion: ["KeyQ", "Digit5"], supplies: [["KeyR"], ["KeyZ"], ["KeyX"]], tools: [["KeyF"]], arrows: "KeyY", dodge: ["Space", "ShiftLeft", "Digit6"], units: DIGITS.units, use: "KeyE", attack: "KeyJ" },
 };
 export const keyName = (code: string) => code.replace(/^Key|^Digit/, "");
 

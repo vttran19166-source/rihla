@@ -13,7 +13,7 @@ import { ARROWS } from "../content/arrows";
 import { usesArrows } from "./arrows";
 import { SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 
-export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0, 0, 0], belt: [0, 0, 0], free: [0, 0, 0, 0], quiver: ARROWS.map(() => 0), drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, oily: 0, plated: 0, quick: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, rising: 0, risingTime: 0, shell: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, shoveX: 0, shoveY: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
+export const newHeroState = ({ x, y }: Spot, health: number): HeroState => ({ x, y, face: 1, angle: 0, health, vigor: BALANCE.vigorMax, potions: 0, potionWait: 0, toolWaits: [0], belt: [0, 0, 0], free: [0, 0, 0, 0], quiver: ARROWS.map(() => 0), drinkWait: 0, fresh: 0, strong: 0, sturdy: 0, oily: 0, plated: 0, quick: 0, swift: 0, unseen: 0, moving: false, dodge: 0, dodgeX: 0, dodgeY: 0, dodges: BALANCE.dodgeCharges, dodgeWait: 0, cast: null, waits: [0, 0, 0, 0], safe: 1, ward: 0, spin: 0, tick: 0, momentum: 0, rising: 0, risingTime: 0, shell: 0, focus: 0, rhythm: 0, rhythmTime: 0, rally: 0, shoveX: 0, shoveY: 0, close: true, rush: 0, rushTime: 0, combo: 0, flash: 0, dead: false, down: 0, help: 0 });
 /** What heroes and raiders both gain per level. */
 const strength = (level: number) => growth(level) * (1 + (level - 1) * BALANCE.foeHealthMore);
 
@@ -39,6 +39,7 @@ export class Player {
   /** For the weapons in arms.ts. When the last attack was, how many hits landed, and attacks that are still stronger after a skill. */ lastSwing = -9; landed = 0; ready = 0;
   /** Thrusting sword: the raider that is hit again and again. Great bow: arrows from the same place. Stone fists: the last attack that made the skills ready sooner. Standard: how much harder this player hits, and how long. */
   spot = 0; spotHits = 0; stance = 0; stanceAt: Spot = { x: 0, y: 0 }; warmed = 0; cheer = 0; cheerTime = 0;
+  /** Running boots: when each raider was run over. Bush: where the hero was last seen. */ trod = new Map<number, number>(); lost: Spot = { x: 0, y: 0 };
   blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
