@@ -1,10 +1,12 @@
 # Changelog
 
 ## 0.33.0
-Icons you can recognise at a glance.
-- **Every ability has a coloured picture** in place of white lines, each on a colour of its own: all twenty abilities of the five classes, in the Skills window and on the buttons in a fight.
-- **The six talents have pictures too.** They had none.
-- **The menu buttons** for bag, skills, companions and playing together are coloured in the same style.
+Clean icons that you recognise at a glance.
+- **Every ability has a picture of its own** in place of white lines: one clear, bright thing on a dark button, for all twenty abilities of the five classes, in a fight and in the Skills window.
+- **The other buttons of a fight too:** dodge, both potions, dates and soup.
+- **Recharging is easier to read:** a light cover sinks inside the button and the number is larger, so you still see which ability it is.
+- **The six talents have pictures.** They had none.
+- **The menu buttons** for bag, skills, companions and playing together have the same style.
 
 ## 0.32.0
 Your finds and your heroes at a glance.

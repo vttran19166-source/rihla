@@ -17,7 +17,7 @@ The style of Qal'a Defense: chunky figures about two heads tall, thick dark outl
 | Companions, trader, cook, raiders, camp buildings, skies | Copied unchanged from the Qal'a Defense repository by `tools/import-art.py`, which only crops and scales |
 | Leaders (`boss0` to `boss4`) | Four-pose sheets in `public/art/boss0.webp` to `boss4.webp` (`src/content/art.json`), in the heavier armored look of the late regions |
 | Land, water, walls, bridges, trees, rocks, buildings on the maps, chests, jars, well, cage | Drawn in code: `src/render/ground.ts`, `src/render/shapes.ts` (`world` adds light and shade) |
-| Pictures of abilities, talents and the menu buttons | Drawn in code in colour: `src/ui/icons.ts`, each with the colour of its button. `tools/icon-refs.ts` makes the models for the Art Lab from them, and the icon page of Qal'a Defense (`/iconlab`) makes the new pictures |
+| Pictures of abilities, talents, dodge, potions and food, and the menu buttons | Drawn in code in colour: `src/ui/icons.ts`. One clear, bright thing on a dark slot, no sparks, speed lines or small parts. `tools/icon-refs.ts` makes the models for the Art Lab from them, and the icon page of Qal'a Defense (`/iconlab`) makes the new pictures |
 | Other button symbols | Drawn in code as lines: `src/ui/dom.ts` |
 | Effects | Drawn in code: `src/render/fx.ts`; the attack of each weapon type in `Scene.attack` |
 | Weather, sunlight, waves and glints, the screen at low health | `src/render/mood.ts` |
