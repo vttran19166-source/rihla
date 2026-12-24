@@ -9,6 +9,8 @@ interface Tries { n: number; since: number }
 type Entry = { token: string; name: string; code?: string };
 
 const DAY = 86_400_000, SESSION_DAYS = 180, SESSIONS_MAX = 10, TRIES_MAX = 10, TRIES_TIME = 15 * 60_000;
+/** How far an account can go back, and how long after it was made at the earliest: before that there was no account to sign in to. */
+const BACK_DAYS = 29, MADE_TIME = 60_000;
 /** Workers allow 100,000 rounds in one call, so the work is done in several calls in a row. */
 const CALLS = 6, ROUNDS = 100_000;
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -70,6 +72,17 @@ export class Account extends DurableObject {
     if ((await this.who(token)) === null) return "out"; if (!this.mayTry("password")) return "wait";
     const o = this.owner; if (!o) return "out"; if (!(await fits(password, o.password))) return "wrong"; await this.ctx.storage.deleteAll(); return "gone";
   }
+
+  /**
+   * Puts everything in this account back to how it was: at a time, or at a mark from an earlier call. Cloudflare keeps 30 days.
+   * It happens when the object starts again (restart). Gives the mark that leads back to now.
+   */
+  async rewind(token: string, password: string, to: number | string): Promise<{ undo: string } | "out" | "wrong" | "wait" | "bad"> {
+    if ((await this.who(token)) === null) return "out"; if (!this.mayTry("password")) return "wait"; const o = this.owner; if (!o) return "out"; if (!(await fits(password, o.password))) return "wrong";
+    this.kv.delete("tries-password"); const now = Date.now(); if (typeof to === "number" && !(to > Math.max(o.made + MADE_TIME, now - BACK_DAYS * DAY) && to < now)) return "bad";
+    try { return { undo: await this.ctx.storage.onNextSessionRestoreBookmark(typeof to === "number" ? await this.ctx.storage.getBookmarkForTime(to) : to) }; } catch (error) { console.error(error); return "bad"; }
+  }
+  restart() { this.ctx.abort("rewind"); }
 
   private get cloud(): CloudSave { return this.kv.get<CloudSave>("save") ?? { rev: 0, by: "", save: null }; }
   private get sessions(): Sessions { const old = Date.now() - SESSION_DAYS * DAY; return Object.fromEntries(Object.entries(this.kv.get<Sessions>("sessions") ?? {}).filter(([, t]) => t > old)); }
