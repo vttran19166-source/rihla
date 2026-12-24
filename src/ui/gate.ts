@@ -73,18 +73,27 @@ export function accountWindow(screen: HTMLElement, close: () => void) {
     $<HTMLFormElement>("form", screen).onsubmit = async e => { e.preventDefault(); if (b.disabled) return; b.disabled = true; const a = await account.remove($<HTMLInputElement>("#apass", screen).value); if (a.ok) { location.reload(); return; } b.disabled = false; $(".fault", screen).textContent = a.why === "wrong" ? "The password is not right." : WHY[a.why]; };
   };
 }
-/** For a journey that got lost: the whole account goes back to a time. The player sees what was there, and can still return. */
+/** For a journey that got lost: the whole account goes back to a time. The game looks for the highest level itself, or the player chooses a time. What was there is shown first, and the player can still return. */
 function rewindWindow(screen: HTMLElement, back: () => void, at = Date.now() - 3_600_000) {
-  const local = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16), now = Date.now();
-  screen.innerHTML = `<section class="modal gate"><h2>An earlier journey</h2><p>Choose a time just before your journey got lost, up to 29 days ago. Close the game on your other devices first.</p><form novalidate><input hidden autocomplete="username" value="${esc(account.name)}">${field("atime", "Day and time", `type="datetime-local" value="${local(at)}" max="${local(now)}" required`)}${secret("Your password", false)}<p class="fault" role="alert"></p><div class="stack"><button class="main">Look at that time</button><button type="button" id="aback">Back</button></div></form></section>`;
-  wireShow(screen); $("#aback", screen).onclick = back; const b = $<HTMLButtonElement>("form .main", screen), wrong = (t: string) => { b.disabled = false; $(".fault", screen).textContent = t; };
-  $<HTMLFormElement>("form", screen).onsubmit = async e => {
-    e.preventDefault(); if (b.disabled) return; const to = new Date($<HTMLInputElement>("#atime", screen).value).getTime(), password = $<HTMLInputElement>("#apass", screen).value; if (!(to < Date.now())) return wrong("Choose a time that has passed.");
-    b.disabled = true; $(".fault", screen).textContent = ""; const a = await account.rewind(to, password);
+  const local = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16), now = Date.now(), when = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  screen.innerHTML = `<section class="modal gate"><h2>An earlier journey</h2><p>Close the game on your other devices first. Then Rihla looks for your highest level in the past 29 days. Nothing changes until you say so.</p><form novalidate><input hidden autocomplete="username" value="${esc(account.name)}">${secret("Your password", false)}<p class="fault" role="alert"></p><div class="stack"><button class="main" id="afind">Find my highest level</button></div>
+    <details><summary>Choose a time yourself</summary>${field("atime", "Day and time", `type="datetime-local" value="${local(at)}" max="${local(now)}" required`)}<div class="stack"><button type="button" id="alook">Look at that time</button></div></details><div class="stack"><button type="button" id="aback">Back</button></div></form></section>`;
+  wireShow(screen); const b = $<HTMLButtonElement>("#afind", screen), look = $<HTMLButtonElement>("#alook", screen), leave = $<HTMLButtonElement>("#aback", screen), password = () => $<HTMLInputElement>("#apass", screen).value;
+  const busy = (on: boolean) => { b.disabled = look.disabled = leave.disabled = on; }, wrong = (t: string) => { busy(false); b.textContent = "Find my highest level"; $(".fault", screen).textContent = t; }; leave.onclick = back;
+  const open = async (to: number | string, time: number) => {
+    const pass = password(), a = await account.rewind(to, pass);
     if (!a.ok && a.undo === undefined) return wrong(a.why === "wrong" ? "The password is not right." : a.why === "bad" ? "Your account cannot go back to that time. Choose a later one." : WHY[a.why]);
     screen.innerHTML = `<section class="modal gate"><h2>Your account at that time</h2><p>${a.ok ? say(a.save) : "It went back, but this device could not sign in. Load the game and sign in with the password you had then."}</p><p class="fault" role="alert"></p><div class="stack"><button class="main" id="akeep">Go on with this one</button>${a.ok ? `<button id="aundo">No, look at another time</button>` : ""}</div></section>`;
     $("#akeep", screen).onclick = () => location.reload(); if (!a.ok) return;
-    $("#aundo", screen).onclick = async e => { const u = e.currentTarget as HTMLButtonElement; u.disabled = true; const x = await account.rewind(a.undo, password); if (x.ok) rewindWindow(screen, () => location.reload(), to); else if (x.undo) location.reload(); else { u.disabled = false; $(".fault", screen).textContent = WHY[x.why]; } };
+    $("#aundo", screen).onclick = async e => { const u = e.currentTarget as HTMLButtonElement; u.disabled = true; const x = await account.rewind(a.undo, pass); if (x.ok) rewindWindow(screen, () => location.reload(), time); else if (x.undo) location.reload(); else { u.disabled = false; $(".fault", screen).textContent = WHY[x.why]; } };
+  };
+  look.onclick = () => { const to = new Date($<HTMLInputElement>("#atime", screen).value).getTime(); if (!(to < Date.now())) return wrong("Choose a time that has passed."); busy(true); $(".fault", screen).textContent = ""; void open(to, to); };
+  $<HTMLFormElement>("form", screen).onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return; busy(true); $(".fault", screen).textContent = ""; b.textContent = "Looking…"; const m = await account.search(password(), n => { b.textContent = `Looking… ${n} moments`; });
+    if (m === null) return wrong("There is no earlier journey in the history of this account."); if (typeof m === "string") return wrong(m === "wrong" ? "The password is not right." : m === "bad" ? "The search did not work. Try again, or choose a time yourself." : WHY[m]);
+    b.textContent = "Find my highest level"; busy(false); $("#afound", screen)?.remove(); const box = document.createElement("div"); box.id = "afound"; box.className = "stack"; const name = heroById(m.hero as Parameters<typeof heroById>[0])?.name ?? "Hero";
+    box.innerHTML = `<p><b>${esc(name)}, level ${m.level}</b>${m.best > m.level ? `, best hero level ${m.best}` : ""}, ${m.gold.toLocaleString("en")} gold, ${m.maps} maps cleared<br>${when(m.at)}</p><button type="button" class="main">Look at this one</button>`; b.parentElement!.after(box); b.classList.remove("main");
+    const go = $<HTMLButtonElement>("button", box); go.onclick = () => { go.disabled = true; busy(true); void open(m.mark, m.at); }; go.focus();
   };
 }
 /** Covers the whole game when it cannot go on. */

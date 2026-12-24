@@ -85,6 +85,16 @@ export class Account extends DurableObject {
     try { await s.sync(); step = "now"; await s.getCurrentBookmark(); step = "find"; const mark = typeof to === "number" ? await s.getBookmarkForTime(to) : to; step = "restore"; return { undo: await s.onNextSessionRestoreBookmark(mark) }; } catch (error) { console.error(step, error); return { refused: `${step}: ${String(error).slice(0, 300)}` }; }
   }
   restart() { this.ctx.abort("rewind"); }
+  /** For the search in the history: marks for these times, without going anywhere. Times without history are left out. now leads back when a search breaks off. */
+  async marks(token: string, password: string, times: number[]): Promise<{ now: string; made: number; marks: { at: number; mark: string }[] } | "out" | "wrong" | "wait"> {
+    if ((await this.who(token)) === null) return "out"; if (!this.mayTry("password")) return "wait"; const o = this.owner; if (!o) return "out"; if (!(await fits(password, o.password))) return "wrong";
+    this.kv.delete("tries-password"); const s = this.ctx.storage; await s.sync(); const now = await s.getCurrentBookmark(), marks: { at: number; mark: string }[] = [], from = Math.max(o.made, Date.now() - BACK_DAYS * DAY);
+    for (const at of times) if (at > from && at < Date.now()) try { const mark = await s.getBookmarkForTime(at); if (!marks.some(m => m.mark === mark)) marks.push({ at, mark }); } catch { /* no history there */ }
+    return { now, made: o.made, marks };
+  }
+  /** Only for the Worker, after marks has checked the password: goes to a mark at the next start, and what the save is. */
+  async jump(mark: string): Promise<string> { return this.ctx.storage.onNextSessionRestoreBookmark(mark); }
+  peek(): string | null { return this.cloud.save; }
 
   private get cloud(): CloudSave { return this.kv.get<CloudSave>("save") ?? { rev: 0, by: "", save: null }; }
   private get sessions(): Sessions { const old = Date.now() - SESSION_DAYS * DAY; return Object.fromEntries(Object.entries(this.kv.get<Sessions>("sessions") ?? {}).filter(([, t]) => t > old)); }

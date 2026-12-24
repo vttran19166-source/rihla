@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.39.1
+- **Find a lost journey without guessing.** Under Account, "Go back to an earlier journey" now looks through the past 29 days itself and shows the moment with your highest level. You can still choose a time yourself.
+
 ## 0.39.0
 Weapons of later maps on earlier ones, for those who play harder.
 - **Play a map harder and it brings rare weapons that otherwise wait one or two regions further on.** A challenge of 4 stars, or Hard, brings those of the next region; 8 stars, or Master, also those of the region after that. The Broken Bridge with 4 stars has the Ribbon sword and the Caravan standard, for example.

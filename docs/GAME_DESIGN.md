@@ -8,7 +8,7 @@ Camp → pack potions and food → fight, loot, reach the goal → gate → repa
 ## Accounts
 Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
 
-The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. An empty journey is never offered beside one with progress. Under Account in the menu the player can put the whole account back to a time up to 29 days ago, see what was there, and return; signing out and deleting the account are there too.
+The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. An empty journey is never offered beside one with progress. Under Account in the menu the player can put the whole account back to a time up to 29 days ago (the game finds the moment with the highest level, or the player chooses one), see what was there, and return; signing out and deleting the account are there too.
 
 ## Controls
 A player with a mouse is asked once how the hero should walk; the menu shows both ways and can change it at any time.

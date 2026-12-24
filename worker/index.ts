@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { accountId, nameFault, SAVE_MAX, type Fault, type MyAccount } from "../src/net/account";
+import { LOOKS, lookBack } from "../src/net/history";
 import { cleanName, newCode, PROTOCOL, readCode } from "../src/net/protocol";
 import { Room, type Seat } from "../src/net/room";
 import { Account } from "./account";
@@ -66,7 +67,7 @@ function visitor(request: Request, env: Env) {
 }
 const accountOf = (env: Env, id: string) => env.ACCOUNT.get(env.ACCOUNT.idFromName(id));
 
-async function accounts(path: string, request: Request, env: Env, url: URL): Promise<Response> {
+async function accounts(path: string, request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const v = visitor(request, env);
   if (path === "save" && request.method === "GET") {
     const x = await v?.account.load(v.token); if (!v || !x) return fault("out");
@@ -78,11 +79,20 @@ async function accounts(path: string, request: Request, env: Env, url: URL): Pro
   }
   if (request.method !== "POST") return new Response("Not found", { status: 404 });
   if (path === "leave") { await v?.account.leave(v.token); return json({}, 200, cookie(url, "", 0)); }
-  if (!["create", "enter", "recover", "remove", "rewind"].includes(path)) return new Response("Not found", { status: 404 });
-  if (path !== "rewind" && !(await env.DOOR.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" })).success) return fault("wait");
-  const body = await request.text(); if (body.length > 2000) return fault("bad"); let b: { name?: unknown; password?: unknown; code?: unknown; to?: unknown } | null; try { b = JSON.parse(body); } catch { return fault("bad"); }
+  if (!["create", "enter", "recover", "remove", "rewind", "search"].includes(path)) return new Response("Not found", { status: 404 });
+  if (path !== "rewind" && path !== "search" && !(await env.DOOR.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" })).success) return fault("wait");
+  const body = await request.text(); if (body.length > 2000) return fault("bad"); let b: { name?: unknown; password?: unknown; code?: unknown; to?: unknown; times?: unknown } | null; try { b = JSON.parse(body); } catch { return fault("bad"); }
   const name = typeof b?.name === "string" ? b.name : "", password = typeof b?.password === "string" ? b.password : "", code = typeof b?.code === "string" ? b.code : "", id = accountId(name);
   if (path === "remove") { if (!v) return fault("out"); const x = await v.account.remove(v.token, password); return x === "gone" ? json({}, 200, cookie(url, "", 0)) : fault(x); }
+  if (path === "search") {
+    if (!v) return fault("out"); const times = Array.isArray(b?.times) ? b.times.filter((t): t is number => typeof t === "number") : []; if (times.length > LOOKS) return fault("bad");
+    const m = await v.account.marks(v.token, password, times); if (typeof m === "string") return fault(m);
+    // each start of the object breaks the stub that asked for it, so every step takes a new one
+    const jump = async (mark: string) => { const a = accountOf(env, v.id), before = await a.jump(mark); try { await a.restart(); } catch { /* as meant */ } return before; };
+    // goes on when the page is closed: the account must come back to now
+    const work = lookBack(m.marks, jump, () => accountOf(env, v.id).peek()); ctx.waitUntil(work.catch(() => {}));
+    try { return json({ now: m.now, made: m.made, found: await work }); } catch (error) { console.error(error); return json({ why: "bad", now: m.now }, 400); }
+  }
   if (path === "rewind") {
     if (!v) return fault("out"); const to = b?.to; if (typeof to !== "number" && typeof to !== "string") return fault("bad"); const x = await v.account.rewind(v.token, password, to); if (typeof x === "string") return fault(x); if ("refused" in x) return json({ why: "bad", refused: x.refused }, 400);
     // stopping the object always throws here; the next request finds the old state
@@ -94,11 +104,11 @@ async function accounts(path: string, request: Request, env: Env, url: URL): Pro
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url); if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     // only the own page may change anything or open a connection
     const origin = request.headers.get("Origin"), socket = request.headers.get("Upgrade") === "websocket"; if ((request.method !== "GET" || socket) && origin !== url.origin) return new Response("Not found", { status: 404 });
-    if (url.pathname.startsWith("/api/account/")) return accounts(url.pathname.slice(13), request, env, url);
+    if (url.pathname.startsWith("/api/account/")) return accounts(url.pathname.slice(13), request, env, url, ctx);
     if (url.pathname === "/api/party" && request.method === "GET") return json({ rihla: PROTOCOL });
     const room = url.pathname.startsWith("/api/room/") && socket ? readCode(url.pathname.slice(10)) : null; if (!room && !(url.pathname === "/api/party" && request.method === "POST")) return new Response("Not found", { status: 404 });
     // playing together needs an account

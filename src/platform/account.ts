@@ -1,5 +1,6 @@
 import { newProfile, readProfile, type Profile } from "../core/profile";
 import { pickSave, type Fault, type MyAccount, type Sync } from "../net/account";
+import { findBest, type Moment } from "../net/history";
 import { forget, recall, remember } from "./device";
 
 /** Pages without a server behind them (npm run dev, tools/build-page.mjs) cannot have accounts: there the save stays on the device. */
@@ -85,6 +86,18 @@ class Account {
   /** Signs out on this device. The copy here only stays when the server does not have everything yet. */
   async leave(): Promise<boolean> { const all = await this.flush(), a = await this.post("leave", {}); if (!a.ok) return false; this.clear(all); /* the form opens on "Sign in" next time */ remember("account", "-"); return true; }
   async remove(password: string): Promise<Answer> { const a = await this.post("remove", { password }); if (a.ok) this.clear(true); return a; }
+  /** Looks through the history for the highest level. Nothing changes: the account always comes back to now. */
+  async search(password: string, step: (done: number) => void): Promise<Moment | null | Fault | "net"> {
+    if (!(await this.flush()) || this.stopped) return "net"; let why: Fault | "net" = "net";
+    const ask = async (times: number[]) => {
+      try {
+        const r = await fetch("api/account/search", { method: "POST", body: JSON.stringify({ password, times }), signal: AbortSignal.timeout(40_000) }), a = await r.json();
+        // when the account could not come back, this mark leads there
+        if (a.now) remember("undo", a.now); if (!r.ok) { why = a.why ?? "net"; return null; } made = a.made; return a.found as Moment[];
+      } catch { return null; }
+    };
+    let made = 0; const now = Date.now(); if (!(await ask([]))) return why; const best = await findBest(Math.max(made, now - 29 * 86_400_000), now, ask, step); return best === "failed" ? why : best;
+  }
   /** Puts the whole account back to how it was at a time (milliseconds), or to a mark that an earlier call gave. Then signs in again, because this device may not have been signed in at that time. */
   async rewind(to: number | string, password: string): Promise<{ ok: true; undo: string; save: Profile } | { ok: false; why: Fault | "net"; undo?: string }> {
     clearTimeout(this.timer); this.stopped = true; await this.sending; let undo: string;
