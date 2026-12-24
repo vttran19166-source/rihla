@@ -37,6 +37,7 @@ import { artUrl, pictureOf } from "../render/art";
 import { loadItemArt } from "../render/itemart";
 import { accountWindow, passGate, stopScreen } from "./gate";
 import { Hud } from "./hud";
+import { setPointers } from "./pointer";
 import { findOf, findsView, playEnd, wireOffer, xpView, type Find } from "./rewards";
 import { betterFinds, gainOf, type Standing } from "../core/rewards";
 import type { ActionId } from "../core/keys";
@@ -95,7 +96,7 @@ export class App {
     addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.profile.today = dayNow(); clearTimeout(this.resting); this.party.link?.hurry(); } if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.party.link) { clearTimeout(this.resting); this.resting = window.setTimeout(() => this.party.link?.pause(), REST); } if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
-    applyText();
+    applyText(); setPointers();
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
     await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove(); (window as { startWorked?: () => void }).startWorked?.();
     if (!ALONE) await passGate(this.screen); this.profile = import.meta.env.VITE_TEST ? loadTest() : account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
@@ -291,7 +292,7 @@ export class App {
       if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.left < STEP ? noInput() : this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = input.load = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
-    this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.hud.update(dt);
+    this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.root.classList.toggle("sight", this.controls.mode === "keys" && !!g.stage); this.hud.update(dt);
     if ((this.saveWait -= dt) < 0) { this.saveWait = 10; store(this.profile); }
   }
   private handle(g: Game) {
