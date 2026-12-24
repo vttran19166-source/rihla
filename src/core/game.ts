@@ -959,6 +959,7 @@ export class Game {
       case "keg": this.light(t); break;
       case "keeper": case "gatekeep": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } this.askGate(this.map.things.find(t => t.type === "gatekeep")!); break;
       case "teller": this.tellClue(); break;
+      case "merchant": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } this.emit({ k: "place", type: t.type }); break;
       case "pick": this.openPick(t); break;
       case "door": if (!this.hasKey(t.lock!)) { this.emit({ k: "say", text: LOCKS[t.lock!].shut }); break; } t.used = true; unlock(this.map, t); this.freshWays(); this.emit({ k: "open", x: t.x, y: t.y, type: "door" }); break;
       case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; const more = Math.max(0, SUPPLY.health.free + 1 - h.potions); h.potions += more; h.free[0]! += more; if (!h.belt[0]) { h.belt[0] = 1; h.free[1]!++; } this.emit({ k: "say", text: "Fresh water: health, stamina and flasks refilled" }); }); break;

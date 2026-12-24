@@ -191,9 +191,9 @@ export function upgradeItem(p: Profile, item: Item): boolean {
   if (item.up >= BALANCE.upgradeMax || p.gold < cost.gold || p.scrap < cost.scrap) return false;
   p.gold -= cost.gold; p.scrap -= cost.scrap; item.up++; return true;
 }
-export function buyItem(p: Profile, item: Item): boolean {
-  if (p.gold < priceOf(item) || p.bag.length >= p.bagSize) return false;
-  p.gold -= priceOf(item); collect(p, item); p.bag.push(item); return true;
+export function buyItem(p: Profile, item: Item, cost = priceOf(item)): boolean {
+  if (p.gold < cost || p.bag.length >= p.bagSize) return false;
+  p.gold -= cost; collect(p, item); p.bag.push(item); return true;
 }
 
 /** Back into the bag, without its craftwork. */

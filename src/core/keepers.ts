@@ -1,4 +1,5 @@
 import type { Stage } from "../content/acts";
+import { MARKET } from "../content/market";
 import { CLUES, HUES, MARKS, type Clue, type Pick } from "../content/riddles";
 import { flood, tileAt, unlock, walkable, type GameMap, type Room, type Spot, type Thing, type Tile } from "./map";
 import { seeded, shuffle, type Rng } from "./rng";
@@ -8,6 +9,7 @@ export function placeKeepers(map: GameMap, stage: Stage, seed: number) {
   // the first map teaches the game, and where waves come nobody should be held up
   if (!stage.index || stage.goal === "waves") return;
   placeGate(map); if (stage.index > 1) placeTreasure(map, seeded(seed * 53 + 11));
+  const luck = seeded(seed * 71 + 29); if (stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
 }
 const at = (m: GameMap, s: Spot) => Math.floor(s.y) * m.width + Math.floor(s.x);
 
@@ -46,6 +48,26 @@ function placeTreasure(map: GameMap, rng: Rng): boolean {
     const set = arrange(map, q, rng); if (!set) { tiles.set(was); map.props = props; continue; }
     map.things = map.things.filter(t => !inside(q, t) || t.type === "sign" && set.every(s => Math.hypot(s.x - t.x, s.y - t.y) > 1.6)); map.foes = map.foes.filter(f => !inside(q, f)); map.ambush = map.ambush?.filter(a => !inside(q, a)); q.role = "riddle";
     map.things.push(...set); return true;
+  }
+  return false;
+}
+/** The merchant stands at his stall at the edge of a room on the way or beside it, and no raider waits near him. */
+function placeMerchant(map: GameMap, rng: Rng): boolean {
+  // doors count as open here: he may stand behind them
+  const { tiles } = map, doors = new Set(map.things.flatMap(t => t.shuts ?? [])), walk = () => flood({ width: map.width, height: map.height, tiles: tiles.map((t, i) => (doors.has(i) ? 2 : t)) }, map.start), seen = walk(), free = (x: number, y: number) => walkable(tileAt(map, x, y)), apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+  const rooms = map.rooms.filter(q => q.role === "way" || q.role === "rest" || q.role === "store" || q.role === "trap");
+  for (const q of shuffle(rooms, rng)) {
+    if (map.foes.some(f => (f.captain || f.boss) && apart(f, q) < q.r + 4)) continue; const spots: { me: Spot; stall: Spot }[] = [];
+    for (let y = Math.floor(q.y - q.r); y <= q.y + q.r; y++) for (let x = Math.floor(q.x - q.r); x <= q.x + q.r; x++) for (const [i, j] of [[-1, 0], [0, -1]] as const) {
+      const me = { x: x + 0.5, y: y + 0.5 }, stall = { x: me.x + i * 1.5, y: me.y + j * 1.5 }, block = [1, 2].map(n => ({ x: me.x + i * n, y: me.y + j * n }));
+      if (apart(me, q) > 2 && seen[at(map, me)]! >= 0 && block.every(b => free(b.x, b.y)) && !free(me.x + i * 3, me.y + j * 3) && map.things.every(t => apart(t, me) > 2.6 && apart(t, stall) > 2)) spots.push({ me, stall });
+    }
+    for (const { me, stall } of shuffle(spots, rng).slice(0, 12)) {
+      const block = [...new Set([at(map, stall), at(map, { x: (stall.x + me.x) / 2, y: (stall.y + me.y) / 2 }), at(map, { x: stall.x * 1.34 - me.x * 0.34, y: stall.y * 1.34 - me.y * 0.34 })])].filter(i => i !== at(map, me)), was = block.map(i => tiles[i]!), open = seen.reduce((n, d) => n + Number(d >= 0), 0);
+      for (const i of block) tiles[i] = 4; const now = walk(); if (now.reduce((n, d) => n + Number(d >= 0), 0) !== open - block.length || now[at(map, me)]! < 0) { block.forEach((i, n) => (tiles[i] = was[n]!)); continue; }
+      clear(map, s => apart(s, me) > 3 && !block.includes(at(map, s))); map.foes = map.foes.filter(f => apart(f, me) > 6); map.ambush = map.ambush?.filter(a => apart(a, me) > 8);
+      map.props.push({ ...stall, type: "stall", size: 0.95, look: 1, solid: true }); map.things.push({ ...me, type: "merchant", used: false }); return true;
+    }
   }
   return false;
 }

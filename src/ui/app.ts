@@ -17,7 +17,7 @@ import { heroById, HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
 import { Game, noInput, type GameEvent, type Word } from "../core/game";
 import { nameOf, oddsOf, type Item } from "../core/items";
-import { heroOf, newProfile, mustLearn, tooLow, unseal, wearItem, type Profile } from "../core/profile";
+import { buyItem, heroOf, newProfile, mustLearn, tooLow, unseal, wearItem, type Profile } from "../core/profile";
 import { bountyDone, fillBoard, track } from "../core/bounties";
 import { SUPPLY } from "../content/supplies";
 import { account, ALONE } from "../platform/account";
@@ -48,6 +48,8 @@ import { aloud, type Question, lessonOf, skillOf, meet, answered, sealOf, sealWo
 import { runTalk } from "./talk";
 import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
+import { costOf, openMarket, type Market } from "../core/market";
+import { runMarket } from "./market";
 import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
 import { nextRule } from "../core/grammar";
 import { clueOf, picksOf } from "../core/keepers";
@@ -326,7 +328,7 @@ export class App {
       case "gate": this.hud.banner("To the gate!", `Everyone leaves in ${e.left} seconds, or as soon as all are there`, "", "", 3); break;
       case "called": if (e.p === undefined || e.p === g.me.id) { this.hud.says(""); this.hud.toast(`<bdi lang="ar" class="arabic">${CALL.ar}</bdi> Your companions come!`, "#ffd35c"); play("win"); } break;
       case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8ff08a"); break;
-      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break;
+      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } if (e.type === "merchant") { this.marketAt(g); break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break;
       case "lesson": this.lessonAt(g); break;
       case "passed": this.hud.banner("The gate is open", "You can read the rule again at the top", "", "تَفَضَّلْ!"); play("win"); break;
       case "tell": { const c = clueOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: TELLER.name, art: TELLER.art, lines: [[c.ar, c.en]], hide: true }); speak(c.ar); if (e.first && e.p !== undefined) play("open"); break; }
@@ -348,6 +350,15 @@ export class App {
     if (this.over || this.game !== g) return; const rule = nextRule(this.profile), end = () => { store(this.profile); this.hud.tell({ who: KEEPER.name, art: KEEPER.art, lines: rule.shows.map(s => [s.ar, s.en]), note: `<div class="rule">${ruleText(rule)}</div>` }, false); };
     this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
     runKeeper(this.screen, this.profile, { rule, shared: g.shared, left: n => { store(this.profile); g.learn(n); }, done: () => { end(); if (g.shared) { this.still = this.still.filter(id => id !== g.me.id); this.waitFor(this.still, g); } else this.closeModal(); g.learn(0); }, later: () => { this.closeModal(); g.learn(-1); } }); if (g.shared) this.waitFor(this.still.length ? this.still : [g.me.id], g);
+  }
+  private markets = new WeakMap<object, Market>();
+  /** The merchant on a map. Every player finds goods of their own, and what was agreed stays until the map ends. */
+  private marketAt(g: Game) {
+    if (this.modal || this.over || this.busy) return; const h = heroOf(this.profile); let m = this.markets.get(g.map); if (!m) this.markets.set(g.map, (m = openMarket(Math.max(1, Math.min(h.level, g.level)), h.id, g.stage!.level, Math.random))); this.panels.market1 = m;
+    this.panels.onBargain = d => {
+      this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); const back = () => { this.closeModal(); this.openPanel("market"); };
+      runMarket(this.screen, this.profile, m, d, { close: back, buy: () => { if (d.sold || !buyItem(this.profile, d.item, costOf(m, d))) return false; d.sold = true; this.panels.onChange(); return true; } });
+    }; this.openPanel("market");
   }
   /** With friends every player answers a word, and the chest opens when all are right. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {

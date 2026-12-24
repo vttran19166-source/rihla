@@ -143,7 +143,7 @@ export class Mirror extends Game {
   }
   /** The hero stops: the page is hidden or a window is open. */
   still() { this.order = null; this.sent = null; this.send({ k: "i", n: this.count_, x: 0, y: 0, a: false, s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1, aim: null, foe: 0 }); }
-  override use() { const t = this.nearby(); if (!t || this.hero.dead) return; if (!this.stage) this.events.push({ k: "place", type: t.type as Thing["type"], p: this.id }); else this.send({ k: "use" }); }
+  override use() { const t = this.nearby(); if (!t || this.hero.dead) return; if (!this.stage || t.type === "merchant") this.events.push({ k: "place", type: t.type as Thing["type"], p: this.id }); else this.send({ k: "use" }); }
   /** Put down, and not yet heard of from the room: after a while it comes back. */
   giving: { item: Item; t: number }[] = []; private askWait = 0;
   override give(item: Item) { if (this.over || this.drops.filter(d => d.by === this.id).length + this.giving.length >= PARTY.gifts) return false; delete item.craft; this.giving.push({ item, t: 0 }); this.send({ k: "give", item }); return true; }
