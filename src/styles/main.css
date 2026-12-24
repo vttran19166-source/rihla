@@ -399,7 +399,7 @@ input::placeholder{color:var(--soft);opacity:1}
 #hud .pad em{right:3px;top:1px;bottom:auto;min-width:0;padding:0;background:none;text-shadow:0 1px 0 var(--ink),0 0 3px var(--ink),0 0 3px var(--ink)}
 .vigor,#hud:not(:has(.pad)) .life,#hud:has(.pad) .who{display:none}
 .life{left:50%;translate:-50% 0;bottom:20px;width:104px;height:94px;z-index:1;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-.life::before,.life .fill{content:"";display:block;position:absolute;inset:0;background:var(--ink);clip-path:path("M52 92C22 66 2 50 2 28C2 12 14 2 28 2C39 2 47 8 52 17C57 8 65 2 76 2C90 2 102 12 102 28C102 50 82 66 52 92Z")}.life .fill{scale:.86;background:var(--slot)}.life i{background:var(--red)}.life::after{left:21px;top:17px;width:18px;height:10px;opacity:.45}.life b{padding-bottom:12px}
+.life::before,.life .fill{content:"";display:block;position:absolute;inset:0;background:var(--ink);clip-path:path("M52 92C22 66 2 50 2 28C2 12 14 2 28 2C39 2 47 8 52 17C57 8 65 2 76 2C90 2 102 12 102 28C102 50 82 66 52 92Z")}.life .fill{scale:.86;background:var(--slot)}.life i{background:var(--red)}#life{transform:scaleY(calc(.14 + .86*var(--n,0)))}.life::after{left:21px;top:17px;width:18px;height:10px;opacity:.45}.life b{padding-bottom:12px}
 #hud.low .life{box-shadow:none;filter:drop-shadow(0 0 12px var(--flame))}
 .side{bottom:12px}.team{bottom:200px}#hud:has([data-open=party]) .team{bottom:258px}.use{bottom:124px}.peril,#offer{bottom:132px}#hud:has(.use:not([hidden])) #offer{bottom:184px}}
 @media(pointer:fine) and (max-width:1000px){#hud{--size:44px}.wing{gap:4px}.attack img{width:38px;height:38px}}

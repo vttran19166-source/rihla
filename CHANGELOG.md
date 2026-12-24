@@ -1,7 +1,9 @@
 # Changelog
 
 ## 0.34.0
-One style everywhere.
+A clean fight bar, and one style everywhere.
+- **The fight bar.** With mouse and keyboard, one slim dark bar holds everything: your weapon and abilities on the left, a heart with your health in the middle, potions and gadgets on the right, with thin lines for stamina and XP below. The two large balls in the corners are gone.
+- **On phones** the buttons stay round and where your thumbs know them, but all have the same quiet dark ground. Health and stamina are slimmer.
 - **Easier to read.** Stars, prices and what you cannot use yet stand out better from their background, and small text is a little larger in many places. Locked scenes and full-bag buttons were hard to read before.
 - **Everything looks like one game:** the windows, the story, the lessons, the end of a map and signing in now share the same text sizes, corners and colours.
 - **The green arrow for better items** is easy to see now, on its own dark badge. In the bag it was hidden behind the level number.
