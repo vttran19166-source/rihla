@@ -13,7 +13,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 16;
+export const PROTOCOL = 17;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -59,7 +59,7 @@ export function readMessage(raw: unknown): ToServer | null {
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson, hunts: p.hunts });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];
@@ -93,9 +93,9 @@ export type ToClient =
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
-export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars"]);
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars", "hunt", "ready"]);
 /** What a player keeps. It is sent again when the connection broke before it arrived. */
-export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars"]);
+export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars", "hunt"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
 export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult", "bees"];
 export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin", "mill", "jar"];
