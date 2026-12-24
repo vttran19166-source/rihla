@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0
+- **A richer world.** The sun shines in from the upper left, and trees, rocks, houses, raiders and heroes throw real shadows in their own shape. Indoors, at night and in rain they are fainter.
+- **Livelier ground.** Flowers and clover in the green lands, ripples in the sand, cracks in dry earth, grass that hangs over the edge, cracks in the cliffs, and soft fields of light and shade everywhere. Water has depth, moving waves and glints.
+- **Softer light in fights.** Strong hits, blows on the ground, a new level and finds glow. Lamps and fires no longer wash out who fights beside them by day. Thin lines between parts of the land are gone.
+- **Smoother walking.** The land is drawn beside the game before you get there, no longer in the middle of a step, and the pictures and letters of a map are ready before it opens. Nothing was taken away for it.
+
 ## 0.23.1
 - **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
 

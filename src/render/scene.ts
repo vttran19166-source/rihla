@@ -4,7 +4,7 @@ import { PEOPLE, type PersonId } from "../content/talks";
 import { wantsTalk } from "../core/talks";
 import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
-import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
+import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture, type WebGLRenderer } from "pixi.js";
 import { orderAt } from "../core/orders";
 import type { AllyState } from "../core/allies";
 import { ACTS, themeOf, type Theme } from "../content/acts";
@@ -20,11 +20,12 @@ import type { Player } from "../core/player";
 import { drawIcon, pieceOf } from "./armor";
 import { HeroFigure } from "./herofigure";
 import { loadItemArt } from "./itemart";
-import { loadHeads } from "./rig";
+import { HEIGHT, loadHeads } from "./rig";
 import { pictureOfFoe, picturesFor } from "./pictures";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
-import { CHUNK, Ground } from "./ground";
+import { CHUNK } from "./ground";
+import { Land } from "./land";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
 import { ARROW } from "../content/arrows";
@@ -35,7 +36,11 @@ import * as S from "./shapes";
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 /** Pixels that a figure of size 1 stands tall. */
 export const TALL = 92;
-interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+/** Where the sun throws a shadow: so far to the right and up for every pixel of height. */
+const SUN = { x: 0.6, y: 0.27 }, LEAN = Math.atan2(-SUN.x, SUN.y), LONG = Math.hypot(SUN.x, SUN.y);
+/** Every sign that the labels need. */
+const SIGNS = " !\"'()*+,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz·";
+interface Figure { sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 /** On a phone the world is shown smaller, so the letters in it are made larger again. */
 let letters = 1;
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
@@ -49,9 +54,9 @@ const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a
 
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
-  fx!: Effects; private game!: Game; private ground!: Ground; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; name: BitmapText | Text | null; shown: string; look: unknown }>(); private drops = new Map<Drop, { box: Container; beam: Graphics | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
-  private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite | null; sway: number }[] = [];
-  readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
+  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; name: BitmapText | Text | null; shown: string; look: unknown }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
+  private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
+  readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
   zoom = 1; shaking = true; private icons = new Map<string, Texture>();
 
   async start(host: HTMLElement) {
@@ -59,20 +64,28 @@ export class Scene {
     host.prepend(this.app.canvas);
     this.fx = new Effects(); this.things.sortableChildren = true;
     const sc = document.createElement("canvas"); sc.width = 128; sc.height = 64; const sg = sc.getContext("2d")!; sg.scale(1, 0.5); const soft = sg.createRadialGradient(64, 64, 8, 64, 64, 62); soft.addColorStop(0, "rgba(26,14,40,.62)"); soft.addColorStop(0.55, "rgba(26,14,40,.34)"); soft.addColorStop(1, "rgba(26,14,40,0)"); sg.fillStyle = soft; sg.fillRect(0, 0, 128, 128); this.shadowTex = Texture.from(sc);
-    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.things, this.air, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
+    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.hoops, this.things, this.air, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
     const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, light = g.createRadialGradient(128, 128, 0, 128, 128, 128); light.addColorStop(0, "rgba(255,214,140,.42)"); light.addColorStop(0.5, "rgba(255,180,90,.17)"); light.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = light; g.fillRect(0, 0, 256, 256); this.lamp = Texture.from(c);
+    // all signs of the labels at once: otherwise the first numbers of a fight are drawn while it runs
+    for (const t of [label(SIGNS, "#ffffff", 16), this.fx.figures(SIGNS)]) { void t.width; this.fx.texts.addChild(t); this.app.render(); t.destroy(); } this.warm([this.shadowTex, this.lamp, ...this.fx.textures]);
   }
+  /** Brings pictures to the graphics card now and not in the middle of a fight. */
+  private warm(list: Iterable<Texture>) { const r = this.app.renderer as WebGLRenderer; for (const t of list) r.texture.initSource(t.source); }
   async show(game: Game) {
     const act = ACTS[game.stage?.act ?? 0]!;
     await Promise.all([loadHeads(), loadItemArt(), ...[...picturesFor(game)].map(loadSheet)]);
     this.clear(); this.lookFrom(this.app.screen.width, this.app.screen.height); this.game = game; this.act = game.stage?.act ?? 0;
-    const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
+    const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Land(game.map, this.theme, mood?.around); this.sunk = this.dim ? 0.15 : 0.3; this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf, !this.dim); this.streak = 0;
     this.mate(game.me);
     for (const p of game.map.props) this.prop(p); if (!game.stage) this.village();
     for (const t of game.map.things) this.thing(t);
     this.camX = sx(game.hero.x, game.hero.y); this.camY = sy(game.hero.x, game.hero.y);
     const light = (this.night() && act.theme.night) || mood?.light; this.shade.visible = !!light; this.shade.tint = light ?? "#ffffff"; this.shade.blendMode = "multiply";
+    // the land around the start and all pictures are ready before the screen opens
+    this.warm([...this.textures.values()].map(v => v.t)); this.warm([...picturesFor(game)].map(k => sheet(k)?.frames[0]).filter(t => !!t)); const v = this.view(); this.paintGround(v.left, v.right, v.top, v.bottom, true);
   }
+  /** No sun: at night, indoors, in rain or mist. */
+  private get dim() { const m = this.game.stage?.mood; return this.night() || m?.around === "walls" || m?.weather === "rain" || m?.weather === "mist"; }
   /** Shows other equipment, looks or dyes at once. */
   dress() { this.heroes.get(this.game.me.id)?.figure.dress(dressed(this.game.save)); }
   /** The player chose another hero. */
@@ -82,13 +95,13 @@ export class Scene {
   /** The figure of a player. Friends bring their own look, which can change while playing. */
   private mate(p: Player & { look?: Look }) {
     let v = this.heroes.get(p.id); const mine = p === this.game.me, look = !mine && p.look ? p.look : null;
-    if (!v) { v = { figure: new HeroFigure(look ?? dressed(p.save), p.kind.size * TALL * 1.12), tag: new Graphics(), name: null, shown: "", look }; v.figure.box.addChild(v.tag); v.tag.y = -p.kind.size * TALL - 16; v.figure.box.addChildAt(this.shadow(0, 0, 40), 0); this.things.addChild(v.figure.box); this.heroes.set(p.id, v); }
+    if (!v) { v = { figure: new HeroFigure(look ?? dressed(p.save), p.kind.size * TALL * 1.12), tag: new Graphics(), name: null, shown: "", look }; v.figure.box.addChild(v.tag); v.tag.y = -p.kind.size * TALL - 16; v.figure.box.addChildAt(this.shadow(0, 0, 32), 0); this.shadows.addChild(this.lay(v.figure.outline, v.figure.box)); this.things.addChild(v.figure.box); this.heroes.set(p.id, v); }
     if (look && v.look !== look) { v.look = look; v.figure.dress(look); }
     return v;
   }
   private paintMate(p: Player, dt: number) {
-    const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) return;
-    v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y;
+    const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) { v.figure.outline.visible = false; return; }
+    v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
     // friends have a name and a bar; whoever is down shows how far the help is
     const part = h.health / p.sheet.health, key = `${mine ? "" : p.name}|${Math.round(part * 40)}|${h.dead ? Math.ceil(h.down) : ""}|${Math.round(h.help * 20)}`; if (v.shown === key) return; v.shown = key; const t = v.tag; t.clear();
@@ -99,8 +112,8 @@ export class Scene {
   }
   private night() { return !!ACTS[this.act]!.theme.night && !!this.game.stage; }
   private clear() {
-    this.fx.clear(); this.shadows.removeChildren().forEach(c => c.destroy()); this.fires = [];
-    for (const s of this.chunks.values()) s.destroy({ texture: true, textureSource: true }); this.chunks.clear();
+    for (const p of this.propViews) p.s.destroy(); this.fx.clear(); this.shadows.removeChildren().forEach(c => c.destroy()); this.fires = [];
+    for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
     this.heroes.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
@@ -110,6 +123,11 @@ export class Scene {
     const { t, d } = this.textures.get(key)!, s = new Sprite(t); s.anchor.set(d.ax, d.ay); s.scale.set(size / d.scale); return s;
   }
   private shadow(x: number, y: number, r: number) { const s = new Sprite(this.shadowTex); s.anchor.set(0.5); s.scale.set((r * 2.5) / 128, (r * 2.3) / 128); s.position.set(sx(x, y) + r * 0.14, sy(x, y) + r * 0.06); return s; }
+  /** A shadow lies on the ground in the shape of what throws it. owner: it goes when that goes. */
+  private lay(s: Sprite, owner?: Container) { s.tint = "#1c1034"; s.alpha = this.sunk; owner?.once("destroyed", () => { if (!s.destroyed) s.destroy(); }); return s; }
+  private throwOf(s: Sprite, x: number, y: number, size: number, side: number, lean: number, up: number) { s.scale.set(size * side, size * LONG); s.skew.x = LEAN + lean * side; s.position.set(x + up * SUN.x, y - up * SUN.y - 2); }
+  /** The shadow of a picture that stands still. */
+  private shapeOf(s: Sprite, x: number, y: number) { const c = this.lay(new Sprite(s.texture)); c.anchor.copyFrom(s.anchor); this.throwOf(c, x, y, Math.abs(s.scale.y), Math.sign(s.scale.x) || 1, 0, 0); return this.shadows.addChild(c); }
   private prop(p: Prop) {
     const t = this.theme;
     let s: Sprite;
@@ -119,23 +137,28 @@ export class Scene {
       s = this.draw(`${p.type}${p.look % 3}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
       if ((p.type === "lamp" || p.type === "fire") && this.shade.visible) this.light(p.x, p.y, p.type === "fire" ? 1.5 : 1.1); if (p.type === "fire") this.fires.push(p);
     }
-    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y; this.things.addChild(s);
-    const wide = (S.SHADOWS[p.type] ?? 0) * p.size, dark = wide ? this.shadow(p.x, p.y, wide) : null; if (dark) this.shadows.addChild(dark);
-    this.propViews.push({ s, x: p.x, y: p.y, dark, sway: { tree: 0.022, reeds: 0.07, flowers: 0.05, crop: 0.05, banner: 0.03, bush: 0.02 }[p.type as string] ?? 0 });
+    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y;
+    if (["tree", "bush", "flowers", "reeds", "hedge", "rock"].includes(p.type)) s.tint = [0xffffff, 0xf3ffe2, 0xfff1d8, 0xe6f2e6][Math.floor(Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) * 4) % 4]!;
+    const wide = (S.SHADOWS[p.type] ?? 0) * p.size, dark = wide ? [this.shadows.addChild(this.shadow(p.x, p.y, wide * 0.86))] : []; if (wide && p.type !== "tent" && p.type !== "fire") dark.push(this.shapeOf(s, s.x, s.y));
+    this.propViews.push({ s, x: p.x, y: p.y, dark, sway: { tree: 0.022, reeds: 0.07, flowers: 0.05, crop: 0.05, banner: 0.03, bush: 0.02 }[p.type as string] ?? 0, tall: s.height > 100 });
   }
   /** What stands on the places of the camp now. Everyone in a party sees their own village. */
   village() {
-    if (this.game.stage) return; for (const v of this.propViews.splice(this.homes < 0 ? this.propViews.length : this.homes)) { v.s.destroy(); v.dark?.destroy(); }
+    if (this.game.stage) return; for (const v of this.propViews.splice(this.homes < 0 ? this.propViews.length : this.homes)) { v.s.destroy(); for (const d of v.dark) d.destroy(); }
     this.homes = this.propViews.length; for (const p of villageProps(this.game.profile)) this.prop(p); for (const { id } of PEOPLE) this.repaint(id);
   }
   private homes = -1;
-  private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
+  private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; /** By day a lamp must not wash out who fights beside it. */ l.alpha = this.night() ? 1 : 0.45; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
     const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
     const person = (key: string, size: number, text?: string) => { const a = sheet(key), s = new Sprite(a.frames[0]); s.anchor.set(a.ax, a.ay); s.scale.set((size * TALL) / a.tall); box.addChild(s); if (text) { const l = label(text, "#fff3cf", 17); l.y = -size * TALL - 8; box.addChild(l); } return s; };
     /** Has a question for the player. */
     const asks = (y: number, x = 0) => { if (this.game.stage || !wantsTalk(this.game.profile, t.type as PersonId)) return; const l = label("؟", "#8fe07a", 34); l.position.set(x, y); box.addChild(l); };
+    const cast = ["jar", "keg", "chest", "wordchest", "sign", "well", "cage", "exit", "trader", "cook", "units"].includes(t.type) ? this.lay(new Sprite(), box) : null; if (cast) this.shadows.addChild(cast);
     const paint = () => {
+      draw(); const s = box.children[0]; if (!cast) return; cast.visible = s instanceof Sprite; if (s instanceof Sprite) { cast.texture = s.texture; cast.anchor.copyFrom(s.anchor); this.throwOf(cast, box.x, box.y, Math.abs(s.scale.y), 1, 0, 0); }
+    };
+    const draw = () => {
       box.removeChildren().forEach(c => c.destroy({ children: true }));
       if (t.type === "jar") { if (!t.used) box.addChild(this.draw("jar", S.drawJar, 0.85)); }
       else if (t.type === "keg") { if (!t.used || this.lit.has(t)) box.addChild(this.draw("keg", S.drawKeg, 0.95)); }
@@ -156,9 +179,9 @@ export class Scene {
   /** Kegs that burn and have not burst yet. */ private lit = new Set<Thing>();
   repaint(type?: Thing["type"]) { for (const [t, o] of this.objects) if (!type || t.type === type) o.paint(); }
   private figure(art: Sheet, size: number): Figure {
-    const box = new Container(), body = new Sprite(art.frames[0]), flash = new Sprite(art.frames[0]); body.anchor.set(art.ax, art.ay); flash.anchor.set(art.ax, art.ay); flash.blendMode = "add"; flash.visible = false; box.addChild(this.shadow(0, 0, 30 + size * 16), body, flash); this.things.addChild(box);
+    const box = new Container(), body = new Sprite(art.frames[0]), flash = new Sprite(art.frames[0]); body.anchor.set(art.ax, art.ay); flash.anchor.set(art.ax, art.ay); flash.blendMode = "add"; flash.visible = false; box.addChild(this.shadow(0, 0, 24 + size * 14), body, flash); const cast = this.lay(new Sprite(art.frames[0]), box); cast.anchor.set(art.ax, art.ay); this.shadows.addChild(cast); this.things.addChild(box);
     const bar = new Graphics(); bar.y = -size * TALL - 14; box.addChild(bar);
-    return { box, body, flash, bar, label: null, art, scale: (size * TALL) / art.tall, phase: Math.random() * 6, lean: 0, squash: 0, hop: 0, shown: -1 };
+    return { box, cast, body, flash, bar, label: null, art, scale: (size * TALL) / art.tall, phase: Math.random() * 6, lean: 0, squash: 0, hop: 0, shown: -1 };
   }
   /** Sets the pose. pose: 0 standing, 1 second idle, 2 wind-up, 3 strike (figures with one picture lean instead). */
   private pose(f: Figure, x: number, y: number, face: number, moving: boolean, pose: number, dt: number, o: { speed?: number; flash?: boolean; tint?: number; dizzy?: boolean }) {
@@ -174,6 +197,7 @@ export class Scene {
     for (const s of [f.body, f.flash]) { if (s.texture !== frame) s.texture = frame; s.rotation = f.lean * side; s.scale.set(f.scale * side * (1 - f.squash * 0.8), f.scale * (1 + f.squash)); s.position.set(dx * side, -f.hop); }
     f.flash.visible = !!o.flash; if (o.flash) f.flash.alpha = 0.85; f.body.tint = o.tint ?? 0xffffff;
     f.box.position.set(sx(x, y), sy(x, y)); f.box.zIndex = f.box.y;
+    if (f.cast.texture !== frame) f.cast.texture = frame; this.throwOf(f.cast, f.box.x, f.box.y, f.scale * (1 + f.squash), side, f.lean, f.hop);
   }
 
   /** How far away the camera is. A phone stands further back than its size asks for, to see what comes. */
@@ -188,19 +212,28 @@ export class Scene {
     if (s.was && mean > s.was * 0.9) { set(s.sharp); s.done = true; return; }
     if (mean > 1 / 42 && now > 1.05) { s.was = mean; s.sharp = now; set(Math.max(1, now * 0.75)); } else { s.was = 0; if (now <= 1.05) s.done = true; }
   }
+  /** The part of the world on the screen, in pixels of the drawings. */
+  private view() {
+    const { width, height } = this.app.screen; this.lookFrom(width, height); const z = this.zoom;
+    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 : 0.47;
+    return { width, height, mid, left: this.camX - width / 2 / z, right: this.camX + width / 2 / z, top: this.camY - (height * mid) / z, bottom: this.camY + (height * (1 - mid)) / z };
+  }
   /** Draws the state of the game. alpha time dt is real time, so effects go on during a pause. */
   render(dt: number) {
-    const g = this.game, h = g.hero, { width, height } = this.app.screen; this.time += dt; this.keepUp(dt);
-    this.lookFrom(width, height);
-    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 : 0.47;
-    const z = this.zoom, hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
+    const g = this.game, h = g.hero; this.time += dt; this.keepUp(dt);
+    const hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
+    const v = this.view(), { width, height, mid } = v, z = this.zoom;
     this.shake = Math.max(0, this.shake - dt * 28); const sh = this.shaking ? this.shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
     this.world.scale.set(z); this.world.position.set(Math.round(width / 2 - this.camX * z + ox), Math.round(height * mid - this.camY * z + oy));
     this.shade.width = width; this.shade.height = height;
-    const left = this.camX - width / 2 / z - 80, right = this.camX + width / 2 / z + 80, top = this.camY - (height * mid) / z - 60, bottom = this.camY + (height * (1 - mid)) / z + 200;
-    this.paintGround(left + 80, right - 80, top + 60, bottom - 190);
+    const left = v.left - 80, right = v.right + 80, top = v.top - 60, bottom = v.bottom + 200;
+    this.paintGround(v.left, v.right, v.top, v.bottom + 10);
     const seen = (x: number, y: number) => { const px = sx(x, y), py = sy(x, y); return px > left && px < right && py > top && py < bottom; };
-    for (const p of this.propViews) { p.s.visible = seen(p.x, p.y); if (p.dark) p.dark.visible = p.s.visible; if (p.sway && p.s.visible) p.s.skew.x = Math.sin(this.time * 1.5 + p.x * 0.7 + p.y * 0.4) * p.sway; if (p.s.visible && p.s.height > 100) { const dx = Math.abs(p.s.x - hx), dy = p.s.y - hy; p.s.alpha = dx < 62 && dy > 34 && dy < 190 ? 0.45 : 1; } }
+    // what is far away is not in the list at all: the list is sorted anew in every picture
+    for (const p of this.propViews) {
+      const on = seen(p.x, p.y); if (on !== !!p.s.parent) { if (on) this.things.addChild(p.s); else p.s.removeFromParent(); for (const d of p.dark) d.visible = on; } if (!on) continue;
+      if (p.sway) p.s.skew.x = Math.sin(this.time * 1.5 + p.x * 0.7 + p.y * 0.4) * p.sway; if (p.tall) { const dx = Math.abs(p.s.x - hx), dy = p.s.y - hy; p.s.alpha = dx < 62 && dy > 34 && dy < 190 ? 0.45 : 1; }
+    }
     for (const [t, o] of this.objects) { o.box.visible = seen(t.x, t.y); if (t.type === "exit") o.box.alpha = Math.abs(o.box.x - hx) < 95 && o.box.y - hy > 30 && o.box.y - hy < 215 ? 0.5 : 1; }
 
     for (const p of g.players) this.paintMate(p, dt);
@@ -222,9 +255,10 @@ export class Scene {
       this.pins(v, f);
       this.bar(v, f);
     }
-    for (const [id, v] of this.figures) if (!g.foes.some(f => f.id === id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
+    const alive = new Set(g.foes.map(f => f.id)); for (const [id, v] of this.figures) if (!alive.has(id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
     const here = new Set<string>(); for (const p of g.players) if (!p.away) for (const a of p.allies) { const k = `${p.id}.${a.kind.id}`; here.add(k); this.friend(a, k, dt); }
     for (const [k, v] of this.friends) if (!here.has(k)) { v.box.destroy({ children: true }); this.friends.delete(k); }
+    for (const all of [this.figures, this.friends]) for (const v of all.values()) v.cast.visible = v.box.visible;
     this.paintAreas(); this.paintDrops(); this.paintShots();
     if (!h.dead) { if (h.oily > 0 && Math.random() < dt * 22) this.fx.sparks(h.x, h.y, Math.random() < 0.5 ? "#ffb04a" : "#ff7a2c", 1, 110); if (h.quick > 0 && h.moving && Math.random() < dt * 20) this.fx.dust(h.x, h.y, 1, "#d9b48a", 0.6); }
     this.fx.step(dt);
@@ -274,14 +308,19 @@ export class Scene {
     v.shown = key; const b = v.bar, w = f.trait ? 84 : 52; b.clear(); if (part >= 1 && !f.trait) return;
     b.roundRect(-w / 2 - 3, -3, w + 6, 13, 6).fill("#2a1a12"); b.roundRect(-w / 2, 0, w, 7, 3).fill("#6b4a38"); if (part > 0) b.roundRect(-w / 2, 0, Math.max(5, w * part), 7, 3).fill(guard ? "#b9c6cf" : f.trait ? "#ff9d2e" : "#ef4a3c");
   }
-  private paintGround(l: number, r: number, t: number, b: number) {
-    const x0 = Math.floor(l / CHUNK), x1 = Math.floor(r / CHUNK), y0 = Math.floor(t / CHUNK), y1 = Math.floor(b / CHUNK), scale = Math.min(1.5, Math.max(1, this.zoom * this.app.renderer.resolution)); let made = 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x},${y}`; if (this.chunks.has(k) || (made++ > 1 && this.chunks.size > 8)) continue; const s = new Sprite(Texture.from(this.ground.draw(x, y, scale))); s.position.set(x * CHUNK, y * CHUNK); s.width = s.height = CHUNK + 0.5; this.floor.addChild(s); this.chunks.set(k, s); }
-    if (this.chunks.size > 48) for (const [k, s] of this.chunks) { const [x, y] = k.split(",").map(Number) as [number, number]; if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) { s.destroy({ texture: true, textureSource: true }); this.chunks.delete(k); } }
+  private dropPart(s: Sprite) { const p = s.texture.source.resource as Partial<ImageBitmap>; s.destroy({ texture: true, textureSource: true }); p.close?.(); }
+  private paintGround(l: number, r: number, t: number, b: number, all = false) {
+    const x0 = Math.floor(l / CHUNK), x1 = Math.floor(r / CHUNK), y0 = Math.floor(t / CHUNK), y1 = Math.floor(b / CHUNK), scale = Math.ceil(Math.min(1.5, Math.max(1, this.zoom * this.app.renderer.resolution)) * CHUNK) / CHUNK; let made = 0;
+    const put = (x: number, y: number, picture: Parameters<typeof Texture.from>[0]) => { const s = new Sprite(Texture.from(picture, true)); this.warm([s.texture]); s.position.set(x * CHUNK, y * CHUNK); s.width = s.height = CHUNK + 0.5; this.floor.addChild(s); this.chunks.set(`${x},${y}`, s); };
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x},${y}`; if (this.chunks.has(k) || (made++ > 1 && this.chunks.size > 8 && !all)) continue; put(x, y, this.ground.draw(x, y, scale)); }
+    // the parts just outside the screen are ready before the hero gets there
+    const next = this.ground.take(); if (next && !this.chunks.has(`${next.x},${next.y}`)) put(next.x, next.y, next.picture); else next?.picture.close();
+    if (!made && !next) search: for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (!this.chunks.has(`${x},${y}`) && !this.ground.ask(x, y, scale)) { if (++this.ahead % 5 === 0) put(x, y, this.ground.draw(x, y, scale)); break search; }
+    if (this.chunks.size > 48) for (const [k, s] of this.chunks) { const [x, y] = k.split(",").map(Number) as [number, number]; if (x < x0 - 2 || x > x1 + 2 || y < y0 - 2 || y > y1 + 2) { this.dropPart(s); this.chunks.delete(k); } }
   }
   /** Places where a hit will land fill up from the inside; when the colour reaches the border, it hits. */
   private paintAreas() {
-    const m = this.marks, air = this.air; m.clear(); air.clear();
+    const m = this.marks, air = this.air; if (this.inked) { m.clear(); air.clear(); } this.inked = this.game.areas.length > 0 || this.game.foes.some(f => f.def.trick === "shield" && f.guard > 0 && f.state !== "sleep"); this.hoopsUsed = 0;
     for (const a of this.game.areas) {
       if (a.look === "banner" && !this.banners.has(a)) { const b = new Graphics(); b.moveTo(0, 0).lineTo(0, -132).stroke({ color: "#2a1a12", width: 13, cap: "round" }); b.moveTo(0, 0).lineTo(0, -132).stroke({ color: "#a5713f", width: 6, cap: "round" }); b.poly([3, -130, 66, -122, 50, -102, 66, -80, 3, -76]).fill("#5c9e42").stroke({ color: "#2a1a12", width: 6, join: "round" }); b.poly([5, -98, 50, -106, 53, -98, 5, -88]).fill("#f0e2bd"); b.position.set(sx(a.x, a.y), sy(a.x, a.y)); b.zIndex = b.y; this.things.addChild(b); this.banners.set(a, b); }
       if ((a.look === "kettle" || a.look === "flag" || a.look === "catapult") && !this.banners.has(a)) {
@@ -310,25 +349,31 @@ export class Scene {
     // the side a shield covers
     for (const f of this.game.foes) if (f.def.trick === "shield" && f.guard > 0 && f.state !== "sleep") { const p: number[] = [], r = f.r + 0.38; for (let i = 0; i <= 12; i++) { const a = f.look - 1.2 + (2.4 * i) / 12; p.push(sx(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r), sy(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r)); } m.poly(p, false).stroke({ color: "#2a1a12", width: 11, cap: "round", join: "round" }); m.poly(p, false).stroke({ color: "#cfdbe4", width: 6, cap: "round", join: "round" }); }
     const h = this.game.hero, told = this.game.order?.foe, aim = (told && this.game.foes.find(f => f.id === told)) || this.game.target(this.game.basic.range! + 1), at = this.mouse && this.pointAt(this.mouse.x, this.mouse.y), over = at && orderAt(this.game, at.x, at.y, true); this.overFoe = !!over;
-    if (over && over.foe !== told) m.ellipse(sx(over.x, over.y), sy(over.x, over.y), 40, 20).stroke({ color: "#ff6a4a", width: 4, alpha: 0.9 }); for (const p of this.game.players) if (p !== this.game.me && !p.away) m.ellipse(sx(p.hero.x, p.hero.y), sy(p.hero.x, p.hero.y), 28, 14).stroke({ color: Scene.colorOf(p.id), width: p.hero.ward > 0 ? 6 : 3, alpha: 0.7 }); m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 30, 15).stroke({ color: h.ward > 0 ? "#fff0c4" : "#ffffff", width: h.ward > 0 ? 6 : 2.5, alpha: 0.65 });
-    if (h.safe > 0.5 && !h.dead) m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 42, 21).stroke({ color: "#dff4ff", width: 5, alpha: 0.6 + Math.sin(this.time * 10) * 0.25 });
-    if (h.plated > 0 && !h.dead) m.ellipse(sx(h.x, h.y), sy(h.x, h.y), 38, 19).stroke({ color: "#2a1a12", width: 11, alpha: 0.7 }).ellipse(sx(h.x, h.y), sy(h.x, h.y), 38, 19).stroke({ color: "#b9c6cf", width: 6 });
-    if (aim) m.ellipse(sx(aim.x, aim.y), sy(aim.x, aim.y), aim.r * 72, aim.r * 36).stroke({ color: told === aim.id ? "#ff5a3c" : "#ffd35c", width: told === aim.id ? 5 : 3, alpha: 0.9 });
+    if (over && over.foe !== told) this.hoop(over.x, over.y, 40, "#ff6a4a", 4, 0.9); for (const p of this.game.players) if (p !== this.game.me && !p.away) this.hoop(p.hero.x, p.hero.y, 28, Scene.colorOf(p.id), p.hero.ward > 0 ? 6 : 3, 0.7); this.hoop(h.x, h.y, 30, h.ward > 0 ? "#fff0c4" : "#ffffff", h.ward > 0 ? 6 : 2.5, 0.65);
+    if (h.safe > 0.5 && !h.dead) this.hoop(h.x, h.y, 42, "#dff4ff", 5, 0.6 + Math.sin(this.time * 10) * 0.25);
+    if (h.plated > 0 && !h.dead) { this.hoop(h.x, h.y, 38, "#2a1a12", 11, 0.7); this.hoop(h.x, h.y, 38, "#b9c6cf", 6, 1); }
+    if (aim) this.hoop(aim.x, aim.y, aim.r * 72, told === aim.id ? "#ff5a3c" : "#ffd35c", told === aim.id ? 5 : 3, 0.9);
+    for (let i = this.hoopsUsed; i < this.hoops.children.length; i++) this.hoops.children[i]!.visible = false;
+  }
+  /** A ring on the ground. Each size is drawn once and then only moved. */
+  private hoop(x: number, y: number, wide: number, color: string, width: number, alpha: number) {
+    const w = Math.round(wide), key = `hoop${w}/${width}`; if (!this.icons.has(key)) { const pad = width + 2, c = document.createElement("canvas"); c.width = (w + pad) * 4; c.height = (w / 2 + pad) * 4; const g = c.getContext("2d")!; g.scale(2, 2); g.lineWidth = width; g.strokeStyle = "#fff"; g.beginPath(); g.ellipse(w + pad, w / 2 + pad, w, w / 2, 0, 0, 7); g.stroke(); this.icons.set(key, Texture.from(c)); }
+    const s = (this.hoops.children[this.hoopsUsed++] as Sprite | undefined) ?? this.hoops.addChild(new Sprite()); s.texture = this.icons.get(key)!; s.anchor.set(0.5); s.scale.set(0.5); s.tint = color; s.alpha = alpha; s.position.set(sx(x, y), sy(x, y)); s.visible = true;
   }
   private paintDrops() {
     for (const d of this.game.drops) {
       let v = this.drops.get(d);
       if (!v) {
-        const box = new Container(); let beam: Graphics | null = null;
+        const box = new Container(); let beam: Sprite | null = null;
         if (d.kind === "item") {
           const it = d.item!, color = RARITIES[it.rarity]!.color, pic = drawIcon(it.base, pieceOf(it)), key = `${it.base}/${it.style}/${it.level}/${it.rarity}`; if (!this.icons.has(key)) this.icons.set(key, Texture.from(pic.canvas));
-          if (it.rarity > 0) { beam = new Graphics(); const tall = [0, 60, 130, 220, 330][it.rarity]!; for (let i = 0; i < 6; i++) beam.rect(-9 - it.rarity * 1.5, -tall * ((i + 1) / 6), 18 + it.rarity * 3, tall / 6 + 0.5).fill({ color, alpha: 0.62 * (1 - i / 6) }); for (let i = 0; i < 6; i++) beam.rect(-3, -tall * ((i + 1) / 6), 6, tall / 6 + 0.5).fill({ color: "#ffffff", alpha: 0.6 * (1 - i / 6) }); box.addChild(beam); }
+          if (it.rarity > 0) { const tall = [0, 80, 170, 280, 410][it.rarity]!; box.addChild(this.fx.pool(color, 90 + it.rarity * 34)); beam = box.addChild(this.fx.column(color, tall, 38 + it.rarity * 9)); box.addChild(this.fx.column("#ffffff", tall * 0.7, 9 + it.rarity * 2)).alpha = 0.6; }
           const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.272); box.addChild(s);
           if (it.rarity > 1) { const l = label(`${nameOf(it)} · Level ${it.level}`, color, 16); l.y = -52; box.addChild(l); } else { const l = label(`Level ${it.level}`, color, 14); l.y = -40; box.addChild(l); }
         } else box.addChild(d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
         this.things.addChild(box); v = { box, beam }; this.drops.set(d, v);
       }
-      const k = Math.min(1, d.t / 0.4), up = Math.sin(k * Math.PI) * 46 * (d.t < 0.4 ? 1 : 0); v.box.position.set(sx(d.x, d.y), sy(d.x, d.y) - up); v.box.zIndex = v.box.y + up; if (v.beam) v.beam.scale.x = 0.85 + Math.sin(this.time * 5 + d.x) * 0.15;
+      const k = Math.min(1, d.t / 0.4), up = Math.sin(k * Math.PI) * 46 * (d.t < 0.4 ? 1 : 0); v.box.position.set(sx(d.x, d.y), sy(d.x, d.y) - up); v.box.zIndex = v.box.y + up; if (v.beam) v.beam.alpha = 0.8 + Math.sin(this.time * 5 + d.x) * 0.2;
     }
     for (const [d, v] of this.drops) if (d.done || !this.game.drops.includes(d)) { v.box.destroy({ children: true }); this.drops.delete(d); }
   }

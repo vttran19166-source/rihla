@@ -2,16 +2,20 @@ import { Container, Sprite, Texture } from "pixi.js";
 import type { Player } from "../core/player";
 import type { Look } from "../core/look";
 import { partOf } from "./armor";
-import { headBox, headImage, HEIGHT, helmetAt, placeParts, type Move, type Placed } from "./rig";
+import { headBox, headImage, HEIGHT, helmetAt, paintHero, placeParts, still, type Move, type Placed } from "./rig";
 import type { Drawing } from "./shapes";
 
 const heads = new Map<string, Texture>(), textures = new Map<Drawing, Texture>();
 const smooth = (t: Texture) => { t.source.autoGenerateMipmaps = true; return t; };
 /** The hero in the world: one sprite per layer, placed by rig.ts. */
 export class HeroFigure {
+  /** The shape of the whole hero in one picture, for the shadow on the ground. */ readonly outline = new Sprite(); private print = Texture.EMPTY;
   readonly box = new Container(); private body = new Container(); private glow = new Container(); private turn = new Container(); private look!: Look; private at = new Map<string, Placed>(); private phase = 0; private up = false; private cast: object | null = null; private scale: number;
-  constructor(look: Look, tall: number) { this.scale = tall / HEIGHT; this.turn.addChild(this.body, this.glow); this.box.addChild(this.turn); this.dress(look); }
-  dress(look: Look) { this.look = look; }
+  constructor(look: Look, tall: number) { this.scale = tall / HEIGHT; this.turn.addChild(this.body, this.glow); this.box.addChild(this.turn); this.dress(look); this.box.once("destroyed", () => this.print.destroy(true)); }
+  dress(look: Look) {
+    this.look = look; const c = document.createElement("canvas"); c.width = 160; c.height = 150; const g = c.getContext("2d")!; g.translate(80, 140); paintHero(g, look, still(), 0.6);
+    const was = this.print; this.outline.texture = this.print = Texture.from(c); this.outline.anchor.set(0.5, 140 / 150); this.outline.scale.set(this.scale / 0.6); if (was !== Texture.EMPTY) was.destroy(true);
+  }
   /** The swing that is going on; every second one comes from below. */
   get rising() { return this.up; }
   private texture(p: Placed): { t: Texture; ax: number; ay: number; k: number; dx: number; dy: number } | null {
