@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.44.0
+Ten more weapons: every class has ten now.
+- **Swordsman: Sword and cape.** After a dodge the next two cuts hit much harder and stun, and bring the next dodge closer. **Wind fan:** gusts go through everyone, blow away what raiders shoot, and grow into a storm.
+- **Heavy Swordsman: Forge hammer.** It sets raiders on fire, and turns red hot when you keep hitting. **Stone pillar:** every blow sends a crack through the ground, six steps far.
+- **Support: Lantern pole.** Sets a light on the ground; everyone hits the raiders in it harder. **Flying shield:** jumps from raider to raider, and comes back with a shield for you.
+- **Archer: Blowpipe.** Very quick darts that make raiders strike softer. **Sky bow:** arrows fall from above, over the front row, and hit harder the further away.
+- **Assassin: Grappling hook.** Pulls raiders to you, or you to a leader. **Snap traps:** up to six wait on the ground and hold whoever steps in.
+- **Where to find them:** each is on three maps from Sea of Dunes on, and drops for certain the first time you beat its home map. Every map of Red Canyon and Storm Plains now has a rare weapon for every class.
+- Ten new Legendary weapons, one for each, such as The Harbor Light and The Clever Fox.
+
 ## 0.42.0
 See who is online.
 - **Play together has a new page, Online:** everyone who has the game open right now, with their hero, level, the map they are on, and whether they play in a party.

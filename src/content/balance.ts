@@ -10,7 +10,15 @@ export const BIG = {
   /** Until a filled one is lost, and between two of those that need no filling. */ stays: 8, again: 2.5,
   frenzy: 3.5, twin: 0.5, needle: 0.7, great: 1.2, whirl: 2, axe: 0.5, pick: 1.5, pickAround: 1.3, ram: 0.7,
   spear: 0.9, shieldTime: 8, mace: 1.6, tower: 1, towerShell: 0.12,
-  crossbow: 0.4, splinter: 0.22, greatbow: 2, daggers: 0.7, knives: 3, buckler: 1.2, longknife: 1.1,
+  crossbow: 0.4, splinter: 0.22, greatbow: 2, daggers: 0.7, knives: 3, buckler: 1.2, longknife: 1.1, hot: 4, hotGround: 0.12, hotSpark: 0.35, storm: 1.1,
+} as const;
+/** The types of weapon that leave something behind or fly a way of their own. Seconds, steps, and parts of the damage. */
+export const ARM = {
+  /** How long a high arrow and a thrown trap are in the air. */ skyTime: 0.55, trapTime: 0.3, trapLife: 12, traps: 6, trapHold: 0.9,
+  /** Light of the lantern. */ light: 2.2, lightTime: 4, lightBurn: 0.07, harbor: 0.02,
+  /** Jumps of the shield, how far, and the most rind it gives. */ jumps: 3, longJumps: 6, jumpFar: 4.5, catch: 0.15,
+  /** Darts: how many count, and for how long. */ darts: 5, dartTime: 5,
+  /** The crack of the pillar: places, and steps between them. */ cracks: 4, crackStep: 1.5,
 } as const;
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
