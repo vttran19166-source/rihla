@@ -41,7 +41,7 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 ## Words
 `core/bounties.ts` holds the notice board. `track()` sees every event of a map once, from `app.ts` and from the bot, and counts work and practice. Potions and food are in `content/supplies.ts`; `Player.pack()` fills the belt, and a used one that was not free leaves `profile.stock` (at home in a party, through the `potion` event). Special arrows work the same way: `content/arrows.ts`, `core/arrows.ts`, `profile.arrows`, the `arrow` event. `profile.nock` is the kind that is loaded, `Shot.tip` makes a shot special, and `tipHits` in `game.ts` says what it does; a new weapon of the Archer that shoots needs nothing extra.
 
-`core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
+`core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.review` has the day on which a word comes back and its step in `GAPS`, `profile.lesson` is what still has to be answered. `noteAnswer` is the only place that changes `words` and `review`; `byNeed` and `pickWord` choose what is asked. `src/core` has no clock: the page sets `profile.today`, which goes to the server with the hero of the player but is not saved.
 
 ## Words with friends
 `Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. With `asking.back` there is no chest: everyone fell in front of a leader, alone or with friends, and `standUp` follows when nobody has words left. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
@@ -56,6 +56,9 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 
 ## Speaking
 `src/platform/voice.ts` wraps the speech recognition of the browser (`ar-SA`); it is missing in some browsers, and `voiceOn` then says no. When the microphone is refused, it stays off until the page is loaded again. `src/core/said.ts` decides whether a text is the word, and has the tests. `aloud` turns any question into one that is said; `wireSpeech` in `ui/quiz.ts` changes it back when speaking does not work. The server gets only the answer, never sound or text. A call to the companions is `unit: 3` in the input.
+
+## Conversations
+`content/talks.ts` has the people, the lines and the gifts (`TALK` holds the amounts); `core/talks.ts` decides who has a question, what comes next, what an answer counts for and what it brings; `ui/talk.ts` shows it. `saidWhich` in `core/said.ts` finds out which answer was said, from the words that the other answers do not have. In the save `talks` counts how often each was held and `village.spoke` who already gave something; `passMap` empties it.
 
 ## Story
 `content/story.ts` has the scenes as text: who stands where (`"hero -1.2, tomato#2 1.5"`), what stands where, and the lines `[who, Arabic, English, what happens]`. `core/story.ts` reads what happens (`"walk hero 1; wait 0.5; strike hero"`, words in `DOES`) and says which scenes are due. `core/script.ts` makes the pronunciation from the vowel marks, so nobody has to write it. `render/stage.ts` draws a scene on its own canvas with the pictures and drawings of the game; a picture that is missing is left out, and loading waits at most 5 seconds. `ui/film.ts` shows it with the words and ends with "done", "skip" or "cut" (something else needed the screen). `App.watch` plays scenes one after the other.
@@ -73,6 +76,7 @@ A party: the page sends `story` when it starts and stops watching, and the room 
 - **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
 - **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`. Abilities need their effect in `game.ts` and a test.
 - **Scene:** an entry in `SCENES` (`content/story.ts`), short easy Arabic with all vowel marks; a new speaker goes in `ACTORS`. `tests/story.test.ts` checks the words, the cast and what they do.
+- **Conversation:** the end of a person's list in `TALKS`; every last fitting answer needs a gift, never a weapon. `tests/talks.test.ts` checks the Arabic and that each answer can be told apart by voice.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. The order is the order of teaching.
 
 ## Saves

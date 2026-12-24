@@ -1,5 +1,7 @@
-import { plotById, PLOTS } from "../content/village";
+import { plotById } from "../content/village";
 import { lives, villageProps, waits } from "../core/village";
+import { PEOPLE, type PersonId } from "../content/talks";
+import { wantsTalk } from "../core/talks";
 import { SUPPLY } from "../content/supplies";
 import "pixi.js/unsafe-eval";
 import { Application, BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
@@ -122,13 +124,15 @@ export class Scene {
   /** What stands on the places of the camp now. Everyone in a party sees their own village. */
   village() {
     if (this.game.stage) return; for (const v of this.propViews.splice(this.homes < 0 ? this.propViews.length : this.homes)) { v.s.destroy(); v.dark?.destroy(); }
-    this.homes = this.propViews.length; for (const p of villageProps(this.game.profile)) this.prop(p); for (const { id } of PLOTS) this.repaint(id);
+    this.homes = this.propViews.length; for (const p of villageProps(this.game.profile)) this.prop(p); for (const { id } of PEOPLE) this.repaint(id);
   }
   private homes = -1;
   private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
     const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
     const person = (key: string, size: number, text?: string) => { const a = sheet(key), s = new Sprite(a.frames[0]); s.anchor.set(a.ax, a.ay); s.scale.set((size * TALL) / a.tall); box.addChild(s); if (text) { const l = label(text, "#fff3cf", 17); l.y = -size * TALL - 8; box.addChild(l); } return s; };
+    /** Has a question for the player. */
+    const asks = (y: number, x = 0) => { if (this.game.stage || !wantsTalk(this.game.profile, t.type as PersonId)) return; const l = label("؟", "#8fe07a", 34); l.position.set(x, y); box.addChild(l); };
     const paint = () => {
       box.removeChildren().forEach(c => c.destroy({ children: true }));
       if (t.type === "jar") { if (!t.used) box.addChild(this.draw("jar", S.drawJar, 0.85)); }
@@ -138,12 +142,12 @@ export class Scene {
       else if (t.type === "well") box.addChild(this.draw(`well${t.used}`, () => S.drawWell(t.used)));
       else if (t.type === "cage") { box.addChild(this.draw("cage0", () => S.drawCage(false))); person("trader", 1); if (!t.used) box.addChild(this.draw("cage1", () => S.drawCage(true))); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
-      else if (t.type === "trader") person("trader", 1.05, "Trader"); else if (t.type === "cook") person("cook", 1.05, "Cook: words"); else if (t.type === "units") person("u_crossbow", 1, "Companions");
+      else if (t.type === "trader") { person("trader", 1.05, "Trader"); asks(-1.05 * TALL - 30); } else if (t.type === "cook") { person("cook", 1.05, "Cook: words"); asks(-1.05 * TALL - 30); } else if (t.type === "units") person("u_crossbow", 1, "Companions");
       else if (t.type === "farm" || t.type === "wood" || t.type === "school" || t.type === "stable") {
         const p = this.game.profile, plot = plotById(t.type); if (!lives(p, t.type)) { const l = label("Empty place", "#e6d3a8", 15); l.y = -30; box.addChild(l); return; }
-        person("trader", 1, plot.who); if (waits(p, t.type)) { const l = label("!", "#ffe14a", 34); l.y = -TALL - 30; box.addChild(l); }
+        person("trader", 1, plot.who); if (waits(p, t.type)) { const l = label("!", "#ffe14a", 34); l.y = -TALL - 30; box.addChild(l); } else asks(-TALL - 30);
       }
-      else { const l = label({ smith: "Smithy", camp: "Hero tent", travel: "Travel" }[t.type as "smith"], "#fff3cf", 19); l.y = t.type === "travel" ? -190 : -176; l.x = t.type === "travel" ? 0 : t.type === "smith" ? 26 : -26; box.zIndex += 200; box.addChild(l); }
+      else { const l = label({ smith: "Smithy", camp: "Hero tent", travel: "Travel" }[t.type as "smith"], "#fff3cf", 19); l.y = t.type === "travel" ? -190 : -176; l.x = t.type === "travel" ? 0 : t.type === "smith" ? 26 : -26; box.zIndex += 200; box.addChild(l); if (t.type === "smith") asks(l.y - 26, l.x); }
     };
     paint(); this.objects.set(t, { box, paint });
   }

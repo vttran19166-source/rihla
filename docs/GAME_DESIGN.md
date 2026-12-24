@@ -378,13 +378,35 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 271 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
 
 - **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
-- **Words of the gate:** after a map its words and three weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
+- **Words come back on time.** Every word has a day on which it comes back, just before it would be forgotten: 1 day after the first right answer, then 3, 7, 14, 30 and 60 days. Only a right answer on or after that day moves it one step on, so asking a word ten times in a row does not push it away. A mistake brings it back today, and then it starts again with one day. Days change at midnight where the player is. There is no extra task and nothing is lost by staying away: the gate, the school, word chests, sealed finds, the notice board, the ten words in front of a leader and the cook simply ask first what is due, the word nearest to being forgotten before the others. After an answer the game says when the word comes back. Words from before 0.17 have no day until they are answered once; well-known ones then start with up to 7 days. In a party each player gets their own words.
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
-- The **cook** in camp keeps the words, reads them aloud and asks more for scrap.
+- The **cook** in camp keeps the words, reads them aloud and asks more for scrap. Words that are due today stand first, under "Back today".
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
+
+### Conversations in the camp
+Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 18 conversations (`src/content/talks.ts`) of two or three turns. The person says a line in easy Arabic, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.
+
+- **You get what you say.** The answers of the last turn decide what comes, once from each person after every beaten map. After that a conversation can still be held for practice, without a gift.
+
+| Person | Gives |
+|---|---|
+| Smith | Repairs the piece that was named for free; 3 scrap when it is not worn |
+| Trader | The piece of armor that was named, at least Fine |
+| Cook | The potion or meal that was named |
+| Farmer | 6 herbs |
+| Teacher | 2% of a level |
+| Carpenter | 3 scrap |
+| Stable keeper | 10 gold, and 5 more for each level |
+
+- **No weapons.** Whoever asks for a sword hears that swords are out on the road: the smith repairs the own weapon, the trader sells none.
+- **Nothing is lost.** An answer that does not fit gets a friendly reply that shows what it means, and the player tries again. Leaving is always possible.
+- **Help.** The first time a conversation comes, the person's line has its English and the answers have pictures, unless the question itself is about a picture. Later both are gone. "EN" shows all English at any time.
+- **Words.** A fitting answer counts as a right answer for its word when other answers did not fit, at the first go and without "EN". Otherwise the word is only met. An answer that does not fit never counts as a mistake.
+- **Order.** The second conversation of a person comes after 3 beaten maps, the third after 8. The one that was held least comes next.
 
 ### Speaking
 The player says Arabic words aloud at chests, for the pay of the notice board, and for half of the questions of the gate, the school and sealed finds; the rest stays reading, listening and spelling. The picture and the meaning are shown, and until a word was answered right three times also the Arabic. The browser turns speech into text. Vowel marks, hamza and the article make no difference, and in longer words one letter may differ, unless that makes another word of the game. What was not understood is never a mistake, since the browser may have misheard; after two times the player may choose the answer.

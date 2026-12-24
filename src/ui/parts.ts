@@ -5,6 +5,8 @@ import { icon } from "./dom";
 const less = (n: number) => `<em class="${n > 0 ? "up" : "down"}">${n > 0 ? "+" : "−"}${Math.abs(n)}</em>`;
 /** Bars with a name and a number. The part that is won is green, the part that is lost red. */
 export const bars = (list: Gauge[]) => `<div class="bars">${list.map(g => { const was = g.was ?? g.part, low = Math.min(was, g.part), gap = Math.abs(was - g.part); return `<div><span>${g.name}</span><i role="img" aria-label="${Math.round(g.part * 100)} of 100"><u style="width:${100 * low}%"></u>${gap > 0.004 ? `<s class="${g.part > was ? "won" : "lost"}" style="width:${100 * gap}%"></s>` : ""}</i><b>${g.text}${g.more ? less(g.more) : ""}</b></div>`; }).join("")}</div>`;
+/** When a word comes back, in words. */
+export const backText = (days: number | null) => (days === null ? "" : days < 1 ? "Comes back today" : days === 1 ? "Comes back tomorrow" : `Comes back in ${days} days`);
 export type Money = "gold" | "scrap" | "herbs";
 /** Money as a picture and a number. */
 export const coins = (kind: Money, n: number | string) => `<span class="coin ${kind}" aria-label="${n.toLocaleString("en")} ${kind}">${icon(kind)}${n.toLocaleString("en")}</span>`;
