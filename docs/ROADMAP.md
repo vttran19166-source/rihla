@@ -46,6 +46,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - ~~Talking with the people in the camp in Arabic~~ (0.16). **Open:** the Arabic read by a native speaker.
 - Characters in camp with their own story, rescued travelers who come to live in the camp and add something.
 - Regions 6 to 10 (sea coast, snowy mountains, old mines, great market city, the garden itself): 60 maps.
+- ~~A dry oasis next to the camp that is rebuilt with wood, seeds and water, each building with its own words~~ (0.44). **Open:** people who live in the buildings and talk.
 
 ## M6: Endless play
 - Endless Caravan: maps with changing conditions that go on as long as you can. Weekly goals without pressure to log in.

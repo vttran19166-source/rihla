@@ -11,7 +11,7 @@ export const SIGNS: Record<Sign, { name: string; color: string }> = {
   leader: { name: "Leader or captain", color: "#ff2f2f" }, raider: { name: "Raider", color: "#e8553f" }, sack: { name: "Runs away with loot", color: "#ffe14a" }, cage: { name: "Captured traveler", color: "#ffffff" },
   chest: { name: "Chest", color: "#ff9d2e" }, wordchest: { name: "Word chest", color: "#2fc0b6" }, well: { name: "Well", color: "#5fc9ef" }, sign: { name: "Road sign", color: "#c9a6ff" }, keg: { name: "Keg", color: "#8a4a26" }, door: { name: "Locked door", color: "#8fa6c4" }, key: { name: "Key", color: "#ffcf3f" }, keeper: { name: "Gatekeeper", color: "#8fe07a" }, teller: { name: "Treasure keeper", color: "#8fe07a" }, merchant: { name: "Merchant", color: "#ffd35c" }, pick: { name: "One of three chests", color: "#ff9d2e" }, place: { name: "Place", color: "#f08a24" },
 };
-export const PLACES = { smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", farm: "Field", wood: "Workshop", school: "School", stable: "Stable" };
+export const PLACES = { smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", farm: "Field", wood: "Workshop", school: "School", stable: "Stable", spring: "Well", orchard: "Orchard", bakery: "Bakery", guests: "Guest house", shop: "Shop", library: "Library" };
 const placeOf = (type: string) => (PLACES as Partial<Record<string, string>>)[type];
 const LAND: Record<Tile, string> = { 0: "", 1: "#d9b77c", 2: "#f7dfa6", 3: "#4ab2cc", 4: "#a98455", 5: "#c08a50", 6: "#e6dcc6", 7: "#b98a4a", 8: "#c08a50" }, INK = "#2a1a12", SIGHT = 9;
 
@@ -43,7 +43,7 @@ export function drawMap(c: CanvasRenderingContext2D, g: Game, seen: Uint8Array, 
     const [px, py] = at(p); on.add(sign); r *= size; const line = (large && sign === "raider" ? 1.2 : 2.5) * size;
     for (const [rr, fill] of [[r + line, INK], [r, color]] as const) { c.fillStyle = fill; c.beginPath(); if (large && (sign === "gate" || sign === "open" || sign === "door")) c.rect(px - rr, py - rr, rr * 2, rr * 2); else c.arc(px, py, rr, 0, 7); c.fill(); }
   };
-  const things = m.things.filter(t => !t.used && t.type !== "jar" && t.type !== "gatekeep" && known(t));
+  const things = m.things.filter(t => !t.used && t.type !== "jar" && t.type !== "pile" && t.type !== "gatekeep" && known(t));
   const showThings = () => { for (const t of things) { const place = !!placeOf(t.type); dot(t, place ? "place" : t.type === "exit" ? (g.goal.done ? "open" : "gate") : (t.type as Sign), t.type === "exit" ? 8 : 5.5); } };
   // on the large map a crowd of raiders must not hide a chest
   if (!large) showThings();

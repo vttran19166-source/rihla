@@ -71,6 +71,8 @@ Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the 
 ## The camp and items on the ground
 `src/content/village.ts` has the places, prices and missions; `src/core/village.ts` the rules. Who lives in the camp follows from the beaten rescue maps and is never stored; the levels, the harvest, the lessons, the missions and the store are in the save (`village`, `store`). `passMap` runs once after every beaten map. The tiles of the four places are the same for everyone, so a party shares one camp; `villageProps` gives what stands on them, from the player's own save, and the scene draws it locally.
 
+The dry oasis works the same way: `content/oasis.ts` has buildings, prices, words and gifts, `core/oasis.ts` the rules and what stands there (`oasisProps`), `render/oasis.ts` the drawings, `App.raise` the lesson before a level. `profile.goods` holds wood, seeds and water, `profile.oasis` the levels. `placeWood` puts the piles on a finished map and `Game.sow` rolls for goods, both with chance of their own, so everything else on a map stays the same as without them. In a party the room tells what a player found with the event `good`; what the oasis gives after a map (`oasisGives`) is worked out on the page of the player, so the room knows nothing about it.
+
 An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party the bag is on the player's side: `give` sends the item, which waits in `Mirror.giving` until the room says `gave`; without an answer it comes back after 8 seconds. `take` asks for one; the room checks the distance and gives it to the first who asks. `fairItem` cuts impossible values.
 
 ## Speaking
@@ -101,6 +103,7 @@ A party: the page sends `story` when it starts and stops watching, and the room 
 - **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`, or in the colors of `TINTS` in `forge.ts`. What is `late` is found only after Green Oasis. Abilities need their effect in `game.ts` and a test.
 - **Scene:** an entry in `SCENES` (`content/story.ts`), short easy Arabic with all vowel marks; a new speaker goes in `ACTORS`. `tests/story.test.ts` checks the words, the cast and what they do.
 - **Conversation:** the end of a person's list in `TALKS`; every last fitting answer needs a gift, never a weapon. `tests/talks.test.ts` checks the Arabic and that each answer can be told apart by voice.
+- **Building or level of the oasis:** the end of `BUILDINGS`, its place in `TURN` (`core/oasis.ts`), its drawing in `DRAW` (`render/oasis.ts`), its gift in `oasisGives`, its name in `hud.ts` and `atlas.ts`. New words go at the end of `OASIS_LIST`, not in `order.ts`. `tests/oasis.test.ts` checks words, prices and that each place can be reached.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. Also give it a place in `content/order.ts`, the order of teaching; `tests/words.test.ts` checks that every word is there once and that words of one kind stay apart.
 
 ## Saves

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0
+Rebuild the oasis.
+- **South of the camp lies a dry oasis,** with an empty pool, stumps and six places to build: a well, an orchard, a bakery, a guest house, a shop and a library. Each has three levels.
+- **You bring back wood, seeds and water.** Walk into piles of wood on every map, most of them off the main way. Raiders drop seeds. Water comes from wells and jars. Later regions give more.
+- **Each level teaches three words that belong to it,** such as دَلْو (bucket) at the well and فُرْن (oven) at the bakery. While you answer you see the building rise. "Later" costs nothing: you pay only when it stands.
+- **With every level the oasis comes back to life:** the pool fills, the cracked ground turns green, palms and flowers grow.
+- **Every building helps you.** The well gives water after every map, the orchard dates of strength, the bakery some experience with the first map of the day, the guest house gold, the library more scrap for right words at the cook. The shop swaps wood, seeds and water.
+- The first place can be built after one map, the last after ten. The whole oasis takes most of the journey.
+- 41 new words that only the oasis teaches. Afterwards they come back like all others.
+- After a map you see what you found for the oasis, and what it gave you. New window "Oasis", next to the village (C on a keyboard).
+
 ## 0.42.0
 See who is online.
 - **Play together has a new page, Online:** everyone who has the game open right now, with their hero, level, the map they are on, and whether they play in a party.
