@@ -22,6 +22,8 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **The bag** shows what was found on the first screen of a phone. The hero and the nine worn places are a strip above it; the number of the power opens strengths and sets there, and on wider screens they are always open. **The first hero** is chosen from all five at once; the bars belong to the one that was tapped, and a button starts.
 
+**One style** (top of `src/styles/main.css`): seven text sizes, `--s1` (14 px) to `--s7`, and `--s8` for the name of the game; four corners, `--r1` to `--r4`, besides circles; one list of named colours. New windows use these names and no new values; `tests/style.test.ts` checks it. Text has a contrast of at least 4.5 to 1, large text and symbols 3 to 1. What cannot be used is sand-brown with dark text, not see-through. An empty star is an outline. What is tapped gives way a little; with "reduce motion" on the device nothing in the windows moves.
+
 **Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
 
 ## On top of the world

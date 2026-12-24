@@ -150,7 +150,7 @@ export class Hud {
   private speak(dt: number) {
     this.notices.step(dt); const touch = isTouch(), wait = touch && !!this.notices.now, box = $("#toasts", this.root); this.root.classList.toggle("speaking", !!this.notices.now); if (wait) return;
     for (const e of [...box.children] as HTMLElement[]) { const left = Number(e.dataset.left) - dt; e.dataset.left = String(left); if (left <= 0) e.remove(); }
-    while (this.waiting.length && box.children.length < (touch ? 2 : 3)) { const { html, color } = this.waiting.shift()!, e = document.createElement("div"); e.innerHTML = html; const time = readTime(e.textContent!.length, 2.4, 5.5); e.dataset.left = String(time); e.style.animationDuration = `${time}s`; if (color) e.style.borderColor = color; box.append(e); }
+    while (this.waiting.length && box.children.length < (touch ? 2 : 3)) { const { html, color } = this.waiting.shift()!, e = document.createElement("div"); e.innerHTML = html.startsWith("<img") ? html.replace(/^(<img[^>]*>)([^]*)$/, "$1<span>$2</span>") : `<span>${html}</span>`; const time = readTime(e.textContent!.length, 2.4, 5.5); e.dataset.left = String(time); e.style.animationDuration = `${time}s`; if (color) e.style.borderColor = color; box.append(e); }
   }
   /** A word from a road sign, for as long as it takes to read. */
   word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }

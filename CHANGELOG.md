@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0
+One style everywhere.
+- **Easier to read.** Stars, prices and what you cannot use yet stand out better from their background, and small text is a little larger in many places. Locked scenes and full-bag buttons were hard to read before.
+- **Everything looks like one game:** the windows, the story, the lessons, the end of a map and signing in now share the same text sizes, corners and colours.
+- **The green arrow for better items** is easy to see now, on its own dark badge. In the bag it was hidden behind the level number.
+- **Buttons give way when you press them.** When your device is set to reduce motion, nothing in the windows moves.
+- **Messages about finds** no longer break into two columns in narrow windows.
+
 ## 0.32.0
 Your finds and your heroes at a glance.
 - **The bag shows your items first.** On a phone about 25 of them are on the first screen; before, there were none until you scrolled. Your hero and what you wear are a strip above them. Tap the number of your power for your strengths and sets.
