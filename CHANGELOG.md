@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.2
+- **A page that finds a journey on a device:** `/find.html` shows the copies this browser still has, without starting the game, and can put one back into your account.
+- Going back to an earlier journey says why when Cloudflare refuses it.
+
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
 - **Go back to an earlier journey.** Under Account in the menu you can look at your account at a time up to 29 days ago, and keep that or return.
