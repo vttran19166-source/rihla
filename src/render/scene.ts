@@ -24,6 +24,7 @@ import { drawIcon, pieceOf } from "./armor";
 import { HeroFigure } from "./herofigure";
 import { loadItemArt } from "./itemart";
 import { HEIGHT, loadHeads } from "./rig";
+import { hueById } from "../content/riddles";
 import { pictureOfFoe, picturesFor } from "./pictures";
 import { artUrl, loadSheet, sheet, type Sheet } from "./art";
 import { Effects } from "./fx";
@@ -168,11 +169,11 @@ export class Scene {
   private homes = -1;
   private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; /** By day a lamp must not wash out who fights beside it. */ l.alpha = this.night() ? 1 : 0.45; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
-    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
+    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, pick: 38, keeper: 32, teller: 32, merchant: 34, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
     const person = (key: string, size: number, text?: string) => { const a = sheet(key), s = new Sprite(a.frames[0]); s.anchor.set(a.ax, a.ay); s.scale.set((size * TALL) / a.tall); box.addChild(s); if (text) { const l = label(text, "#fff3cf", 17); l.y = -size * TALL - 8; box.addChild(l); } return s; };
     /** Has a question for the player. */
     const asks = (y: number, x = 0) => { if (this.game.stage || !wantsTalk(this.game.profile, t.type as PersonId)) return; const l = label("؟", "#8fe07a", 34); l.position.set(x, y); box.addChild(l); };
-    const cast = ["jar", "keg", "chest", "wordchest", "sign", "well", "cage", "exit", "key", "trader", "cook", "units"].includes(t.type) ? this.lay(new Sprite(), box) : null; if (cast) this.shadows.addChild(cast);
+    const cast = ["jar", "keg", "chest", "wordchest", "sign", "well", "cage", "exit", "key", "keeper", "teller", "pick", "merchant", "trader", "cook", "units"].includes(t.type) ? this.lay(new Sprite(), box) : null; if (cast) this.shadows.addChild(cast);
     const paint = () => {
       draw(); const s = box.children[0]; if (!cast) return; cast.visible = s instanceof Sprite; if (s instanceof Sprite) { cast.texture = s.texture; cast.anchor.copyFrom(s.anchor); this.throwOf(cast, box.x, box.y, Math.abs(s.scale.y), 1, 0, 0); }
     };
@@ -186,6 +187,10 @@ export class Scene {
       else if (t.type === "cage") { box.addChild(this.draw("cage0", () => S.drawCage(false))); person("trader", 1); if (!t.used) box.addChild(this.draw("cage1", () => S.drawCage(true))); }
       else if (t.type === "key") { if (!t.used) box.addChild(this.draw(`key${t.lock}`, () => S.drawKey(t.lock === "gold"), 0.9)); }
       else if (t.type === "door") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`door${t.lock}${t.alongX}${wide}${t.used}`, () => S.drawDoor(t.lock === "gold", !!t.alongX, wide, t.used))); }
+      else if (t.type === "gatekeep") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`gatekeep${t.alongX}${wide}${t.used}`, () => S.drawDoor("keeper", !!t.alongX, wide, t.used))); }
+      else if (t.type === "pick") { const h = hueById(t.pick!.hue); box.addChild(this.draw(`pick${h.id}${t.used}`, () => S.drawPick(h.wood, h.shade, t.used), t.pick!.big ? 1.12 : 0.72)); }
+      else if (t.type === "keeper" || t.type === "teller") { person(t.type === "keeper" ? "u_crossbow" : "u_falconer", 1.05, t.type === "keeper" ? "Gatekeeper" : "Treasure keeper"); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30; box.addChild(l); } }
+      else if (t.type === "merchant") { person("trader", 1.05, "Merchant"); const l = label("؟", "#ffd35c", 34); l.y = -1.05 * TALL - 30; box.addChild(l); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
       else if (t.type === "trader") { person("trader", 1.05, "Trader"); asks(-1.05 * TALL - 30); } else if (t.type === "cook") { person("cook", 1.05, "Cook: words"); asks(-1.05 * TALL - 30); } else if (t.type === "units") person("u_crossbow", 1, "Companions");
       else if (t.type === "farm" || t.type === "wood" || t.type === "school" || t.type === "stable") {

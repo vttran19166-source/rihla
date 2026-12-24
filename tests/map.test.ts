@@ -1,3 +1,4 @@
+import { openGate } from "../src/core/keepers";
 import { describe, expect, it } from "vitest";
 import { ACTS, STAGES } from "../src/content/acts";
 import { FOES } from "../src/content/foes";
@@ -34,7 +35,7 @@ describe("maps", () => {
   it("a door closes the way, and its key can always be found on this side", () => {
     let iron = 0, gold = 0;
     for (const s of STAGES) for (let seed = 0; seed < 12; seed++) {
-      const m = buildMap(s, seed * 131 + 7), doors = m.things.filter(t => t.type === "door"), where = `${s.name} ${seed}`; if (!s.index || s.goal === "waves") expect(doors, where).toHaveLength(0);
+      const m = buildMap(s, seed * 131 + 7), doors = m.things.filter(t => t.type === "door"), where = `${s.name} ${seed}`; openGate(m); if (!s.index || s.goal === "waves") expect(doors, where).toHaveLength(0);
       for (const d of doors) if (d.lock === "iron") { iron++; expect(reach(m)(m.exit.x, m.exit.y), where).toBe(false); } else { gold++; const v = m.rooms.find(q => q.role === "vault")!; expect(reach(m)(v.x, v.y), where).toBe(false); }
       // whoever opens each door as soon as its key is in reach gets everywhere
       for (let left = doors.length; left > 0; left--) { const ok = reach(m), d = doors.find(d => !d.used && m.things.some(k => k.type === "key" && k.lock === d.lock && ok(k.x, k.y))); if (!d) throw new Error(`a key is out of reach: ${where}`); d.used = true; unlock(m, d); }
@@ -43,7 +44,7 @@ describe("maps", () => {
     expect(iron).toBeGreaterThan(150); expect(gold).toBeGreaterThan(120);
   }, 20_000);
   it("a door asks for its key, and stays open", () => {
-    const g = empty(4), d = g.map.things.find(t => t.type === "door" && t.lock === "iron")!, k = g.map.things.find(t => t.type === "key" && t.lock === "iron")!, say = () => g.events.splice(0).flatMap(e => (e.k === "say" ? [e.text] : [])).join(), idle = () => g.step(1 / 60, noInput());
+    const g = empty(4); openGate(g.map); const d = g.map.things.find(t => t.type === "door" && t.lock === "iron")!, k = g.map.things.find(t => t.type === "key" && t.lock === "iron")!, say = () => g.events.splice(0).flatMap(e => (e.k === "say" ? [e.text] : [])).join(), idle = () => g.step(1 / 60, noInput());
     const side = d.alongX ? { x: d.x - 1, y: d.y } : { x: d.x, y: d.y - 1 }; Object.assign(g.hero, side); g.use(); expect(d.used).toBe(false); expect(say()).toContain("locked");
     Object.assign(g.hero, { x: k.x, y: k.y }); idle(); expect(k.used).toBe(true); expect(say()).toContain("iron key"); expect(g.hasKey("iron")).toBe(true); expect(g.hasKey("gold")).toBe(false);
     Object.assign(g.hero, side); g.use(); expect(d.used).toBe(true); expect(g.hasKey("iron")).toBe(false); expect(reach(g.map)(g.map.exit.x, g.map.exit.y)).toBe(true);

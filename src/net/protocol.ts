@@ -14,7 +14,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 21;
+export const PROTOCOL = 22;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -28,7 +28,7 @@ export const cleanName = (x: unknown) => (typeof x === "string" ? x : "").normal
 /** n: count of steps on the screen of the player. foe: whom the hero was told to attack. */
 export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; /** Gadget 0 to 2, or -1. */ g: number; /** Loads special arrows: 0 plain, 1 and up a kind, or -1. */ w: number; u: number; aim: [number, number] | null; foe: number }
 export type ToServer =
-  | InputMessage | { k: "hello"; v: number; name: string; key: string; /** Number of the last finds that arrived on this page, or -1 for a page that was just opened. */ got: number; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string }
+  | InputMessage | { k: "hello"; v: number; name: string; key: string; /** Number of the last finds that arrived on this page, or -1 for a page that was just opened. */ got: number; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string } | /** Questions of the gatekeeper that are left. */ { k: "learn"; n: number }
   | { k: "go"; stage: number | null; tier: number; tw: TwistId[] } | /** Answers the leader who asks. */ { k: "tell"; n: number } | /** The host stops the journey, or says no to a suggestion. */ { k: "wait" } | /** The host takes suggestion n. */ { k: "agree"; n: number } | /** The host makes someone else the host. */ { k: "host"; id: number } | /** Watches a scene of the story, or is back. */ { k: "story"; on: boolean } | /** Words of the gate that this player still has to answer. */ { k: "words"; n: number } | { k: "ping"; c: number; /** Touched or pressed something since the last one. */ a: boolean; got: number } | /** Puts an item on the ground for anyone. */ { k: "give"; item: Item } | { k: "take"; id: number };
 const isNum = (x: unknown, most: number): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= most;
 const whole = (x: unknown, least: number, most: number, or: number) => (isNum(x, 1e12) && x >= least && x <= most ? Math.floor(x) : or);
@@ -49,6 +49,7 @@ export function readMessage(raw: unknown): ToServer | null {
     case "use": case "wait": return { k: m.k };
     case "tell": return { k: "tell", n: whole(m.n, 0, 7, 7) };
     case "word": return { k: "word", a: typeof m.a === "string" ? m.a.slice(0, 60) : "" };
+    case "learn": return { k: "learn", n: whole(m.n, 0, 9, 9) };
     case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 999, 0), tier: whole(m.tier, 0, 2, 0), tw: readTwists(m.tw) };
     case "story": return { k: "story", on: m.on === true };
     case "words": return { k: "words", n: whole(m.n, 0, 99, 0) };
@@ -95,7 +96,7 @@ export type ToClient =
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
-export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars", "hunt", "ready", "learn"]);
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "lesson", "tell", "picked", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars", "hunt", "ready", "learn"]);
 /** What a player keeps. It is sent again when the connection broke before it arrived. */
 export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars", "hunt"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];

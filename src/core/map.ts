@@ -2,6 +2,8 @@ import { PLOTS } from "../content/village";
 import { PLOT_AT } from "./village";
 import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
 import { BOSSES, TRAITS, type Trait } from "../content/foes";
+import { placeKeepers } from "./keepers";
+import type { Pick as Riddle } from "../content/riddles";
 import { castOf, group, heftOf, runner } from "./packs";
 import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
 
@@ -11,11 +13,11 @@ export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable"; used: boolean; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable" | /** The gatekeeper and his gate. */ "keeper" | "gatekeep" | /** The treasure keeper and his three chests. */ "teller" | "pick" | /** Sells good things, and likes to bargain. */ "merchant"; used: boolean; pick?: Riddle; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
 /** iron: a gate across the main way. gold: the door of a treasure room. */
 export type Lock = "iron" | "gold";
-/** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes. */
-export type Role = "start" | "way" | "rest" | "goal" | "hall" | "treasure" | "vault" | "den" | "store" | "trap";
+/** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes, riddle the treasure keeper with his three chests (core/keepers.ts). */
+export type Role = "start" | "way" | "rest" | "goal" | "hall" | "treasure" | "vault" | "den" | "store" | "trap" | "riddle";
 export interface Room extends Spot { r: number; role: Role; /** The room one comes from, by number; -1 for the start. */ from: number; /** The room of the main way that this one hangs on. */ root: number }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: Room[]; /** Rooms on the main way; they come first in the list. */ mains: number; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
@@ -145,7 +147,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   }
   fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
   for (const d of doors) lockUp(map, rooms[rooms[d.behind]!.from]!, rooms[d.behind]!, rooms[d.key]!, d.lock);
-  return map;
+  placeKeepers(map, stage, seed); return map;
 }
 /** True when the walkable tiles around a small box are joined to each other close by. */
 function ringed(m: GameMap, x1: number, y1: number, x2: number, y2: number): boolean {

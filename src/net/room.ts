@@ -78,6 +78,7 @@ export class Room {
       case "use": if (!this.game.finished) { this.game.me = p; if (!p.away && !p.hero.dead) this.game.use(); } break;
       case "tell": this.game.me = p; if (!p.away) this.game.sayTo(m.n); break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
+      case "learn": this.game.me = p; if (!this.game.finished) this.game.learn(m.n); break;
       case "gear": this.dress(seat, m.me); this.party(); break;
       case "go": {
         const s = m.stage === null ? null : STAGES[m.stage]; if (s === undefined || (s === null && !this.game.stage) || (s && !isOpen(seat.profile, s.index, m.tier))) break;

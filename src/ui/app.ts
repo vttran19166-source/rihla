@@ -17,7 +17,7 @@ import { heroById, HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
 import { Game, noInput, type GameEvent, type Word } from "../core/game";
 import { nameOf, oddsOf, type Item } from "../core/items";
-import { heroOf, newProfile, mustLearn, tooLow, unseal, wearItem, type Profile } from "../core/profile";
+import { buyItem, heroOf, newProfile, mustLearn, tooLow, unseal, wearItem, type Profile } from "../core/profile";
 import { bountyDone, fillBoard, track } from "../core/bounties";
 import { SUPPLY } from "../content/supplies";
 import { account, ALONE } from "../platform/account";
@@ -48,6 +48,12 @@ import { aloud, type Question, lessonOf, skillOf, meet, answered, sealOf, sealWo
 import { runTalk } from "./talk";
 import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
+import { costOf, openMarket, type Market } from "../core/market";
+import { runMarket } from "./market";
+import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
+import { nextRule } from "../core/grammar";
+import { clueOf, picksOf } from "../core/keepers";
+import { hueById } from "../content/riddles";
 import { Party } from "./party";
 import { Film } from "./film";
 import { loadTest, saveTest, TestTools } from "./test";
@@ -306,7 +312,7 @@ export class App {
     if (e.k === "tool") play(TOOL_SOUND[e.id] ?? "skill"); else if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail", "pick", "ram", "greatbow"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : e.rarity === 3 ? "epic" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
   }
   private tell(e: GameEvent, g: Game) {
-    if (e.k === "word") this.film?.cut();
+    if (e.k === "word" || e.k === "lesson") this.film?.cut();
     switch (e.k) {
       case "loot": if (e.gift) { this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level} · in your bag`, rarityColor(e.item.rarity)); store(this.profile); break; } this.loot.push(findOf(e.item)); if (e.where === "bag") this.offer(e.item); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level}${e.where === "scrap" ? (this.profile.bag.length >= this.profile.bagSize ? " (bag full, scrapped)" : " (scrapped)") : this.profile.bag.length > this.profile.bagSize ? " (kept, but your bag is full)" : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
       case "sign": { const w = this.lesson[e.n % this.lesson.length]; if (!w) break; meet(this.profile, w); this.hud.word(wordCard(w)); speak(w.ar); break; }
@@ -325,7 +331,11 @@ export class App {
       case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8ff08a"); break;
       case "learn": { const w = wordOf(e.ar); if (w) { answered(this.profile, w, true); store(this.profile); } break; }
       case "told": if (!e.right) { this.hud.lure.slip(e.n); if (e.p === undefined || e.p === g.me.id) buzz(90); } break; case "lure": if (e.what === "ask") speak(e.text); else if (e.what === "wrong" || e.what === "not") { speak(e.text); if (e.what === "not") this.hud.toast("That was another pit. He is stronger now!", "#ff9d86"); } else if (e.what === "fall") { this.slow = g.shared ? 0 : 0.5; buzz(140); } break;
-      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break; case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
+      case "place": if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } if (e.type === "merchant") { this.marketAt(g); break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break;
+      case "lesson": this.lessonAt(g); break;
+      case "passed": this.hud.banner("The gate is open", "You can read the rule again at the top", "", "تَفَضَّلْ!"); play("win"); break;
+      case "tell": { const c = clueOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: TELLER.name, art: TELLER.art, lines: [[c.ar, c.en]], hide: true }); speak(c.ar); if (e.first && e.p !== undefined) play("open"); break; }
+      case "picked": { const r = picksOf(g.map).find(t => t.pick.right)!, h = hueById(r.pick.hue); this.hud.untell(TELLER.name); if (e.right) this.hud.banner("The right chest!", "You understood him", "#ffd35c", "أَحْسَنْتَ!"); else this.hud.toast(`Not this one. It was the ${h.en} chest: <bdi lang="ar">${h.ar}</bdi>`, "#ff9d86"); play(e.right ? "win" : "no"); break; } case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
     }
   }
   /** The word chest: a right answer opens the best chest of the map. */
@@ -337,6 +347,21 @@ export class App {
       play(right ? "win" : "no"); speak(e.word.ar); given(`<h2>${right ? "Right!" : "Not quite"}</h2>${questionView(q, ar)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button>`);
       $("#go", this.screen).onclick = () => { this.closeModal(); if (!right) answered(this.profile, e.word, right); g.answer(ar); store(this.profile); }; $("#go", this.screen).focus();
     });
+  }
+  /** The gatekeeper: he explains a rule and asks about it. With friends his gate opens when everyone is done. */
+  private lessonAt(g: Game) {
+    if (this.over || this.game !== g) return; const rule = nextRule(this.profile), end = () => { store(this.profile); this.hud.tell({ who: KEEPER.name, art: KEEPER.art, lines: rule.shows.map(s => [s.ar, s.en]), note: `<div class="rule">${ruleText(rule)}</div>` }, false); };
+    this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
+    runKeeper(this.screen, this.profile, { rule, shared: g.shared, left: n => { store(this.profile); g.learn(n); }, done: () => { end(); if (g.shared) { this.still = this.still.filter(id => id !== g.me.id); this.waitFor(this.still, g); } else this.closeModal(); g.learn(0); }, later: () => { this.closeModal(); g.learn(-1); } }); if (g.shared) this.waitFor(this.still.length ? this.still : [g.me.id], g);
+  }
+  private markets = new WeakMap<object, Market>();
+  /** The merchant on a map. Every player finds goods of their own, and what was agreed stays until the map ends. */
+  private marketAt(g: Game) {
+    if (this.modal || this.over || this.busy) return; const h = heroOf(this.profile); let m = this.markets.get(g.map); if (!m) this.markets.set(g.map, (m = openMarket(Math.max(1, Math.min(h.level, g.level)), h.id, g.stage!.level, Math.random))); this.panels.market1 = m;
+    this.panels.onBargain = d => {
+      this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); const back = () => { this.closeModal(); this.openPanel("market"); };
+      runMarket(this.screen, this.profile, m, d, { close: back, buy: () => { if (d.sold || !buyItem(this.profile, d.item, costOf(m, d))) return false; d.sold = true; this.panels.onChange(); return true; } });
+    }; this.openPanel("market");
   }
   /** With friends every player answers a word, and the chest opens when all are right. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {
