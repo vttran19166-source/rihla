@@ -51,6 +51,7 @@ import { heroView } from "../render/rig";
 import { rarityColor } from "../render/shapes";
 import { backText, bars, coins, pips, price, tabs, type Money } from "./parts";
 import { $, esc, icon } from "./dom";
+import { emblem, tint } from "./icons";
 
 /** Where a type of weapon is found, in words. */
 const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
@@ -174,9 +175,9 @@ export class Panels {
     const h = heroOf(this.profile()), k = heroById(h.id), free = pointsFree(h), power = (s: (typeof k.skills)[number]) => s.mult * skillPower(h, s.id), most = Math.max(...k.skills.map(power)), long = Math.max(...k.skills.map(s => s.cooldown)), dear = Math.max(...k.skills.map(s => s.cost));
     return `<div class="purse"><b>${free}</b><span>${free === 1 ? "point" : "points"} to spend</span>${pointsSpent(h) ? "<button data-reset>Take all back</button>" : ""}</div><div class="list">${k.skills.map(s => {
       const r = h.ranks[s.id] ?? 0, locked = h.level < s.unlock, used = h.practice[s.id] ?? 0, n = practiceOf(h, s.id), from = n ? BALANCE.practice[n - 1]! : 0, to = BALANCE.practice[n], wait = Math.round(skillWait(h, s) * 10) / 10, open = !this.folded(s.id);
-      return `<div class="sk skill1 ${locked ? "locked" : ""}"><button class="open" data-fold="${s.id}" aria-expanded="${open}"><span class="ic">${icon(s.id)}</span><span><b>${s.name}</b>${locked ? `<small>Opens at level ${s.unlock}</small>` : pips(r, RANK_MAX, "rank ")}</span></button>${locked ? "" : `<button class="plus ${free && r < RANK_MAX ? "main" : ""}" data-skill="${s.id}" ${!free || r >= RANK_MAX ? "disabled" : ""} aria-label="Raise ${s.name}">+</button>`}
+      return `<div class="sk skill1 ${locked ? "locked" : ""}"><button class="open" data-fold="${s.id}" aria-expanded="${open}"><span class="ic" ${tint(s.id)}>${emblem(s.id)}</span><span><b>${s.name}</b>${locked ? `<small>Opens at level ${s.unlock}</small>` : pips(r, RANK_MAX, "rank ")}</span></button>${locked ? "" : `<button class="plus ${free && r < RANK_MAX ? "main" : ""}" data-skill="${s.id}" ${!free || r >= RANK_MAX ? "disabled" : ""} aria-label="Raise ${s.name}">+</button>`}
         ${open ? `<div class="deep">${s.ar ? `<p><bdi lang="ar">${s.ar}</bdi></p>` : ""}<p>${s.info}.</p>${bars([...(s.mult ? [{ name: "Damage", text: `${Math.round(power(s) * 100)}%`, part: power(s) / most }] : []), { name: "Stamina", text: String(s.cost), part: s.cost / dear }, { name: "Wait", text: `${wait} s`, part: wait / long }, { name: "Practice", text: to ? `${used}/${to}` : "Mastered", part: to ? (used - from) / (to - from) : 1 }])}</div>` : ""}</div>`; }).join("")}</div>
-      <h3>Talents</h3><div class="talents">${TALENTS.map(t => { const r = h.talents[t.id] ?? 0; return `<div class="sk"><div><b>${t.name}</b><p>${t.info(Math.max(1, r))}</p>${pips(r, RANK_MAX, "rank ")}</div><button class="plus" data-talent="${t.id}" ${!free || r >= RANK_MAX ? "disabled" : ""} aria-label="Raise ${t.name}">+</button></div>`; }).join("")}</div>`;
+      <h3>Talents</h3><div class="talents">${TALENTS.map(t => { const r = h.talents[t.id] ?? 0; return `<div class="sk"><span class="ic" ${tint(t.id)}>${emblem(t.id)}</span><div><b>${t.name}</b><p>${t.info(Math.max(1, r))}</p>${pips(r, RANK_MAX, "rank ")}</div><button class="plus" data-talent="${t.id}" ${!free || r >= RANK_MAX ? "disabled" : ""} aria-label="Raise ${t.name}">+</button></div>`; }).join("")}</div>`;
   }
   private smith(): string {
     const p = this.profile(), h = heroOf(p), i = this.chosen, c = i ? upgradeCost(i) : null, worn = SLOTS.flatMap(s => (h.worn[s] ? [h.worn[s]!] : [])), free = craftFree(h);

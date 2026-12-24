@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0
+Icons you can recognise at a glance.
+- **Every ability has a coloured picture** in place of white lines, each on a colour of its own: all twenty abilities of the five classes, in the Skills window and on the buttons in a fight.
+- **The six talents have pictures too.** They had none.
+- **The menu buttons** for bag, skills, companions and playing together are coloured in the same style.
+
 ## 0.31.0
 Winning feels like winning, and good finds are easy to use.
 - **The end of a map is a small moment.** Your XP fills the bar, level by level, and then your finds appear one after the other, the rarest last. One tap shows everything at once, and the buttons work from the start. Before, the XP was not shown at all.
