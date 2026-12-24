@@ -198,6 +198,15 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
+## Story
+The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
+
+**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. The pronunciation and English are below it until the player hides them with "EN". A device with an Arabic voice reads the line aloud when the sound is on.
+
+**The player decides.** A line stays until the player taps. "Skip" ends the scenes that wait, and they count as seen. Each scene plays once by itself: not on a second try, and not when "Play new scenes by themselves" is off. The Story window shows all scenes the road has led to. A save from before the story has every scene of its maps there.
+
+**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most two minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
+
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:
 

@@ -57,6 +57,11 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 ## Speaking
 `src/platform/voice.ts` wraps the speech recognition of the browser (`ar-SA`); it is missing in some browsers, and `voiceOn` then says no. When the microphone is refused, it stays off until the page is loaded again. `src/core/said.ts` decides whether a text is the word, and has the tests. `aloud` turns any question into one that is said; `wireSpeech` in `ui/quiz.ts` changes it back when speaking does not work. The server gets only the answer, never sound or text. A call to the companions is `unit: 3` in the input.
 
+## Story
+`content/story.ts` has the scenes as text: who stands where (`"hero -1.2, tomato#2 1.5"`), what stands where, and the lines `[who, Arabic, English, what happens]`. `core/story.ts` reads what happens (`"walk hero 1; wait 0.5; strike hero"`, words in `DOES`) and says which scenes are due. `core/script.ts` makes the pronunciation from the vowel marks, so nobody has to write it. `render/stage.ts` draws a scene on its own canvas with the pictures and drawings of the game; a picture that is missing is left out, and loading waits at most 5 seconds. `ui/film.ts` shows it with the words and ends with "done", "skip" or "cut" (something else needed the screen). `App.watch` plays scenes one after the other.
+
+A party: the page sends `story` when it starts and stops watching, and the room keeps that hero safe (`TIMES.story`).
+
 ## Adding things
 - **Gadget:** `GADGETS` and `TOOL`, its effect in `Game.useTool`, an icon with its id in `ui/dom.ts`. **Craft:** `CRAFTS` at the end of its kind, its effect where `sheet.craft` is read. **Twist:** `TWISTS`, its effect through `twist(id)`. The tests in `tests/dungeon.test.ts` go through all of them.
 - **Map:** a line in `ACTS` (`content/acts.ts`) with its `mood`: surroundings, shapes of rooms, places, weather, light. New kind of place: `setPiece` in `core/map.ts`; new thing in it: `Prop`, `PLACES` and `SHADOWS` in `render/shapes.ts`. New kind of goal: `GOAL_TEXT`, `Game.stepGoal`/`progress`, `map.ts` `fill`.
@@ -67,6 +72,7 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 - **Companion:** the end of `UNITS`, picture through `import-art.py`; a new ability in `core/allies.ts`.
 - **Armor style:** the end of `STYLES`, names in `BASES`, shapes in `armor.ts`; see ART_GUIDE.
 - **Extra value or ability:** `AFFIXES` / `POWERS`; with `unique` it is a named legendary item (at least one for each weapon type, exactly one for each other place); a weapon without a picture in the sheet is drawn by `ownWeapon` in `armor.ts`. Abilities need their effect in `game.ts` and a test.
+- **Scene:** an entry in `SCENES` (`content/story.ts`), short easy Arabic with all vowel marks; a new speaker goes in `ACTORS`. `tests/story.test.ts` checks the words, the cast and what they do.
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. The order is the order of teaching.
 
 ## Saves
