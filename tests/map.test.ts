@@ -1,14 +1,18 @@
 import { openGate } from "../src/core/keepers";
 import { describe, expect, it } from "vitest";
-import { ACTS, STAGES } from "../src/content/acts";
+import { ACTS, roomier, STAGES } from "../src/content/acts";
 import { FOES } from "../src/content/foes";
 import { buildCamp, buildMap, flood, tileAt, unlock, walkable, type GameMap } from "../src/core/map";
-import { noInput } from "../src/core/game";
+import { Game, noInput } from "../src/core/game";
+import type { TwistId } from "../src/content/twists";
 import { empty, opened } from "./helpers";
 import { aimOf, look } from "../src/render/atlas";
 import ART from "../src/content/art.json";
 
 const reach = (m: GameMap) => { const d = flood(m, m.start); return (x: number, y: number) => d[Math.floor(y) * m.width + Math.floor(x)]! >= 0; };
+/** The maps in turn as they are without stars, with 4 and with 8. */
+const starred = (s: (typeof STAGES)[number], seed: number) => roomier(s, [0, 4, 8][seed % 3]!);
+
 describe("maps", () => {
   it("has five regions of six maps, and every raider and leader has a picture", () => {
     expect(STAGES).toHaveLength(30); expect(new Set(STAGES.map(s => s.id)).size).toBe(30);
@@ -16,7 +20,7 @@ describe("maps", () => {
   });
   it.each(ACTS.map((a, i) => [a.name, i] as const))("everything on 1200 random maps can be reached: %s", (_, act) => {
     for (const s of STAGES.filter(s => s.act === act)) for (let seed = 0; seed < 40; seed++) {
-      const m = opened(buildMap(s, seed * 977 + s.index)), ok = reach(m), where = `${s.name} ${seed}`;
+      const m = opened(buildMap(starred(s, seed), seed * 977 + s.index)), ok = reach(m), where = `${s.name} ${seed}`;
       expect(walkable(tileAt(m, m.start.x, m.start.y)), where).toBe(true);
       if (![m.exit, m.arena, ...m.things, ...m.foes].every(t => ok(t.x, t.y))) throw new Error(`cannot be reached: ${where}`);
       const n = (t: string) => m.things.filter(x => x.type === t).length; expect(n("exit"), where).toBe(1); if (s.goal === "rescue") expect(n("cage"), where).toBe(3); if (s.goal === "hunt") expect(m.foes.filter(f => f.captain).length, where).toBe(3); if (s.goal === "boss") expect(m.foes.filter(f => f.boss).length, where).toBe(1);
@@ -26,16 +30,20 @@ describe("maps", () => {
   it("everyone in the camp can be reached", () => { const m = buildCamp(), ok = reach(m); for (const t of m.things) expect(ok(t.x, t.y), t.type).toBe(true); });
   it("a map is a dungeon: rooms that do not touch, branches, and dead ends off the main way", () => {
     for (const s of STAGES) for (let seed = 0; seed < 6; seed++) {
-      const m = buildMap(s, seed * 71 + 3), { rooms, mains } = m, inner = new Set(rooms.map(q => q.from)), ends = rooms.filter((_, i) => i >= mains && !inner.has(i)), where = `${s.name} ${seed}`;
+      const m = buildMap(starred(s, seed), seed * 71 + 3), { rooms, mains } = m, inner = new Set(rooms.map(q => q.from)), ends = rooms.filter((_, i) => i >= mains && !inner.has(i)), where = `${s.name} ${seed}`;
       expect(rooms.length, where).toBeGreaterThanOrEqual(s.goal === "waves" ? 7 : 13); expect(ends.length, where).toBeGreaterThanOrEqual(s.goal === "waves" ? 1 : 2);
       expect(rooms.slice(mains).every((q, i) => q.root < mains - 1 && q.from < mains + i), where).toBe(true); expect(rooms[mains - 1]!.role).toBe("goal"); expect(rooms[0]!.role).toBe("start");
       for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) expect(Math.hypot(rooms[i]!.x - rooms[j]!.x, rooms[i]!.y - rooms[j]!.y), where).toBeGreaterThan(rooms[i]!.r + rooms[j]!.r);
     }
   });
+  it("a challenge of 4 stars brings more rooms, 8 stars more again, fewer stars none", () => {
+    for (const s of STAGES) { const rooms = (stars: number) => buildMap(roomier(s, stars), 9).rooms.length, [none, three, four, seven, eight] = [0, 3, 4, 7, 8].map(rooms) as [number, number, number, number, number]; expect(three, s.name).toBe(none); expect(four, s.name).toBeGreaterThan(none); expect(seven, s.name).toBe(four); expect(eight, s.name).toBeGreaterThan(four); expect(eight, s.name).toBeLessThan(none * 1.5); }
+    const played = (twists: TwistId[]) => new Game(STAGES[1]!, null, 0, 9, false, undefined, twists).map.rooms.length; expect(played(["named", "traps", "dry", "tired"])).toBe(buildMap(roomier(STAGES[1]!, 4), 9).rooms.length); expect(played(["dry"])).toBe(buildMap(STAGES[1]!, 9).rooms.length);
+  });
   it("a door closes the way, and its key can always be found on this side", () => {
     let iron = 0, gold = 0;
     for (const s of STAGES) for (let seed = 0; seed < 12; seed++) {
-      const m = buildMap(s, seed * 131 + 7), doors = m.things.filter(t => t.type === "door"), where = `${s.name} ${seed}`; openGate(m); if (!s.index || s.goal === "waves") expect(doors, where).toHaveLength(0);
+      const m = buildMap(starred(s, seed), seed * 131 + 7), doors = m.things.filter(t => t.type === "door"), where = `${s.name} ${seed}`; openGate(m); if (!s.index || s.goal === "waves") expect(doors, where).toHaveLength(0);
       for (const d of doors) if (d.lock === "iron") { iron++; expect(reach(m)(m.exit.x, m.exit.y), where).toBe(false); } else { gold++; const v = m.rooms.find(q => q.role === "vault")!; expect(reach(m)(v.x, v.y), where).toBe(false); }
       // whoever opens each door as soon as its key is in reach gets everywhere
       for (let left = doors.length; left > 0; left--) { const ok = reach(m), d = doors.find(d => !d.used && m.things.some(k => k.type === "key" && k.lock === d.lock && ok(k.x, k.y))); if (!d) throw new Error(`a key is out of reach: ${where}`); d.used = true; unlock(m, d); }

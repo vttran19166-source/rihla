@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.0
+Harder maps are bigger.
+- **A challenge of 4 stars or more has more rooms,** about one more for every five. With 8 stars or more it is one more for every three. Orchard Maze has 27 rooms, 32 with 4 stars and 36 with 8.
+- More raiders and dead ends come with them. The challenge window tells you.
+- Maps without a challenge, or with fewer than 4 stars, are as before.
+
 ## 0.40.0
 People on the way who talk Arabic with you.
 - **The gatekeeper.** On most maps a gate now stands across the way. The man next to it explains one small rule of Arabic, such as when you say هَذَا and when هَذِهِ, and asks three questions. Answer by tapping or by saying it aloud. A mistake costs nothing: he tells you why and asks about something else.

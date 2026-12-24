@@ -1,4 +1,4 @@
-import { BALANCE, EARLY, landOf, type Land } from "./balance";
+import { BALANCE, EARLY, landOf, ROOMIER, type Land } from "./balance";
 import { levelsUp } from "./weapons";
 export type Goal = "road" | "rescue" | "hunt" | "waves" | "boss";
 export type Layout = "road" | "ring" | "cross" | "arena" | "maze";
@@ -79,6 +79,8 @@ const NEED = [1, 1, 1, 2, 2, 3];
 const LENGTH = 2.7;
 export interface Stage { id: string; index: number; act: number; map: number; level: number; name: string; goal: Goal; layout: Layout; /** How many rooms. */ size: number; ar: string; mood: Mood; foes: string[] }
 export const STAGES: Stage[] = ACTS.flatMap((a, act) => a.maps.map((m, map) => ({ name: m.name, ar: m.ar, goal: m.goal, layout: m.layout, size: Math.round(m.size * LENGTH), mood: m, foes: m.foes, id: `${a.id}-${map + 1}`, index: act * 6 + map, act, map, level: act * 6 + map + 1 })));
+/** The map as a challenge with so many stars builds it: the same place with more rooms from 4 stars on, and more again from 8. */
+export const roomier = (s: Stage, stars: number): Stage => { const more = ROOMIER[EARLY.stars.filter(n => stars >= n).length]!; return more === 1 ? s : { ...s, size: Math.round(s.size * more) }; };
 export const GOAL_ARABIC: Record<Goal, string> = { road: "اُطْرُدِ اللُّصُوص", rescue: "أَنْقِذِ الْمُسَافِرِينَ", hunt: "اِهْزِمِ الْقَادَة", waves: "اُصْمُدْ", boss: "اِهْزِمِ الزَّعِيم" };
 export const GOAL_TEXT: Record<Goal, string> = { road: "Drive the raiders off the road", rescue: "Free the 3 captured travelers", hunt: "Defeat the 3 captains", waves: "Survive 5 waves", boss: "Defeat the leader of the raiders" };
 /** The colours of a map: those of its region, with a few of its own. */
