@@ -380,6 +380,12 @@ input::placeholder{color:var(--soft);opacity:1}
 .big .might small{zoom:.85}
 @media(max-width:480px){.big .talk header{gap:6px}.big .talk .face1{zoom:.75}.big .talk header h2{font-size:var(--s4)}.big .talk header h2 bdi{display:block;width:fit-content;margin:0}}
 
+/* pictures of abilities, talents and buttons (src/ui/icons.ts): one clear thing on a dark slot */
+.pad .emblem{width:78%;height:78%}.side .emblem{width:36px;height:36px}
+.sk .ic:has(.emblem){background:var(--slot);border-radius:var(--r2);width:54px;height:54px}.sk .emblem{width:42px;height:42px}.sk.locked .emblem{filter:grayscale(.75);opacity:.7}
+/* recharging: a light cover sinks inside the slot, so the picture stays readable under the number */
+.skill>i{transform:none;background:rgba(20,12,8,.4);clip-path:inset(calc(100% - var(--left,0)*100%) 0 0 0)}.skill.wait .emblem{filter:saturate(.4)}.pad .skill>span{font-size:var(--s4);line-height:1;text-shadow:0 0 3px var(--ink),0 0 3px var(--ink),0 0 5px var(--ink),0 2px 0 var(--ink)}
+
 /* 0.34: the fight bar. Every slot is the same quiet dark ground, the picture in it does the talking; orange is only for the attack.
    A phone keeps round slots where the thumbs are. With a mouse one slim bar holds everything: slots left and right of the heart, stamina and XP as thin lines below. */
 .wing,.fill{display:contents}.mid,.thin{display:none}
