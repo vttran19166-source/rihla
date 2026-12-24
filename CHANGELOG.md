@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0
+- **A richer world.** The sun shines in from the upper left, and trees, rocks, houses, raiders and heroes throw real shadows in their own shape. Indoors, at night and in rain they are fainter.
+- **Livelier ground.** Flowers and clover in the green lands, ripples in the sand, cracks in dry earth, grass that hangs over the edge, cracks in the cliffs, and soft fields of light and shade everywhere. Water has depth, moving waves and glints.
+- **Softer light in fights.** Strong hits, blows on the ground, a new level and finds glow. Lamps and fires no longer wash out who fights beside them by day. Thin lines between parts of the land are gone.
+- **Smoother walking.** The land is drawn beside the game before you get there, no longer in the middle of a step, and the pictures and letters of a map are ready before it opens. Nothing was taken away for it.
+
 ## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
 - **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.

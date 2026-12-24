@@ -358,7 +358,7 @@ export class Scene {
         const box = new Container(); let beam: Sprite | null = null;
         if (d.kind === "item") {
           const it = d.item!, color = RARITIES[it.rarity]!.color, pic = drawIcon(it.base, pieceOf(it)), key = `${it.base}/${it.style}/${it.level}/${it.rarity}`; if (!this.icons.has(key)) this.icons.set(key, Texture.from(pic.canvas));
-          if (it.rarity > 0) { const tall = [0, 80, 170, 280, 410][it.rarity]!; box.addChild(this.fx.pool(color, 90 + it.rarity * 34)); beam = box.addChild(this.fx.column(color, tall, 44 + it.rarity * 12)); box.addChild(this.fx.column("#ffffff", tall * 0.8, 14 + it.rarity * 3)); }
+          if (it.rarity > 0) { const tall = [0, 80, 170, 280, 410][it.rarity]!; box.addChild(this.fx.pool(color, 90 + it.rarity * 34)); beam = box.addChild(this.fx.column(color, tall, 38 + it.rarity * 9)); box.addChild(this.fx.column("#ffffff", tall * 0.7, 9 + it.rarity * 2)).alpha = 0.6; }
           const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.272); box.addChild(s);
           if (it.rarity > 1) { const l = label(`${nameOf(it)} · Level ${it.level}`, color, 16); l.y = -52; box.addChild(l); } else { const l = label(`Level ${it.level}`, color, 14); l.y = -40; box.addChild(l); }
         } else box.addChild(d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));

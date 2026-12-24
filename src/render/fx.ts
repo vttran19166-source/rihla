@@ -47,9 +47,9 @@ export class Effects {
   /** Light that flares up and is gone, on the ground or in the air. */
   glow(x: number, y: number, color: string | number, size = 1, up = 40, life = 0.28, layer = this.high) { if (this.live.length > 380) return; const s = this.sprite(this.halo, color, layer), flat = layer === this.low ? 0.5 : 1; s.blendMode = "add"; s.position.set(sx(x, y), sy(x, y) - up); this.add(life, k => { const q = size * (0.55 + ease(k) * 0.6); s.scale.set(q, q * flat); s.alpha = 0.8 * (1 - k); }, () => this.drop(s)); }
   /** A column of soft light over a thing that lies on the ground. */
-  column(color: string, tall: number, wide: number) { const s = new Sprite(this.beam); s.anchor.set(0.5, 1); s.tint = color; s.blendMode = "add"; s.scale.set(wide / 64, tall / 256); return s; }
+  column(color: string, tall: number, wide: number) { const s = new Sprite(this.beam); s.anchor.set(0.5, 1); s.tint = color; s.scale.set(wide / 64, tall / 256); return s; }
   /** Its light on the ground. */
-  pool(color: string, wide: number) { const s = new Sprite(this.halo); s.anchor.set(0.5); s.tint = color; s.blendMode = "add"; s.alpha = 0.7; s.scale.set(wide / 128, wide / 256); return s; }
+  pool(color: string, wide: number) { const s = new Sprite(this.halo); s.anchor.set(0.5); s.tint = color; s.blendMode = "add"; s.alpha = 0.4; s.scale.set(wide / 128, wide / 256); return s; }
   /** What it needs, so that it is on the graphics card before the first fight. */
   get textures() { return [this.dot, this.chip, this.puff, this.star, this.halo, this.beam]; }
   burst(x: number, y: number, color: string | number, size = 1, up = 46) { if (size > 1.2) this.glow(x, y, color, size * 0.8, up, 0.22); const s = this.sprite(this.star, color, this.high), turn = Math.random() * 3; s.position.set(sx(x, y), sy(x, y) - up); this.add(0.14, k => { s.rotation = turn + k; s.scale.set(size * (0.35 + k * 0.45)); s.alpha = 1 - k * k; }, () => this.drop(s)); }
@@ -133,7 +133,7 @@ export class Effects {
     this.graphic(this.high, 0.3, (g, k) => { const w = 24 * (1 - k), sxx = ax + (bx - ax) * k * 0.8, syy = ay + (by - ay) * k * 0.8; g.poly([sxx, syy, bx + nx * w, by + ny * w, bx, by, bx - nx * w, by - ny * w]).fill({ color, alpha: 1 - k * k }); g.poly([sxx, syy, bx + nx * w * 0.4, by + ny * w * 0.4, bx - nx * w * 0.4, by - ny * w * 0.4]).fill({ color: "#ffffff", alpha: 1 - k }); });
   }
   pillar(x: number, y: number, color: string) {
-    const px = sx(x, y), py = sy(x, y); for (const [c, wide, alpha] of [[color, 150, 0.75], ["#ffffff", 64, 0.7]] as const) { const s = this.sprite(this.beam, c, this.high); s.anchor.set(0.5, 1); s.blendMode = "add"; s.position.set(px, py); this.add(0.9, k => { s.scale.set((wide / 64) * (1 - k * 0.8), 1.75); s.alpha = alpha * (1 - k); }, () => this.drop(s)); }
-    this.glow(x, y, color, 2, 0, 0.7, this.low); this.graphic(this.high, 0.9, (g, k) => { g.ellipse(px, py, 90 * ease(k), 45 * ease(k)).stroke({ color, width: 9 * (1 - k) + 1, alpha: 1 - k }); }); this.sparks(x, y, color, 16, 150);
+    const px = sx(x, y), py = sy(x, y); for (const [c, wide, alpha] of [[color, 150, 0.5], ["#ffffff", 50, 0.35]] as const) { const s = this.sprite(this.beam, c, this.high); s.anchor.set(0.5, 1); s.blendMode = "add"; s.position.set(px, py); this.add(0.9, k => { s.scale.set((wide / 64) * (1 - k * 0.8), 1.75); s.alpha = alpha * (1 - k); }, () => this.drop(s)); }
+    this.glow(x, y, color, 1.7, 0, 0.7, this.low); this.graphic(this.high, 0.9, (g, k) => { g.ellipse(px, py, 90 * ease(k), 45 * ease(k)).stroke({ color, width: 9 * (1 - k) + 1, alpha: 1 - k }); }); this.sparks(x, y, color, 16, 150);
   }
 }
