@@ -14,6 +14,7 @@ import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../co
 import { starsOf, TWISTS } from "../content/twists";
 import { readCrafts } from "./crafts";
 import { PLAYS } from "./plays";
+import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
 import { baseFor, fits, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
@@ -24,6 +25,10 @@ export interface Profile {
   cleared: Record<string, number>; tier: number;
   /** Arabic words answered right, and how often. */
   words: Record<string, number>;
+  /** When a word comes back: the number of the day, and its step in GAPS (core/words.ts). Words from before 0.17 have none until they are answered. */
+  review: Record<string, [day: number, step: number]>;
+  /** The number of the day where the player is. The page sets it; it is not a part of the save. */
+  today: number;
   /** Looks that were ever found, as "base.style". They can be shown over any item. */
   looks: string[];
   /** Arabic words that have to be answered before a new map opens. */
@@ -48,13 +53,15 @@ export interface Profile {
   controls: "click" | "keys"; /** The player chose how to walk. */ asked: boolean; sound: boolean; shake: boolean;
   /** Scenes of the story that were seen, and whether they play by themselves. */
   story: string[]; scenes: boolean;
+  /** Conversations in the camp: how often each was held. */
+  talks: Record<string, number>;
 }
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
 export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, talks: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -104,6 +111,7 @@ export function readProfile(raw: unknown): Profile {
     cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
+  p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
@@ -115,7 +123,7 @@ export function readProfile(raw: unknown): Profile {
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
-  readVillage(p, r.village, r.store);
+  readVillage(p, r.village, r.store); p.talks = readTalks(r.talks);
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);
   for (const { id } of HEROES) for (const s of SLOTS) if ((p.heroes[id].look[s] ?? -1) >= 0 && !hasLook(p, id, s, p.heroes[id].look[s]!)) delete p.heroes[id].look[s];

@@ -12,7 +12,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 11;
+export const PROTOCOL = 12;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -56,7 +56,7 @@ export function readMessage(raw: unknown): ToServer | null {
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, tier: p.tier, stock: p.stock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];

@@ -26,7 +26,7 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 ## Pictures wanted (milestone 2), most useful first
 1. **Raiders:** wind-up and strike for the 26 kinds that have one picture now (leaders already have them).
 2. **Travelers** to rescue: 4 different people. The trader stands in for them now.
-3. **Smith and gatekeeper** for the camp.
+3. **Smith and gatekeeper** for the camp. The smith talks since 0.16, with a picture of the smithy in place of a face. An own farmer, teacher, carpenter and stable keeper would help too: all four use the picture of the trader.
 
 **Weapons (0.11):** these are drawn in code (`src/render/armor.ts`) until the Art Lab has made them. In all eight styles: double blade (two blades on one shaft), javelins, chain ball (a round, smooth ball on a chain, no spikes like horns), shepherd's crook, sickle. As named items: `u-winds`, `u-reeds`, `u-landslide`, `u-herder`, `u-harvest`, and Champion's Blade (`u-champion`: broad pale blade, blue guard that slopes down), Evening Storm (`u-evening`: violet bow with silver bands), Echo of the Valley (`u-valley`: blue shaft, pale point like three leaves, no fork), The Whirlpool (`u-eddy`: violet block with a pale diamond), Three Strings (`u-strings`: dark iron, three light blue strings), Two Wings (`u-wings`: brown wood, green leaves as wings, no insect).
 

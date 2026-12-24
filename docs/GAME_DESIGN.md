@@ -198,7 +198,7 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
-**Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and often a gadget; otherwise it is gone.
+**Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
@@ -243,14 +243,14 @@ Sixteen hand-made tools without any magic, for every class. One can be carried f
 | Whetstone (مِسَنّ) | Every hit is critical for 3.5 seconds | 22 s |
 | Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 5 seconds and hurts them | 18 s |
 | Fireworks (أَلْعَاب نَارِيَّة) | A rocket bursts for 170% damage, then six sparks burst around it for 80% each and stun for 0.6 seconds | 17 s |
-| Pepper oil (زَيْت الْفُلْفُل) | For 8 seconds you hit 30% harder and everything you hit burns | 26 s |
+| Pepper oil (زَيْت الْفُلْفُل) | For 8 seconds you hit 40% harder and everything you hit burns | 26 s |
 | Iron plates (صَفَائِح حَدِيد) | For 7 seconds hits hurt you 35% less, and whoever hits you takes 60% damage | 26 s |
-| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 8 seconds; heroes and companions near it get 4.5% health back every second | 38 s |
-| Coffee pot (دَلَّة الْقَهْوَة) | For 7 seconds you walk and attack 25% faster | 24 s |
-| Red flag (رَايَة حَمْرَاء) | Raiders within 7 steps that see it run to it and strike it instead of you, for 4.0 seconds; leaders do not | 24 s |
+| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 8 seconds; heroes and companions near it get 6.0% health back every second | 38 s |
+| Coffee pot (دَلَّة الْقَهْوَة) | For 7 seconds you walk and attack 35% faster | 24 s |
+| Red flag (رَايَة حَمْرَاء) | Raiders within 7 steps that see it run to it and strike it instead of you, for 5.0 seconds, and every hit on them there does 30% more; leaders do not fall for it | 24 s |
 | Small catapult (مَنْجَنِيق) | Stands for 8 seconds and throws a stone every 1.2 seconds by itself, for 100% damage | 28 s |
 
-The first map gives the first gadget. Others come from leaders, runaways and challenges. A gadget that was never found turns up twice as easily as one that is known. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
+The first map gives the first gadget. Others come from leaders and runaways (three times in four) and from challenges. A gadget that was never found turns up twice as easily as one that is known. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
 
 ## Work and supplies
 **Notice board** (in the travel window and the menu): three pieces of work at a time, never two of the same kind: defeat raiders, defeat captains and raiders with a name, open chests, beat one of the last maps again, answer words right. It counts on every map. It pays about a quarter of a level, gold and herbs, and new work comes at once.
@@ -372,13 +372,35 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 271 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
 
 - **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
-- **Words of the gate:** after a map its words and three weaker older ones wait. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
+- **Words come back on time.** Every word has a day on which it comes back, just before it would be forgotten: 1 day after the first right answer, then 3, 7, 14, 30 and 60 days. Only a right answer on or after that day moves it one step on, so asking a word ten times in a row does not push it away. A mistake brings it back today, and then it starts again with one day. Days change at midnight where the player is. There is no extra task and nothing is lost by staying away: the gate, the school, word chests, sealed finds, the notice board, the ten words in front of a leader and the cook simply ask first what is due, the word nearest to being forgotten before the others. After an answer the game says when the word comes back. Words from before 0.17 have no day until they are answered once; well-known ones then start with up to 7 days. In a party each player gets their own words.
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
-- The **cook** in camp keeps the words, reads them aloud and asks more for scrap.
+- The **cook** in camp keeps the words, reads them aloud and asks more for scrap. Words that are due today stand first, under "Back today".
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
+
+### Conversations in the camp
+Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 18 conversations (`src/content/talks.ts`) of two or three turns. The person says a line in easy Arabic, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.
+
+- **You get what you say.** The answers of the last turn decide what comes, once from each person after every beaten map. After that a conversation can still be held for practice, without a gift.
+
+| Person | Gives |
+|---|---|
+| Smith | Repairs the piece that was named for free; 3 scrap when it is not worn |
+| Trader | The piece of armor that was named, at least Fine |
+| Cook | The potion or meal that was named |
+| Farmer | 6 herbs |
+| Teacher | 2% of a level |
+| Carpenter | 3 scrap |
+| Stable keeper | 10 gold, and 5 more for each level |
+
+- **No weapons.** Whoever asks for a sword hears that swords are out on the road: the smith repairs the own weapon, the trader sells none.
+- **Nothing is lost.** An answer that does not fit gets a friendly reply that shows what it means, and the player tries again. Leaving is always possible.
+- **Help.** The first time a conversation comes, the person's line has its English and the answers have pictures, unless the question itself is about a picture. Later both are gone. "EN" shows all English at any time.
+- **Words.** A fitting answer counts as a right answer for its word when other answers did not fit, at the first go and without "EN". Otherwise the word is only met. An answer that does not fit never counts as a mistake.
+- **Order.** The second conversation of a person comes after 3 beaten maps, the third after 8. The one that was held least comes next.
 
 ### Speaking
 The player says Arabic words aloud at chests, for the pay of the notice board, and for half of the questions of the gate, the school and sealed finds; the rest stays reading, listening and spelling. The picture and the meaning are shown, and until a word was answered right three times also the Arabic. The browser turns speech into text. Vowel marks, hamza and the article make no difference, and in longer words one letter may differ, unless that makes another word of the game. What was not understood is never a mistake, since the browser may have misheard; after two times the player may choose the answer.

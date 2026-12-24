@@ -9,7 +9,7 @@ import { seeded } from "../src/core/rng";
 import { GADGET, GADGETS } from "../src/content/gadgets";
 import type { TwistId } from "../src/content/twists";
 import { choicesOf, craftAt, raiseCraft } from "../src/core/crafts";
-import { gadgetLevel, toggleGadget } from "../src/core/gadgets";
+import { gadgetLevel, toolPlaces } from "../src/core/gadgets";
 import { countPlay, playsLeft } from "../src/core/plays";
 import { fits } from "../src/core/items";
 import { build, endLesson, greet, harvest, passMap, send, tripSlots } from "../src/core/village";
@@ -83,7 +83,8 @@ export function tidy(p: Profile) {
   for (let k = 0; pointsFree(h) && k < 60; k++) if (k % 2 ? !raiseTalent(h, TALENTS[(k >> 1) % TALENTS.length]!.id) : !raiseSkill(h, skills[(k >> 1) % 4]!.id)) continue;
   for (const i of Object.values(h.worn)) for (let n = 0; n < choicesOf(i).length; n++) if (!craftAt(i, n)) raiseCraft(h, i, n, 0);
   for (let k = 0; k < 40; k++) if (!Object.values(h.worn).some(i => choicesOf(i).some((_, n) => { const c = craftAt(i, n); return c && c.level < 3 && raiseCraft(h, i, n, c.choice as 0 | 1); }))) break;
-  for (const g of [...GADGETS].sort((a, b) => gadgetLevel(p, b.id) - gadgetLevel(p, a.id))) if (!h.tools.includes(g.id)) toggleGadget(p, g.id);
+  // like a person it carries what it has found most often; what it carries already stays when nothing is better
+  h.tools = [...GADGETS].map(g => g.id).filter(id => gadgetLevel(p, id)).sort((a, b) => gadgetLevel(p, b) - gadgetLevel(p, a) || Number(h.tools.includes(b)) - Number(h.tools.includes(a))).slice(0, toolPlaces(h));
   for (let k = 0; k < 60; k++) { const worn = Object.values(h.worn).sort((a, b) => a.up - b.up); if (!worn.some(i => upgradeItem(p, i))) break; }
   return sheetOf(h);
 }

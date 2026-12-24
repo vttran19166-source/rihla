@@ -37,6 +37,9 @@ import { Controls } from "./input";
 import { Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
 import { aloud, type Question, lessonOf, knows, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
+import { runTalk } from "./talk";
+import type { PersonId } from "../content/talks";
+import { endTalk, nextTalk } from "../core/talks";
 import { Party } from "./party";
 import { Film } from "./film";
 import { sceneById, type StoryScene } from "../content/story";
@@ -46,7 +49,8 @@ import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
 const TOOL_SOUND: Partial<Record<GadgetId, Sound>> = { firework: "rocket", oil: "flame", plates: "iron", kettle: "potion", coffee: "potion", flag: "wood", catapult: "wood" };
-const store = (p: Profile) => account.store(p);
+/** The day is not saved: otherwise a page that only stands open would have something new every morning. */
+const store = (p: Profile) => { p.today = dayNow(); account.store({ ...p, today: 0 }); };
 /** Holds everything together: the loop, the camp, the maps and the windows. */
 export class App {
   profile = newProfile(); readonly scene = new Scene(); private controls: Controls; private hud: Hud; private panels: Panels; game: Game | null = null; private screen: HTMLElement; private last = 0; private left = 0; private hold = 0; private lastStop = 0; private saveWait = 0; private busy = false; private over = false; private loot: { url: string; name: string; rarity: number; level: number }[] = []; private modal = false; private party = new Party(() => this.profile); private pending: string | null = Party.invited();
@@ -54,7 +58,7 @@ export class App {
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
     this.hud.onOpen = id => this.openPanel(id); this.hud.onCall = () => this.call(); this.hud.onChoice = ar => this.chosen(ar); this.hud.onUse = () => this.use(); const p = this.panels;
-    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = (n, tw) => this.go(n, tw); p.onCamp = () => this.go(null); p.onDrop = i => !!this.game && !this.over && this.game.putDown(i); p.onBuilt = () => this.scene.village(); p.onLesson = () => this.school(); p.onQuest = at => this.quest(at); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
+    p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = (n, tw) => this.go(n, tw); p.onCamp = () => this.go(null); p.onDrop = i => !!this.game && !this.over && this.game.putDown(i); p.onBuilt = () => this.scene.village(); p.onLesson = () => this.school(); p.onQuest = at => this.quest(at); p.onTalk = who => this.talk(who); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
     p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.busy = true; this.profile = newProfile(); store(this.profile); void account.flush().finally(() => location.reload()); };
     p.onScene = id => { void this.watch([sceneById(id)!]).then(on => { if (on && !this.busy && !this.over) { this.controls.active = false; this.panels.show("story", STAGES.find(s => s.id === sceneById(id)!.map)!.act); } }); };
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
@@ -70,12 +74,12 @@ export class App {
     };
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
-    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) this.party.link?.hurry(); if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
+    addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.profile.today = dayNow(); this.party.link?.hurry(); } if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
     await Promise.all([this.scene.start(this.root), loadHeads()]); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
-    if (!ALONE) await passGate(this.screen); this.profile = account.load(); fillBoard(this.profile, Math.random); this.applySettings();
+    if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
     requestAnimationFrame(t => this.frame(t));
     void this.party.look().then(() => { if (this.pending && !this.party.ready) this.pending = null; }); if (!this.profile.hero) this.title(); else { await this.enter(null); this.accept(); }
@@ -122,6 +126,14 @@ export class App {
   private school() {
     if (!lessonReady(this.profile)) return; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); const back = () => { store(this.profile); this.closeModal(); this.scene.village(); if (!this.busy) { this.controls.active = false; this.panels.visit("school"); } };
     runLesson(this.screen, this.profile, { title: "Lesson", lead: "The teacher is happy to see you.", words: schoolWords(this.profile, Math.random), later: back, done: () => { const pay = lessonPay(this.profile), up = endLesson(this.profile); play(up > 0 ? "level" : "win"); if (this.game) { this.game.refresh(); } this.party.link?.gear(); back(); this.hud.toast(`Lesson done: +${pay.toLocaleString("en")} XP${up > 0 ? `. You are now level ${heroOf(this.profile).level}!` : ""}`, "#ffd35c"); } });
+  }
+  /** A conversation with somebody in the camp. */
+  private talk(who: PersonId) {
+    if (this.game?.stage) return; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); const t = nextTalk(this.profile, who);
+    runTalk(this.screen, this.profile, t, {
+      end: gift => { const got = endTalk(this.profile, t, gift, Math.random); store(this.profile); if (got) { this.game?.refresh(); this.party.link?.gear(); if (got.up) play("level"); } return got; },
+      close: () => { store(this.profile); this.closeModal(); this.scene.village(); if (this.busy) return; if (who === "smith" || who === "trader" || who === "cook") this.openPanel(who); else { this.controls.active = false; this.panels.visit(who); } },
+    });
   }
   /** The pay for a quest: first say a word. */
   private quest(at: number) {
