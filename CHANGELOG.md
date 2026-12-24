@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.24.0
+## 0.25.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.24.0
+- **A richer world.** The sun shines in from the upper left, and trees, rocks, houses, raiders and heroes throw real shadows in their own shape. Indoors, at night and in rain they are fainter.
+- **Livelier ground.** Flowers and clover in the green lands, ripples in the sand, cracks in dry earth, grass that hangs over the edge, cracks in the cliffs, and soft fields of light and shade everywhere. Water has depth, moving waves and glints.
+- **Softer light in fights.** Strong hits, blows on the ground, a new level and finds glow. Lamps and fires no longer wash out who fights beside them by day. Thin lines between parts of the land are gone.
+- **Smoother walking.** The land is drawn beside the game before you get there, no longer in the middle of a step, and the pictures and letters of a map are ready before it opens. Nothing was taken away for it.
+
+## 0.23.1
+- **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
 
 ## 0.23.0
 - **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.

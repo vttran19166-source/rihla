@@ -2,11 +2,11 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**Now (0.24.0), with raiders of its own for every map and groups that work together:** the 30 maps take 54 to 102 visits (on average 66; 0.23.0: 69), of which about 13 are lost (0.23.0: 16). All 450 maps were beaten. The most for one map was 17 visits: a slow Heavy Swordsman at Inner Keep. New maps of Sea of Dunes and Red Canyon still nearly always need an older visit first; 11% were beaten at once. The aim was that nothing gets easier or harder, only different.
+**Now (0.25.0), with raiders of its own for every map and groups that work together:** the 30 maps take 54 to 102 visits (on average 66; 0.23.0: 69), of which about 13 are lost (0.23.0: 16). All 450 maps were beaten. The most for one map was 17 visits: a slow Heavy Swordsman at Inner Keep. New maps of Sea of Dunes and Red Canyon still nearly always need an older visit first; 11% were beaten at once. The aim was that nothing gets easier or harder, only different.
 
-**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story of 0.23.0, plays the map several times in both versions. Won, 0.23.0 and 0.24.0, 200 games for each of the first three regions and 600 for each of the last two:
+**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story of 0.23.0, plays the map several times in both versions. Won, 0.23.0 and 0.25.0, 200 games for each of the first three regions and 600 for each of the last two:
 
-| | 0.23.0 | 0.24.0 |
+| | 0.23.0 | 0.25.0 |
 |---|---|---|
 | Green Oasis | 56% | 53% |
 | Sea of Dunes | 74% | 70% |
@@ -107,7 +107,7 @@ A plain hit of the melon takes 28% to 54% of the health of the bot's heroes, a s
 
 **Classes.** Lost maps per story, average of three players. Before, the Heavy Swordsman was the toughest and also hit as fast as the others. Now his blows take 60% longer and most of them stun.
 
-| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 | 0.24.0 |
+| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 | 0.25.0 |
 |---|---|---|---|---|---|---|---|---|---|
 | Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 31 | 11 |
 | Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 11 | 13 |

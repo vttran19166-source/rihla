@@ -246,7 +246,7 @@ export class App {
   /** The controls are only read when the game takes a step: a fast screen draws pictures without one, and a tap must not get lost there. */
   private frame(now: number) {
     requestAnimationFrame(t => this.frame(t));
-    const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000 || 0)), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
     if (!g || this.busy || (this.film && !this.shared)) return;
     const m0 = this.shared;
     if (m0) {

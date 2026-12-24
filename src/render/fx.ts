@@ -9,12 +9,15 @@ const ease = (k: number) => 1 - (1 - k) ** 3;
 /** All short-lived effects: cuts, shock waves, chips, dust and numbers. Flat shapes in a few shades. */
 export class Effects {
   readonly low = new Container(); readonly high = new Container(); readonly texts = new Container();
-  private live: Live[] = []; private spare: Sprite[] = []; private spareText: BitmapText[] = []; private dot: Texture; private chip: Texture; private puff: Texture; private star: Texture;
+  private live: Live[] = []; private spare: Sprite[] = []; private spareText: BitmapText[] = []; private dot: Texture; private chip: Texture; private puff: Texture; private star: Texture; private halo: Texture; private beam: Texture;
   constructor() {
     const tex = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => Texture.from(drawing(w, h, 0, g => { g.translate(0, -h / 2); paint(g); }, 2).canvas);
-    this.dot = tex(20, 20, g => { g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); });
+    const soft = (g: CanvasRenderingContext2D, r: number, stops: [number, number][]) => { const l = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [k, a] of stops) l.addColorStop(k, `rgba(255,255,255,${a})`); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); };
+    this.dot = tex(48, 48, g => { soft(g, 24, [[0, 0.5], [0.5, 0.18], [1, 0]]); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); });
+    this.halo = tex(128, 128, g => soft(g, 64, [[0, 0.8], [0.25, 0.45], [0.6, 0.12], [1, 0]]));
+    this.beam = tex(64, 256, g => { const l = g.createLinearGradient(-32, 0, 32, 0); for (const [k, a] of [[0, 0], [0.25, 0.35], [0.42, 0.9], [0.5, 1], [0.58, 0.9], [0.75, 0.35], [1, 0]] as const) l.addColorStop(k, `rgba(255,255,255,${a})`); g.fillStyle = l; g.fillRect(-32, -128, 64, 256); g.globalCompositeOperation = "destination-in"; const u = g.createLinearGradient(0, -128, 0, 128); u.addColorStop(0, "rgba(0,0,0,0)"); u.addColorStop(0.55, "rgba(0,0,0,.6)"); u.addColorStop(1, "#000"); g.fillStyle = u; g.fillRect(-32, -128, 64, 256); });
     this.chip = tex(24, 24, g => { g.fillStyle = "#fff"; g.strokeStyle = "#2a1a12"; g.lineWidth = 4; g.beginPath(); g.moveTo(-8, 5); g.lineTo(-3, -8); g.lineTo(8, -4); g.lineTo(5, 7); g.closePath(); g.stroke(); g.fill(); });
-    this.puff = tex(60, 60, g => { g.fillStyle = "#fff"; for (const [x, y, r] of [[-10, 4, 14], [9, 6, 13], [0, -8, 15]] as const) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } });
+    this.puff = tex(60, 60, g => { g.fillStyle = "#fff"; for (const [x, y, r] of [[-10, 4, 14], [9, 6, 13], [0, -8, 15]] as const) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.globalCompositeOperation = "source-atop"; const l = g.createLinearGradient(-8, -20, 8, 22); l.addColorStop(0.35, "rgba(96,64,80,0)"); l.addColorStop(1, "rgba(96,64,80,.38)"); g.fillStyle = l; g.fillRect(-30, -30, 60, 60); });
     this.star = tex(80, 80, g => { g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 9 : i % 4 ? 22 : 37; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); });
   }
   step(dt: number) { for (const l of this.live) { l.t += dt; l.step(Math.min(1, l.t / l.life), dt); if (l.t >= l.life) l.end(); } this.live = this.live.filter(l => l.t < l.life); }
@@ -24,9 +27,12 @@ export class Effects {
   private drop(s: Sprite) { s.removeFromParent(); if (this.spare.length < 300) this.spare.push(s); }
   private graphic(layer: Container, life: number, draw: (g: Graphics, k: number) => void) { const g = new Graphics(); layer.addChild(g); this.add(life, k => { g.clear(); draw(g, k); }, () => g.destroy()); return g; }
 
+  /** Letters are this much larger, when the world is shown smaller. */
+  letters = 1;
+  figures(text: string) { return new BitmapText({ text, style: { fontFamily: "Lalezar", fontSize: 44, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); }
   number(x: number, y: number, text: string, color: string, size = 24) {
-    if (this.live.length > 420) return;
-    const t = this.spareText.pop() ?? new BitmapText({ text: "", style: { fontFamily: "Lalezar", fontSize: 44, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } });
+    if (this.live.length > 420) return; size *= this.letters;
+    const t = this.spareText.pop() ?? this.figures("");
     t.text = text; t.tint = color; t.anchor.set(0.5); this.texts.addChild(t);
     const px = sx(x, y) + (Math.random() - 0.5) * 46, py = sy(x, y) - 74, side = (Math.random() - 0.5) * 40;
     this.add(0.75, k => { t.position.set(px + side * k, py - 46 * ease(k)); t.scale.set((size / 44) * (k < 0.15 ? 0.6 + (k / 0.15) * 0.7 : 1.3 - 0.3 * Math.min(1, (k - 0.15) * 5))); t.alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; }, () => { t.removeFromParent(); this.spareText.push(t); });
@@ -40,11 +46,20 @@ export class Effects {
   dust(x: number, y: number, n: number, color: string | number = "#f3e2bd", wide = 1) {
     for (let i = 0; i < n && this.live.length < 380; i++) { const s = this.sprite(this.puff, color, this.low), a = (i / n) * 7 + Math.random(), size = 0.28 + Math.random() * 0.3, px = sx(x, y), py = sy(x, y); this.add(0.45 + Math.random() * 0.25, k => { const d = ease(k) * 46 * wide; s.position.set(px + Math.cos(a) * d, py + Math.sin(a) * d * 0.5 - 6 - k * 14); s.scale.set(size * (0.6 + k * 0.7) * (k > 0.5 ? 2 - 2 * k : 1)); s.alpha = 0.9; }, () => this.drop(s)); }
   }
-  burst(x: number, y: number, color: string | number, size = 1, up = 46) { const s = this.sprite(this.star, color, this.high), turn = Math.random() * 3; s.position.set(sx(x, y), sy(x, y) - up); this.add(0.14, k => { s.rotation = turn + k; s.scale.set(size * (0.35 + k * 0.45)); s.alpha = 1 - k * k; }, () => this.drop(s)); }
+  /** Light that flares up and is gone, on the ground or in the air. */
+  glow(x: number, y: number, color: string | number, size = 1, up = 40, life = 0.28, layer = this.high) { if (this.live.length > 380) return; const s = this.sprite(this.halo, color, layer), flat = layer === this.low ? 0.5 : 1; s.blendMode = "add"; s.position.set(sx(x, y), sy(x, y) - up); this.add(life, k => { const q = size * (0.55 + ease(k) * 0.6); s.scale.set(q, q * flat); s.alpha = 0.8 * (1 - k); }, () => this.drop(s)); }
+  /** A column of soft light over a thing that lies on the ground. */
+  column(color: string, tall: number, wide: number) { const s = new Sprite(this.beam); s.anchor.set(0.5, 1); s.tint = color; s.scale.set(wide / 64, tall / 256); return s; }
+  /** Its light on the ground. */
+  pool(color: string, wide: number) { const s = new Sprite(this.halo); s.anchor.set(0.5); s.tint = color; s.blendMode = "add"; s.alpha = 0.4; s.scale.set(wide / 128, wide / 256); return s; }
+  /** What it needs, so that it is on the graphics card before the first fight. */
+  get textures() { return [this.dot, this.chip, this.puff, this.star, this.halo, this.beam]; }
+  burst(x: number, y: number, color: string | number, size = 1, up = 46) { if (size > 1.2) this.glow(x, y, color, size * 0.8, up, 0.22); const s = this.sprite(this.star, color, this.high), turn = Math.random() * 3; s.position.set(sx(x, y), sy(x, y) - up); this.add(0.14, k => { s.rotation = turn + k; s.scale.set(size * (0.35 + k * 0.45)); s.alpha = 1 - k * k; }, () => this.drop(s)); }
   sparks(x: number, y: number, color: string | number, n: number, rise = 90) { for (let i = 0; i < n; i++) { const s = this.sprite(this.dot, color, this.high), ox = (Math.random() - 0.5) * 60, wait = Math.random() * 0.3; s.blendMode = "add"; this.add(0.9 + wait, k => { s.position.set(sx(x, y) + ox + Math.sin(k * 6 + ox) * 6, sy(x, y) - 10 - rise * k); s.scale.set(0.34 * (1 - k)); }, () => this.drop(s)); } }
 
   /** Words in Arabic letters need real text, because the letters join. */
   word(x: number, y: number, text: string, color: string, size = 30, up = 120) {
+    size *= this.letters;
     const t = new Text({ text, style: { fontFamily: /[a-z]/i.test(text) ? "Lalezar" : "'Noto Naskh Arabic', serif", fontWeight: /[a-z]/i.test(text) ? "400" : "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
     const px = sx(x, y), py = sy(x, y) - up; this.add(1.15, k => { t.position.set(px, py - 34 * ease(k)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => t.destroy());
   }
@@ -104,7 +119,7 @@ export class Effects {
       for (let i = 0; i <= n; i++) at(from + ((to - from) * i) / n, r2); for (let i = n; i >= 0; i--) { const f = i / n; at(from + (to - from) * f, r2 - (r2 - r1) * Math.sin(f * Math.PI * 0.86 + 0.14)); }
       g.poly(p).fill({ color: c, alpha });
     };
-    this.graphic(this.high, life, (g, k) => { const lead = angle + way * wide * (-1 + 2.2 * ease(Math.min(1, k * 1.6))), tail = angle + way * wide * (-1 + 2.1 * Math.max(0, k * 1.5 - 0.5)), a = 1 - k * k; crescent(g, tail, lead, range * (thin - 0.08), range * 1.06, "#2a1a12", a * 0.55); crescent(g, tail, lead, range * thin, range, color, a); crescent(g, tail + way * 0.1, lead, range * (0.5 + thin / 2), range * 0.97, "#ffffff", a); });
+    this.graphic(this.high, life, (g, k) => { const lead = angle + way * wide * (-1 + 2.2 * ease(Math.min(1, k * 1.6))), tail = angle + way * wide * (-1 + 2.1 * Math.max(0, k * 1.5 - 0.5)), a = 1 - k * k; crescent(g, tail, lead, range * (thin - 0.2), range * 1.22, color, a * 0.22); crescent(g, tail, lead, range * (thin - 0.08), range * 1.06, "#2a1a12", a * 0.55); crescent(g, tail, lead, range * thin, range, color, a); crescent(g, tail + way * 0.1, lead, range * (0.5 + thin / 2), range * 0.97, "#ffffff", a); });
   }
   /** Ground shaken: cracks, a ring of broken earth and flying stones. */
   slam(x: number, y: number, r: number, color: string, dark: string) {
@@ -114,7 +129,7 @@ export class Effects {
       for (const q of rays) { const e = r * q.l * grow, m = e * 0.5, tip = (a: number, d: number) => [sx(x + Math.cos(a) * d, y + Math.sin(a) * d), sy(x + Math.cos(a) * d, y + Math.sin(a) * d)] as const, [mx, my] = tip(q.a + q.b * 0.5, m), [ex, ey] = tip(q.a, e), nx = -(my - py) * 0.09, ny = (mx - px) * 0.09; g.poly([px, py, mx + nx, my + ny, ex, ey, mx - nx, my - ny]).fill({ color: dark, alpha: 0.85 * fade }); }
       if (k < 0.5) { const w = ease(k * 2); g.ellipse(px, py, r * TX * 1.41 * w, r * TY * 1.41 * w).stroke({ color, width: 16 * (1 - k * 2) + 1, alpha: 1 - k * 1.6 }); g.ellipse(px, py, r * TX * 1.41 * w * 0.86, r * TY * 1.41 * w * 0.86).stroke({ color: "#ffffff", width: 7 * (1 - k * 2) + 0.5, alpha: 0.9 - k * 1.6 }); }
     });
-    this.dust(x, y, Math.round(5 + r * 3), "#f3e2bd", r * 1.1); this.chips(x, y, color, Math.round(4 + r * 3), 1.1, 8);
+    this.glow(x, y, color, r * 1.5, 0, 0.4, this.low); this.dust(x, y, Math.round(5 + r * 3), "#f3e2bd", r * 1.1); this.chips(x, y, color, Math.round(4 + r * 3), 1.1, 8);
   }
   /** Lightning, or the path of a very fast blade. */
   chain(from: { x: number; y: number }, to: { x: number; y: number }, color: string) {
@@ -127,5 +142,8 @@ export class Effects {
     const ax = sx(x1, y1), ay = sy(x1, y1) - 36, bx = sx(x2, y2), by = sy(x2, y2) - 36, len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len;
     this.graphic(this.high, 0.3, (g, k) => { const w = 24 * (1 - k), sxx = ax + (bx - ax) * k * 0.8, syy = ay + (by - ay) * k * 0.8; g.poly([sxx, syy, bx + nx * w, by + ny * w, bx, by, bx - nx * w, by - ny * w]).fill({ color, alpha: 1 - k * k }); g.poly([sxx, syy, bx + nx * w * 0.4, by + ny * w * 0.4, bx - nx * w * 0.4, by - ny * w * 0.4]).fill({ color: "#ffffff", alpha: 1 - k }); });
   }
-  pillar(x: number, y: number, color: string) { this.graphic(this.high, 0.9, (g, k) => { const px = sx(x, y), py = sy(x, y), w = 46 * (1 - k); g.rect(px - w, py - 420, w * 2, 420).fill({ color, alpha: 0.35 * (1 - k) }); g.rect(px - w * 0.45, py - 420, w * 0.9, 420).fill({ color: "#ffffff", alpha: 0.6 * (1 - k) }); g.ellipse(px, py, 90 * ease(k), 45 * ease(k)).stroke({ color, width: 9 * (1 - k) + 1, alpha: 1 - k }); }); this.sparks(x, y, color, 16, 150); }
+  pillar(x: number, y: number, color: string) {
+    const px = sx(x, y), py = sy(x, y); for (const [c, wide, alpha] of [[color, 150, 0.5], ["#ffffff", 50, 0.35]] as const) { const s = this.sprite(this.beam, c, this.high); s.anchor.set(0.5, 1); s.blendMode = "add"; s.position.set(px, py); this.add(0.9, k => { s.scale.set((wide / 64) * (1 - k * 0.8), 1.75); s.alpha = alpha * (1 - k); }, () => this.drop(s)); }
+    this.glow(x, y, color, 1.7, 0, 0.7, this.low); this.graphic(this.high, 0.9, (g, k) => { g.ellipse(px, py, 90 * ease(k), 45 * ease(k)).stroke({ color, width: 9 * (1 - k) + 1, alpha: 1 - k }); }); this.sparks(x, y, color, 16, 150);
+  }
 }
