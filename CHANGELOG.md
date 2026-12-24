@@ -1,11 +1,20 @@
 # Changelog
 
-## 0.21.0
+## 0.22.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.21.0
+- **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
+- **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
+- **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
+- **A locked phone or a short break no longer ends your party.** Your place stays free for 5 minutes, the party itself for 2 hours, and a fight stands still while everyone is away. When you come back the game goes on where you are, without a loading screen, and with what you found.
+- **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
+- **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
 - Players in a party need the same version; the page updates by itself.
 
 ## 0.20.0

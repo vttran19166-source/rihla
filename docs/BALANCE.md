@@ -2,11 +2,11 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**Now (0.21.0), with raiders of its own for every map and groups that work together:** the 30 maps of the table below take 56 to 110 visits (on average 75), of which about 20 are lost. The most for one map was 16 visits: a slow Heavy Swordsman on map 29. The aim was that nothing gets easier or harder, only different.
+**Now (0.22.0), with raiders of its own for every map and groups that work together:** the 30 maps of the table below take 56 to 110 visits (on average 75), of which about 20 are lost. The most for one map was 16 visits: a slow Heavy Swordsman on map 29. The aim was that nothing gets easier or harder, only different.
 
-30 stories of a slow player (all five classes) were played with 0.19.0 and 30 with 0.21.0. All 1,800 maps were beaten:
+30 stories of a slow player (all five classes) were played with 0.19.0 and 30 with 0.22.0. All 1,800 maps were beaten:
 
-| | 0.19.0 | 0.21.0 |
+| | 0.19.0 | 0.22.0 |
 |---|---|---|
 | Visits | 69.7 | 73.2 |
 | Lost in Green Oasis | 3.2 | 3.4 |
@@ -17,7 +17,7 @@
 
 The long end grew a little: four of the 30 took 99 to 114 visits, before one took 117. To get there, raiders of Sea of Dunes and Red Canyon got a little less health and damage (their new mixes are harder), those of Storm Plains 5% more (theirs were easier), and the first map hurts a little less because tomatoes jump now.
 
-**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story, plays the map six times in both versions. Wins out of 150 for each region, 0.19.0 and 0.21.0 (then with 10% more for Storm Plains): 53% and 51%, 82% and 79%, 83% and 79%, 89% and 87%, 69% and 68%.
+**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story, plays the map six times in both versions. Wins out of 150 for each region, 0.19.0 and 0.22.0 (then with 10% more for Storm Plains): 53% and 51%, 82% and 79%, 83% and 79%, 89% and 87%, 69% and 68%.
 
 **In 0.19.0, with sixteen gadgets:** the 30 maps take 55 to 103 visits (on average 70; 0.15.0: 63), of which about 14 are lost (0.15.0: 12). All 450 maps were beaten. The most for one map was 28 visits: a normal Archer at The Dungeons. Two of the fifteen stories (a slow Assassin and a slow Archer) lost 45 and 32 maps and pull the average up. Such stories happen with the old nine gadgets too: of the 50 below, the worst three lost 57, 50 and 49 maps, with sixteen 50, 48 and 46.
 
@@ -78,7 +78,7 @@ A plain hit of the melon takes 28% to 54% of the health of the bot's heroes, a s
 
 **Classes.** Lost maps per story, average of three players. Before, the Heavy Swordsman was the toughest and also hit as fast as the others. Now his blows take 60% longer and most of them stun.
 
-| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.21.0 |
+| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.22.0 |
 |---|---|---|---|---|---|---|---|---|
 | Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 23 |
 | Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 13 |
