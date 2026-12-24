@@ -1,3 +1,5 @@
+import { ARROW, ARROWS } from "../content/arrows";
+import { usesArrows } from "../core/arrows";
 import { CALL, OTHER_CALLS } from "../content/calls";
 import { callChoice, isCall } from "../core/calls";
 import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
@@ -250,9 +252,9 @@ export class App {
     if (m0) {
       // friends never wait: with a window open the hero stands still and the game goes on
       this.left += dt; const idle = !!this.panels.open || this.modal || this.over, input = idle || this.left < STEP || this.party.link?.state !== "open" ? noInput() : this.controls.read(this.scene); if (idle) m0.order = null;
-      while (this.left >= STEP) { this.left -= STEP; m0.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = -1; if (input.skill >= 0 && !this.controls.holding) input.skill = -1; } if (m0.over && !this.over) this.end(m0.over === "finish", m0);
+      while (this.left >= STEP) { this.left -= STEP; m0.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = input.load = -1; if (input.skill >= 0 && !this.controls.holding) input.skill = -1; } if (m0.over && !this.over) this.end(m0.over === "finish", m0);
     } else if (!this.panels.open && !this.modal && !this.over) {
-      if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.left < STEP ? noInput() : this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = -1; } }
+      if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.left < STEP ? noInput() : this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = input.load = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
     this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.hud.update(dt);
@@ -264,7 +266,7 @@ export class App {
   }
   private sound(e: GameEvent) {
     const g = this.game;
-    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", herb: "pick", supply: "pick", tired: "no", gadget: "rare", fled: "no" };
+    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", burst: "slam", herb: "pick", supply: "pick", tired: "no", gadget: "rare", fled: "no" };
     if (e.k === "tool") play(TOOL_SOUND[e.id] ?? "skill"); else if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
   }
   private tell(e: GameEvent, g: Game) {
@@ -277,7 +279,7 @@ export class App {
       case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "gadget": { const x = GADGET[e.id], lv = gadgetLevel(this.profile, e.id), first = this.profile.gadgets[e.id] === 1; this.hud.banner(first ? `${x.name}!` : `${x.name}, level ${lv}`, first ? (heroOf(this.profile).tools.includes(e.id) ? "A new gadget. It is on a square button now." : "A new gadget. Choose what you carry in your bag.") : "You found this gadget again", "#ffd35c", x.ar); buzz(90); break; }
       case "fled": this.hud.toast("The runaway got away with the sack", "#ff8a70"); break; case "stars": this.hud.toast(`Challenge beaten with ${e.n} ★`, "#ffd35c"); break;
-      case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff8a70"); buzz(80); break; case "level": this.hud.banner(`Level ${e.level}`, "You have a point for your skills", "", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
+      case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "arrow": if (!e.left) this.hud.toast(`That was the last of your ${ARROW[e.id].name.toLowerCase()}`, ARROW[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff8a70"); buzz(80); break; case "level": this.hud.banner(`Level ${e.level}`, usesArrows(g.kind.id) && ARROWS.some(a => a.level === e.level) ? `The smith can make ${ARROWS.find(a => a.level === e.level)!.name.toLowerCase()} for you now` : "You have a point for your skills", "", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`, "", "", ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة"][e.n - 1]); break; case "boss": this.hud.banner(e.name, g.foes.find(f => f.boss)?.boss?.hint ?? "", "", g.foes.find(f => f.boss)?.def.ar); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
       case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up"); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff8a70"); break;
       case "up": this.hud.toast(e.p === g.me.id ? "You are up again" : `${esc(g.playerOf(e.p!)?.name ?? "A friend")} is up again`, "#8fe07a"); break;
