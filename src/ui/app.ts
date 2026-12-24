@@ -12,7 +12,7 @@ import { countPlay, PLAYS, playsLeft } from "../core/plays";
 import { applyText, dayNow, recall, remember } from "../platform/device";
 import { BALANCE, COMEBACK } from "../content/balance";
 import { BOSSES } from "../content/foes";
-import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
+import { ACTS, GOAL_TEXT, STAGES, type Stage } from "../content/acts";
 import { heroById, HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
 import { Game, noInput, type GameEvent, type Word } from "../core/game";
@@ -58,7 +58,7 @@ import { Online } from "./online";
 import { Party } from "./party";
 import { Film } from "./film";
 import { DEEP, DEEP_ID, stageAt } from "../content/deep";
-import { boonsFor, comeAlong, deepest, goesDown, withBoon } from "../core/deep";
+import { boonsFor, comeAlong, deepest, goesDown, isBelow, withBoon } from "../core/deep";
 import { showStairs, type Dive, type Stairs } from "./stairs";
 import { loadTest, saveTest, TestTools } from "./test";
 import { sceneById, type StoryScene } from "../content/story";
@@ -200,9 +200,11 @@ export class App {
   }
   /** A friend sent a link: first the name, then in. */
   private accept() { const c = this.pending; if (!c) return; this.pending = null; if (this.party.name) { const fresh = Party.renewed(); this.party.join(c, fresh); if (fresh) this.hud.toast("The game was updated. Back to your party."); else this.openPanel("party"); return; } this.openPanel("party"); const code = this.screen.querySelector<HTMLInputElement>("#pcode"); if (code) code.value = c; this.screen.querySelector<HTMLInputElement>("#pname")?.focus(); }
+  /** This is the next floor down the stairs. In a party the server says when a floor is over. */
+  private below(to: Stage | null | undefined) { const g = this.game; return !!g && isBelow(g.stage, g instanceof Mirror ? g.over === "finish" : g.finished && !g.lost, to); }
   private go(stage: number | null, twists: TwistId[] = []) {
     const to = stage === null ? null : stageAt(stage)!, deep = !!to?.floor;
-    if (to && !goesDown(this.game, to) && !playsLeft(this.profile, deep ? DEEP_ID : to.id, dayNow())) { this.hud.toast(`You used all ${PLAYS} tries of today ${deep ? "in the endless dungeon" : "on this map"}. Tomorrow you can go again.`, "#ff9d86"); play("no"); return; }
+    if (to && !this.below(to) && !playsLeft(this.profile, deep ? DEEP_ID : to.id, dayNow())) { this.hud.toast(`You used all ${PLAYS} tries of today ${deep ? "in the endless dungeon" : "on this map"}. Tomorrow you can go again.`, "#ff9d86"); play("no"); return; }
     // with friends the words come first before every map, alone before every new one
     if (stage !== null && !deep && this.party.hosting && (this.shared ? this.profile.lesson.length > 0 : mustLearn(this.profile, stage))) { const back = () => { if (this.over) this.showEnd(this.profile.lesson.length); else this.closeModal(); }; this.learn(() => { back(); this.go(stage, twists); }, back); return; }
     if (!this.party.hosting && this.shared) this.hud.toast(`You suggested ${Party.place(stage)}. ${esc(this.party.host)} decides.`);
@@ -227,14 +229,16 @@ export class App {
       if (m.k === "travel" || m.k === "wish") this.road(); if (m.k === "wish") { if (p.hosting) { play("open"); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); } else if (m.by !== p.id) this.hud.toast(`${esc(p.nameOf(m.by))} suggests ${Party.place(m.stage, m.stars)}`); }
       if (m.k === "travel" && this.film) this.called = m.wait.includes(p.id);
       if (m.k === "travel" && m.wait.includes(p.id) && (!this.modal || this.screen.querySelector(".end"))) this.learnForAll();
-      if (m.k === "stay") { this.hud.road(""); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); if (m.by !== p.id) this.hud.toast(`${esc(p.nameOf(m.by))} stays here for now`); }
+      if (m.k === "stay") { this.hud.road(""); if (this.screen.querySelector(".stairs")) this.showEnd(0); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); if (m.by !== p.id) this.hud.toast(`${esc(p.nameOf(m.by))} stays here for now`); }
     };
   }
   /** The line about the journey: where the party goes and when, or what a friend suggests. */
   private plan: { m: Extract<ToClient, { k: "travel" }>; at: number } | null = null; private hosted = true; private wishOff = 0;
   private road() {
     const p = this.party, x = this.plan, w = p.wish; clearTimeout(this.wishOff); if (!this.shared) return;
-    if (x && x.m.wait.length && goesDown(this.shared, stageAt(x.m.stage ?? -1) ?? null)) { this.hud.road(`Going down. Waiting for ${x.m.wait.map(id => (id === p.id ? "you" : p.nameOf(id))).join(", ")} to choose`, -1, false, p.hosting); return; }
+    const note = this.screen.querySelector<HTMLElement>("#waits"); if (note) note.hidden = true;
+    // on the stairs the window itself says whom it waits for
+    if (x && this.below(stageAt(x.m.stage ?? -1))) { const w = x.m.wait; this.hud.road(""); if (note) { note.hidden = false; note.textContent = !w.length ? "Going down…" : w.includes(p.id) ? "Choose one thing: your friends are ready" : `Waiting for ${w.map(id => p.nameOf(id)).join(", ")} to choose`; } return; }
     if (x) { const m = x.m, left = Math.max(0, m.left - (performance.now() - x.at) / 1000); this.hud.road(`${m.by === p.id ? "You chose" : `${p.nameOf(m.by)} chose`} ${Party.place(m.stage, m.stars)}. ${m.wait.length ? `Everyone answers the words first. Waiting for ${m.wait.map(id => (id === p.id ? "you" : p.nameOf(id))).join(", ")}` : "Leaving in"}`, m.wait.length ? -1 : left, m.wait.includes(p.id), p.hosting); return; }
     const left = w ? w.until - Date.now() : 0; if (!w || left <= 0 || !p.hosting || w.by === p.id) { this.hud.road(""); return; }
     this.hud.road(`${p.nameOf(w.by)} suggests ${Party.place(w.stage, w.stars)}`, -1, false, true, true); this.wishOff = window.setTimeout(() => this.road(), left);
@@ -262,7 +266,7 @@ export class App {
   async enter(stage: number | null, shared: Extract<ToClient, { k: "map" }> | null = null, twists: TwistId[] = []) {
     if (this.busy) return; this.busy = true; this.film?.cut(); this.called = false; this.controls.active = false; this.controls.release(); stopListening(); store(this.profile); this.learning = false;
     const s = stage === null ? null : stageAt(stage)!, act = ACTS[s?.act ?? 0]!, began = performance.now();
-    this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? `${s.floor ? DEEP.name : act.name} · <bdi lang="ar">${s.floor ? DEEP.ar : act.ar}</bdi>` : ""}</p><h2>${s ? s.name : "Camp"}</h2><p class="arabic" lang="ar">${s ? s.ar : "الْمُخَيَّم"}</p><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
+    this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling${s?.floor ? " belowground" : ""}" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? `${s.floor ? DEEP.name : act.name} · <bdi lang="ar">${s.floor ? DEEP.ar : act.ar}</bdi>` : ""}</p><h2>${s ? s.name : "Camp"}</h2><p class="arabic" lang="ar">${s ? s.ar : "الْمُخَيَّم"}</p><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
     await new Promise(r => setTimeout(r, 30));
     const link = this.party.link, was = this.game, down = shared ? shared.down && !!was?.stage?.floor : goesDown(was, s); let game: Game;
     if (shared && link) { const g = (game = new Mirror(shared, this.party.id, this.profile, m => link.send(m))); g.members(this.party.members); if (was instanceof Mirror) g.giving = was.giving.splice(0); } else { was?.reclaim(); game = new Game(s, this.profile, this.profile.tier, s ? Math.floor(Math.random() * 1e6) : 1, false, undefined, twists); if (down) comeAlong(was!, game); }
@@ -429,7 +433,7 @@ export class App {
   private dive: Dive | null = null;
   /** A floor of the endless dungeon is over: the stairs, or the end of the way down. */
   private floorOver(won: boolean, g: Game) {
-    const floor = g.stage!.floor!, d = (this.dive ??= { start: floor, best: 0, time: 0, raiders: 0, gold: 0, found: 0 }), fresh = won && deepest(this.profile) === floor && floor > d.best, stairs: Stairs = { offers: boonsFor(Math.random), pick: null, word: false }; if (won) store(this.profile);
+    const floor = g.stage!.floor!, d = (this.dive ??= { start: floor, best: 0, time: 0, raiders: 0, gold: 0, found: 0 }), fresh = won && deepest(this.profile) === floor && floor > d.best, stairs: Stairs = { offers: boonsFor(Math.random), pick: null, word: false }; if (won) store(this.profile); if (fresh) void this.panels.deeps.load();
     // finds that lay on the ground come a moment later in a party
     setTimeout(() => { if (this.gone(g) || this.busy) return; d.time += g.time; d.raiders += g.defeated; d.gold += g.gold; d.found += g.found; show(); }, won ? 700 : 1300);
     const free = () => !this.gone(g) && !this.busy, open = () => { this.modal = true; this.controls.active = false; this.hud.word(""); };
@@ -438,8 +442,8 @@ export class App {
       if (!free()) return; if (!won) { this.diveOver(false, g, floor - 1); return; } open(); const me = (this.shared ?? g).me;
       showStairs(this.screen, { floor, fresh, stairs, have: stairs.pick ? withBoon(me.boons, stairs.pick) : me.boons, host: this.shared && !this.party.hosting ? esc(this.party.host) : "", choose: id => { take(id); show(); },
         word: () => { const back = () => { store(this.profile); show(); }; runLesson(this.screen, this.profile, { title: "One word", lead: "Answer it, and the last thing is yours too.", words: sealWords(this.profile, 1, Math.random), later: back, done: () => { stairs.word = true; take(stairs.offers.at(-1)!); back(); } }); },
-        down: () => { if (this.shared) this.go(DEEP.at + floor + 1); else { this.modal = false; this.go(DEEP.at + floor + 1); } }, stop: () => { if (free()) this.diveOver(true, g, floor, show); } });
-      wireOffer($(".offer", this.screen), this.profile, this.loot, () => this.panels.onChange());
+        down: () => { if (this.shared) this.go(DEEP.at + floor + 1); else { this.modal = false; this.go(DEEP.at + floor + 1); } }, stop: () => { if (this.plan && this.party.hosting) this.party.link?.send({ k: "wait" }); if (free()) this.diveOver(true, g, floor, show); } });
+      wireOffer($(".offer", this.screen), this.profile, this.loot, () => this.panels.onChange()); this.road(); if (this.plan) { const b = this.screen.querySelector<HTMLButtonElement>("#down"); if (b) b.disabled = true; }
     };
     this.showEnd = show;
   }
@@ -447,7 +451,7 @@ export class App {
   private diveOver(won: boolean, g: Game, reached: number, back?: () => void) {
     this.modal = true; this.hud.word(""); const d = this.dive!, p = this.profile, better = new Set(betterFinds(p, this.loot.map(l => l.uid)).map(x => x.item.uid)), best = [...this.loot].sort((a, b) => b.rarity - a.rarity || Number(better.has(b.uid)) - Number(better.has(a.uid)) || b.level - a.level).slice(0, 8), was = this.began.hero === heroOf(p).id ? this.began : { ...heroOf(p) }, from = 0.9 + 0.4 * (heroOf(p).level - was.level), tries = playsLeft(p, DEEP_ID, dayNow()), record = deepest(p), ask = this.shared && !this.party.hosting ? "Suggest: " : "", time = `${Math.floor(d.time / 60)}:${String(Math.floor(d.time % 60)).padStart(2, "0")}`;
     const floors = Math.max(0, reached - d.start + 1), worst = Math.max(0, ...Object.values(heroOf(p).worn).map(i => i.wear ?? 0));
-    this.screen.innerHTML = `<section class="modal end ${won ? "won" : ""} dive"><h2>${won ? "A good end" : "Knocked out"}</h2><p>${floors ? `You beat ${floors === 1 ? "one floor" : `${floors} floors`}, down to floor <b>${reached}</b>.` : `Floor ${d.start} was too hard this time.`} You keep everything you found.</p><p class="depth"><span>${record > d.best ? "New record" : "Your record"}</span><b>${record || "–"}</b></p><div class="halves"><div>${xpView(was, heroOf(p))}<dl class="stats" style="--d:.45s"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders</dt><dd>${d.raiders}</dd></div><div><dt>Gold</dt><dd>${d.gold}</dd></div><div><dt>Finds</dt><dd>${d.found}</dd></div></dl>${worst >= 70 ? '<p class="note bad">Your equipment is badly worn. Let the smith repair it.</p>' : ""}</div><div>${findsView(best, better, from)}<div class="offer" style="--d:${(from + best.length * 0.14).toFixed(2)}s" hidden></div></div></div><div class="row">${back ? '<button class="main" id="tocamp"></button><button id="again">Back to the stairs</button>' : `<button class="main" id="again" ${tries ? "" : "disabled"}>${tries ? `${ask}Again from floor ${d.start}` : "No tries left today"}</button><button id="tocamp"></button>`}</div>${ask ? `<p class="note">${esc(this.party.host)} is the host and chooses where to go.</p>` : ""}</section>`;
+    this.screen.innerHTML = `<section class="modal end ${won ? "won" : ""} dive"><h2>${won ? "Well done" : "Knocked out"}</h2><p>${floors ? `You beat ${floors === 1 ? "one floor" : `${floors} floors`}, down to floor <b>${reached}</b>.` : `Floor ${d.start} was too hard this time.`} You keep everything you found.</p><p class="depth"><span>${record > d.best ? "New record" : "Your record"}</span><b>${record || "–"}</b></p><div class="halves"><div>${xpView(was, heroOf(p))}<dl class="stats" style="--d:.45s"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders</dt><dd>${d.raiders}</dd></div><div><dt>Gold</dt><dd>${d.gold}</dd></div><div><dt>Finds</dt><dd>${d.found}</dd></div></dl>${worst >= 70 ? '<p class="note bad">Your equipment is badly worn. Let the smith repair it.</p>' : ""}</div><div>${findsView(best, better, from)}<div class="offer" style="--d:${(from + best.length * 0.14).toFixed(2)}s" hidden></div></div></div><div class="row">${back ? '<button class="main" id="tocamp"></button><button id="again">Back</button>' : `<button class="main" id="again" ${tries ? "" : "disabled"}>${tries ? `${ask}Again from floor ${d.start}` : "No tries left today"}</button><button id="tocamp"></button>`}</div>${ask ? `<p class="note">${esc(this.party.host)} is the host and chooses where to go.</p>` : ""}</section>`;
     const box = $(".end", this.screen); $("#tocamp", box).textContent = `${ask}Go to camp`; wireOffer($(".offer", box), p, this.loot, () => this.panels.onChange()); playEnd(box, was, p, best, from);
     const go = (id: string, to: number | null) => { $<HTMLButtonElement>(id, box).onclick = () => { if (this.shared) { this.go(to); box.querySelectorAll<HTMLButtonElement>("button").forEach(b => (b.disabled = true)); setTimeout(() => box.querySelectorAll<HTMLButtonElement>("button").forEach(b => (b.disabled = false)), 6000); } else { this.modal = false; this.go(to); } }; };
     go("#tocamp", null); if (back) $("#again", box).onclick = () => { play("click"); back(); }; else go("#again", DEEP.at + d.start);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAY_MS } from "../src/core/plays";
-import { boardKind, boardsNow, KNOWN, readDeed, Records, SHOWN, type Deed } from "../src/net/board";
+import { boardKind, boardsNow, ENDLESS, KNOWN, readDeed, Records, SHOWN, type Deed } from "../src/net/board";
 
 const DAY = 20811, noon = (DAY + 0.5) * DAY_MS, deed = (n: number, level = 9): Deed => ({ hero: "archer", level, n });
 describe("lists of records", () => {
@@ -8,6 +8,7 @@ describe("lists of records", () => {
     expect(boardKind(`day-${DAY}`, noon)).toMatchObject({ best: "low", open: true }); expect(boardKind(`day-${DAY - 1}`, noon)).toMatchObject({ open: false }); expect(boardKind(`day-${DAY - 1}`, DAY * DAY_MS + 3_600_000)).toMatchObject({ open: true });
     for (const id of [`day-${DAY + 1}`, `day-${DAY - 2}`, "day-", "day-20811x", "other", ""]) expect(boardKind(id, noon)).toBeNull(); expect(boardsNow(noon).every(id => boardKind(id, noon))).toBe(true);
   });
+  it("keeps the deepest floors for ever", () => { const k = boardKind(ENDLESS, noon)!; expect(k).toMatchObject({ best: "high", open: true, until: 0 }); expect(readDeed(JSON.stringify(deed(17)), k)?.n).toBe(17); for (const n of [0, -1, 2.5, 999]) expect(readDeed(JSON.stringify(deed(n)), k)).toBeNull(); expect(boardsNow(noon)).toContain(ENDLESS); });
   it("refuses what cannot be true", () => {
     const k = boardKind(`day-${DAY}`, noon)!; expect(readDeed(JSON.stringify(deed(200_000)), k)).toEqual(deed(200_000)); expect(readDeed(JSON.stringify(deed(200_000, 9999)), k)?.level).toBe(50);
     for (const bad of ["", "null", "[]", "{}", JSON.stringify(deed(1000)), JSON.stringify(deed(1e9)), JSON.stringify({ ...deed(200_000.5) }), JSON.stringify({ ...deed(200_000), hero: "nobody" })]) expect(readDeed(bad, k)).toBeNull();

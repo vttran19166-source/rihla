@@ -21,6 +21,7 @@ import { build, canBuild, canSend, greet, harvest, lessonPay, lives, plotCost, p
 import { canHire, canMerge, canMergeUnit, countOf, hire, hireCost, mergeAllUnits, mergeNeed, mergeCost, mergeGroups, mergeItems, mergeUnit, mergeWith, starOf, teamBonus, teamSize, toggleTeam } from "../core/merge";
 import { deepest, deepOpen, startsOf } from "../core/deep";
 import { DEEP, DEEP_ID, floorStage } from "../content/deep";
+import { Deepest } from "./deepest";
 import { floorAhead } from "./stairs";
 import { huntChance } from "../core/hunt";
 import { earlyMapsOf, earlyOn, EDGES, levelsUp, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
@@ -87,7 +88,7 @@ export class Panels {
   onChange = () => {}; onClose = () => {}; onTravel: (stage: number, twists?: TwistId[]) => void = () => {}; onHero: (id: HeroId) => void = () => {}; onCamp = () => {}; inMap = () => false; onSound = () => {}; onReset = () => {}; onAccount = () => {};
   /** What is open inside a window: lines, the explanation, the tapped companion, gadget, hero or raider, the place on the map, and the words of the cook. */
   private folds = new Set<string>(); private help = false; private who = ""; private spot = -1; private words = false; private foot = "";
-  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party) { addEventListener("keydown", e => this.heard(e), true); }
+  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party) { this.deeps.onChange = () => { const box = this.root.querySelector("[data-deepest]"); if (box) box.innerHTML = this.deeps.view(); }; addEventListener("keydown", e => this.heard(e), true); }
   private party() { return this.friends.view(); }
   /** Only the host sets out; the others suggest. */
   private get goes() { return this.friends.hosting ? "Go" : "Suggest"; }
@@ -301,17 +302,18 @@ export class Panels {
   /** The large map of the land around the hero. The HUD draws it, because it knows what was seen. */
   private area() { return `<button class="land1" data-close aria-label="Map of the area. Close"><canvas></canvas></button><ul class="signs"></ul>`; }
   /** The endless dungeon: where to start, and how deep every class has been. */
-  private from = 0;
+  readonly deeps = new Deepest(() => this.profile()); private from = 0;
   private deep(): string {
     const p = this.profile(), h = heroOf(p), starts = startsOf(p), left = playsLeft(p, DEEP_ID, dayNow()), most = Math.max(1, ...HEROES.map(k => deepest(p, k.id))); if (!starts.length) return "<p>The stairs are still closed.</p>";
     // at first the deepest start that this hero can well manage
     if (!starts.includes(this.from)) this.from = [...starts].reverse().find(n => n <= Math.max(1, h.level)) ?? 1;
     const shown = starts.slice(-7), shut = starts.length < 30 ? starts.at(-1)! + DEEP.part : 0, boss = (n: number) => faceOf(ACTS[floorStage(n + DEEP.part - 1).act]!.boss, 40);
     return `${this.friends.wishView()}${this.friends.hosting ? "" : `<p class="small lead">${esc(this.friends.host)} is the host and chooses where to go. You can suggest it.</p>`}
-      <div class="abyss"><p>Your record</p><b>${deepest(p) || "–"}</b><p>${deepest(p) ? "floors deep" : "Nobody knows how deep it is"}</p></div>
+      <div class="abyss"><bdi lang="ar">${DEEP.ar}</bdi><p>Your record</p><b>${deepest(p) || "–"}</b><p>${deepest(p) ? "floors deep" : "Nobody knows how deep it is"}</p></div>
       <h3>Start at</h3><div class="floors">${shown.map(n => `<button data-from="${n}" ${n === this.from ? 'aria-current="true"' : ""} aria-label="Floor ${n}">${boss(n)}<b>${n}</b></button>`).join("")}${shut ? `<button disabled aria-label="Floor ${shut}, still closed">${icon("lock")}<b>${shut}</b></button>` : ""}</div>${shut ? `<p class="small">Beat the leader on floor ${shut - 1} to start at floor ${shut}.</p>` : ""}
       ${floorAhead(this.from)}<p class="tries">${pips(left, PLAYS, "tries left today: ")}<span>${left ? `${left} ${left === 1 ? "try" : "tries"} left today` : "Tomorrow you can go again"}</span></p><div class="row wide"><button data-totravel>Back</button><button class="main" data-go="${DEEP.at + this.from}" ${left ? "" : "disabled"}>${this.goes}</button></div>
-      <h3>Your classes</h3><div class="kinds">${HEROES.map(k => { const n = deepest(p, k.id); return `<div>${heroView(dressed(p.heroes[k.id]), 44, 44, "face")}<div>${bars([{ name: k.name, text: n ? `Floor ${n}` : "–", part: n / most }])}</div></div>`; }).join("")}</div>`;
+      <h3>Your classes</h3><div class="kinds">${HEROES.map(k => { const n = deepest(p, k.id); return `<div>${heroView(dressed(p.heroes[k.id]), 44, 44, "face")}<div>${bars([{ name: k.name, text: n ? `Floor ${n}` : "–", part: n / most }])}</div></div>`; }).join("")}</div>
+      <h3>Deepest players</h3><div data-deepest>${this.deeps.view()}</div>`;
   }
   /** The map of a region. A tap on a place shows it below; the next one is chosen at the start. */
   private travel(): string {
@@ -429,7 +431,7 @@ export class Panels {
     this.on("[data-mergeall]", () => { let n = 0, last: Item | null = null; for (let k = 0; k < 60; k++) { const g = mergeGroups(p).filter(g => g[0]!.rarity < 3).map(g => g.filter(x => !this.better(x))).find(g => g.length && g.length >= mergeNeed(g[0]!) && p.gold >= mergeCost(g[0]!)); if (!g) break; last = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), Math.random); n++; } this.note = n ? `Merged ${n} ${n === 1 ? "time" : "times"}. Last made: ${esc(nameOf(last!))}` : "Nothing to merge now: you need 3 to 6 of the same kind and rarity, and gold"; this.chosen = null; this.changed(n > 0, "level"); });
     this.on("[data-repair]", () => { const n = repairAll(p); this.changed(n > 0, "level"); }); this.on("[data-bagmore]", () => this.changed(biggerBag(p), "level")); this.on("[data-make]", e => this.changed(cookOne(p, e.dataset.make as SupplyId)));
     this.on("[data-arrow]", e => this.changed(makeArrows(p, e.dataset.arrow as ArrowId))); this.on("[data-nock]", e => { const id = e.dataset.nock; loadArrow(p, id && id in ARROW ? (id as ArrowId) : null); this.changed(true); });
-    this.on("[data-tasks]", () => this.show("tasks")); this.on("[data-deep]", () => { this.from = 0; this.show("deep"); }); this.on("[data-from]", e => { this.from = Number(e.dataset.from); play("click"); this.paint(); }); this.on("[data-totravel]", () => { if (this.inMap()) return this.close(); this.show("travel"); }); this.on("[data-claim]", e => this.onQuest(Number(e.dataset.claim)));
+    this.on("[data-tasks]", () => this.show("tasks")); this.on("[data-deep]", () => { this.from = 0; this.show("deep"); void this.deeps.load(); }); this.on("[data-from]", e => { this.from = Number(e.dataset.from); play("click"); this.paint(); }); this.on("[data-totravel]", () => { if (this.inMap()) return this.close(); this.show("travel"); }); this.on("[data-claim]", e => this.onQuest(Number(e.dataset.claim)));
     this.on("[data-hall]", () => this.show("hall")); this.on("[data-unseal]", () => this.onOpen(i!)); this.on("[data-learn]", () => this.onLearn());
     this.on("[data-mode]", e => { this.mode = e.dataset.mode as ""; this.chosen = null; this.note = ""; play("click"); this.paint(); });
     this.on("[data-mergeu]", e => { const s = Number(e.dataset.star), ok = mergeUnit(p, e.dataset.mergeu!, s); if (ok) this.note = `${UNITS.find(u => u.id === e.dataset.mergeu)!.name} now has ${s + 1} stars. ${STAR_TEXT[s]}`; this.changed(ok, "level"); });

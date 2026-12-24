@@ -68,6 +68,12 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 ## Gadgets, craftwork, challenges, tries
 Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the rules around the save in `core/gadgets.ts`, `core/crafts.ts` and `core/plays.ts`; what they do in a fight is in `game.ts` (`useTool`, `twist`, `sheet.craft`). The two choices on an item come from its `uid` and are never saved, only what was chosen (`Item.craft`). Tries are counted in `app.ts` when a map begins, on the clock of the player.
 
+## Endless dungeon
+`content/deep.ts` makes a floor into a `Stage` (`floorStage`), with the number 1000 + floor as its `index` and `deep-<floor>` as its id. Whatever may be a floor is found with `stageAt` or `stageById`, never with `STAGES[n]`; numbers 900 to 999 are for the dungeon of the day. `Stage.floor` tells the rules that it is one, `Stage.place` is the map of the story whose weapons it drops. `core/deep.ts` has the starts, the record (`profile.deep`), the things from the stairs (`Player.boons`, `Player.pick`) and `comeAlong`, which carries heroes from one floor to the next, alone in `App.enter` and in a party in `Room.start`. The room counts in `behind()` who has not chosen; a page sends its choice with `pick`, and the map message brings `b` (what is carried) and `down`. `ui/stairs.ts` is the window between two floors, `App.dive` what one way down brought so far. `npx tsx tools/deep.ts [hero] [tries]` measures how deep a bot gets after each part of the story.
+
+## Lists of records
+`worker/board.ts` is one Durable Object for each list, `net/board.ts` has the rules, under `/api/board/<name>`. A list has a name (`boardKind`), and whether the lowest or the highest number is the best. The name of the player comes from the account. The record of a player is sent again whenever the server does not know it (`ui/deepest.ts`). A deleted account leaves all lists (`boardsNow`).
+
 ## The camp and items on the ground
 `src/content/village.ts` has the places, prices and missions; `src/core/village.ts` the rules. Who lives in the camp follows from the beaten rescue maps and is never stored; the levels, the harvest, the lessons, the missions and the store are in the save (`village`, `store`). `passMap` runs once after every beaten map. The tiles of the four places are the same for everyone, so a party shares one camp; `villageProps` gives what stands on them, from the player's own save, and the scene draws it locally.
 

@@ -27,8 +27,8 @@ export function showStairs(root: HTMLElement, w: StairsWindow) {
   const { stairs: s, floor } = w, last = floor >= DEEP.most;
   root.innerHTML = `<section class="modal end won stairs"><h2>Floor ${floor} done</h2><p class="floor"><bdi lang="ar">${floorArabic(floor)}</bdi>${w.fresh ? "<b>New record!</b>" : ""}</p>
     ${last ? "<p>There is no deeper floor.</p>" : `<h3>Take one thing along</h3><div class="boons">${s.offers.map((id, n) => { const b = boonById(id)!, shut = n === s.offers.length - 1 && !s.word; return `<button data-boon="${id}" aria-pressed="${s.pick === id}"><i aria-hidden="true">${b.icon}</i><b>${b.name}</b><bdi lang="ar">${b.ar}</bdi><span>${b.info}</span><em>${shut ? "For one right word" : b.now ? "Works now" : "Lasts"}</em></button>`; }).join("")}</div>${carried(w.have)}${floorAhead(floor + 1)}`}
-    <div class="offer" hidden></div>
-    <div class="row">${last ? "" : w.host ? `<p class="small">${w.host} is the host and leads the way down.</p>` : `<button class="main" id="down" ${s.pick ? "" : "disabled"}>${s.pick ? `Down to floor ${floor + 1}` : "Choose one thing"}</button>`}<button id="stop">Stop here</button></div></section>`;
+    <div class="offer" hidden></div><p class="note" id="waits" role="status" hidden></p>
+    <div class="row">${last ? "" : w.host ? `<p class="small">${w.host} is the host and leads the way down.</p>` : `<button class="main" id="down" ${s.pick ? "" : "disabled"}>${s.pick ? "Go down" : "Choose one"}</button>`}<button id="stop">Stop here</button></div></section>`;
   root.querySelectorAll<HTMLElement>("[data-boon]").forEach((b, n) => (b.onclick = () => { if (n === s.offers.length - 1 && !s.word) { play("click"); w.word(); return; } play("pick"); w.choose(b.dataset.boon as BoonId); }));
   const down = root.querySelector<HTMLButtonElement>("#down"); if (down) down.onclick = () => { down.disabled = true; play("open"); w.down(); }; $("#stop", root).onclick = () => { play("click"); w.stop(); };
 }
