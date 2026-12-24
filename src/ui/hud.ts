@@ -7,16 +7,17 @@ import { GOAL_ARABIC } from "../content/acts";
 import { BALANCE } from "../content/balance";
 import type { Game } from "../core/game";
 import { pointsFree, xpNeeded } from "../core/hero";
-import { tileAt } from "../core/map";
 import { dressed } from "../core/look";
 import { baseFor } from "../core/items";
 import { iconUrl, itemUrl } from "../render/armor";
 import { heroView } from "../render/rig";
+import { drawMap, fit, look, PLACES, SIGNS, type Sign } from "../render/atlas";
 import { sx, sy } from "../render/iso";
 import { faceOf } from "../render/art";
 import { Scene } from "../render/scene";
 import { paintMates } from "./party";
-import { keyName, type Controls } from "./input";
+import type { ActionId } from "../core/keys";
+import type { Controls } from "./input";
 import { Notices, readTime } from "../core/notices";
 import { isTouch } from "../platform/device";
 import { $, icon } from "./dom";
@@ -25,30 +26,31 @@ import { emblem, SUPPLY_ART } from "./icons";
 interface Offer { html: string; color: string; gain: number; still: () => boolean; take: () => void }
 /** Everything on top of the world while playing. */
 export class Hud {
-  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; onAgree = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
+  private seen!: Uint8Array; private game!: Game; private mini!: HTMLCanvasElement; private shown = ""; private miniWait = 0; private team = ""; onOpen: (panel: "bag" | "skills" | "menu" | "units" | "party" | "area") => void = () => {}; onUse = () => {}; onCall = () => {}; onChoice = (_ar: string) => {}; onWait = () => {}; onWords = () => {}; onAgree = () => {}; /** There is a server to play together. */ canParty = false; private roadLeft = 0; private roadText = "";
   /** The party is about to leave. left: seconds, or -1 without a countdown; mine: this player still has to answer; host: this player can stop it; wish: a friend suggested it, and the host decides. */
   road(text: string, left = -1, mine = false, host = false, wish = false) { this.roadText = text; this.roadLeft = left; const box = $("#road", this.root), stop = $("[data-wait]", box); box.hidden = !text; box.querySelector("span")!.textContent = text; $("[data-words]", box).hidden = !mine; $("[data-agree]", box).hidden = !wish; stop.hidden = !host; stop.textContent = wish ? "No" : "Stop"; }
   /** The connection to the party is broken, or "" when it is back. */
   trouble(text: string) { const e = $("#trouble", this.root); e.hidden = !text; e.textContent = text; }
   constructor(private root: HTMLElement, private controls: Controls) {}
-  show(game: Game) {
-    this.game = game; this.notices.clear(); this.offered = null; this.waiting = []; this.fighting = this.goalAge = 0; this.goalWas = ""; this.unpack(0); this.root.classList.remove("fight", "speaking"); this.tools = game.save.tools.join(); this.seen = new Uint8Array(game.map.tiles.length); this.shown = ""; const k = game.kind, keys = this.controls.map;
+  /** again: the same journey in a new copy. What was seen of the map stays. */
+  show(game: Game, again = false) {
+    if (!again && game !== this.game) this.seen = new Uint8Array(game.map.tiles.length); this.game = game; this.notices.clear(); this.offered = null; this.waiting = []; this.fighting = this.goalAge = 0; this.goalWas = ""; this.unpack(0); this.root.classList.remove("fight", "speaking"); this.tools = game.save.tools.join(); this.shown = ""; const k = game.kind, key = (id: ActionId) => `<kbd>${this.controls.name(id)}</kbd>`;
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
-        <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
+        <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><button id="mini" data-open="area" aria-label="Open the map"><canvas width="300" height="220"></canvas>${icon("larger")}${key("area")}</button></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><div class="fill"><i id="life"></i><i id="shell"></i></div><b id="lifeN"></b></div>
-      <div class="side"><button class="pack" data-pack aria-label="Bag, skills and companions">${emblem("bag")}<em id="packN" hidden></em></button><button data-open="bag" aria-label="Bag">${emblem("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${emblem("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${emblem("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${emblem("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
+      <div class="side"><button class="pack" data-pack aria-label="Bag, skills and companions">${emblem("bag")}<em id="packN" hidden></em></button><button data-open="bag" aria-label="Bag">${emblem("bag")}${key("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${emblem("skills")}${key("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${emblem("units")}${key("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${emblem("party")}${key("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
       ${game.stage ? `<div class="pad"><div class="wing"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
-        ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${emblem(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
-        <i class="thin"><u id="vigor2"></u></i></div><div class="mid" id="lv2"></div><div class="wing aft"><button class="dodge" data-tap="dodge" aria-label="Dodge">${emblem("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion">${emblem("potion")}<kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${emblem(SUPPLY_ART[s.id])}<i></i><kbd>${keyName(keys.supplies[i]![0]!)}</kbd><em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${emblem(id)}<i></i><kbd>${keyName(keys.tools[i]![0]!)}</kbd><span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i><kbd>${keyName(keys.arrows)}</kbd><em></em></button>` : ""}<i class="thin xp2"><u id="xp2"></u></i></div></div>` : ""}
+        ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${emblem(s.id)}<i></i>${key(`skill${i}` as ActionId)}<span></span></button>`).join("")}
+        <i class="thin"><u id="vigor2"></u></i></div><div class="mid" id="lv2"></div><div class="wing aft"><button class="dodge" data-tap="dodge" aria-label="Dodge">${emblem("dodge")}${key("dodge")}<em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion">${emblem("potion")}${key("potion")}<em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${emblem(SUPPLY_ART[s.id])}<i></i>${key(`supply${i}` as ActionId)}<em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${emblem(id)}<i></i>${key("tool")}<span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i>${key("arrows")}<em></em></button>` : ""}<i class="thin xp2"><u id="xp2"></u></i></div></div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
     this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
-    this.mini = $("#mini", this.root);
+    this.mini = $<HTMLCanvasElement>("#mini canvas", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("[data-pack]", this.root).onclick = () => this.unpack(5); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
     const pad = this.root.querySelector<HTMLElement>(".pad"); if (pad) this.wirePad(pad);
@@ -79,7 +81,7 @@ export class Hud {
   /** One button for each companion: its face, health, and when the ability is ready. */
   private paintTeam() {
     const g = this.game, box = $("#team", this.root), own = g.allies.filter(a => !a.guest), key = own.map(a => `${a.kind.id}${a.star}`).join();
-    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? own.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${i + 7}</kbd><em>${a.star}★</em></button>`).join("") + (own.length ? `<div class="callbox"><button data-call aria-label="Call your companions: say ${CALL.ar}">${icon("mic")}<i class="cool"></i><span></span><kbd>H</kbd></button><div class="says" hidden></div></div>` : "") : ""; box.querySelectorAll<HTMLElement>("[data-unit]").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); const c = box.querySelector<HTMLElement>("[data-call]"); if (c) c.onclick = () => this.onCall(); }
+    if (key !== this.team) { this.team = key; box.innerHTML = g.stage ? own.map((a, i) => `<button data-unit="${i}" aria-label="${a.kind.name}${a.star > 1 ? `: ${a.kind.abilityName}` : ""}">${faceOf(a.kind.art, 42)}<i class="cool"></i><u></u><span></span><kbd>${this.controls.name(`unit${i}` as ActionId)}</kbd><em>${a.star}★</em></button>`).join("") + (own.length ? `<div class="callbox"><button data-call aria-label="Call your companions: say ${CALL.ar}">${icon("mic")}<i class="cool"></i><span></span><kbd>${this.controls.name("call")}</kbd></button><div class="says" hidden></div></div>` : "") : ""; box.querySelectorAll<HTMLElement>("[data-unit]").forEach(b => (b.onpointerdown = () => this.controls.press("unit", Number(b.dataset.unit)))); const c = box.querySelector<HTMLElement>("[data-call]"); if (c) c.onclick = () => this.onCall(); }
     const c = box.querySelector<HTMLElement>("[data-call]"), left = g.me.callWait; if (c) { (c.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${Math.min(1, left / CALL.wait)})`; const t = left > 0.05 ? String(Math.ceil(left)) : "", s = c.querySelector("span")!; if (s.textContent !== t) s.textContent = t; c.classList.toggle("ready", !t); }
     box.querySelectorAll<HTMLElement>("[data-unit]").forEach((b, i) => { const a = own[i]!, wait = a.down > 0 ? a.down : a.star > 1 ? a.wait : 0; (b.querySelector(".cool") as HTMLElement).style.transform = `scaleY(${a.down > 0 ? 1 : a.star > 1 ? Math.min(1, a.wait / a.kind.cooldown) : 0})`; (b.querySelector("u") as HTMLElement).style.width = `${(100 * a.health) / a.max}%`; const t = wait > 0.05 ? String(Math.ceil(wait)) : "", s = b.querySelector("span")!; if (s.textContent !== t) s.textContent = t; b.classList.toggle("ready", a.star > 1 && wait <= 0); });
   }
@@ -98,7 +100,7 @@ export class Hud {
   private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
   private tools = "";
   update(dt: number) {
-    if (this.game.save.tools.join() !== this.tools) { const seen = this.seen, joined = this.joined; this.show(this.game); this.seen = seen; this.joined = joined; }
+    if (this.game.save.tools.join() !== this.tools) { const joined = this.joined; this.show(this.game); this.joined = joined; }
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
     const part = (id: string, n: number) => $(id, this.root).style.setProperty("--n", String(Math.max(0, Math.min(1, n)))); part("#life", h.health / g.sheet.health); part("#vigor", h.vigor / 100); const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); if (low) this.warn(); } part("#shell", h.shell / g.sheet.health); this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
     this.set("lv", `Level ${s.level}`); const xp = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; $("#xp", this.root).style.width = xp; if (g.stage) { this.set("lv2", `Level ${s.level}`); $("#xp2", this.root).style.width = xp; $("#vigor2", this.root).style.width = `${h.vigor}%`; } this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.badge("packN", pointsFree(s) + g.found + this.joined); this.paintTeam();
@@ -113,7 +115,7 @@ export class Hud {
       this.paintArrows();
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
-    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", keg: "Light the keg", jar: "", sign: "", farm: "Field", wood: "Workshop", school: "School", stable: "Stable" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${keyName(this.controls.map.use)}</kbd>`; }
+    const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", jar: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
@@ -156,20 +158,18 @@ export class Hud {
   /** A word from a road sign, for as long as it takes to read. */
   word(html: string) { const b = $("#word", this.root); b.innerHTML = html; clearTimeout(this.wordOff); this.wordOff = window.setTimeout(() => { b.innerHTML = ""; }, 7000); }
   private wordOff = 0;
-  /** The map turns with the camera; only places the hero has been near are drawn. */
+  /** Only places a hero has been near are drawn. */
   private paintMini() {
-    const g = this.game, m = g.map, h = g.hero, c = this.mini.getContext("2d")!, k = 0.2, W = 300, H = 220, r = 9;
-    for (const { hero: h } of g.players) for (let y = Math.floor(h.y - r); y <= h.y + r; y++) for (let x = Math.floor(h.x - r); x <= h.x + r; x++) if (x >= 0 && y >= 0 && x < m.width && y < m.height && Math.hypot(x - h.x, y - h.y) < r) this.seen[y * m.width + x] = 1;
-    c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2 - sx(h.x, h.y) * k, H / 2 - sy(h.x, h.y) * k);
-    const at = (x: number, y: number) => [sx(x, y) * k, sy(x, y) * k] as const;
-    for (let y = Math.max(0, Math.floor(h.y - 26)); y < Math.min(m.height, h.y + 26); y++) for (let x = Math.max(0, Math.floor(h.x - 26)); x < Math.min(m.width, h.x + 26); x++) { const t = tileAt(m, x, y); if (!t || !this.seen[y * m.width + x]) continue; const [px, py] = at(x + 0.5, y + 0.5); c.fillStyle = t === 3 ? "#4ab2cc" : t === 5 || t === 8 ? "#c08a50" : t === 6 ? "#e6dcc6" : t === 7 ? "#b98a4a" : t === 2 ? "#f7dfa6" : t === 4 ? "#a98455" : "#d9b77c"; c.beginPath(); c.moveTo(px, py - 5.8); c.lineTo(px + 11, py); c.lineTo(px, py + 5.8); c.lineTo(px - 11, py); c.fill(); }
-    const dot = (x: number, y: number, color: string, size: number) => { const [px, py] = at(x, y); c.fillStyle = "#2a1a12"; c.beginPath(); c.arc(px, py, size + 2.5, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.arc(px, py, size, 0, 7); c.fill(); }, known = (x: number, y: number) => this.seen[Math.floor(y) * m.width + Math.floor(x)];
-    for (const t of m.things) if (!t.used && known(t.x, t.y) && t.type !== "jar") dot(t.x, t.y, { exit: g.goal.done ? "#ffe14a" : "#b9a184", chest: "#ff9d2e", wordchest: "#2fc0b6", well: "#5fc9ef", cage: "#ffffff", sign: "#c9a6ff", keg: "#ff5a3c" }[t.type as "exit"] ?? "#ffffff", t.type === "exit" ? 8 : 5.5);
-    for (const f of g.foes) if (known(f.x, f.y)) dot(f.x, f.y, f.sack ? "#ffe14a" : f.boss || f.captain ? "#ff2f2f" : "#e8553f", f.boss ? 9 : f.trait || f.sack ? 6 : 3.4);
-    for (const p of g.players) if (p !== g.me && !p.away) dot(p.hero.x, p.hero.y, Scene.colorOf(p.id), p.hero.dead ? 4 : 6);
-    dot(h.x, h.y, "#ffffff", 6.5); c.restore();
-    // a pointer to where the goal is
-    const goal = !g.stage ? null : g.goal.done ? m.exit : g.stage.goal === "rescue" ? m.things.filter(t => t.type === "cage" && !t.used).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] : g.stage.goal === "hunt" ? g.foes.filter(f => f.captain).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] : g.stage.goal === "road" ? [...g.foes].sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] ?? m.exit : m.arena;
-    if (goal && Math.hypot(goal.x - h.x, goal.y - h.y) > 7) { const dx = sx(goal.x, goal.y) - sx(h.x, h.y), dy = sy(goal.x, goal.y) - sy(h.x, h.y), a = Math.atan2(dy, dx), e = Math.min((W / 2 - 18) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 18) / Math.abs(Math.sin(a) || 1e-6)); c.save(); c.translate(W / 2 + Math.cos(a) * e, H / 2 + Math.sin(a) * e); c.rotate(a); c.fillStyle = "#ffe14a"; c.strokeStyle = "#2a1a12"; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); c.moveTo(14, 0); c.lineTo(-10, -11); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); c.restore(); }
+    const g = this.game, h = g.hero; for (const p of g.players) look(g.map, this.seen, p.hero);
+    drawMap(this.mini.getContext("2d")!, g, this.seen, { w: 300, h: 220, k: 0.2, x: sx(h.x, h.y), y: sy(h.x, h.y) }, 1, Scene.colorOf); this.paintLarge();
+  }
+  /** The window with the large map, while it is open. Alone the journey waits, so it is drawn once; with friends it goes on. */
+  large: () => HTMLElement | null = () => null; private largeOf = "";
+  private paintLarge() {
+    const box = this.large(); if (!box) { this.largeOf = ""; return; }
+    const canvas = $<HTMLCanvasElement>("canvas", box), dpr = Math.min(3, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr), key = `${w} ${h}`; if (!w || !h || (key === this.largeOf && canvas.width === w && !this.game.shared)) return; this.largeOf = key;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const text = Number.parseFloat(getComputedStyle(canvas).fontSize) * dpr, on = drawMap(canvas.getContext("2d")!, this.game, this.seen, fit(this.game.map, this.seen, w, h, 24 * dpr, 0.4 * dpr), 0.85 * dpr, Scene.colorOf, { font: text });
+    const list = $(".signs", box), html = (Object.keys(SIGNS) as Sign[]).filter(s => on.has(s) && s !== "place").map(s => `<li><i class="${s}" style="--c:${SIGNS[s].color}"></i>${SIGNS[s].name}</li>`).join(""); if (list.dataset.on !== [...on].sort().join()) { list.dataset.on = [...on].sort().join(); list.innerHTML = html; this.largeOf = ""; }
   }
 }
