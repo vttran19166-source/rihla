@@ -42,7 +42,7 @@ export class TestTools {
   before(g: Game) {
     const p = this.around.profile(), h = g.hero;
     if (this.seen !== g) { this.seen = g; if (isFull(p)) refill(p); this.guard(g); }
-    const side = this.root.querySelector("#hud .side"); if (side && !side.querySelector("[data-test]")) { const b = document.createElement("button"); b.dataset.test = ""; b.textContent = "Test"; b.style.cssText = "font-size:14px;padding:0"; b.onclick = () => { if (this.around.free()) this.show(); }; side.append(b); }
+    const side = this.root.querySelector("#hud .side"); if (side && !side.querySelector("[data-test]")) { const b = document.createElement("button"); b.dataset.test = ""; b.textContent = "Test"; /* also in a fight, where the phone hides the other buttons */ b.style.cssText = "font-size:14px;padding:0;display:grid!important"; b.onclick = () => { if (this.around.free()) this.show(); }; side.append(b); }
     if (this.rules.ready && !h.dead) { h.waits.fill(0); h.toolWaits.fill(0); h.vigor = BALANCE.vigorMax; h.dodges = Math.max(h.dodges, 1); }
     for (const f of g.foes) if (this.tough.has(f) !== this.rules.tough) { const k = this.rules.tough ? TOUGH : 1 / TOUGH; f.max = Math.max(1, Math.round(f.max * k)); f.health = Math.max(1, Math.round(f.health * k)); if (this.rules.tough) this.tough.add(f); else this.tough.delete(f); }
   }
