@@ -92,8 +92,8 @@ export function armTimes(g: Game, f: FoeState, basic: boolean, ally: boolean): n
 export function armHit(g: Game, f: FoeState, amount: number) {
   const p = g.me, h = g.hero, arm = g.arm.id, v = g.armPower, base = g.sheet.damage, breaks = arm === "pick" && shatters(p, f); p.landed++;
   if (g.has("soft") && p.landed % 4 === 0) f.soft = SOFT;
-  if (g.has("lungs") && g.rng() < 0.25) h.vigor = Math.min(100, h.vigor + 8);
-  if (g.has("company")) { for (const a of g.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + a.max * 0.01); g.each(() => g.heal(g.sheet.health * 0.01, false), company(g, 6).filter(q => q !== p)); }
+  if (g.has("lungs") && g.rng() < 0.25) { h.vigor = Math.min(100, h.vigor + 8); g.emit({ k: "gain", what: "breath", x: f.x, y: f.y }); }
+  if (g.has("company")) { if (g.allies.some(a => a.down <= 0 && a.health < a.max)) g.emit({ k: "gain", what: "allies", x: f.x, y: f.y }); for (const a of g.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + a.max * 0.01); g.each(() => g.heal(g.sheet.health * 0.01, false), company(g, 6).filter(q => q !== p)); }
   if (g.has("nut") && f.guard > 0) { f.guard -= amount; if (f.guard <= 0) softened(g, f); }
   if (g.has("u-breeze") && p.landed % 12 === 0) h.dodges = Math.min(p.charges, h.dodges + 1);
   if (arm === "needle") {

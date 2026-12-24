@@ -48,6 +48,10 @@ One quiet surface, few words, and one orange button for what the player most lik
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
 - **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen for 2 seconds, at most every 10. Below half a bar at the hero's feet shows the health. With "reduce motion" on the device nothing pulses.
+- **What a weapon does can be seen on the raider.** Stunned: it sinks together and sways, three stars go around its head. Slowed, for any reason: the whole raider turns blue. Some also show the reason: a rope around the feet (rope dart, net), sand (sand, smoke, skills), something sharp in the way (throwing knives, arrow rain). On fire: flames. Tied together: a rope around the body, and one to the next raider. Also cuts, cracks, a soft spot, and knives that nail it down.
+- **What comes back flies to whoever gets it,** only when it really gives something: red drops for health, a blue-green wave for stamina, green drops for companions.
+- **Every ability that any weapon can have has its own bit and colour** that leaves the weapon in a fight. The weapon shines when strength has gathered (rising speed, harvest, full swing, firm stance, waiting) or the next attack is the special one. Rind stands around the hero in one to four plates, one for every 5% of health.
+- Signs come first, small bits second: above ten marked raiders, or on a phone that cannot keep up, the bits are left out.
 - Knocked out: back to camp or try again; everything found is kept.
 
 ## Classes
