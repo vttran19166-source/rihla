@@ -7,7 +7,7 @@ import { STURDY } from "../content/heroes";
 import { GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
-import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
+import { countMove, followed, isSoft, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
 import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes } from "./arms";
 import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, takeCover, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
@@ -874,7 +874,7 @@ export class Game {
       if (s.by === "foe") { this.each(({ hero: h }) => { if (!s.done && Math.hypot(h.x - s.x, h.y - s.y) < s.r + 0.26 && h.safe <= 0) { s.done = true; if (this.arm.id === "double" && h.cast && h.cast.index < 0 && this.rng() * 100 < this.armPower) this.emit({ k: "blocked", x: h.x, y: h.y }); else this.hurtHero(s.damage, null); } for (const a of this.allies) if (!s.done && a.down <= 0 && Math.hypot(a.x - s.x, a.y - s.y) < s.r + 0.3) { s.done = true; hurtAlly(this, a, s.damage); } }); continue; }
       for (const f of this.foes) {
         if (f.gone || f.hidden || s.hits.has(f.id) || Math.hypot(f.x - s.x, f.y - s.y) > s.r + f.r + (f.def.trick === "cover" && f.guard > 0 ? 0.35 : 0)) continue;
-        s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4") { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
+        s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4" && !isSoft(this, f)) { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
         if (s.tip) this.tipHits(s, f);
         if (s.basic) armPassed(this, s);
         if (s.basic && this.arm.id === "sling" && this.allies.some(a => a.down <= 0 && a.health < a.max)) this.emit({ k: "gain", what: "allies", x: f.x, y: f.y });

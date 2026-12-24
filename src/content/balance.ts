@@ -99,5 +99,7 @@ export const LURE = {
   /** How long he waits for an answer, and how many attacks come before he asks again: normally, and after a mistake. */ ask: 9, moves: 3, soon: 1,
   /** He runs after whoever answered: for so long, this fast, and stomps when he is this close. */ follow: 14, speed: 3.6, near: 1.9,
   /** A wrong sentence: so much more damage and speed each time, at most so many times, and each fades after so long. */ might: 0.12, haste: 0.06, most: 3, fades: 20,
-  /** How close he has to come to the middle of a pit. */ pit: 0.95,
+  /** How close he has to come to the middle of a pit, and to the middle of running water. */ pit: 0.95, stream: 0.85,
+  /** The Citrus Bandit King: seconds of warning before he charges at the thing, steps a second, and the part of his damage for whoever stands in the way. */ aim: 1.3, rush: 14, crash: 1.3,
+  /** The camel: steps a second, and how close it has to be to pour. */ walk: 4.6, pour: 4,
 } as const;

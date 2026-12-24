@@ -330,12 +330,14 @@ A group is worth the same whatever it is made of: heavy ones are few, light ones
 | Leader | Own moves |
 |---|---|
 | Melon Warlord | Rind (half damage until cracked, then dizzy for 1.5 seconds and in a pool of juice; a second one grows at half health), seeds from side to side, rolling, juice where he lands |
-| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
+| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row. Weapons hardly hurt him: see below |
 | Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots. Weapons hardly hurt him: see below |
-| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
-| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
+| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge. Weapons hardly hurt him: see below |
+| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds. Weapons hardly hurt him: see below |
 
-**The Carrot Chieftain asks in Arabic** (`src/core/lure.ts`, words in `content/lure.ts`, numbers in `LURE`). Only 12% of every hit, burn and cut gets through his skin.
+**Every leader but the Melon Warlord can only be beaten with Arabic** (`src/core/lure.ts`, words in `content/lure.ts`, numbers in `LURE`). Only 12% of every hit, burn and cut gets through. After the trick every hit does 260% for 7 seconds, then he gets up with a circle that is shown first, and a new question follows.
+
+**The Carrot Chieftain** asks where something is:
 
 1. Around him lie up to four pits, covered with sticks that hold a hero but not him. A board at each shows the picture of what lies in it: things whose words the players have met.
 2. After three attacks he waits for 9 seconds and asks: أَيْنَ الْمِفْتَاح؟ (Where is the key?) The answers are buttons below his health; with a microphone they can also be said aloud. The fight never stops for it.
@@ -343,9 +345,17 @@ A group is worth the same whatever it is made of: heavy ones are few, light ones
 4. He runs after whoever answered, for at most 14 seconds, and stomps when he is close. The others can hit raiders meanwhile. Over the pit with that thing he falls in and sits there for 7 seconds: every hit does 260%.
 5. He climbs out with a circle that is shown first. That pit is closed for one question, and all things change. So he falls again and again, about three to seven times.
 
-**A wrong sentence, or the wrong pit, makes him stronger:** 12% more damage and 6% faster when he follows. At most three times, each fades after 20 seconds, and a fall takes all of it away. The answer is crossed out, the game says what it means or why it is he or she, and he asks the same again after one attack. No answer costs nothing. Mistakes never cost loot, and a player who only guesses still wins. A word counts as known when he was led to its pit without a mistake.
+**The Citrus Bandit King** wants everything. A tree, a tent, a door and a stone stand around him, and an arrow shows the one he means: مَا هَذَا؟ (What is this?) The first time only the word has to be right, with هَذَا or هَذِهِ already fitting: هَذِهِ شَجَرَة. From the second time on also هَذَا or هَذِهِ. When it is right he shouts لِي! (Mine!), his way is shown on the ground for 1.3 seconds, and he runs into it head first. Whoever stands in the way is hit. He never charges at the same thing twice in a row.
 
-Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 5.5), and a fight takes one and a half to three minutes.
+**The Pepper General** is too hot to touch. A camel with water waits at the edge, and it takes orders, in two parts: first تَعَالَ! (come!), then it follows whoever called it, and when it is close to him صُبَّ الْمَاء! (pour the water!). From the second time on it may be a جَمَل (he) or a نَاقَة (she), and the order has to fit: تَعَالَيْ, صُبِّي. He fights on meanwhile. The camel cannot be hurt.
+
+**The Eggplant Overlord** has four painted gates around him, each with a dry channel. An arrow shows the one that holds back the water: أَيَّ بَابٍ أَفْتَح؟ (Which door do I open?) The first time the colour is enough: الْأَحْمَر. After that it is a بَاب (he) or a بَوَّابَة (she), and the colour has to fit: الْبَابَ الْأَحْمَر, الْبَوَّابَةَ الْحَمْرَاء. The water runs, he follows whoever said it, and slips in the stream.
+
+**For all four:**
+
+**A wrong sentence, or the wrong pit, makes him stronger:** 12% more damage and 6% faster when he follows. At most three times, each fades after 20 seconds, and a fall takes all of it away. The answer is crossed out, the game says what it means or why it is he or she, and he asks the same again after one attack. No answer costs nothing. Mistakes never cost loot, and a player who only guesses still wins. A word counts as known when the trick worked without a mistake. All words are taught, in lessons or in the scene before the fight, before the leader is met.
+
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 6.2), and a fight takes one and a half to three minutes.
 
 **Ten words to stand up again** (`COMEBACK` in `content/balance.ts`). When the hero, or everyone in a party, is knocked out while the leader is awake, the fight stands still and every player gets words until ten are right. A mistake does not count and brings another word. Then all stand up with full health, at least one health potion and rested skills, companions too, and nothing can hurt them for 3 seconds. The leader does not heal. It works any number of times and costs no try and no condition. Whoever gives up loses the map as before; in a party the button takes everyone to camp. A player who does not answer for 60 seconds is not waited for and stays on the ground until a friend helps or 20 seconds are over; when nobody answers, the map is lost.
 

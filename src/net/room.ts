@@ -159,7 +159,7 @@ export class Room {
     const g = this.game; s.lastOwn = ""; s.drops.clear();
     this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated, ...(g.lure && { lu: g.lure }) }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again });
   }
-  private lured = "";
+  private lured = ""; private pal = "";
   private goalNow() { const g = this.game; return { ...g.goal, wave: g.wave, leaving: g.leaving > 0 ? 1 : 0 }; }
   private changed(map: Map<number, string>, rows: Row[]): { rows?: Row[]; gone?: number[] } {
     const out: Row[] = [], here = new Set<number>(); for (const r of rows) { const id = r[0] as number, text = r.join(); here.add(id); if (map.get(id) !== text) { map.set(id, text); out.push(r); } }
@@ -174,7 +174,7 @@ export class Room {
     const p = this.changed(this.rows.p, g.players.filter(p => !p.away).map(playerRow)), al = this.changed(this.rows.al, allies(g)); if (p.rows) s.p = p.rows; if (al.rows) s.al = al.rows; if (al.gone) s.ax = al.gone;
     if (ar.rows) s.ar = ar.rows; if (ar.gone) s.arx = ar.gone; if (sh.rows) s.sh = sh.rows; if (sh.gone) s.shx = sh.gone;
     const used = g.map.things.flatMap((t, i) => (t.used && !this.known.used.has(i) ? [i] : [])); if (used.length) { s.u = used; for (const i of used) this.known.used.add(i); }
-    const goal = JSON.stringify(this.goalNow()); if (goal !== this.goal) { this.goal = goal; s.g = this.goalNow(); } if (g.defeated !== this.count) s.n = this.count = g.defeated; const lure = g.lure ? JSON.stringify(g.lure) : ""; if (lure !== this.lured) { this.lured = lure; if (g.lure) s.lu = g.lure; }
+    const goal = JSON.stringify(this.goalNow()); if (goal !== this.goal) { this.goal = goal; s.g = this.goalNow(); } if (g.defeated !== this.count) s.n = this.count = g.defeated; const lure = g.lure ? JSON.stringify({ ...g.lure, pal: null }) : ""; if (lure !== this.lured) { this.lured = lure; if (g.lure) s.lu = g.lure; } else if (g.lure?.pal) { const { x, y } = g.lure.pal, at = `${r2(x)} ${r2(y)}`; if (at !== this.pal) { this.pal = at; s.lp = [r2(x), r2(y)]; } }
     return s;
   }
   private own(s: Seat, events: WireEvent[]): Own {

@@ -129,6 +129,8 @@ export const SCENES: StoryScene[] = [
   before("dunes-6", "Everything is mine", "boss1 1.1, lemon 2.1, hero -5, trader -6", "tower 2.4 0, stall -1.7 0.05, banner 0.2 0.05 1", [
     ["lemon", "هَذَا ذَهَبُ التَّاجِرِ يَا مَلِك.", "This is the trader's gold, King.", "take lemon sack; turn lemon"],
     ["trader", "هَذَا كِيسِي!", "That is my bag!", "walk trader -1.6; walk hero -0.7"],
+    ["boss1", "مَا هَذَا؟ لِي!", "What is this? Mine!", "turn boss1; wait 0.5; turn boss1"],
+    ["hero", "هَذَا بَاب. هَذِهِ شَجَرَة.", "This is a door. This is a tree."],
     ["boss1", "كُلُّ شَيْءٍ هُنَا لِي.", "Everything here is mine.", "hop boss1"],
     ["hero", "وَالْمِفْتَاح؟", "And the key?"],
     ["boss1", "لِي أَيْضًا! مَعِي سَيْفَان!", "Mine, too! I have two swords!", "strike boss1; wait 0.4; flash; sound roar"],
@@ -235,6 +237,7 @@ export const SCENES: StoryScene[] = [
     ["corn", "أَنَا خَائِفٌ يَا زَعِيم.", "I am afraid, boss.", "hop corn; sound jar"],
     ["hero", "أَيْنَ الْمِفْتَاحُ الرَّابِع؟", "Where is the fourth key?", "walk hero -1.6; wait 0.8; turn corn; turn pepper"],
     ["boss3", "ضَيْف! الْجَوُّ الْيَوْمَ حَارّ.", "A guest! It is hot today.", "run corn 6; run pepper 7; hop boss3"],
+    ["hero", "يَا جَمَل! تَعَالَ! صُبَّ الْمَاء!", "Camel! Come! Pour the water!"],
     ["boss3", "نَار! نَار! نَار!", "Fire! Fire! Fire!", "strike boss3; wait 0.3; shake; sound roar"],
   ]),
   after("storm-6", "The river runs", "hero -0.8, crossbow 0.3, falconer -1.7, corn 2", "key 0.9 0.55, puddle 1.4 0.4, bridge 2.7 0.5 1", [
@@ -286,6 +289,7 @@ export const SCENES: StoryScene[] = [
     ["boss4", "كُلَّ سَنَةٍ تَأْخُذُونَ الْفَاكِهَة.", "Every year you take the fruit.", "walk hero -0.8; walk trader -1.7"],
     ["boss4", "مَنْ أَعْطَانِي الْمَاء؟", "Who gave me water?"],
     ["trader", "لَا أَحَد. هَذَا خَطَؤُنَا.", "Nobody. This is our mistake."],
+    ["trader", "سَأَفْتَحُ الْبَابَ الْأَحْمَر!", "I will open the red door!", "hop trader"],
     ["boss4", "الْحَدِيقَةُ لِي وَحْدِي!", "The garden is mine alone!", "strike boss4; wait 0.35; shake; sound slam"],
     ["hero", "الْحَدِيقَةُ لِلْجَمِيع.", "The garden is for everyone.", "walk hero -0.4; wait 0.5; strike hero"],
     ["boss4", "إِذَنْ تَعَالَ وَخُذِ الْمِفْتَاح!", "Then come and take the key!", "hop boss4; flash; sound roar"],
