@@ -22,13 +22,20 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
 
+## On top of the world
+**While raiders are close** (within 9 steps and awake, or a leader, and 2.5 seconds after) a phone shows only what a fight needs: bag, skills and companions lie behind one button that opens them for 5 seconds, the small map is smaller, and the level is hidden. On a desktop there is room and they stay. The goal is shown whole with its Arabic for 8 seconds whenever it changes, then as one line, and not at all next to the bar of a leader.
+
+**Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
+
+**Text** is at least 14 px. The menu has three sizes (1, 1.15 and 1.3 times) for windows, scenes and what is written in the world. The choice is kept on the device, not in the save.
+
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
 - **Dodge:** two charges; nothing hits you while you dodge. Pressed up to 0.25 seconds too early, it still comes. Without a direction the hero rolls out of red shapes and away from raiders (`wayOut`); without danger straight ahead. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
 - **Health potions** heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more. See Potions and food.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
-- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen. With "reduce motion" on the device nothing pulses.
+- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen for 2 seconds, at most every 10. Below half a bar at the hero's feet shows the health. With "reduce motion" on the device nothing pulses.
 - Knocked out: back to camp or try again; everything found is kept.
 
 ## Classes
@@ -256,7 +263,9 @@ The story is told in 36 short scenes (`src/content/story.ts`): one before the fi
 | 7 | the longest 60% | every line | 2: missing word, meaning or order | 2, choose the meaning |
 | 13 | the longest 30% | the longest 60% | 2: write a word (10 letters), meaning or order | 2, choose the Arabic |
 | 19 | none | none | 3: missing word, order, write (16 letters) | 2, write |
-| 25 | none, and no vowel marks | none | 3: order, write (all letters) | 2, write |
+| 25 | none, and no vowel marks on words that are known well | none | 3: order, write (all letters) | 2, write |
+
+**Vowel marks.** On the last step a word loses its marks after three right answers; all others keep them, because learners read better with marks than without. Whoever chose "I speak Arabic" reads without any.
 
 **Repetition.** The words that are asked are the ones that are due or shaky, then new ones that the story says most often. After the last line come words from earlier scenes, and once more each word that was missed. Every answer counts in the word review, so a word of the story also comes back at the gate, in the school and in chests. While scenes ask nothing yet, two of their words are kept for the gate all the same. A mistake costs nothing. When building a sentence or a word a wrong piece is not taken; one slip still counts as right, "Help" does not. Letters that differ only in their hamza count as the same.
 
@@ -474,15 +483,16 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-271 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
+271 words, 53 words of the story and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
 
-- **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
-- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Road signs:** eight on every map, with up to four new words and, once twelve words are known, a phrase. For every eight words that are due today there is one new word less and an old one instead, and no phrase; one new word always stays. Walking past shows it with its picture and says it, without stopping the game.
+- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A new word is asked twice: what it means, and after the other words the other way round. Here and in the school a mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
 - **Words come back on time.** Every word has a day on which it comes back, just before it would be forgotten: 1 day after the first right answer, then 3, 7, 14, 30 and 60 days. Only a right answer on or after that day moves it one step on, so asking a word ten times in a row does not push it away. A mistake brings it back today, and then it starts again with one day. Days change at midnight where the player is. There is no extra task and nothing is lost by staying away: the gate, the school, word chests, sealed finds, the notice board, the ten words in front of a leader and the cook simply ask first what is due, the word nearest to being forgotten before the others. After an answer the game says when the word comes back. Words from before 0.17 have no day until they are answered once; well-known ones then start with up to 7 days. In a party each player gets their own words.
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
 - The **cook** in camp keeps the words, reads them aloud and asks more for scrap. Words that are due today stand first, under "Back today".
+- **Voices:** when a device has several Arabic voices they take turns.
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
 
