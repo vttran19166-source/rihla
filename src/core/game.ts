@@ -19,7 +19,7 @@ import { buildCamp, buildMap, flood, tileAt, walkable, type FoeSpot, type GameMa
 import { callAllies } from "./calls";
 import { gather, hurtAlly, stepAllies, useAbility, type AllyState } from "./allies";
 import { addUnit } from "./merge";
-import { follow } from "./orders";
+import { follow, wayOut } from "./orders";
 import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
 import { noteAnswer, pickWord } from "./words";
@@ -244,11 +244,14 @@ export class Game {
     if (this.has("falling") && (this.me.stoneWait -= dt) <= 0) { const f = this.target(6.5); if (f && f.state !== "sleep") { this.me.stoneWait = 4; this.addArea({ shape: "circle", x: f.x, y: f.y, r: 1.3, wait: 0.5, damage: s.damage * 1.6, look: "rock", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); } }
     if (h.dodges < this.me.charges && (h.dodgeWait -= dt) <= 0) { h.dodges++; h.dodgeWait = BALANCE.dodgeRecharge; }
     if (input.potion) this.drink(); if (input.supply > 0) this.consume(input.supply); if (input.tool >= 0) this.useTool(input.tool, input.aim);
-    if (input.dodge && h.dodge <= 0 && h.dodges > 0 && h.vigor < BALANCE.dodgeCost) { input = { ...input, dodge: false }; this.emit({ k: "tired" }); }
+    // a dodge pressed during another one, or just before the next is ready, is kept for a moment
+    if (input.dodge) this.me.roll = { aim: input.aim, left: BALANCE.dodgeKeep }; else if (this.me.roll && (this.me.roll.left -= dt) <= 0) this.me.roll = null;
+    let roll = h.dodge <= 0 && h.dodges > 0 ? this.me.roll : null; if (roll) this.me.roll = null;
+    if (roll && h.vigor < BALANCE.dodgeCost) { roll = null; this.emit({ k: "tired" }); }
 
     const size = Math.hypot(input.x, input.y), mx = size > 1 ? input.x / size : input.x, my = size > 1 ? input.y / size : input.y;
-    if (input.dodge && h.dodge <= 0 && h.dodges > 0) {
-      const a = input.aim && (this.order || size <= 0.2) ? Math.atan2(input.aim.y - h.y, input.aim.x - h.x) : size > 0.2 ? Math.atan2(my, mx) : h.angle;
+    if (roll) {
+      const a = roll.aim && (this.order || size <= 0.2) ? Math.atan2(roll.aim.y - h.y, roll.aim.x - h.x) : size > 0.2 ? Math.atan2(my, mx) : wayOut(this);
       // rolling away at the last moment, right out of a hit
       if (this.areas.some(q => q.by === "foe" && q.damage > 0 && !q.life && !q.done && q.wait - q.t < 0.32 && inArea(q, h.x, h.y, 0.22)) || this.shots.some(q => q.by === "foe" && Math.hypot(q.x - h.x, q.y - h.y) < 1.5)) { h.focus = 1.8; h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 25); this.emit({ k: "perfect" }); if (this.has("gust")) h.waits.fill(0); }
       if (h.dodges === this.me.charges) h.dodgeWait = BALANCE.dodgeRecharge;

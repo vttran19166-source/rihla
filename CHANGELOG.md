@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.20.0
+## 0.21.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.20.0
+- **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.
+- **A dodge is easier to get right.** Pressed a moment too early, it now comes as soon as it can. Without a direction your hero rolls out of the red and away from raiders, not into them. This works on a computer too.
+- **New places for your thumbs.** Dodge is bigger and right beside attack, and your thumb can slide onto it. Skills lie around them, the rest further out. The left side is free for walking, and sideways the middle of the screen stays clear.
+- **Close is good enough.** A touch just beside a button counts for that button. A short touch of the thumb that walks no longer sends your hero somewhere.
+- **Health and stamina are bars at the top** on phones, no longer under your thumb.
+- **Back button and swipes from the edge** open the menu first and do not leave the game at once. On Android the menu has a switch for the full screen.
+- A phone that cannot keep up gets a slightly softer picture by itself. Pictures of equipment load while you choose your hero.
 
 ## 0.19.0
 - **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.

@@ -6,9 +6,10 @@ import { artUrl } from "./art";
  *  x, y, width and height in the sheet; width, height and origin in units of the figure; for bows the place where the string is tied. */
 type Entry = [number, number, number, number, number, number, number, number, number?, number?];
 const list = ART as unknown as Record<string, Entry>;
-let sheet: HTMLImageElement | null = null;
+let sheet: HTMLImageElement | null = null, coming: Promise<void> | null = null;
 /** Without the sheet everything is drawn in code, as before. */
-export async function loadItemArt() { if (sheet) return; try { const i = new Image(); i.src = artUrl("items"); await i.decode(); sheet = i; } catch { console.warn("The pictures of the items did not load"); } }
+export const loadItemArt = () => (coming ??= fetchItemArt());
+async function fetchItemArt() { try { const i = new Image(); i.src = artUrl("items"); await i.decode(); sheet = i; } catch { coming = null; console.warn("The pictures of the items did not load"); } }
 export const hasPicture = (name: string) => !!sheet && name in list;
 export interface Tone { dye: string | null; /** A dye leaves golden trim alone, unless the piece itself is golden or the colour of sand. */ golden: boolean; /** Common pieces look worn. */ plain: boolean; /** On the far side of the body. */ dark: boolean }
 /** Where the string of a bow is tied: x, and y above and below the grip. */
