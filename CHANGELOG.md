@@ -1,11 +1,19 @@
 # Changelog
 
-## 0.25.0
+## 0.26.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.25.0
+- **One gadget for each map.** Choose it in the camp under Bag, Gadgets. On the road it stays the same; only an empty place can be filled there.
+- **Every gadget takes stamina and rests longer,** 26 to 60 seconds, but does clearly more.
+- **Four new ones, twenty in all.** **Running boots:** run twice as fast and knock over everyone in your way. **Bush disguise:** raiders lose you, and your first hit out of it does three times the damage. **Bee hive:** bees fly with you and sting raiders. **Whistle:** a strong companion who is not in your team comes to help for 18 seconds, often another one each time.
+- **The coffee pot is different now:** faster attacks, and skills take no stamina while it works.
+- Everything you found stays, with its level. If you carried several, the first one comes along.
 - Players in a party need the same version; the page updates by itself.
 
 ## 0.24.0
