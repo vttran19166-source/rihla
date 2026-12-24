@@ -2,11 +2,12 @@ import { picture } from "../content/pictures";
 import type { Word } from "../core/game";
 import type { Profile } from "../core/profile";
 import { said } from "../core/said";
-import { aloud, answered, isPhrase, joined, knows, meet, partsOf, questionFor, type Question } from "../core/words";
+import { aloud, answered, backIn, isPhrase, joined, knows, meet, partsOf, questionFor, type Question } from "../core/words";
 import { canSpeak, remember, speak } from "../platform/device";
 import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
 import { play } from "../platform/sound";
 import { $, esc, icon } from "./dom";
+import { backText } from "./parts";
 
 const say = (w: Word) => (canSpeak() ? `<button class="say" data-say="${w.ar}" aria-label="Listen">${icon("sound")}</button>` : "");
 const TITLES: Record<Question["ask"], string> = { say: "Say it in Arabic", mean: "What does this say?", read: "What does this say?", write: "Which word is it?", hear: "Which word do you hear?", spell: "Put the letters in order, from right to left" };
@@ -65,7 +66,7 @@ export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
     wireQuestion(root, q, (right, given) => {
       answered(p, w, right); l.step?.(); play(right ? "win" : "no"); if (q.ask !== "hear") speak(w.ar); left.shift();
       if (right) good++; else if (l.streak) { good = 0; left = [...l.words].sort(() => Math.random() - 0.5); } else left.push(w);
-      frame(questionView(q, given), `<button class="main" id="go">${!right ? (l.streak ? "Start again" : "Go on") : left.length ? "Next word" : "Done"}</button>`); $("#go", root).onclick = next; $("#go", root).focus();
+      frame(`${questionView(q, given)}${right ? `<p class="returns">${backText(backIn(p, w))}</p>` : ""}`, `<button class="main" id="go">${!right ? (l.streak ? "Start again" : "Go on") : left.length ? "Next word" : "Done"}</button>`); $("#go", root).onclick = next; $("#go", root).focus();
     });
   };
   voiceReady(root, next);

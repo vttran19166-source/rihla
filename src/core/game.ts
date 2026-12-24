@@ -22,6 +22,7 @@ import { addUnit } from "./merge";
 import { follow } from "./orders";
 import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
+import { noteAnswer, pickWord } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { pick, seeded, shuffle, type Rng } from "./rng";
 
@@ -74,7 +75,7 @@ export const stepCode = (p: Player, s: Skill) => { const i = p.steps.indexOf(s);
 
 /** One visit to a map. Nothing here knows about the screen: call step() and read the state and the events. */
 export class Game {
-  readonly map: GameMap; readonly level: number; readonly rng: Rng; readonly players: Player[] = [];
+  readonly map: GameMap; readonly level: number; readonly rng: Rng; /** Words have a row of chance of their own, so which word is asked never changes what a map brings. */ private readonly wordRng: Rng; readonly players: Player[] = [];
   /** The player whose turn it is. The rules below are written for one hero; with friends they run once for each. On a screen this is always the person who looks at it. */ me!: Player;
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
@@ -92,7 +93,7 @@ export class Game {
   /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). */
   constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
     this.map = map ?? (stage ? buildMap(stage, seed) : buildCamp());
-    this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99));
+    this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.wordRng = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
     this.level = stage ? stage.level + BALANCE.tierLevels[tier]! : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.band(this.map.foes)) this.addFoe(f);
@@ -866,11 +867,11 @@ export class Game {
     }
   }
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
-  /** A word for this player: one that was met before and was answered less often; at the very start one of the first words. */
+  /** A word for this player: one that is due, or that needs it most; at the very start one of the first words. */
   private question(t: Thing | null) {
-    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = shuffle(met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6).filter(w => w !== last), this.rng).sort((a, b) => Math.min(3, seen[a.ar] ?? 0) - Math.min(3, seen[b.ar] ?? 0))[Math.floor(this.rng() * Math.min(12, Math.max(3, met.length)))]!;
-    const others = shuffle(WORDS as Word[], this.rng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
-    back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.rng), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = (WORDS as Word[]).filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : (WORDS as Word[]).slice(0, 6).filter(w => w !== last), this.wordRng);
+    const others = shuffle(WORDS as Word[], this.wordRng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.wordRng), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */
   private askAll(t: Thing) {
@@ -906,10 +907,10 @@ export class Game {
   answer(ar: string): boolean {
     const w = this.me.word; if (!w) return false;
     const right = ar === w.word.ar;
-    const back = this.asking?.back; if (back && right) { const id = this.me.id, left = (back.left.get(id) ?? COMEBACK.words) - 1; back.left.set(id, left); this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; if (left > 0) this.question(null); else { this.me.word = null; this.tellAnswers(); } return true; }
-    if (this.asking) { if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.me.word = null; this.tellAnswers(); } else { this.asking.slips.add(this.me.id); this.question(w.thing); } return right; }
+    const back = this.asking?.back; if (back && right) { const id = this.me.id, left = (back.left.get(id) ?? COMEBACK.words) - 1; back.left.set(id, left); noteAnswer(this.profile, w.word, true); if (left > 0) this.question(null); else { this.me.word = null; this.tellAnswers(); } return true; }
+    if (this.asking) { if (right) { noteAnswer(this.profile, w.word, true); this.me.word = null; this.tellAnswers(); } else { this.asking.slips.add(this.me.id); this.question(w.thing); } return right; }
     this.me.word = null; this.paused = false; if (!w.thing) return right;
-    if (right) { this.profile.words[w.word.ar] = (this.profile.words[w.word.ar] ?? 0) + 1; this.openChest(w.thing, 3, 2); } else this.openChest(w.thing, 1, 0);
+    if (right) { noteAnswer(this.profile, w.word, true); this.openChest(w.thing, 3, 2); } else this.openChest(w.thing, 1, 0);
     return right;
   }
   private finish() {
