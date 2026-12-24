@@ -7,6 +7,7 @@ import { gather } from "../src/core/allies";
 import { seeded } from "../src/core/rng";
 import { apart, plain, said } from "../src/core/said";
 import { aloud, questionFor, WORDS } from "../src/core/words";
+import { offReason } from "../src/platform/voice";
 import { empty, player } from "./helpers";
 
 const word = (en: string) => WORDS.find(w => w.en === en)!;
@@ -16,6 +17,9 @@ describe("words said aloud", () => {
   it("no word of the game passes for another", () => { const wrong: string[] = []; for (const a of WORDS) for (const b of WORDS) if (a.en !== b.en && !a.ar.includes(" ") && plain(a.ar) !== plain(b.ar) && said([a.ar], b)) wrong.push(`${a.en} for ${b.en}`); expect(wrong).toEqual([]); });
   it("numbers may come as digits, and something else is refused", () => { expect(said(["4"], word("four"))).toBe(true); expect(said(["٤"], word("four"))).toBe(true); expect(said(["5"], word("four"))).toBe(false); expect(said(["", "hello"], word("water"))).toBe(false); expect(apart("abc", "abd")).toBe(1); });
   it("a word that is known well is asked without showing it", () => { const p = player(), w = word("water"), q = () => aloud(p, questionFor(p, w, seeded(1))); expect(q().help).toBe(true); p.words[w.ar] = 5; expect(q().help).toBe(false); expect(q().instead).not.toBe("say"); });
+});
+describe("when speaking does not work", () => {
+  it("only a refused microphone is blamed on the permission", () => { expect(offReason("not-allowed")).toContain("Allow it"); expect(offReason("audio-capture")).toContain("No microphone"); for (const e of ["network", "service-not-allowed", "language-not-supported"]) expect(offReason(e), e).toContain("not the problem"); });
 });
 describe("calling the companions", () => {
   it("knows the call in all its forms, and no other command", () => { for (const t of ["تعال", "تَعَالَ", "يا جمل تعال", "تعالى", "تعالوا"]) expect(isCall([t]), t).toBe(true); expect(isCall(["قف", "اذهب", "come"])).toBe(false); const c = callChoice(seeded(2)); expect(c).toHaveLength(3); expect(c).toContain(CALL.ar); });
