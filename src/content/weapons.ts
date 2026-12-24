@@ -1,3 +1,4 @@
+import { EARLY } from "./balance";
 import type { HeroId, Skill } from "./heroes";
 
 /** The types of weapon of each class: three that are each found on ten maps, and five rare types that are found on three. See weaponsOn. A type has its own basic attack and its own passive; tier, level and extra values come on top.
@@ -73,6 +74,16 @@ export const plainOn = (level: number): WeaponType[] => { const n = Math.floor((
 export const weaponsOn = (level: number): WeaponType[] => [...plainOn(level), ...raresOn(level)];
 /** The maps where a type is found, as levels from 1 to 30. */
 export const mapsOf = (id: WeaponId) => Array.from({ length: 30 }, (_, i) => i + 1).filter(l => weaponsOn(l).some(w => w.id === id));
+/** How far ahead harder play looks, 0 to 2 steps. tier: 0 Story, 1 Hard, 2 Master; stars: those of the challenge. */
+export const stepsOf = (tier: number, stars: number) => Math.min(EARLY.steps, tier + EARLY.stars.filter(n => stars >= n).length);
+/** The stars of a challenge that bring weapons of later maps also bring raiders as strong as there: so many levels more. Hard and Master have their own levels. */
+export const levelsUp = (tier: number, stars: number) => (stepsOf(tier, stars) - stepsOf(tier, 0)) * EARLY.ahead;
+/** The rare types that one step brings to a map: those of the map at the same place one region further, or two. Those that are hard to get never come early, and what fewer steps bring is not named again. */
+export const stepOn = (level: number, step: number) => raresOn(level + step * EARLY.ahead).filter(w => !w.hard && !Array.from({ length: step }, (_, i) => level + i * EARLY.ahead).some(l => w.maps!.includes(l)));
+/** All of them for so many steps. */
+export const earlyOn = (level: number, steps: number) => Array.from({ length: steps }, (_, i) => stepOn(level, i + 1)).flat();
+/** The maps where a type can be found early with one step or with two, as levels from 1 to 30. */
+export const earlyMapsOf = (id: WeaponId, step: number) => Array.from({ length: 30 }, (_, i) => i + 1).filter(l => stepOn(l, step).some(w => w.id === id));
 /** The passive is 15% stronger for every step of rarity. */
 export const passiveValue = (w: WeaponType, rarity: number) => { const n = w.value * (1 + 0.15 * rarity); return n < 5 ? Math.round(n * 10) / 10 : Math.round(n); };
 export const STARTER: Record<HeroId, WeaponId> = { wanderer: "curved", archer: "bow", breaker: "great", guide: "spear", assassin: "daggers" };
