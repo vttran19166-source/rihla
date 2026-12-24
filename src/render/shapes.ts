@@ -49,6 +49,24 @@ export const drawLamp = () => world(60, 130, 10, g => { shape(g, "M-5 4 L-4 -78 
 export const drawJar = () => world(56, 60, 8, g => { const d = "M-9 -44 L-10 -36 Q-26 -24 -19 -4 Q-14 5 0 5 Q14 5 19 -4 Q26 -24 10 -36 L9 -44 Z"; shape(g, d, "#d67a43", 8); g.save(); g.clip(new Path2D(d)); shape(g, "M4 -50 Q8 -20 -4 8 L30 8 L30 -50 Z", "#ac5528", 0); mark(g, "M-26 -20 Q0 -13 26 -20", "#f6dfa9", 5); g.restore(); shape(g, "M-13 -50 L13 -50 L12 -43 L-12 -43 Z", "#e99a5f", 5); });
 /** A keg of hot pepper: a red band with a pepper on it, and a fuse of rope. */
 export const drawKeg = () => world(64, 84, 14, g => { const d = "M-18 0 Q-26 -23 -18 -46 L18 -46 Q26 -23 18 0 Q0 11 -18 0 Z"; shape(g, d, "#c2452f", 8); shape(g, "M5 5 Q10 -23 5 -46 L18 -46 Q26 -23 18 0 Q12 4 5 5 Z", "#8f2c20", 0); mark(g, "M-21 -9 Q0 1 21 -9 M-21 -36 Q0 -27 21 -36", "#4d4a4c", 5); shape(g, "M-9 -24 Q-6 -10 9 -11 Q2 -17 1 -27 Q-5 -31 -9 -24 Z", "#ffd35c", 3); mark(g, "M-4 -28 L-2 -33", "#6fb544", 4); g.beginPath(); g.ellipse(0, -46, 18, 8, 0, 0, 7); g.fillStyle = "#e0694a"; g.strokeStyle = INK; g.lineWidth = 4; g.fill(); g.stroke(); mark(g, "M0 -47 Q8 -58 2 -66", INK, 8); mark(g, "M0 -47 Q8 -58 2 -66", "#e8d3a0", 4); });
+/** Gadgets that stand on the ground: a kettle over a small fire, a red flag, and a catapult whose arm is drawn apart so that it can swing. */
+export const drawKettle = () => world(110, 104, 14, g => {
+  mark(g, "M-36 2 L0 -92 L36 2", INK, 12); mark(g, "M-36 2 L0 -92 L36 2", "#a5713f", 6); mark(g, "M0 -90 L0 -58", INK, 5);
+  shape(g, "M-20 4 Q-24 -12 -10 -22 Q-6 -10 0 -26 Q8 -12 12 -20 Q24 -10 18 4 Z", "#ff7a2c", 5); shape(g, "M-9 3 Q-10 -8 0 -15 Q10 -6 8 3 Z", "#ffd35c", 0);
+  shape(g, "M-30 -50 Q-34 -16 0 -14 Q34 -16 30 -50 Z", "#55606e", 8); shape(g, "M8 -15 Q34 -18 30 -50 L16 -50 Q20 -28 8 -15 Z", "#3a4350", 0);
+  g.beginPath(); g.ellipse(0, -50, 31, 9, 0, 0, 7); g.fillStyle = "#e0a92e"; g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.fill(); mark(g, "M-12 -51 L-6 -50 M6 -53 L12 -51 M-2 -48 L3 -48", "#6fb544", 4);
+});
+export const drawFlag = () => world(120, 146, 12, g => {
+  mark(g, "M-28 2 L-28 -134", INK, 13); mark(g, "M-28 2 L-28 -134", "#a5713f", 6);
+  shape(g, "M-26 -132 Q4 -146 24 -130 Q38 -120 54 -126 L46 -98 L54 -70 Q34 -62 18 -74 Q0 -86 -26 -74 Z", "#d23a30", 8); shape(g, "M18 -74 Q0 -86 -26 -74 L-26 -90 Q2 -100 20 -88 Q34 -80 48 -84 L54 -70 Q34 -62 18 -74 Z", "#9c241f", 0);
+  mark(g, "M-20 -108 Q6 -120 24 -107 Q36 -99 46 -103", "#ffd35c", 6); shape(g, "M-42 4 Q-40 -12 -26 -11 Q-12 -12 -12 4 Z", "#a08a70", 5);
+});
+export const drawCatapult = () => world(120, 84, 14, g => {
+  shape(g, "M-46 -16 L46 -16 L46 -4 L-46 -4 Z", "#b8703a", 7); shape(g, "M-26 -14 L-6 -64 L6 -64 L26 -14 L12 -14 L0 -46 L-12 -14 Z", "#a5713f", 7); mark(g, "M-16 -28 L16 -28", "#e8d3a0", 5);
+  for (const x of [-34, 34]) { g.beginPath(); g.arc(x, -4, 13, 0, 7); g.fillStyle = "#8a4d24"; g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fill(); g.beginPath(); g.arc(x, -4, 4, 0, 7); g.fillStyle = "#ffd35c"; g.fill(); }
+});
+/** Its middle bottom is the axle. */
+export const drawArm = () => world(60, 84, 34, g => { mark(g, "M0 22 L0 -62", INK, 14); mark(g, "M0 22 L0 -62", "#d29a58", 7); shape(g, "M-13 14 L13 14 L11 32 L-11 32 Z", "#77747f", 6); shape(g, "M-18 -70 Q0 -46 18 -70 L14 -56 Q0 -40 -14 -56 Z", "#8a4d24", 6); });
 /** A full sack on the back of a raider that runs away. */
 export const drawSack = () => world(76, 76, 10, g => { shape(g, "M-10 -44 Q-34 -34 -30 -10 Q-26 6 0 6 Q28 6 30 -12 Q32 -34 10 -44 Z", "#c99a55", 8); shape(g, "M8 -44 Q32 -34 30 -12 Q28 6 6 6 Q22 -16 8 -44 Z", "#9c7038", 0); shape(g, "M-10 -44 Q-18 -56 -12 -60 Q0 -54 12 -60 Q18 -56 10 -44 Z", "#d9ae6a", 5); mark(g, "M-11 -44 L11 -44", "#7a4a24", 6); g.beginPath(); g.arc(-3, -18, 9, 0, 7); g.fillStyle = "#ffd35c"; g.strokeStyle = INK; g.lineWidth = 3.5; g.fill(); g.stroke(); });
 export function drawChest(open: boolean, word: boolean): Drawing {

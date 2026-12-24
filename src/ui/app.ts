@@ -3,7 +3,7 @@ import { callChoice, isCall } from "../core/calls";
 import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
 import { plotById } from "../content/village";
 import { endLesson, lessonPay, lessonReady, passMap, schoolWords, welcome } from "../core/village";
-import { GADGET } from "../content/gadgets";
+import { GADGET, type GadgetId } from "../content/gadgets";
 import type { TwistId } from "../content/twists";
 import { gadgetLevel } from "../core/gadgets";
 import { countPlay, PLAYS, playsLeft } from "../core/plays";
@@ -48,6 +48,7 @@ import { Mirror } from "../net/mirror";
 import type { ToClient } from "../net/protocol";
 
 const STEP = 1 / 60;
+const TOOL_SOUND: Partial<Record<GadgetId, Sound>> = { firework: "rocket", oil: "flame", plates: "iron", kettle: "potion", coffee: "potion", flag: "wood", catapult: "wood" };
 /** The day is not saved: otherwise a page that only stands open would have something new every morning. */
 const store = (p: Profile) => { p.today = dayNow(); account.store({ ...p, today: 0 }); };
 /** Holds everything together: the loop, the camp, the maps and the windows. */
@@ -231,13 +232,13 @@ export class App {
   }
   private sound(e: GameEvent) {
     const g = this.game;
-    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", herb: "pick", supply: "pick", tired: "no", tool: "skill", gadget: "rare", fled: "no" };
-    if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
+    const s: Partial<Record<GameEvent["k"], Sound>> = { hurt: "hurt", defeat: "squash", ground: "slam", gold: "coin", dodge: "dodge", potion: "potion", level: "level", goal: "win", finish: "win", dead: "dead", boss: "roar", chain: "chain", blocked: "crit", guard: "crit", ability: "skill", unit: "level", perfect: "rare", wave: "roar", ambush: "roar", herb: "pick", supply: "pick", tired: "no", gadget: "rare", fled: "no" };
+    if (e.k === "tool") play(TOOL_SOUND[e.id] ?? "skill"); else if (e.k === "hit") play(e.crit ? "crit" : "hit"); else if (e.k === "cast") play(e.skill.cost ? "skill" : e.skill.shape === "shots" ? "arrow" : ["great", "maul", "axe", "flail"].includes(g?.arm.id ?? "") ? "heavy" : e.skill.shape === "line" ? "thrust" : "swing"); else if (e.k === "open") play(e.type === "jar" ? "jar" : "open"); else if (e.k === "drop") { if (e.rarity >= 2) play(e.rarity === 4 ? "legend" : "rare"); } else if (e.k === "loot") play("pick"); else if (s[e.k]) play(s[e.k]!);
   }
   private tell(e: GameEvent, g: Game) {
     if (e.k === "word") this.film?.cut();
     switch (e.k) {
-      case "loot": if (e.gift) { this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level} · in your bag`, rarityColor(e.item.rarity)); store(this.profile); break; } this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity, level: e.item.level }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level}${e.where === "scrap" ? (this.profile.bag.length >= this.profile.bagSize ? " (bag full, scrapped)" : " (scrapped)") : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
+      case "loot": if (e.gift) { this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level} · in your bag`, rarityColor(e.item.rarity)); store(this.profile); break; } this.loot.push({ url: itemUrl(e.item), name: nameOf(e.item), rarity: e.item.rarity, level: e.item.level }); this.hud.toast(`<img src="${itemUrl(e.item)}" alt=""><span style="color:${rarityColor(e.item.rarity)}">${esc(nameOf(e.item))}</span> · level ${e.item.level}${e.where === "scrap" ? (this.profile.bag.length >= this.profile.bagSize ? " (bag full, scrapped)" : " (scrapped)") : this.profile.bag.length > this.profile.bagSize ? " (kept, but your bag is full)" : ""}${e.fresh ? " · new look" : ""}`, rarityColor(e.item.rarity)); if (e.item.rarity === 4) buzz(60); break;
       case "sign": { const w = this.lesson[e.n % this.lesson.length]; if (!w) break; meet(this.profile, w); this.hud.word(wordCard(w)); speak(w.ar); break; }
       case "drop": if (e.rarity >= 3) { this.slow = e.rarity === 4 ? 1.4 : 0.7; buzz(e.rarity === 4 ? 200 : 90); this.hud.banner(e.rarity === 4 ? "Legendary!" : "Epic!", e.rarity === 4 ? `Only about 1 in ${oddsOf(4).toLocaleString("en")} finds is one. Open it in your bag.` : "A sealed find. Open it with words in your bag.", rarityColor(e.rarity)); } break;
       case "found": if (e.p !== g.me.id) { this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} found a ${e.rarity === 4 ? "legendary" : "epic"} item!`, rarityColor(e.rarity)); if (e.rarity === 4) play("legend"); } break;

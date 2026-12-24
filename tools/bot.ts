@@ -9,7 +9,7 @@ import { seeded } from "../src/core/rng";
 import { GADGET, GADGETS } from "../src/content/gadgets";
 import type { TwistId } from "../src/content/twists";
 import { choicesOf, craftAt, raiseCraft } from "../src/core/crafts";
-import { gadgetLevel, toggleGadget } from "../src/core/gadgets";
+import { gadgetLevel, toolPlaces } from "../src/core/gadgets";
 import { countPlay, playsLeft } from "../src/core/plays";
 import { fits } from "../src/core/items";
 import { build, endLesson, greet, harvest, passMap, send, tripSlots } from "../src/core/village";
@@ -33,7 +33,7 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (danger && !seen.has(danger)) seen.set(danger, rng() < skill);
     if (h.health < g.sheet.health * 0.4) { const before = h.potions; input.potion = true; g.step(0, input); potions += before - h.potions; input.potion = false; }
     if (awake && h.vigor < 30) input.supply = 1; else if (awake && (foe.boss || foe.captain)) input.supply = h.strong > 0 ? 3 : 2;
-    if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
+    if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && (id === "skin" || id === "kettle" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
     if (danger && seen.get(danger)) {
       const a = danger.shape === "ring" ? Math.atan2(danger.y - h.y, danger.x - h.x) : danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
       input.x = Math.cos(a); input.y = Math.sin(a); input.dodge = h.dodges > 0 && danger.wait - danger.t < 0.2;
@@ -83,7 +83,8 @@ export function tidy(p: Profile) {
   for (let k = 0; pointsFree(h) && k < 60; k++) if (k % 2 ? !raiseTalent(h, TALENTS[(k >> 1) % TALENTS.length]!.id) : !raiseSkill(h, skills[(k >> 1) % 4]!.id)) continue;
   for (const i of Object.values(h.worn)) for (let n = 0; n < choicesOf(i).length; n++) if (!craftAt(i, n)) raiseCraft(h, i, n, 0);
   for (let k = 0; k < 40; k++) if (!Object.values(h.worn).some(i => choicesOf(i).some((_, n) => { const c = craftAt(i, n); return c && c.level < 3 && raiseCraft(h, i, n, c.choice as 0 | 1); }))) break;
-  for (const g of [...GADGETS].sort((a, b) => gadgetLevel(p, b.id) - gadgetLevel(p, a.id))) if (!h.tools.includes(g.id)) toggleGadget(p, g.id);
+  // like a person it carries what it has found most often; what it carries already stays when nothing is better
+  h.tools = [...GADGETS].map(g => g.id).filter(id => gadgetLevel(p, id)).sort((a, b) => gadgetLevel(p, b) - gadgetLevel(p, a) || Number(h.tools.includes(b)) - Number(h.tools.includes(a))).slice(0, toolPlaces(h));
   for (let k = 0; k < 60; k++) { const worn = Object.values(h.worn).sort((a, b) => a.up - b.up); if (!worn.some(i => upgradeItem(p, i))) break; }
   return sheetOf(h);
 }

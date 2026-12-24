@@ -5,8 +5,16 @@
 - **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
 - **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
 - **They are not harder to find.** Half of the weapons on these maps are of the rare types, and the one for your own class comes most often. Each type has a home map where it drops for certain the first time, and the leader of a region has all five. The travel window shows what drops where.
+- **A full bag no longer turns Epic and Legendary finds into scrap.** They are always kept, even above the number of places. Only Common, Fine and Rare finds become scrap when there is no room.
 - Weapons you have stay as they are.
 - The "Wear" button is no longer cut off on small phones.
+
+## 0.19.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+- Leaders and runaways have a gadget three times in four, before one in two.
 
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
