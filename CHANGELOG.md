@@ -1,12 +1,21 @@
 # Changelog
 
-## 0.23.0
+## 0.24.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.23.0
+- **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
+- **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
+- **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
+- **They are not harder to find.** Half of the weapons on these maps are of the rare types, and the one for your own class comes most often. Each type has a home map where it drops for certain the first time, and the leader of a region has all five. The travel window shows what drops where.
+- **A full bag no longer turns Epic and Legendary finds into scrap.** They are always kept, even above the number of places. Only Common, Fine and Rare finds become scrap when there is no room.
+- Weapons you have stay as they are.
+- The "Wear" button is no longer cut off on small phones.
 
 ## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.

@@ -2,24 +2,41 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**Now (0.23.0), with raiders of its own for every map and groups that work together:** the 30 maps of the table below take 56 to 110 visits (on average 75), of which about 20 are lost. The most for one map was 16 visits: a slow Heavy Swordsman on map 29. The aim was that nothing gets easier or harder, only different.
+**Now (0.24.0), with raiders of its own for every map and groups that work together:** the 30 maps take 54 to 102 visits (on average 66; 0.23.0: 69), of which about 13 are lost (0.23.0: 16). All 450 maps were beaten. The most for one map was 17 visits: a slow Heavy Swordsman at Inner Keep. New maps of Sea of Dunes and Red Canyon still nearly always need an older visit first; 11% were beaten at once. The aim was that nothing gets easier or harder, only different.
 
-30 stories of a slow player (all five classes) were played with 0.19.0 and 30 with 0.23.0. All 1,800 maps were beaten:
+**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story of 0.23.0, plays the map several times in both versions. Won, 0.23.0 and 0.24.0, 200 games for each of the first three regions and 600 for each of the last two:
 
-| | 0.19.0 | 0.23.0 |
+| | 0.23.0 | 0.24.0 |
 |---|---|---|
-| Visits | 69.7 | 73.2 |
-| Lost in Green Oasis | 3.2 | 3.4 |
-| Lost in Sea of Dunes | 3.0 | 3.1 |
-| Lost in Red Canyon | 2.4 | 3.2 |
-| Lost in Storm Plains | 3.1 | 3.9 |
-| Lost in Night Citadel | 5.1 | 5.3 |
+| Green Oasis | 56% | 53% |
+| Sea of Dunes | 74% | 70% |
+| Red Canyon | 52% | 54% |
+| Storm Plains | 66% | 61%, with 5% stronger raiders; that was taken out again |
+| Night Citadel | 72% | 71% |
 
-The long end grew a little: four of the 30 took 99 to 114 visits, before one took 117. To get there, raiders of Sea of Dunes and Red Canyon got a little less health and damage (their new mixes are harder), those of Storm Plains 5% more (theirs were easier), and the first map hurts a little less because tomatoes jump now.
+To get there, raiders of Sea of Dunes and Red Canyon got a little less health and damage (their new mixes are harder), and the first map hurts a little less because tomatoes jump now. Before the new weapons came, 30 stories of a slow player were played with the old raiders and 30 with the new ones: 69.7 and 73.2 visits, all 1,800 maps beaten.
 
-**Comparing map by map** says more with less playing: the same hero, as it stood before each map in one story, plays the map six times in both versions. Wins out of 150 for each region, 0.19.0 and 0.23.0 (then with 10% more for Storm Plains): 53% and 51%, 82% and 79%, 83% and 79%, 89% and 87%, 69% and 68%.
+**A hero with old armor can get stuck** in both versions: one Assassin came to Moonlit Approach at level 28 with armor of level 3 to 21 and won 4 of 16 games there with the old raiders, none of 16 with the new ones. The bot does not look for better armor; a person would.
 
-**In 0.19.0, with sixteen gadgets:** the 30 maps take 55 to 103 visits (on average 70; 0.15.0: 63), of which about 14 are lost (0.15.0: 12). All 450 maps were beaten. The most for one map was 28 visits: a normal Archer at The Dungeons. Two of the fifteen stories (a slow Assassin and a slow Archer) lost 45 and 32 maps and pull the average up. Such stories happen with the old nine gadgets too: of the 50 below, the worst three lost 57, 50 and 49 maps, with sixteen 50, 48 and 46.
+**In 0.23.0, with 20 more types of weapon:** the 30 maps took 57 to 111 visits (on average 69; 0.19.0: 70), of which about 16 are lost (0.19.0: 14). All 450 maps were beaten. The most for one map was 19 visits: a slow Swordsman at Captains' Court. New maps of Sea of Dunes and Red Canyon still nearly always need an older visit first; 15% were beaten at once.
+
+Because one story differs so much from the next, 15 more stories of the Swordsman and 10 of the Support were played with the weapons of 0.15.0 and with the new ones, each pair with the same start and before the seven new gadgets came. The Swordsman loses 18 maps a story (before: 17), the Support 21 (before: 20). So the new types change what heroes fight with, not how far they get. The bot wears whatever has the highest power and does not wait for the first cut of the Sheathed sword or stand still for the Great bow, so a player can do more with these.
+
+**Finding a type.** On a map with two rare types, 7% of all weapons and armor found by a hero are the rare type of the own class; on the map of a leader 5%. The bot found 29 items on a visit to Lost Caravan, so that is one or two each time, and one for certain on the first visit to its home. Before, only one map in each of the last three regions had a rare type for a class.
+
+**The new types** were compared with the others of their class, 36 games each on six maps, with the same armor. Won of 36:
+
+| Class | Older types | New types |
+|---|---|---|
+| Archer | Bow 31, Crossbow 34, Short bow 32, Javelins 28 | Repeating crossbow 33, Great bow 32, Cord bow 33, Fan crossbow 35 |
+| Heavy Swordsman | Greatsword 29, Hammer 23, Battle axe 28, Chain ball 22 | Quarry pick 28, Stone fists 29, Battering ram 30, Millstones 22 |
+| Swordsman | Curved sword 12, Long sword 18, Twin swords 16, Double blade 19 | Ribbon sword 12, Thrusting sword 15, Sword and buckler 18, Sheathed sword 13 |
+| Support | Spear 20, Mace and shield 24, Sling staff 24, Shepherd's crook 23 | Caravan standard 24, Water pole 23, Spear and net 19, Tower shield 24 |
+| Assassin | Bow and daggers 23, Throwing knives 22, Ring blade 23, Twin sickles 25 | Rope dart 30, Hand blades 21, Pepper jars 28, Long knife 27 |
+
+After these games the Great bow and the Long knife were made a little weaker, and the Ribbon, Thrusting and Sheathed swords 10% to 15% stronger. The games of the first three classes were played by a quicker bot (it reacts to 70% of the hits, for the last two 45%), so compare only inside a class.
+
+**In 0.19.0, with sixteen gadgets:** the 30 maps took 55 to 103 visits (on average 70; 0.15.0: 63), of which about 14 are lost (0.15.0: 12). All 450 maps were beaten. The most for one map was 28 visits: a normal Archer at The Dungeons. Two of the fifteen stories (a slow Assassin and a slow Archer) lost 45 and 32 maps and pull the average up. Such stories happen with the old nine gadgets too: of the 50 below, the worst three lost 57, 50 and 49 maps, with sixteen 50, 48 and 46.
 
 50 stories were played with the old nine gadgets and 50 with all sixteen, each pair with the same seeds: 30 with a slow player, 10 with a normal and 10 with a quick one. For one story, on average:
 
@@ -90,13 +107,13 @@ A plain hit of the melon takes 28% to 54% of the health of the bot's heroes, a s
 
 **Classes.** Lost maps per story, average of three players. Before, the Heavy Swordsman was the toughest and also hit as fast as the others. Now his blows take 60% longer and most of them stun.
 
-| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 |
-|---|---|---|---|---|---|---|---|---|
-| Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 23 |
-| Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 13 |
-| Heavy Swordsman | 3 | 8 | 6 | 5 | 4 | 6 | 7 | 17 |
-| Support | 9 | 6 | 10 | 23 | 11 | 8 | 15 | 21 |
-| Assassin | 11 | 10 | 9 | 7 | 11 | 15 | 20 | 25 |
+| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 | 0.24.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 31 | 11 |
+| Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 11 | 13 |
+| Heavy Swordsman | 3 | 8 | 6 | 5 | 4 | 6 | 7 | 13 | 17 |
+| Support | 9 | 6 | 10 | 23 | 11 | 8 | 15 | 15 | 11 |
+| Assassin | 11 | 10 | 9 | 7 | 11 | 15 | 20 | 11 | 12 |
 
 Three players are few and one hard map can cost ten tries, so a difference of three or four means nothing.
 
@@ -129,167 +146,167 @@ Each cell: visits until the map was beaten (with those to older maps) / how many
 
 ```
 Swordsman: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 4 1 1
+days: 2 1 1
  1 The Broken Bridge     2/1 6p 110s L 2   |   1/0 4p 121s L 2   |   2/1 0p  87s L 3 
  2 Date Palm Groves      5/2 8p 119s L 6   |   3/1 5p 124s L 5   |   1/0 9p 195s L 4 
  3 Reed Marsh            1/0 4p 101s L 7   |   1/0 2p 108s L 6   |   1/0 0p  85s L 5 
  4 The Old Mill          2/1 4p  76s L 8   |   1/0 6p  84s L 7   |   2/0 1p  52s L 7 
- 5 Orchard Maze          1/0 7p 132s L 8   |   1/0 10p 179s L 7   |   2/1 6p 130s L 8 
- 6 Melon Camp            3/0 10p 166s L10 +5  |   3/0 10p 192s L 9 +7  |   3/0 6p 133s L 9 +1
- 7 Shifting Sands        2/1 7p 112s L10   |   3/0 5p 107s L10   |   2/0 5p 130s L10 
- 8 Lost Caravan          3/1 7p 160s L12   |   2/0 6p 183s L11   |   2/0 6p 142s L11 
- 9 Bandit Hideout        1/0 10p 141s L12   |   2/0 5p 157s L12   |   3/1 6p 103s L12 
-10 Sandstorm Pit         3/1 0p  57s L13   |   3/0 0p  65s L13   |   3/0 0p  58s L13 
-11 Buried Road           3/0 3p 161s L14   |   3/0 0p 143s L14   |   3/0 1p 159s L14 
-12 Citrus Fort           3/0 9p 143s L15 +3  |   2/0 6p 178s L15 +1  |   2/0 6p 167s L15 +2
-13 Canyon Mouth          2/0 6p  80s L16   |   3/0 2p  93s L16   |   2/0 1p  80s L16 
-14 Quarry Prisoners      3/0 5p 130s L17   |   2/0 2p 102s L17   |   3/0 0p 109s L17 
-15 Echo Cliffs           5/2 5p 119s L19   |   3/0 5p 149s L18   |   3/1 6p 145s L18 
-16 The Rockfall          1/0 1p  71s L19   |   3/0 2p  73s L19   |   4/1 3p  80s L19 
-17 Deep Gorge            5/2 15p 165s L21   |   8/4 7p 191s L22   |   2/0 10p 154s L20 
-18 Carrot Stronghold     4/2 10p 138s L22 +2  |   1/0 9p 174s L22 +5  |   2/0 0p 130s L21 
-19 Wet Fields            1/0 8p 127s L23   |   1/0 3p 123s L23   |   1/0 7p 115s L22 
-20 Flooded Village       2/1 8p 111s L24   |   1/0 3p 127s L24   |   7/4 1p  69s L25 
-21 Spear Hills           5/3 9p 116s L26   |   2/1 4p 119s L25   |   4/2 8p 168s L28 
-22 Eye of the Storm     11/7 4p  66s L29   |   1/0 4p  66s L26   |   1/0 2p  56s L28 
-23 Broken Watchtowers    4/2 3p 125s L30   |   2/1 0p 113s L28   |   2/1 2p 118s L29 
-24 Pepper Barracks       7/4 9p  87s L32 +3  |   1/0 6p 197s L29 +4  |   1/0 8p 142s L30 +3
-25 Moonlit Approach      8/5 10p  81s L33   |   1/0 2p 110s L30   |   1/0 8p 109s L31 
-26 The Dungeons          2/1 2p  99s L34   |   1/0 0p 125s L31   |   1/0 2p 124s L32 
-27 Captains' Court       2/1 9p 102s L35   |   1/0 0p 131s L32   |   1/0 1p 123s L33 
-28 Outer Wall            7/4 4p  51s L37   |   1/0 1p  74s L33   |   1/0 0p  73s L34 
-29 Inner Keep           11/7 3p  98s L39   |   1/0 0p 164s L34   |   1/0 5p 157s L35 
-30 Overlord's Hall       1/0 5p 121s L39 +1  |   1/0 14p 285s L35 +8  |   4/2 13p 308s L37 +6
+ 5 Orchard Maze          1/0 7p 132s L 8   |   1/0 10p 179s L 7   |   1/0 7p 125s L 7 
+ 6 Melon Camp            3/0 11p 167s L10 +4  |   3/0 10p 192s L 9 +7  |   4/0 6p 128s L10 +6
+ 7 Shifting Sands        4/2 4p 103s L11   |   3/0 7p  97s L10   |   1/0 1p 117s L10 
+ 8 Lost Caravan          1/0 8p 135s L12   |   2/0 4p 172s L11   |   3/0 0p 105s L11 
+ 9 Bandit Hideout        1/0 11p 112s L12   |   3/1 4p 134s L12   |   2/0 2p 119s L12 
+10 Sandstorm Pit         3/0 2p  53s L13   |   4/1 2p  88s L13   |   3/0 0p  47s L13 
+11 Buried Road           2/0 2p 128s L14   |   3/0 3p 194s L14   |   2/0 0p 115s L14 
+12 Citrus Fort           3/0 7p 136s L15 +1  |   3/0 8p 234s L15 +1  |   3/0 5p 108s L15 
+13 Canyon Mouth          3/0 3p  87s L16   |   4/0 2p  88s L16   |   3/0 0p  76s L16 
+14 Quarry Prisoners      3/1 4p  97s L17   |   3/0 4p 135s L17   |   3/0 1p  95s L17 
+15 Echo Cliffs           2/0 7p 128s L18   |   2/0 9p 149s L18   |   2/0 6p 129s L18 
+16 The Rockfall          3/0 2p  80s L19   |   4/1 4p  76s L19   |   2/0 0p  76s L19 
+17 Deep Gorge            2/0 4p 159s L20   |   2/0 4p 139s L20   |   3/1 8p 165s L20 
+18 Carrot Stronghold     2/0 6p 129s L21   |   2/0 3p 128s L21   |   2/0 10p 199s L21 +2
+19 Wet Fields            1/0 5p 108s L22   |   1/0 1p 114s L22   |   1/0 5p 125s L22 
+20 Flooded Village       1/0 2p 105s L23   |   1/0 0p 104s L23   |   1/0 5p 125s L23 
+21 Spear Hills           1/0 8p 132s L24   |   1/0 1p 144s L24   |   4/2 2p 132s L26 
+22 Eye of the Storm      2/1 5p  74s L25   |   1/0 3p  75s L24   |   1/0 0p  66s L27 
+23 Broken Watchtowers    2/1 9p 140s L27   |   2/0 5p 182s L26   |   1/0 1p 123s L28 
+24 Pepper Barracks       1/0 9p  95s L28 +5  |   2/0 8p 161s L28 +3  |   1/0 12p 213s L29 +4
+25 Moonlit Approach      1/0 10p 132s L29   |   2/1 2p 120s L29   |   1/0 0p 103s L30 
+26 The Dungeons         10/6 6p 143s L33   |   5/3 4p 152s L32   |   1/0 1p 150s L31 
+27 Captains' Court       2/1 11p 154s L34   |   1/0 5p 141s L33   |   1/0 4p 157s L32 
+28 Outer Wall            5/3 2p  62s L36   |   1/0 2p  63s L34   |   2/1 1p  66s L33 
+29 Inner Keep            1/0 8p 168s L37   |   1/0 7p 162s L35   |   1/0 1p 160s L34 
+30 Overlord's Hall       1/0 10p 191s L37 +7  |   1/0 10p 202s L36 +1  |   1/0 10p 213s L35 +4
 
 Archer: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 1 1 1
+days: 1 1 2
  1 The Broken Bridge     1/0 6p 247s L 2   |   2/1 6p 250s L 2   |   2/1 0p 134s L 3 
- 2 Date Palm Groves      3/1 4p 163s L 5   |   2/0 2p 197s L 4   |   2/1 5p 223s L 5 
- 3 Reed Marsh            1/0 4p 185s L 6   |   1/0 1p 172s L 5   |   1/0 3p 173s L 6 
- 4 The Old Mill          4/2 0p  84s L 8   |   2/0 4p  87s L 7   |   1/0 3p  87s L 6 
- 5 Orchard Maze          1/0 5p 202s L 9   |   1/0 2p 223s L 7   |   2/0 0p 209s L 7 
- 6 Melon Camp            1/0 9p 209s L 9 +6  |   4/0 9p 194s L10 +5  |   4/0 4p 164s L10 +1
- 7 Shifting Sands        2/0 4p 144s L10   |   4/2 2p 135s L11   |   2/1 3p 128s L10 
- 8 Lost Caravan          3/0 0p 229s L11   |   1/0 2p 211s L11   |   3/0 4p 179s L11 
- 9 Bandit Hideout        2/0 3p 223s L12   |   2/0 9p 200s L12   |   2/0 3p 175s L12 
-10 Sandstorm Pit         4/1 4p 108s L13   |   5/2 4p  99s L14   |   2/0 1p  79s L13 
-11 Buried Road           2/0 1p 291s L14   |   1/0 4p 289s L14   |   2/0 0p 238s L14 
-12 Citrus Fort           3/0 9p 189s L15 +3  |   3/0 11p 284s L15 +4  |   6/2 10p 236s L16 
-13 Canyon Mouth          2/0 2p 127s L16   |   3/0 1p 151s L16   |   1/0 3p 154s L17 
-14 Quarry Prisoners      3/0 0p 149s L17   |   3/0 0p 161s L17   |   1/0 7p 251s L17 
-15 Echo Cliffs           2/0 0p 198s L18   |   2/0 3p 200s L18   |   3/1 8p 199s L18 
-16 The Rockfall          6/3 0p  83s L20   |   3/0 0p 105s L19   |   3/0 2p  90s L19 
-17 Deep Gorge            1/0 2p 263s L20   |   2/0 4p 231s L20   |   3/0 5p 190s L20 
-18 Carrot Stronghold     3/1 7p 214s L21 +4  |   3/1 12p 312s L21 +5  |   4/1 12p 296s L21 +6
-19 Wet Fields            1/0 5p 184s L22   |   1/0 0p 193s L22   |   4/2 1p 174s L24 
-20 Flooded Village       1/0 0p 179s L23   |   1/0 0p 166s L23   |   1/0 2p 173s L25 
-21 Spear Hills           7/4 8p 157s L27   |   1/0 1p 205s L24   |   2/1 3p 202s L26 
-22 Eye of the Storm      1/0 0p  66s L27   |   1/0 1p  94s L25   |   2/1 3p 119s L27 
-23 Broken Watchtowers    1/0 2p 163s L28   |   1/0 2p 238s L26   |   1/0 2p 196s L28 
-24 Pepper Barracks       1/0 13p 212s L29 +5  |   3/0 13p 298s L28 +5  |   2/1 8p 227s L29 +5
-25 Moonlit Approach      1/0 4p 155s L30   |   1/0 4p 216s L29   |   1/0 3p 189s L30 
-26 The Dungeons          1/0 1p 168s L31   |   1/0 2p 210s L30   |   1/0 2p 185s L31 
-27 Captains' Court       2/1 4p 231s L32   |   1/0 5p 225s L31   |   2/1 1p 195s L32 
-28 Outer Wall            2/1 1p  77s L33   |   1/0 2p  92s L32   |   2/1 1p  89s L33 
-29 Inner Keep            4/2 3p 255s L36   |   2/1 5p 275s L33   |   1/0 4p 283s L35 
-30 Overlord's Hall       1/0 8p 188s L36 +2  |   2/1 18p 408s L35 +10  |   1/0 15p 362s L36 +9
+ 2 Date Palm Groves      3/1 0p 169s L 5   |   2/0 2p 197s L 4   |   2/1 5p 223s L 5 
+ 3 Reed Marsh            1/0 3p 160s L 6   |   1/0 3p 155s L 5   |   1/0 1p 171s L 6 
+ 4 The Old Mill          1/0 4p  77s L 7   |   3/1 4p  78s L 7   |   2/1 1p  83s L 7 
+ 5 Orchard Maze          1/0 1p 177s L 8   |   1/0 0p 189s L 8   |   1/0 0p 217s L 8 
+ 6 Melon Camp            4/0 6p 119s L 9 +2  |   3/0 7p 185s L 9 +5  |   3/0 6p 235s L 9 +2
+ 7 Shifting Sands        2/0 1p 117s L10   |   5/2 0p 117s L11   |   3/1 2p 148s L10 
+ 8 Lost Caravan          2/0 0p 203s L11   |   1/0 3p 185s L12   |   6/2 2p 234s L12 
+ 9 Bandit Hideout        3/0 0p 152s L12   |   5/3 1p 127s L13   |  11/7 3p 191s L15 
+10 Sandstorm Pit         3/0 2p  61s L13   |   2/1 1p  62s L13   |   2/1 2p 100s L16 
+11 Buried Road           3/0 2p 219s L14   |   2/0 3p 160s L14   |   1/0 0p 274s L16 
+12 Citrus Fort           2/0 7p 168s L15 +3  |   2/0 4p 122s L15 +2  |   1/0 11p 315s L17 +5
+13 Canyon Mouth          3/0 0p 138s L16   |   4/1 2p 117s L17   |   1/0 1p 133s L17 
+14 Quarry Prisoners      2/0 4p 168s L17   |   1/0 5p 124s L17   |   2/1 0p 157s L17 
+15 Echo Cliffs           2/0 8p 220s L18   |   5/2 4p 145s L19   |   3/1 1p 177s L18 
+16 The Rockfall          3/0 3p 106s L19   |   1/0 2p  83s L19   |   2/0 0p  75s L19 
+17 Deep Gorge            4/1 6p 184s L21   |   3/0 4p 198s L20   |   3/0 1p 196s L20 
+18 Carrot Stronghold     2/1 11p 191s L21 +6  |   3/1 13p 220s L21 +6  |   2/0 11p 251s L21 +4
+19 Wet Fields            1/0 2p 132s L22   |   4/2 3p 137s L23   |   1/0 0p 166s L22 
+20 Flooded Village       1/0 0p 151s L23   |   1/0 0p 135s L24   |   1/0 0p 160s L23 
+21 Spear Hills           1/0 7p 190s L24   |   1/0 2p 162s L25   |   1/0 3p 192s L24 
+22 Eye of the Storm      2/1 0p  66s L25   |   1/0 3p  80s L26   |   1/0 1p  96s L25 
+23 Broken Watchtowers    1/0 3p 202s L26   |   1/0 3p 227s L27   |   1/0 1p 197s L26 
+24 Pepper Barracks       3/1 6p 179s L29 +5  |   1/0 9p 140s L27 +4  |   2/0 12p 252s L27 +5
+25 Moonlit Approach      2/1 2p 161s L30   |   1/0 4p 181s L28   |   1/0 6p 202s L28 
+26 The Dungeons          1/0 0p 188s L31   |   1/0 0p 188s L29   |   1/0 0p 193s L30 
+27 Captains' Court       1/0 2p 209s L32   |   1/0 8p 204s L30   |   1/0 6p 241s L31 
+28 Outer Wall            1/0 0p  80s L33   |   1/0 3p  91s L31   |   2/1 2p 101s L32 
+29 Inner Keep            4/2 5p 263s L36   |   1/0 7p 269s L33   |   1/0 6p 306s L34 
+30 Overlord's Hall       1/0 17p 354s L36 +10  |   1/0 11p 248s L34 +6  |   1/0 18p 409s L35 +12
 
 Heavy Swordsman: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 3 1 1
+days: 4 1 1
  1 The Broken Bridge     1/0 5p 186s L 2   |   1/0 2p 178s L 2   |   1/0 4p 186s L 2 
  2 Date Palm Groves      2/0 7p 161s L 4   |   2/0 7p 214s L 4   |   2/0 5p 185s L 5 
- 3 Reed Marsh            2/1 7p 163s L 6   |   1/0 2p 166s L 6   |   1/0 2p 118s L 6 
- 4 The Old Mill          1/0 4p 106s L 7   |   1/0 4p 132s L 6   |   1/0 0p  80s L 7 
- 5 Orchard Maze          2/1 11p 262s L 8   |   3/0 3p 247s L 8   |   1/0 3p 168s L 7 
- 6 Melon Camp            3/0 15p 378s L10 +7  |   3/0 13p 344s L 9 +8  |   4/0 10p 220s L 9 +1
- 7 Shifting Sands        5/3 4p 130s L11   |   3/1 2p 148s L11   |   2/0 3p 110s L10 
- 8 Lost Caravan          1/0 4p 191s L12   |   1/0 1p 213s L11   |   3/0 1p 193s L11 
- 9 Bandit Hideout        1/0 5p 175s L12   |   2/0 9p 239s L12   |   3/1 6p 137s L12 
-10 Sandstorm Pit         3/0 1p  69s L13   |   2/0 1p 118s L13   |   3/0 0p  75s L13 
-11 Buried Road           4/0 1p 201s L14   |   4/0 7p 256s L14   |   3/0 2p 166s L14 
-12 Citrus Fort           2/0 6p 228s L15 +1  |   2/0 9p 317s L15 +4  |   4/1 8p 232s L15 +2
-13 Canyon Mouth          4/0 2p 116s L16   |   2/0 3p 111s L16   |   3/0 4p 111s L16 
-14 Quarry Prisoners      3/0 1p 137s L17   |   3/0 2p 142s L17   |   5/1 3p 157s L17 
-15 Echo Cliffs           2/0 7p 187s L18   |   2/0 7p 166s L18   |   2/0 7p 156s L18 
-16 The Rockfall          4/1 1p  91s L19   |   2/0 0p  88s L19   |   2/0 1p  90s L19 
-17 Deep Gorge            2/0 7p 239s L20   |   4/1 9p 239s L21   |   5/2 4p 186s L21 
-18 Carrot Stronghold     3/0 10p 381s L21 +3  |   1/0 14p 293s L21 +8  |   2/1 10p 203s L22 +2
-19 Wet Fields            4/2 3p 157s L23   |   5/3 3p 192s L23   |   7/4 7p 153s L24 
-20 Flooded Village       1/0 6p 156s L24   |   1/0 4p 197s L24   |   2/1 1p 117s L25 
-21 Spear Hills           1/0 3p 213s L25   |   2/1 4p 224s L26   |   1/0 5p 187s L26 
-22 Eye of the Storm      1/0 5p 109s L25   |   1/0 1p 103s L26   |   1/0 5p  92s L27 
-23 Broken Watchtowers    1/0 5p 224s L27   |   1/0 1p 202s L28   |   4/2 2p 179s L29 
-24 Pepper Barracks       1/0 10p 159s L27 +6  |   1/0 12p 290s L28 +3  |   7/4 16p 329s L31 +15
-25 Moonlit Approach      2/1 6p 190s L28   |   1/0 1p 177s L29   |   4/2 6p  99s L32 
-26 The Dungeons          2/1 2p 142s L30   |   1/0 3p 187s L30   |   2/1 1p 124s L34 
-27 Captains' Court       1/0 8p 192s L32   |   1/0 2p 231s L32   |   1/0 5p 134s L34 
-28 Outer Wall            1/0 6p  86s L32   |   1/0 1p 113s L33   |   1/0 2p  80s L35 
-29 Inner Keep           16/10 8p 235s L37   |   1/0 6p 320s L34   |   1/0 5p 188s L36 
-30 Overlord's Hall       4/2 8p 232s L38   |   1/0 8p 335s L35 +2  |   4/2 12p 294s L37 +3
+ 3 Reed Marsh            2/1 7p 163s L 6   |   1/0 2p 166s L 6   |   1/0 1p 118s L 6 
+ 4 The Old Mill          1/0 4p 106s L 7   |   1/0 4p 132s L 6   |   1/0 2p 118s L 7 
+ 5 Orchard Maze          2/1 11p 262s L 8   |   3/0 3p 247s L 8   |   1/0 5p 228s L 7 
+ 6 Melon Camp            3/0 13p 405s L 9 +7  |   3/0 13p 344s L 9 +8  |   4/0 11p 296s L 9 +7
+ 7 Shifting Sands        2/0 7p 146s L10   |   2/0 5p 155s L10   |   3/1 1p 105s L10 
+ 8 Lost Caravan          3/0 4p 210s L11   |   3/1 0p 225s L12   |   3/0 1p 161s L11 
+ 9 Bandit Hideout        2/0 11p 216s L12   |   1/0 6p 268s L12   |   3/1 5p 137s L12 
+10 Sandstorm Pit         2/0 2p 100s L13   |   4/1 2p  96s L13   |   2/0 2p  89s L13 
+11 Buried Road           4/0 1p 241s L14   |   3/0 2p 203s L14   |   3/0 3p 172s L14 
+12 Citrus Fort           2/0 7p 135s L15   |   2/0 6p 211s L15 +2  |   3/0 9p 280s L15 +3
+13 Canyon Mouth          3/0 0p 119s L16   |   3/0 4p 147s L16   |   3/0 1p 117s L16 
+14 Quarry Prisoners      3/0 1p 134s L17   |   2/0 6p 135s L17   |   5/0 1p 140s L17 
+15 Echo Cliffs           3/1 5p 187s L19   |   4/1 9p 178s L18   |   2/0 1p 164s L18 
+16 The Rockfall          1/0 2p  83s L19   |   2/0 1p  85s L19   |   3/0 1p  90s L19 
+17 Deep Gorge            3/0 9p 193s L20   |   3/0 8p 212s L20   |   3/0 4p 195s L20 
+18 Carrot Stronghold     3/1 8p 203s L21 +3  |   2/0 14p 261s L21 +3  |   2/0 10p 293s L21 +4
+19 Wet Fields            1/0 9p 183s L22   |   1/0 10p 192s L22   |   1/0 2p 158s L22 
+20 Flooded Village       5/3 2p 110s L23   |   1/0 7p 188s L23   |   1/0 2p 161s L23 
+21 Spear Hills           2/1 10p 177s L25   |   2/1 11p 186s L24   |   1/0 5p 196s L24 
+22 Eye of the Storm      4/2 4p  70s L27   |   2/1 5p  84s L25   |   1/0 3p  81s L25 
+23 Broken Watchtowers    1/0 3p 164s L28   |   1/0 5p 199s L26   |   1/0 3p 185s L26 
+24 Pepper Barracks       4/2 12p 181s L30 +6  |   3/1 12p 235s L28 +5  |   2/0 8p 300s L28 +1
+25 Moonlit Approach     10/6 5p 139s L32   |   1/0 8p 152s L29   |   1/0 1p 160s L29 
+26 The Dungeons          2/1 4p 108s L33   |   2/1 4p 172s L31   |   1/0 1p 170s L30 
+27 Captains' Court       2/1 9p 190s L34   |   2/1 7p 202s L32   |   1/0 4p 206s L31 
+28 Outer Wall            5/3 4p  61s L36   |   1/0 0p  85s L33   |   1/0 1p  87s L32 
+29 Inner Keep           17/11 7p 188s L40   |   4/2 5p 287s L36   |   1/0 5p 244s L33 
+30 Overlord's Hall       7/4 10p 218s L42 +4  |   1/0 9p 237s L37 +2  |   1/0 13p 412s L35 +4
 
 Support: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 1 3 2
+days: 1 1 1
  1 The Broken Bridge     3/2 1p 105s L 3   |   2/1 4p 197s L 2   |   3/2 1p 125s L 3 
  2 Date Palm Groves      4/2 4p 113s L 5   |   3/1 7p 162s L 5   |   2/1 3p 188s L 5 
  3 Reed Marsh            1/0 1p 102s L 6   |   1/0 4p 143s L 6   |   1/0 0p 151s L 6 
- 4 The Old Mill          1/0 3p  71s L 7   |   1/0 1p 111s L 7   |   1/0 0p 127s L 7 
- 5 Orchard Maze          1/0 5p 158s L 8   |   1/0 5p 208s L 7   |   1/0 2p 227s L 7 
- 6 Melon Camp            3/0 7p 169s L 9 +2  |   4/0 6p 221s L10 +1  |   5/0 7p 202s L10 +1
- 7 Shifting Sands        2/0 7p 129s L10   |   4/2 1p 115s L11   |   1/0 1p 122s L10 
- 8 Lost Caravan          3/0 7p 173s L11   |   2/1 2p 188s L11   |   3/0 3p 169s L11 
- 9 Bandit Hideout        5/2 0p 150s L13   |   9/5 3p 143s L14   |   2/0 2p 176s L12 
-10 Sandstorm Pit         2/1 3p  90s L13   |   1/0 3p  86s L14   |   4/1 0p  89s L13 
-11 Buried Road           2/0 3p 194s L14   |   2/1 7p 199s L15   |   3/0 1p 190s L14 
-12 Citrus Fort           3/0 2p 183s L15   |   1/0 3p 164s L15 +2  |   3/0 4p 171s L15 
-13 Canyon Mouth          3/0 1p 119s L16   |   3/1 7p 126s L16   |   4/0 0p 116s L16 
-14 Quarry Prisoners      3/0 0p 134s L17   |   3/0 3p 149s L17   |   3/0 0p 150s L17 
-15 Echo Cliffs           3/0 1p 186s L18   |  10/5 4p 167s L20   |   4/0 4p 181s L18 
-16 The Rockfall          3/0 1p  89s L19   |   1/0 1p 106s L20   |   3/1 1p 109s L19 
-17 Deep Gorge            3/0 6p 175s L20   |   1/0 4p 209s L21   |   3/1 7p 182s L21 
-18 Carrot Stronghold     2/0 8p 326s L21 +3  |   1/0 7p 248s L21   |   1/0 4p 128s L21 
-19 Wet Fields            1/0 4p 165s L22   |   1/0 1p 158s L22   |   2/1 2p 154s L22 
-20 Flooded Village       1/0 3p 134s L23   |   1/0 0p 148s L23   |   1/0 1p 136s L23 
-21 Spear Hills           1/0 0p 156s L24   |   1/0 1p 198s L24   |   5/3 1p 162s L26 
-22 Eye of the Storm      2/1 2p  64s L25   |   1/0 0p  85s L25   |   4/2 3p  72s L28 
-23 Broken Watchtowers    1/0 5p 171s L26   |   1/0 1p 230s L26   |   1/0 0p 187s L29 
-24 Pepper Barracks       2/0 9p 247s L28 +3  |   2/0 6p 253s L28   |   1/0 11p 250s L29 +6
-25 Moonlit Approach      4/2 5p 166s L31   |   1/0 4p 159s L29   |   4/2 3p 136s L31 
-26 The Dungeons          1/0 1p 189s L32   |   1/0 4p 200s L30   |   7/4 2p 150s L34 
-27 Captains' Court       1/0 5p 215s L33   |   1/0 6p 215s L31   |   1/0 4p 168s L35 
-28 Outer Wall            4/2 4p  91s L34   |   1/0 5p  98s L32   |   2/1 1p  77s L35 
-29 Inner Keep            5/3 10p 311s L37   |   2/1 5p 267s L33   |  10/6 5p 215s L39 
-30 Overlord's Hall       2/1 23p 450s L37 +20  |   4/2 13p 377s L35 +5  |   2/1 8p 228s L39 
+ 4 The Old Mill          1/0 3p  71s L 7   |   1/0 2p 104s L 7   |   1/0 0p 127s L 7 
+ 5 Orchard Maze          1/0 5p 158s L 8   |   1/0 1p 188s L 7   |   1/0 2p 227s L 7 
+ 6 Melon Camp            4/0 12p 192s L 9 +9  |   4/0 10p 283s L10 +5  |   5/0 7p 202s L10 +1
+ 7 Shifting Sands        5/2 0p 107s L11   |   2/1 0p 191s L10   |   1/0 1p 121s L10 
+ 8 Lost Caravan          1/0 3p 179s L11   |   2/0 5p 312s L11   |   3/0 4p 196s L11 
+ 9 Bandit Hideout        8/4 2p 133s L13   |   2/0 6p 298s L12   |   3/1 4p 147s L12 
+10 Sandstorm Pit         1/0 2p  61s L14   |   3/0 3p 100s L13   |   2/0 0p 102s L13 
+11 Buried Road           2/1 2p 128s L14   |   2/0 4p 223s L14   |   4/0 2p 209s L14 
+12 Citrus Fort           3/1 9p 204s L15 +3  |   3/0 4p 235s L15   |   4/1 6p 179s L15 +1
+13 Canyon Mouth          2/0 0p  85s L16   |   2/0 4p 121s L16   |   2/0 0p  90s L16 
+14 Quarry Prisoners      3/0 2p 122s L17   |   2/0 6p 183s L17   |   3/0 1p 134s L17 
+15 Echo Cliffs           4/0 5p 129s L18   |   3/0 7p 217s L18   |   2/0 5p 173s L18 
+16 The Rockfall          2/0 1p  71s L19   |   2/0 3p  98s L19   |   3/0 0p  89s L19 
+17 Deep Gorge            4/1 8p 154s L21   |   2/0 7p 185s L20   |   6/2 5p 170s L21 
+18 Carrot Stronghold     1/0 8p 188s L21 +2  |   2/0 9p 238s L21 +1  |   1/0 9p 196s L21 +3
+19 Wet Fields            1/0 2p 112s L22   |   1/0 1p 139s L22   |   1/0 2p 157s L22 
+20 Flooded Village       1/0 2p 119s L23   |   1/0 4p 160s L23   |   1/0 5p 149s L23 
+21 Spear Hills           1/0 1p 150s L24   |   2/1 3p 169s L24   |   1/0 6p 169s L24 
+22 Eye of the Storm      1/0 0p  78s L24   |   1/0 1p  77s L25   |   4/2 4p  65s L27 
+23 Broken Watchtowers    2/0 5p 173s L26   |   2/1 3p 163s L27   |   1/0 4p 153s L28 
+24 Pepper Barracks       2/0 11p 327s L28 +1  |   1/0 8p  73s L27 +1  |   4/2 6p 195s L30 +1
+25 Moonlit Approach      1/0 2p 145s L29   |   1/0 8p 145s L28   |   1/0 4p 137s L31 
+26 The Dungeons          1/0 1p 157s L30   |   1/0 4p 175s L29   |   1/0 4p 160s L32 
+27 Captains' Court       1/0 1p 176s L31   |   2/1 4p 169s L31   |   1/0 10p 164s L33 
+28 Outer Wall            1/0 0p  95s L32   |   1/0 3p  84s L32   |   4/2 2p  89s L34 
+29 Inner Keep            1/0 3p 217s L33   |   1/0 6p 235s L33   |   1/0 5p 200s L35 
+30 Overlord's Hall       1/0 8p 312s L34   |   1/0 15p 285s L34 +1  |   1/0 8p 224s L36 +1
 
 Assassin: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 4 2 1
+days: 1 1 1
  1 The Broken Bridge     3/2 9p 111s L 2   |   2/1 4p 116s L 2   |   2/1 6p 151s L 2 
  2 Date Palm Groves      6/3 5p 124s L 6   |   5/2 10p 191s L 6   |   3/1 6p 176s L 5 
- 3 Reed Marsh            1/0 3p 130s L 7   |   1/0 2p 150s L 7   |   1/0 7p 162s L 6 
- 4 The Old Mill          2/1 5p  86s L 8   |   1/0 3p  82s L 7   |   1/0 1p 120s L 6 
- 5 Orchard Maze          1/0 4p 132s L 8   |   1/0 4p 208s L 8   |   2/0 3p 212s L 7 
- 6 Melon Camp            2/0 10p 252s L 9 +6  |   3/0 12p 272s L10 +7  |   4/0 7p 230s L10 +1
- 7 Shifting Sands        3/0 6p 114s L10   |   2/1 8p 138s L10   |   1/0 3p 127s L10 
- 8 Lost Caravan          3/0 6p 159s L11   |   6/2 4p 163s L12   |   3/0 0p 148s L11 
- 9 Bandit Hideout        3/1 9p 120s L12   |   4/2 8p 186s L13   |   2/0 3p 173s L12 
-10 Sandstorm Pit         3/0 4p  68s L13   |   2/1 5p 100s L13   |   3/0 0p  78s L13 
-11 Buried Road           2/0 8p 154s L14   |   2/0 5p 194s L14   |   3/0 2p 194s L14 
-12 Citrus Fort           3/0 12p 191s L15 +7  |   2/0 7p 177s L15 +3  |   3/0 5p 243s L15 
-13 Canyon Mouth          2/0 4p  95s L16   |   3/0 2p 117s L16   |   3/0 1p 130s L16 
-14 Quarry Prisoners      5/1 3p 107s L17   |   3/0 2p 120s L17   |   3/0 3p 139s L17 
-15 Echo Cliffs           3/1 6p 142s L19   |   6/3 3p 127s L19   |   2/0 5p 183s L18 
-16 The Rockfall          7/4 2p  69s L20   |   1/0 1p  93s L19   |   3/0 2p 116s L19 
-17 Deep Gorge           10/6 4p 124s L23   |  12/6 6p 149s L22   |   3/0 11p 239s L20 
-18 Carrot Stronghold     2/1 7p 116s L23 +2  |   2/1 8p 151s L22 +2  |   2/0 10p 234s L21 +1
-19 Wet Fields            5/3 6p  85s L25   |   1/0 4p 115s L23   |   1/0 2p 114s L22 
-20 Flooded Village       1/0 6p  86s L26   |   1/0 6p 115s L24   |   1/0 2p 139s L23 
-21 Spear Hills           2/1 6p  93s L27   |   1/0 5p 136s L25   |   1/0 5p 192s L24 
-22 Eye of the Storm      2/1 2p  51s L28   |   1/0 5p  75s L25   |   1/0 0p  63s L25 
-23 Broken Watchtowers    1/0 6p 110s L29   |   1/0 6p 153s L27   |   1/0 0p 143s L26 
-24 Pepper Barracks       1/0 6p  97s L30 +3  |   1/0 8p  94s L27 +5  |   2/0 7p 200s L28 +2
-25 Moonlit Approach     14/9 4p  80s L33   |   2/1 7p  99s L28   |   4/2 8p 119s L31 
-26 The Dungeons          7/4 2p  96s L36   |   1/0 1p 118s L30   |   1/0 1p 140s L32 
-27 Captains' Court       1/0 5p 110s L36   |   2/1 8p 143s L31   |   1/0 8p 156s L33 
-28 Outer Wall           10/6 2p  70s L37   |   1/0 5p  72s L32   |   2/1 2p  76s L34 
-29 Inner Keep            1/0 4p 159s L38   |   2/1 5p 163s L34   |   1/0 1p 210s L35 
-30 Overlord's Hall       1/0 11p 211s L38 +4  |   7/4 15p 206s L37 +5  |   1/0 3p 166s L36 
+ 3 Reed Marsh            1/0 4p 123s L 7   |   1/0 2p 150s L 7   |   1/0 7p 162s L 6 
+ 4 The Old Mill          1/0 5p  71s L 7   |   1/0 3p  82s L 7   |   1/0 1p 120s L 6 
+ 5 Orchard Maze          1/0 4p 166s L 8   |   1/0 4p 208s L 8   |   2/0 3p 212s L 7 
+ 6 Melon Camp            3/0 11p 203s L 9 +4  |   3/0 12p 272s L10 +7  |   4/0 7p 230s L10 +1
+ 7 Shifting Sands        3/1 4p  98s L10   |   4/2 6p 103s L11   |   1/0 1p 126s L10 
+ 8 Lost Caravan          3/1 9p 189s L11   |   1/0 1p 166s L11   |   3/0 0p 141s L11 
+ 9 Bandit Hideout        2/0 6p 164s L12   |   2/0 5p 163s L12   |   2/0 0p 158s L12 
+10 Sandstorm Pit         4/1 0p  75s L13   |   3/0 0p  94s L13   |   4/1 0p  81s L13 
+11 Buried Road           3/0 2p 188s L14   |   2/0 3p 188s L14   |   2/0 0p 176s L14 
+12 Citrus Fort           3/0 9p 218s L15 +3  |   3/0 7p 191s L15 +1  |   2/0 9p 329s L15 +4
+13 Canyon Mouth          3/0 7p 110s L16   |   3/0 2p  95s L16   |   3/0 2p  94s L16 
+14 Quarry Prisoners      4/0 4p  96s L17   |   3/0 0p 122s L17   |   3/0 1p 112s L17 
+15 Echo Cliffs           3/0 6p 107s L18   |   3/1 4p 149s L18   |   2/0 7p 127s L18 
+16 The Rockfall          4/1 2p  69s L19   |   3/0 0p  79s L19   |   3/0 1p  68s L19 
+17 Deep Gorge            8/3 8p 136s L22   |   2/0 4p 171s L20   |   4/0 7p 154s L21 
+18 Carrot Stronghold     1/0 10p 179s L22 +4  |   2/0 11p 326s L21 +1  |   1/0 7p 183s L21 +4
+19 Wet Fields            1/0 7p 103s L23   |   1/0 4p 139s L22   |   1/0 3p 118s L22 
+20 Flooded Village       1/0 4p  95s L24   |   1/0 0p 102s L23   |   1/0 5p 146s L23 
+21 Spear Hills           1/0 6p 106s L25   |   2/1 3p  99s L24   |   1/0 7p 168s L24 
+22 Eye of the Storm      1/0 2p  59s L25   |   1/0 2p  58s L25   |   2/1 6p  74s L25 
+23 Broken Watchtowers    1/0 4p 126s L27   |   1/0 2p 131s L26   |   1/0 4p 148s L26 
+24 Pepper Barracks       1/0 8p  82s L27 +2  |   2/0 14p 179s L28 +6  |   2/0 16p 266s L27 +9
+25 Moonlit Approach      2/1 6p 121s L28   |   1/0 7p 119s L29   |   1/0 6p 131s L28 
+26 The Dungeons          1/0 6p 109s L29   |   4/2 1p 101s L31   |   1/0 1p 149s L30 
+27 Captains' Court       2/1 9p 109s L31   |   2/1 1p 106s L33   |   1/0 2p 129s L31 
+28 Outer Wall            4/2 6p  50s L33   |   4/2 0p  70s L35   |   1/0 3p  57s L31 
+29 Inner Keep            5/3 5p 126s L36   |   1/0 2p 165s L36   |   1/0 4p 167s L33 
+30 Overlord's Hall       4/2 8p 148s L37 +2  |   1/0 9p 225s L37 +2  |   1/0 9p 252s L34 +3
 ```

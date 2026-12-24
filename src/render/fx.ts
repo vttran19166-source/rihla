@@ -54,6 +54,13 @@ export class Effects {
     this.graphic(this.high, 0.22, (g, k) => { const tip = range * 1.06 * ease(Math.min(1, k * 2.4)), tail = tip * Math.max(0.12, k * 1.05 - 0.05), a = 1 - k * k; for (const [w, col, al] of [[1.35, "#2a1a12", 0.5], [1, color, 1], [0.4, "#ffffff", 1]] as const) { const half = width * 0.42 * w * (1 - k * 0.7); g.poly([...at(tail, 0), ...at(tail + (tip - tail) * 0.62, half), ...at(tip, 0), ...at(tail + (tip - tail) * 0.62, -half)]).fill({ color: col, alpha: a * al }); } });
     this.graphic(this.high, 0.3, (g, k) => { const [px, py] = at(range * 0.8, 0), r = 8 + 26 * ease(k); g.ellipse(px, py, r * 0.55, r).stroke({ color: dark, width: 6 * (1 - k), alpha: 0.8 * (1 - k) }); });
   }
+  /** A net that opens over a place. */
+  net(x: number, y: number, r: number, color: string) {
+    this.graphic(this.high, 0.5, (g, k) => {
+      const o = r * ease(Math.min(1, k * 3)), up = 70 * (1 - Math.min(1, k * 2.6)), a = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, at = (q: number, d: number) => [sx(x + Math.cos(q) * d, y + Math.sin(q) * d), sy(x + Math.cos(q) * d, y + Math.sin(q) * d) - up - 10] as const;
+      for (const [w, c] of [[8, "#2a1a12"], [3.5, color]] as const) { for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2; g.moveTo(...at(q, 0)).lineTo(...at(q, o)); } for (const d of [0.35, 0.68, 1]) for (let i = 0; i <= 10; i++) { const p = at((i / 10) * Math.PI * 2, o * d); if (i) g.lineTo(...p); else g.moveTo(...p); } g.stroke({ color: c, width: w, alpha: a, join: "round" }); }
+    });
+  }
   /** The ball on its chain: flies out to a place and back. from: height of the hand. around: swings in a circle instead. */
   ball(x: number, y: number, angle: number, range: number, color: string, around = false) {
     this.graphic(this.high, around ? 0.34 : 0.3, (g, k) => {

@@ -2,7 +2,7 @@ import { BALANCE, growth } from "../content/balance";
 import type { WeaponId } from "../content/weapons";
 import type { HeroId } from "../content/heroes";
 import { AFFIXES, BASES, POWERS, powersFor, POWER_ODDS, RARITIES, SLOT_NAMES, SLOTS, uniquesFor, type PowerId, type Rarity, type Slot, type StatId } from "../content/items";
-import { rareOn, STARTER, weaponById, weaponsOn } from "../content/weapons";
+import { raresOn, STARTER, weaponById, weaponsOn } from "../content/weapons";
 import { REGION_STYLES, STYLES } from "../content/styles";
 import { pick, shuffle, weighted, type Rng } from "./rng";
 
@@ -39,9 +39,9 @@ export function makeItem(level: number, hero: HeroId, rng: Rng, luck: LootLuck =
   const list = RARITIES.map((r, i) => ({ i, w: i < (luck.least ?? 0) ? 0 : r.weight * more ** (i * 0.6) }));
   const rarity = luck.exact ?? (weighted(list, x => x.w, rng).i as Rarity), info = RARITIES[rarity]!;
   const slot = (luck.base !== undefined ? BASES[luck.base]!.slot : luck.slot) ?? weighted(SLOTS, s => (s === "weapon" ? (luck.bare ? 0 : 1.4) : 1), rng);
-  const own = basesFor(hero, slot).filter(i => isFound(i, luck.map)), all = BASES.flatMap((b, i) => (b.slot === slot && isFound(i, luck.map) ? [i] : [])), rare = slot === "weapon" && luck.map ? rareOn(luck.map) : undefined;
+  const own = basesFor(hero, slot).filter(i => isFound(i, luck.map)), all = BASES.flatMap((b, i) => (b.slot === slot && isFound(i, luck.map) ? [i] : [])), rares = slot === "weapon" && luck.map ? raresOn(luck.map) : [];
   // on the road everything is found: a bit less than half of the weapons are for the own class
-  const base = luck.base ?? (rare && rng() < BALANCE.placeWeapon ? baseOfType(rare.id) : undefined) ?? pick(luck.any && rng() > OWN_WEAPONS ? all : own, rng), k = growth(level) * info.strength, wobble = () => 0.92 + rng() * 0.16;
+  const base = luck.base ?? (rares.length && rng() < BALANCE.placeWeapon ? baseOfType(weighted(rares, w => (w.hero === hero ? BALANCE.placeOwn : 1), rng).id) : undefined) ?? pick(luck.any && rng() > OWN_WEAPONS ? all : own, rng), k = growth(level) * info.strength, wobble = () => 0.92 + rng() * 0.16;
   const stats: Item["stats"] = slot === "weapon" ? { damage: round(BALANCE.weaponDamage * k * wobble()) } : { health: round(BALANCE.gearHealth * k * wobble()), armor: round(BALANCE.gearArmor * k * wobble() * (slot === "armor" ? 1.5 : 1)) };
   for (const a of shuffle(AFFIXES.filter(a => !a.slots || a.slots.includes(slot)), rng).slice(0, info.affixes)) {
     const v = (a.min + (a.max - a.min) * rng()) * (a.grows ? growth(level) : 1);
@@ -50,8 +50,9 @@ export function makeItem(level: number, hero: HeroId, rng: Rng, luck: LootLuck =
   // each region has its own styles; after the story everything is found everywhere
   const style = luck.style ?? pick(level > 31 ? STYLES.map((_, i) => i) : REGION_STYLES[regionOf(level)]!, rng);
   const item: Item = { uid: Math.floor(rng() * 2 ** 48), base, level, rarity, style, stats, up: 0 };
-  if (rarity === 4) { const named = uniquesFor(slot, BASES[base]!.type); item.power = named.length > 1 ? pick(named, rng) : named[0]!; item.style = POWERS[item.power].unique!.style; }
-  else if (rarity === 3 || rng() < POWER_ODDS[slot === "weapon" ? "weapon" : "other"][rarity]) item.power = pick(powersFor(slot), rng);
+  const found = luck.map ?? level;
+  if (rarity === 4) { const named = uniquesFor(slot, BASES[base]!.type, found); item.power = named.length > 1 ? pick(named, rng) : named[0]!; item.style = POWERS[item.power].unique!.style; }
+  else if (rarity === 3 || rng() < POWER_ODDS[slot === "weapon" ? "weapon" : "other"][rarity]) item.power = pick(powersFor(slot, found), rng);
   return item;
 }
 const round = (n: number) => (n < 10 ? Math.max(0.1, Math.round(n * 10) / 10) : Math.round(n));

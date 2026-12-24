@@ -46,7 +46,7 @@ export const BALANCE = {
   /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
   longRoad: 0.6,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
-  /** On a map with a rare type of weapon: this part of its weapons is of that type. */ placeWeapon: 0.3,
+  /** On a map with rare types of weapon: this part of its weapons is of those types, and one for the own class comes so many times as often as another. */ placeWeapon: 0.5, placeOwn: 3,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,
   /** Difficulty tiers after the story: foe levels added, and better loot. */
   tierLevels: [0, 30, 60], tierLoot: [1, 1.6, 2.4],
@@ -60,7 +60,7 @@ export const COMEBACK = { words: 10, potions: 1, safe: 3 } as const;
 /** Regions that are harder than their level says, on the first journey. */
 export interface Land { /** Health and damage of raiders, not of leaders. */ health: number; damage: number; /** Part of the experience. */ xp: number; /** Hero level asked for, above the level of the map: the same for every map of the region. */ need?: number }
 const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
-const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 }, /* only as much as groups there became easier to beat */ 3: { health: 1.05, damage: 1.05, xp: 1 } };
+const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 } };
 export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
 /** Playing together. */
 export const PARTY = {

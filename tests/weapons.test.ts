@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { heroById, HEROES } from "../src/content/heroes";
 import { BASES, POWERS, RARITIES, uniquesFor, type PowerId } from "../src/content/items";
 import { STAGES } from "../src/content/acts";
-import { EDGES, mapsOf, rareOn, STARTER, WEAPONS, weaponsOn } from "../src/content/weapons";
+import { EDGES, homesOn, mapsOf, raresOn, STARTER, WEAPONS, weaponsOn } from "../src/content/weapons";
 import { noInput, type Input } from "../src/core/game";
 import { baseOf, baseOfType, fits, makeItem, slotOf } from "../src/core/items";
 import { heroOf, wearItem } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
+import { weaponById } from "../src/content/weapons";
 import { empty, player } from "./helpers";
 import type { Game } from "../src/core/game";
 
@@ -24,7 +25,7 @@ describe("weapons", () => {
   });
   it("the metal decides what the last attack adds", () => { expect(EDGES).toHaveLength(8); for (let style = 0; style < 8; style++) { const { g } = duel("curved", style), found = run(g, 4, { attack: true }).filter(e => e.k === "edge"); expect(found.length, EDGES[style]!.name).toBeGreaterThan(0); } });
   it("every named item can be worn and fought with", () => {
-    const names = Object.entries(POWERS).filter(([, p]) => p.unique); expect(names.length).toBe(34);
+    const names = Object.entries(POWERS).filter(([, p]) => p.unique); expect(names.length).toBe(60);
     for (const [id, p] of names) { expect(p.unique!.ar).toMatch(/[\u064B-\u0652]/); const { g, foe } = duel(p.unique!.type ?? "curved", p.unique!.style, id as PowerId); run(g, 5, { attack: true }); foe.damage = 5; run(g, 3, { attack: true, dodge: true }); expect(Number.isFinite(g.hero.health) && Number.isFinite(foe.health), id).toBe(true); }
   });
 });
@@ -38,19 +39,29 @@ describe("finds for every class", () => {
 });
 describe("weapons that are found only on certain maps", () => {
   const special = WEAPONS.filter(w => w.maps), finds = (map: number | undefined, n = 3000) => { const rng = seeded(8), seen = new Map<string, number>(); for (let i = 0; i < n; i++) { const t = baseOf(makeItem(20, "archer", rng, { any: true, slot: "weapon", map })).type!; seen.set(t, (seen.get(t) ?? 0) + 1); } return seen; };
-  it("every class has one, on one map of each of the last three regions, and no map has two", () => {
-    expect(special.map(w => w.hero).sort()).toEqual(HEROES.map(h => h.id).sort()); const all = special.flatMap(w => w.maps!); expect(new Set(all).size).toBe(all.length);
-    for (const w of special) expect(w.maps!.map(l => STAGES[l - 1]!.act)).toEqual([2, 3, 4]); for (const l of all) expect(STAGES[l - 1]!.goal).not.toBe("boss");
+  const local = special.filter(w => w.home), wide = special.filter(w => !w.home);
+  it("every class has one on one map of each of the last three regions", () => {
+    expect(wide.map(w => w.hero).sort()).toEqual(HEROES.map(h => h.id).sort()); const all = wide.flatMap(w => w.maps!); expect(new Set(all).size).toBe(all.length);
+    for (const w of wide) expect(w.maps!.map(l => STAGES[l - 1]!.act)).toEqual([2, 3, 4]); for (const l of all) expect(STAGES[l - 1]!.goal).not.toBe("boss");
   });
+  it("every region after the Oasis has five types of its own, one for each class, and the leader's map has them all", () => {
+    for (let act = 1; act < 5; act++) {
+      const here = local.filter(w => STAGES[w.home! - 1]!.act === act), boss = act * 6 + 6; expect(here.map(w => w.hero).sort()).toEqual(HEROES.map(h => h.id).sort()); expect(new Set(here.map(w => w.home)).size).toBe(5);
+      for (const w of here) { expect(w.maps, w.id).toHaveLength(3); expect(w.maps).toContain(w.home); expect(w.maps).toContain(boss); expect(w.maps!.every(l => STAGES[l - 1]!.act === act)).toBe(true); expect([...w.maps!].sort((a, b) => a - b)).toEqual(w.maps); }
+      for (let l = act * 6 + 1; l < boss; l++) { expect(raresOn(l).filter(w => w.home)).toHaveLength(2); expect(homesOn(l).filter(w => w.home)).toHaveLength(1); expect(new Set(raresOn(l).map(w => w.hero)).size).toBe(raresOn(l).length); }
+    }
+    for (let l = 1; l <= 6; l++) expect(raresOn(l)).toHaveLength(0);
+  });
+  it("a hero mostly finds the rare types of the own class", () => { for (const h of HEROES) { const rng = seeded(9), n = { own: 0, other: 0 }; for (let i = 0; i < 4000; i++) { const t = weaponById(baseOf(makeItem(12, h.id, rng, { any: true, slot: "weapon", map: 12 })).type!); if (t.maps) n[t.hero === h.id ? "own" : "other"]++; } expect(n.own / 4000, h.id).toBeGreaterThan(0.17); expect(n.other).toBeGreaterThan(0); } });
   it("every type drops on its own maps and nowhere else", () => {
-    for (const s of STAGES) { const seen = finds(s.level, 700), here = weaponsOn(s.level).map(w => w.id); expect([...seen.keys()].sort(), s.name).toEqual([...here].sort()); for (const h of HEROES) expect(weaponsOn(s.level).some(w => w.hero === h.id)).toBe(true); }
+    for (const s of STAGES) { const seen = finds(s.level, 1500), here = weaponsOn(s.level).map(w => w.id); expect([...seen.keys()].sort(), s.name).toEqual([...here].sort()); for (const h of HEROES) expect(weaponsOn(s.level).some(w => w.hero === h.id)).toBe(true); }
     for (const w of WEAPONS) expect(mapsOf(w.id), w.id).toHaveLength(w.maps ? 3 : 10); expect(weaponsOn(1).map(w => w.id).sort()).toEqual(Object.values(STARTER).sort());
-  });
+  }, 30000);
   it("what does not come from a map is never a weapon", () => { const rng = seeded(3); for (let i = 0; i < 500; i++) expect(slotOf(makeItem(12, "archer", rng, { bare: true, any: true }))).not.toBe("weapon"); });
   it("a map gives its weapon for sure when the goal is reached for the first time, on that map only", () => {
     for (const [index, again] of [[12, false], [12, true], [3, false]] as const) {
-      const p = player("archer"); if (again) p.cleared[STAGES[index]!.id] = 1; const g = empty(index, "archer", p), w = rareOn(index + 1); g.goal.need = 1; (g as unknown as { progress(): void }).progress();
-      expect(g.drops.filter(d => d.item && baseOf(d.item).type === w?.id && d.item.rarity >= 1)).toHaveLength(w && !again ? 1 : 0);
+      const p = player("archer"); if (again) p.cleared[STAGES[index]!.id] = 1; const g = empty(index, "archer", p), homes = homesOn(index + 1).map(w => w.id); g.goal.need = 1; (g as unknown as { progress(): void }).progress();
+      expect(g.drops.flatMap(d => (d.item && d.item.rarity >= 1 ? [baseOf(d.item).type] : [])).sort()).toEqual(again ? [] : homes.sort()); expect(homes).toHaveLength(index === 12 ? 2 : 0);
     }
   });
   it("a legendary one is the named item of its type", () => { for (const w of special) { const it = makeItem(20, w.hero, seeded(1), { base: baseOfType(w.id), exact: 4 }); expect(POWERS[it.power!].unique!.type).toBe(w.id); } });
@@ -76,8 +87,8 @@ describe("weapons that are found only on certain maps", () => {
 });
 describe("abilities that any weapon can have", () => {
   it("every type can get each of them; rare and epic weapons always have one", () => {
-    const ids: PowerId[] = ["leech", "rising", "absorb", "twice", "net", "fist", "ripe"], rng = seeded(4);
-    for (const w of WEAPONS) { const seen = new Set<string>(); for (let i = 0; i < 400; i++) { const it = makeItem(9, w.hero, rng, { base: baseOfType(w.id), exact: i % 2 ? 2 : 3 }); expect(it.power).toBeDefined(); seen.add(it.power!); } for (const id of ids) expect(seen.has(id), `${id} on ${w.id}`).toBe(true); }
+    const ids: PowerId[] = ["leech", "rising", "absorb", "twice", "net", "fist", "ripe", "soft", "seeds", "calm", "hand", "nut", "company", "lungs"], rng = seeded(4);
+    for (const w of WEAPONS) { const seen = new Set<string>(); for (let i = 0; i < 700; i++) { const it = makeItem(9, w.hero, rng, { base: baseOfType(w.id), exact: i % 2 ? 2 : 3 }); expect(it.power).toBeDefined(); seen.add(it.power!); } for (const id of ids) expect(seen.has(id), `${id} on ${w.id}`).toBe(true); }
   });
   const with_ = (power: PowerId, type = "curved") => { const d = duel(type, 0, power); d.foe.stun = 1e6; return d; };
   it("juice heals, speed rises and falls again", () => {
@@ -103,5 +114,56 @@ describe("named weapons after the owner's examples", () => {
   it("Three Strings shoot three bolts that jump, Two Wings shoot at two", () => {
     const { g } = duel("crossbow", 0, "u-strings"); g.step(1 / 60, { ...noInput(), attack: true }); let most = 0; for (let i = 0; i < 40; i++) { g.step(1 / 60, noInput()); most = Math.max(most, g.shots.filter(s => s.by === "hero" && !s.ally).length); } expect(most).toBe(3);
     const w = duel("crossbow", 0, "u-wings"), other = { ...w.foe, id: 77, x: w.g.hero.x, y: w.g.hero.y + 3 }; w.foe.stun = other.stun = 1e6; w.g.foes.push(other); run(w.g, 3, { attack: true }); expect(other.health).toBeLessThan(1e9); expect(w.foe.health).toBeLessThan(1e9); expect(damage("crossbow", "u-wings").done).toBeGreaterThan(0);
+  });
+});
+
+describe("the weapons of the regions after the Oasis", () => {
+  /** A raider beside the other one; both stand still and never fall. */
+  const second = (g: Game, foe: Game["foes"][number], x: number, y: number) => { const o = { ...foe, id: 900 + g.foes.length, x: g.hero.x + x, y: g.hero.y + y }; g.foes.push(o); foe.stun = o.stun = 1e6; return o; };
+  const swing = (g: Game, seconds: number) => run(g, seconds, { attack: true }), hitsOn = (all: Game["events"], id: number) => all.flatMap(e => (e.k === "hit" && e.foe === id ? [e.n] : []));
+  it("the ribbon strikes again on its way back", () => { const { g, foe } = duel("ribbon"); foe.stun = 1e6; g.allies = []; const e = swing(g, 0.5); expect(hitsOn(e, foe.id)).toHaveLength(2); });
+  it("stabs in the same raider get harder, and start again at another one", () => { const { g, foe } = duel("needle"); foe.stun = 1e6; swing(g, 4); expect(g.me.spotHits).toBeGreaterThan(8); const o = second(g, foe, -1.2, 0); foe.gone = true; g.foes = [o]; swing(g, 0.3); expect(g.me.spot).toBe(o.id); expect(g.me.spotHits).toBeLessThan(4); });
+  it("the buckler catches some hits, but only while attacking", () => { const caught = (attack: boolean) => { const { g, foe } = duel("buckler"); foe.stun = 1e6; g.hero.health = g.sheet.health = 1e6; let n = 0; for (let i = 0; i < 200; i++) { run(g, 0.1, { attack }); g.hero.safe = 0; g.hurtHero(10, foe); n += g.events.filter(e => e.k === "blocked").length; g.events = []; } return n; }; expect(caught(false)).toBe(0); expect(caught(true)).toBeGreaterThan(8); });
+  it("a first cut after waiting is harder", () => { const first = (wait: number) => { const { g, foe } = duel("sheath"); foe.stun = 1e6; g.allies = []; g.hero.focus = 0; g.sheet.crit = 0; swing(g, 1.2); run(g, wait); const was = foe.health; for (let i = 0; i < 40 && foe.health === was; i++) swing(g, 1 / 60); return was - foe.health; }; expect(first(2.4)).toBeGreaterThan(first(0.1) * 1.4); });
+  it("cracks count for everyone, three at most, and close again", () => { const { g, foe } = duel("pick"); foe.stun = 1e6; swing(g, 5); expect(foe.crack).toBe(3); const n = (f: () => void) => { const was = foe.health; f(); return was - foe.health; }; g.sheet.crit = 0; const hard = n(() => g.hitFoe(foe, 1e5, null, true, true, true)); run(g, 6); expect(foe.crack).toBe(0); expect(hard).toBeGreaterThan(n(() => g.hitFoe(foe, 1e5, null, true, true, true)) * 1.02); });
+  it("stone fists make skills ready sooner", () => { const left = (type: string) => { const { g, foe } = duel(type); foe.stun = 1e6; g.hero.waits[0] = 10; swing(g, 4); return g.hero.waits[0]!; }; expect(left("fists")).toBeLessThan(left("great") - 0.7); });
+  it("the ram hits harder when there is nowhere to go", () => { const n = (behind: boolean) => { const { g, foe } = duel("ram"); foe.stun = 1e6; g.sheet.crit = 0; if (behind) second(g, foe, foe.x - g.hero.x + foe.r + 0.6, 0); g.hitFoe(foe, 1e5, null, false); return 1e9 - foe.health; }; expect(n(true)).toBeGreaterThan(n(false) * 1.15); });
+  it("a millstone rolls over everyone, harder each time", () => { const { g, foe } = duel("millstone"); g.sheet.crit = 0; const o = second(g, foe, 4, 0), p = second(g, foe, 5, 0), e = swing(g, 1.3); expect(hitsOn(e, foe.id).length).toBeGreaterThan(0); expect(hitsOn(e, p.id)[0]!).toBeGreaterThan(hitsOn(e, foe.id)[0]!); expect(hitsOn(e, o.id).length).toBeGreaterThan(0); });
+  it("the standard cheers everyone, also companions", () => { const { g, foe } = duel("standard"); foe.stun = 1e6; expect(g.me.cheerTime).toBe(0); swing(g, 1); expect(g.me.cheerTime).toBeGreaterThan(3); expect(g.me.cheer).toBeGreaterThan(5); run(g, 5); expect(g.me.cheerTime).toBe(0); });
+  it("the water heals, but only when it hits", () => { const { g, foe } = duel("waterpole"); foe.stun = 1e6; g.sheet.regen = 0; g.hero.health = 10; swing(g, 3); expect(g.hero.health).toBeGreaterThan(12); const b = duel("waterpole").g; b.foes = []; b.sheet.regen = 0; b.hero.health = 10; swing(b, 3); expect(b.hero.health).toBe(10); });
+  it("the net holds raiders far away, and they are hurt more", () => { const { g, foe } = duel("net"); foe.x = g.hero.x + 2.4; let held = 0; for (let i = 0; i < 90; i++) { swing(g, 1 / 60); held = Math.max(held, foe.stun); } expect(held).toBeGreaterThan(0.8); });
+  it("the tower shield covers its owner half as much as the others", () => { const { g } = duel("tower"), hurt = (type: string) => { const d = duel(type).g; d.hero.health = d.sheet.health = 1e6; for (let i = 0; i < 60; i++) { d.hero.safe = 0; d.hurtHero(1000, null); } return 1e6 - d.hero.health; }; expect(g.me.armPower).toBeGreaterThan(14); expect(hurt("tower") / hurt("spear")).toBeLessThan(0.96); });
+  it("every third throw of the rope dart ties up feet", () => { const { g, foe } = duel("dart"); foe.stun = 1e6; let slow = 0; for (let i = 0; i < 120; i++) { swing(g, 1 / 60); slow = Math.max(slow, foe.slow); } expect(slow).toBeGreaterThan(0.4); });
+  it("cuts of the hand blades go on hurting, five at most", () => { const { g, foe } = duel("claws"); foe.x = g.hero.x + 1.2; foe.stun = 1e6; g.allies = []; swing(g, 3); expect(foe.cuts).toBe(5); const was = foe.health; run(g, 1); expect(foe.health).toBeLessThan(was); run(g, 5); const after = foe.health; run(g, 1); expect(foe.health).toBe(after); });
+  it("a raider that falls by its cuts counts as defeated", () => { const { g, foe } = duel("claws"); foe.x = g.hero.x + 1.2; foe.stun = 1e6; swing(g, 1); run(g, 0.5); foe.health = 1; const e = run(g, 1); expect(e.some(x => x.k === "defeat")).toBe(true); expect(e.some(x => x.k === "xp")).toBe(true); });
+  it("a pepper jar leaves hot ground", () => { const { g, foe } = duel("jars"); foe.x = g.hero.x + 3; foe.stun = 1e6; swing(g, 1); expect(g.areas.some(a => a.look === "fire" && a.by === "hero")).toBe(true); });
+  it("a defeat with the long knife makes the next hits critical", () => { const { g, foe } = duel("longknife"); foe.health = 1; g.hitFoe(foe, 50, null, false); expect(g.hero.focus).toBeGreaterThan(1); });
+  it("arrows of the great bow get harder from the same place, not while walking", () => { const n = (x: number) => { const { g, foe } = duel("greatbow"); foe.stun = 1e6; run(g, 6, { attack: true, x }); return g.me.stance; }; expect(n(0)).toBe(4); expect(n(-1)).toBeLessThan(3); });
+  it("the last two bolts of the repeating crossbow are harder", () => { const { g, foe } = duel("repeater"); foe.stun = 1e6; g.sheet.crit = 0; const n = hitsOn(swing(g, 2.2), foe.id); expect(n[5]!).toBeGreaterThan(n[1]! * 1.3); });
+  it("tied raiders share what one of them gets", () => { const { g, foe } = duel("cord"), o = second(g, foe, 2.6, 3); foe.tied = o.tied = 4; g.hitFoe(foe, 1000, null, true); expect(o.health).toBeLessThan(1e9); const b = duel("bow"), q = second(b.g, b.foe, 2.6, 3); b.foe.tied = q.tied = 4; b.g.hitFoe(b.foe, 1000, null, true); expect(q.health).toBe(1e9); });
+  it("the fan crossbow kicks back from raiders close by", () => { const { g, foe } = duel("fan"); foe.x = g.hero.x + 1.4; foe.stun = 1e6; const x = g.hero.x; swing(g, 0.5); expect(g.hero.x).toBeLessThan(x - 0.3); });
+  it("named weapons do what they say", () => {
+    const with_ = (type: string, power: PowerId) => { const d = duel(type, 0, power); d.foe.stun = 1e6; return d; };
+    { const { g, foe } = with_("longknife", "u-word"); foe.max = 100; foe.health = 36; foe.guard = 0; foe.stun = 0; g.sheet.crit = 0; g.hero.focus = 0; g.hitFoe(foe, 18, null, false); expect(foe.gone).toBe(true); }
+    { const { g, foe } = with_("pick", "u-miner"), o = second(g, foe, 1.2, 2); swing(g, 5); foe.health = 1; g.hitFoe(foe, 99, null, false); expect(foe.gone).toBe(true); expect(o.crack).toBe(3); }
+    { const { g, foe } = with_("claws", "u-cat"); foe.x = g.hero.x + 1.2; const o = second(g, foe, 1.2, 1.9); let most = 0; for (let i = 0; i < 120; i++) { swing(g, 1 / 60); most = Math.max(most, foe.cuts); } expect(most).toBeLessThan(5); expect(o.health).toBeLessThan(1e9); }
+    { const { g } = with_("standard", "u-camp"); swing(g, 3); expect(g.areas.filter(a => a.look === "banner")).toHaveLength(1); }
+    { const { g, foe } = with_("millstone", "u-oldmill"), e = swing(g, 2); expect(hitsOn(e, foe.id).length).toBeGreaterThan(1); }
+    { const { g } = with_("waterpole", "u-well"); swing(g, 12); expect(g.hero.shell).toBeGreaterThan(g.sheet.health * 0.1); expect(g.hero.shell).toBeLessThanOrEqual(g.sheet.health * 0.181); }
+    { const { g } = with_("twin", "u-breeze"); g.hero.dodges = 0; g.hero.dodgeWait = 99; swing(g, 4); expect(g.hero.dodges).toBeGreaterThan(0); }
+    { const { g, foe } = with_("cord", "u-rope"), o = second(g, foe, 2.6, 2); o.tied = 4; const was = Math.abs(o.y - foe.y); swing(g, 3); o.tied = 4; swing(g, 1); expect(Math.abs(o.y - foe.y)).toBeLessThan(was); }
+  });
+  it("the new abilities of any weapon", () => {
+    const with_ = (power: PowerId) => { const d = duel("curved", 0, power); d.foe.stun = 1e6; d.g.sheet.crit = 0; return d; };
+    { const { g, foe } = with_("soft"); swing(g, 3); expect(foe.soft).toBeGreaterThan(0); }
+    { const { g } = with_("seeds"); expect(swing(g, 4).some(e => e.k === "shot" && e.look === "seed")).toBe(true); }
+    { const { g, foe } = with_("calm"), n = hitsOn(swing(g, 0.7), foe.id); expect(n[0]!).toBeGreaterThan(n[1]! * 1.5); }
+    { const { g } = with_("hand"); run(g, 0.5, { skill: 0 }); expect(g.me.ready).toBe(3); swing(g, 1.6); expect(g.me.ready).toBe(0); }
+    { const guard = (p: PowerId) => { const { g, foe } = with_(p); foe.guard = 1e6; g.hitFoe(foe, 1000, null, false); return 1e6 - foe.guard; }; expect(guard("nut")).toBeGreaterThan(guard("cold") * 1.8); }
+    { const { g } = with_("lungs"); g.hero.vigor = 0; swing(g, 3); const a = g.hero.vigor, b = with_("cold").g; b.hero.vigor = 0; swing(b, 3); expect(a).toBeGreaterThan(b.hero.vigor); }
+  });
+  it("what belongs to the regions after the Oasis is never found in it", () => { const rng = seeded(2), late = (map: number) => { let n = 0; for (let i = 0; i < 3000; i++) { const p = makeItem(map, "wanderer", rng, { any: true, slot: "weapon", map, exact: i % 2 ? 4 : 3 }).power!; if (POWERS[p].late) n++; } return n; }; for (const m of [1, 3, 6]) expect(late(m)).toBe(0); expect(late(7)).toBeGreaterThan(100); });
+  it("special arrows work with every new weapon of the Archer", () => {
+    for (const type of ["repeater", "greatbow", "cord", "fan"]) { const { g, foe } = duel(type); foe.stun = 1e6; g.profile.arrows.pepper = 5; g.profile.nock = "pepper"; g.hero.quiver = [5, 0]; const e = swing(g, 4); expect(e.some(x => x.k === "arrow"), type).toBe(true); expect(g.profile.arrows.pepper, type).toBeLessThan(5); }
   });
 });

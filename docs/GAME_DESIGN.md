@@ -47,7 +47,7 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 The start screen shows bars for health, armor, strength (one basic attack, on average), speed (walking), range, stamina and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
 
 ## Weapon types
-Each class has four types of weapon: three ordinary ones and a rare one. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+Each class has eight types of weapon: three ordinary ones, one rare type on a map of each of the last three regions, and one that belongs to each region after Green Oasis. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
 | Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
@@ -71,8 +71,28 @@ Each class has four types of weapon: three ordinary ones and a rare one. The typ
 | Heavy Swordsman | Chain ball (rare) | Far crash, far crash, wide swing around you | **Full swing:** Every attack without a pause makes the next one 8% harder, up to five times |
 | Support | Shepherd's crook (rare) | Hook, hook, sweep that stuns | **Flock:** Your companions go for the raider you hit and hit it 35% harder |
 | Assassin | Twin sickles (rare) | Leap; cut, cut, cut, full turn | **Slip away:** After a leap that hits, nothing can hurt you for 0.3 seconds |
+| Swordsman | Ribbon sword (rare) | Lash, lash, lash all around | **Way back:** Every lash strikes again on its way back, for 30% damage |
+| Archer | Repeating crossbow (rare) | Six bolts in a row, then a pause to load | **Last bolts:** The last two bolts of every six hit 60% harder |
+| Heavy Swordsman | Quarry pick (rare) | Chop, chop, long split | **Cracks:** Every hit cracks a raider for 5 seconds: it takes 8% more damage from everyone, up to three cracks |
+| Support | Caravan standard (rare) | Stroke, stroke, the flag all around | **Colours:** When you hit, you, your companions and friends within 6 steps hit 10% harder for 4 seconds |
+| Assassin | Rope dart (rare) | Throw, throw, circle around you | **Tangled feet:** Every 3rd attack ties up the feet of those it hits: 50% slower for 1.5 seconds |
+| Swordsman | Thrusting sword (rare) | Stab, stab, stab, long stab | **Same spot:** Every hit on the same raider makes the next one 4% harder, up to eight times |
+| Archer | Great bow (rare) | Arrow, arrow, arrow through everyone | **Firm stance:** Every arrow from the same place hits 10% harder than the one before, up to four times |
+| Heavy Swordsman | Stone fists (rare) | Left, right, left, both fists | **Warm hands:** Every attack that hits makes all skills ready 0.2 seconds sooner |
+| Support | Water pole (rare) | Swing, swing, water all around | **Fresh water:** When the last attack hits, you, your companions and friends within 5 steps heal 1.5% health |
+| Assassin | Hand blades (rare) | Cut, cut, cut, lunge | **Running juice:** Every hit leaves a cut, up to five: each takes 12% of your damage every second, for 4 seconds |
+| Heavy Swordsman | Battering ram (rare) | Charge, charge, heavy sweep | **Nowhere to go:** +35% damage to raiders with a wall or another raider right behind them |
+| Assassin | Pepper jars (rare) | Jar, jar, three jars | **Hot ground:** Where a jar breaks the ground stays hot for 2 seconds: 9% damage, twice a second |
+| Support | Spear and net (rare) | Stab, stab, net | **Held fast:** You and your companions do 25% more damage to raiders that are stunned or slowed |
+| Archer | Cord bow (rare) | Arrow, arrow, three arrows | **Tied together:** Raiders you hit are tied together for 4 seconds: 30% of every hit on one also hurts up to three others |
+| Swordsman | Sword and buckler (rare) | Cut, cut, bash with the shield | **Answer:** While you attack you catch 18% of all hits, and strike back |
+| Archer | Fan crossbow (rare) | Five bolts, five bolts, seven bolts | **Kick:** Hits 30% harder within 2 steps, and every shot at a raider close by throws you a step back |
+| Assassin | Long knife (rare) | Stab, run through | **The next one:** Whenever you defeat a raider, all your hits are critical for 1.2 seconds |
+| Heavy Swordsman | Millstones (rare) | Stone, stone, two stones | **Rolling:** 18% harder for every raider the stone has already rolled over, up to five |
+| Swordsman | Sheathed sword (rare) | Draw and cut through, full turn | **First cut:** After a second without attacking the first cut is 40% harder, after two seconds twice as much |
+| Support | Tower shield (rare) | Shove, shove, run with the shield | **Cover:** Companions and friends within 5 steps take 15% less damage, and you half as much less |
 
-**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. From Canyon Mouth on, every map without a leader has a rare type too: about a third of the weapons found there is of that type, and the first time a hero reaches the goal of such a map it drops for certain. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn` in `src/content/weapons.ts`.
+**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
 
 | Class | Weapon | Maps |
 |---|---|---|
@@ -96,6 +116,26 @@ Each class has four types of weapon: three ordinary ones and a rare one. The typ
 | Assassin | Throwing knives | 2, 5, 7, 10, 15, 18, 20, 23, 25, 28 |
 | Assassin | Ring blade | 3, 6, 8, 11, 13, 16, 21, 24, 26, 29 |
 | Assassin | Twin sickles (rare) | 13, 19, 29 |
+| Swordsman | Ribbon sword (rare) | 7, 9, 12 |
+| Archer | Repeating crossbow (rare) | 8, 10, 12 |
+| Heavy Swordsman | Quarry pick (rare) | 9, 11, 12 |
+| Support | Caravan standard (rare) | 7, 10, 12 |
+| Assassin | Rope dart (rare) | 8, 11, 12 |
+| Swordsman | Thrusting sword (rare) | 13, 15, 18 |
+| Archer | Great bow (rare) | 14, 16, 18 |
+| Heavy Swordsman | Stone fists (rare) | 15, 17, 18 |
+| Support | Water pole (rare) | 13, 16, 18 |
+| Assassin | Hand blades (rare) | 14, 17, 18 |
+| Heavy Swordsman | Battering ram (rare) | 19, 21, 24 |
+| Assassin | Pepper jars (rare) | 20, 22, 24 |
+| Support | Spear and net (rare) | 21, 23, 24 |
+| Archer | Cord bow (rare) | 19, 22, 24 |
+| Swordsman | Sword and buckler (rare) | 20, 23, 24 |
+| Archer | Fan crossbow (rare) | 25, 27, 30 |
+| Assassin | Long knife (rare) | 26, 28, 30 |
+| Heavy Swordsman | Millstones (rare) | 27, 29, 30 |
+| Swordsman | Sheathed sword (rare) | 25, 28, 30 |
+| Support | Tower shield (rare) | 26, 29, 30 |
 
 **Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
 
@@ -243,7 +283,7 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses or suggested the map needs the level; for a friend who is too low the map does not count as beaten.
 
-**Harder regions.** On the first journey, raiders in Sea of Dunes have 34% more health and do 36% more damage than their level says, in Red Canyon 48% and 42%. In Storm Plains it is 5% each, because groups there became a little easier to beat in 0.23.0. Traps, kegs and the weather grow with the damage. Leaders do not. Maps in the first two give 36% of the experience, less than half a level for a visit, so almost every new map there needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
+**Harder regions.** On the first journey, raiders in Sea of Dunes have 34% more health and do 36% more damage than their level says, in Red Canyon 48% and 42%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map there needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
@@ -327,13 +367,13 @@ Only for the Archer, with every weapon of the class. The smith makes them from w
 Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 33 abilities, 34 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 40 abilities, 60 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself. When the bag is full, Common, Fine and Rare finds become scrap; Epic and Legendary ones are always kept, above the number of places.
 
 **Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
 **For any class.** Weapons of every class can drop; at least a third are for your own. A weapon of another class shows whose it is, and waits in the shared bag until you play that class. Every picture of an item shows its level.
 
-**Abilities of weapons.** These seven are only on weapons, but on every type of weapon, by chance:
+**Abilities of weapons.** These are only on weapons, but on every type of weapon, by chance. The last seven are found only after Green Oasis:
 
 | Ability | What it does |
 |---|---|
@@ -344,6 +384,13 @@ Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak.
 | of the Pulled Net | Every 5th attack pulls the raiders around you close |
 | of the Heavy Hand | One hit in ten stuns for 0.8 seconds |
 | of Ripe Fruit | Raiders you defeat burst and hurt everyone close by |
+| of the Soft Spot | Every 4th hit leaves a soft spot: that raider takes 15% more damage for 4 seconds |
+| of Flying Seeds | Every 5th attack also throws a seed at each of the three nearest raiders |
+| of the Calm Start | After 1.5 seconds without attacking, the first attack hits twice as hard |
+| of the Ready Hand | After a skill, your next three attacks hit 40% harder |
+| of the Nutcracker | Breaks guards and shells three times as fast |
+| of Good Company | Hits heal your companions and friends within 6 steps by 1% health |
+| of Deep Lungs | One hit in four gives you 8 more stamina |
 
 The rind is shown as a pale edge over the life globe. It takes damage before health does, and stays until it is used up or the map ends.
 
@@ -385,6 +432,32 @@ The rind is shown as a pale edge over the life globe. It takes damage before hea
 | Landslide | Chain ball | At full swing, two more crashes land beside every crash |
 | The Herder | Shepherd's crook | The last attack of a chain pulls in all raiders within 4.5 steps, and your companions hit 35% harder for 3 seconds |
 | The Harvester | Twin sickles | Every leap ends with a cut all around |
+| River Bend | Ribbon sword | The last lash of a chain pulls in all raiders within 4.5 steps |
+| Hailstorm | Repeating crossbow | The last bolt of every six brings a fan of six more |
+| The Miner | Quarry pick | When a cracked raider falls, everyone within 3 steps gets all its cracks |
+| Heart of the Camp | Caravan standard | The last stroke plants a flag for 4 seconds: whoever stands near it hits 35% harder and heals |
+| The Kite | Rope dart | Every hit flies on to two more raiders for 60% damage |
+| The Bee | Thrusting sword | Every 5th hit on the same raider bursts and hurts everyone within 2 steps |
+| The Horizon | Great bow | Every arrow goes through everyone, and gets 20% harder with each raider |
+| Two Boulders | Stone fists | The blow with both fists shakes the ground all around you and stuns |
+| The Deep Well | Water pole | The water also gives you and friends close by a rind that absorbs 6% of your health, up to 18% |
+| The Desert Cat | Hand blades | The fifth cut in a raider makes all of them burst, for it and everyone within 2 steps |
+| The Gate Opener | Battering ram | Charges go 50% further, and nothing can hurt you while you charge |
+| The Spice Seller | Pepper jars | Every jar that hits breaks into three small ones that burst around it |
+| The Full Net | Spear and net | The net is 60% wider and pulls everyone in it together |
+| The Long Rope | Cord bow | The last shot of a chain pulls all tied raiders to each other |
+| The Last Answer | Sword and buckler | After you catch a hit, all your hits are critical for 2 seconds |
+| Flock of Starlings | Fan crossbow | The bolts turn around at the end and fly back through everyone for 60% damage |
+| The Last Word | Long knife | Raiders that your hits leave below a fifth of their health fall at once, but not leaders |
+| The Old Mill | Millstones | The stones roll back to you and strike everyone again for 60% damage |
+| First Light | Sheathed sword | A first cut after a second of waiting flies on through everyone, 7 steps far |
+| The City Wall | Tower shield | Running with the shield sends a wide shock ahead that throws raiders back |
+| The Two Winds | Twin swords (after Green Oasis) | Every 12th hit gives back a dodge |
+| The Woodcutter | Battle axe (after Green Oasis) | Raiders you defeat throw eight splinters in all directions |
+| The Anvil | Mace and shield (after Green Oasis) | The shield bash shakes the ground all around you and stuns |
+| The Heavy Cloud | Bow (after Green Oasis) | The last shot of a chain makes arrows rain on that place |
+| The Quick Goodbye | Bow and daggers (after Green Oasis) | The last stab throws you back out of a cloud of smoke that stuns |
+| The Pendulum | Chain ball (after Green Oasis) | Every far crash strikes the same place once more, for 60% damage |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 

@@ -88,7 +88,7 @@ describe("Sea of Dunes and Red Canyon ask for more", () => {
   it("every map there asks for one level more than the one before it", () => { for (const s of hard) expect(needLevel(s, 0)).toBe(s.level + 3); });
   it("raiders are stronger and teach less, but only in these regions and on the first journey", () => {
     for (const s of STAGES) for (const tier of [0, 1, 2]) {
-      const l = landOf(s.act, tier); if (hard.includes(s) && !tier) { expect(l.health).toBeGreaterThan(1); expect(l.damage).toBeGreaterThan(1); expect(l.xp).toBeLessThan(0.5); } else if (s.act === 3 && !tier) { expect(l.health).toBeLessThan(1.2); expect(l.xp).toBe(1); expect(l.need).toBeUndefined(); } else { expect(l).toEqual({ health: 1, damage: 1, xp: 1 }); }
+      const l = landOf(s.act, tier); if (hard.includes(s) && !tier) { expect(l.health).toBeGreaterThan(1); expect(l.damage).toBeGreaterThan(1); expect(l.xp).toBeLessThan(0.5); } else { expect(l).toEqual({ health: 1, damage: 1, xp: 1 }); }
     }
   });
   it("a leader there keeps its strength", () => {
