@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.38.0
+## 0.40.0
 People on the way who talk Arabic with you.
 - **The gatekeeper.** On most maps a gate now stands across the way. The man next to it explains one small rule of Arabic, such as when you say هَذَا and when هَذِهِ, and asks three questions. Answer by tapping or by saying it aloud. A mistake costs nothing: he tells you why and asks about something else.
 - **Seven rules, one after the other,** from "this is" to "my, his, her". He moves on when you know one, and sometimes asks an older one again.
@@ -9,6 +9,14 @@ People on the way who talk Arabic with you.
 - **What he said stays at the top.** Tap "What he said" to read it, hear it, or see it in English. The rule of the gatekeeper is kept there too.
 - **Merchants on the way.** From the fourth map on, you sometimes meet one at his stall. He has three rare or epic things, one of them a weapon of that map, and his first price is high.
 - **Bargain in Arabic.** Say غَالٍ ("too expensive"), ask politely, walk away, or name a lower price: every one of them can bring the price down, to a little below what the camp would take. Speak, write (also "ghali" or "6"), or tap. He never raises his price again, and he never takes more than he asked for.
+
+## 0.39.0
+Weapons of later maps on earlier ones, for those who play harder.
+- **Play a map harder and it brings rare weapons that otherwise wait one or two regions further on.** A challenge of 4 stars, or Hard, brings those of the next region; 8 stars, or Master, also those of the region after that. The Broken Bridge with 4 stars has the Ribbon sword and the Caravan standard, for example.
+- **These maps are much harder now.** With 4 stars the raiders have 6 levels more, with 8 stars 12, and on top of that much more health and harder hits. The Broken Bridge with 4 stars is meant for level 10, with 8 stars for level 16. A hero who has only just beaten a map has almost no chance there. The challenge window says which level it is meant for. Challenges with fewer stars are as before.
+- What you find there has the level of those raiders. Early weapons stay rarer than on their own maps.
+- The travel window and the challenge window show which weapons a map has for harder play, and which stars bring them. Every weapon tells where it can be found early.
+- The five weapons that are hard to get stay on their own maps. Stars still make them more likely there.
 
 ## 0.37.0
 The maps are dungeons now.

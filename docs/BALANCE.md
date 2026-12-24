@@ -2,7 +2,18 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.38.0, with the gatekeeper, the treasure keeper and the merchant:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, against 78 and 20 with the dungeon maps alone. That is within chance. All maps were beaten. The bot answers the gatekeeper at once, picks the right chest seven times in ten, and buys nothing from the merchant. The treasure keeper replaces the chest of a side room by three items (one after a wrong choice). The merchant takes gold out of the game: his first price is 1.5 times that of the camp, and the lowest one can reach is 0.83 or 1.0 times (`content/market.ts`).
+**In 0.40.0, with the gatekeeper, the treasure keeper and the merchant:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, against 78 and 20 with the dungeon maps alone. That is within chance. All maps were beaten. The bot answers the gatekeeper at once, picks the right chest seven times in ten, and buys nothing from the merchant. The treasure keeper replaces the chest of a side room by three items (one after a wrong choice). The merchant takes gold out of the game: his first price is 1.5 times that of the camp, and the lowest one can reach is 0.83 or 1.0 times (`content/market.ts`).
+
+**In 0.39.0, with weapons of later maps for harder play:** the story itself did not change. The 15 stories of `npm run balance` are the same as in 0.37.0, line by line, because the bot plays without challenges and nothing is added there. What a harder visit adds, from 120,000 finds for each region and step: with one step (4 stars, or Hard) 3.7% of all weapons and armor are such an early type, about 1.1% to 1.3% one of the own class; with two steps also 3.7%, 1.2% to 1.5% of the own class. With 28 finds on a visit that is one early weapon each time, and one for the own class on about every third visit. On its own map a rare type of the own class is 7% of the finds on an ordinary map.
+
+**Challenges from 4 stars on are much harder in 0.39.0,** because they bring those weapons. Before, a hero of level 2 won The Broken Bridge with 8 stars 16 times out of 16. Now four classes (no Support), saved at eight places of one story each, played The Broken Bridge, Melon Camp and Citrus Fort 8 times with each choice of twists, with 60% of the hits seen in time. Won, by the level of the hero compared with the level the challenge window names:
+
+| | 4 ★ | 8 ★ |
+|---|---|---|
+| 4 or more levels too low | 9% of 256 | 2% of 304 |
+| 1 to 3 levels too low | 47% of 192 | 27% of 104 |
+| At that level, up to 3 above | 83% of 288 | 46% of 96 |
+| 4 or more levels above | 97% of 416 | 89% of 72 |
 
 **In 0.37.0, with maps like dungeons (about half more rooms, dead ends, locked doors):** about as hard as 0.35.0, and a map takes a little longer. The same heroes, saved before each map of one story, played every map in both versions, 180 plays each:
 

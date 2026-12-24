@@ -190,7 +190,7 @@ body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .r
 .drawn{width:1.15em;height:1.15em;vertical-align:-.2em}
 .pic>.drawn{display:block;margin:0 auto}
 .sk.map{flex-wrap:wrap}.sk.map>div:first-child{flex:1 1 0;min-width:0}.sk.map>.arsenal{flex:1 0 100%}
-.arms{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}.arms img{width:32px;height:32px;flex:none}.arms .rest{display:inline-flex;margin-left:auto;opacity:.75}.arms .rest img{width:24px;height:24px}.arms.rare{flex-wrap:nowrap}.arms.rare b{color:var(--rust)}
+.arms{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}.arms img{width:32px;height:32px;flex:none}.arms .rest{display:inline-flex;margin-left:auto;opacity:.75}.arms .rest img{width:24px;height:24px}.arms.rare{flex-wrap:nowrap}.arms.rare b{color:var(--rust)}.arms.early{flex-wrap:nowrap;padding:4px 8px;border-radius:var(--r1);background:var(--cream)}.arms.early em{font:400 var(--s2) Lalezar;color:var(--rust);white-space:nowrap;min-width:40px}.arms.early.on{background:var(--mint)}
 #shell{position:absolute;inset:auto 0 0 0;height:100%;transform-origin:bottom;background:rgba(207,227,239,.75);pointer-events:none}
 
 /* 0.12: calm windows. One quiet surface, bars instead of numbers, and what was tapped at the lower edge */

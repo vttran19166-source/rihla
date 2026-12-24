@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { heroById, HEROES } from "../src/content/heroes";
 import { BASES, POWERS, RARITIES, uniquesFor, type PowerId } from "../src/content/items";
-import { STAGES } from "../src/content/acts";
-import { EDGES, homesOn, huntsOn, mapsOf, raresOn, STARTER, WEAPONS, weaponsOn } from "../src/content/weapons";
+import { EARLY } from "../src/content/balance";
+import { TWISTS } from "../src/content/twists";
+import { levelForStars, needLevel, STAGES } from "../src/content/acts";
+import { earlyMapsOf, earlyOn, EDGES, homesOn, levelsUp, huntsOn, mapsOf, raresOn, STARTER, stepsOf, WEAPONS, weaponsOn } from "../src/content/weapons";
 import { noInput, type Input } from "../src/core/game";
 import { baseOf, baseOfType, fits, makeItem, slotOf } from "../src/core/items";
 import { heroOf, wearItem } from "../src/core/profile";
@@ -165,5 +167,31 @@ describe("the weapons of the regions after the Oasis", () => {
   it("what belongs to the regions after the Oasis is never found in it", () => { const rng = seeded(2), late = (map: number) => { let n = 0; for (let i = 0; i < 3000; i++) { const p = makeItem(map, "wanderer", rng, { any: true, slot: "weapon", map, exact: i % 2 ? 4 : 3 }).power!; if (POWERS[p].late) n++; } return n; }; for (const m of [1, 3, 6]) expect(late(m)).toBe(0); expect(late(7)).toBeGreaterThan(100); });
   it("special arrows work with every new weapon of the Archer", () => {
     for (const type of ["repeater", "greatbow", "cord", "fan"]) { const { g, foe } = duel(type); foe.stun = 1e6; g.profile.arrows.pepper = 5; g.profile.nock = "pepper"; g.hero.quiver = [5, 0]; const e = swing(g, 4); expect(e.some(x => x.k === "arrow"), type).toBe(true); expect(g.profile.arrows.pepper, type).toBeLessThan(5); }
+  });
+});
+
+describe("weapons of later maps on earlier ones, when playing harder", () => {
+  const types = (map: number, steps: number | undefined, hero: "wanderer" | "archer" = "wanderer", n = 4000) => { const rng = seeded(11), seen = new Map<string, number>(); for (let i = 0; i < n; i++) { const t = baseOf(makeItem(map, hero, rng, { any: true, slot: "weapon", map, steps })).type!; seen.set(t, (seen.get(t) ?? 0) + 1); } return seen; };
+  it("Hard or 4 stars count as one step, Master or 8 stars as two, and never more", () => { expect([[0, 0], [0, 3], [0, 4], [0, 7], [0, 8], [0, 13], [1, 0], [1, 4], [2, 0], [2, 13]].map(([t, s]) => stepsOf(t!, s!))).toEqual([0, 0, 1, 1, 2, 2, 1, 2, 2, 2]); });
+  it("without more difficulty nothing changes, to the last number", () => { for (const map of [1, 9, 18, 30]) { const make = (steps?: number) => { const rng = seeded(5); return Array.from({ length: 300 }, () => makeItem(map, "archer", rng, { any: true, map, steps })); }; expect(make(0)).toEqual(make()); } });
+  it("each step brings the rare types of the next region, and nothing else", () => {
+    for (const s of STAGES) for (const steps of [1, 2]) { const here = [...weaponsOn(s.level).filter(w => !w.hard), ...earlyOn(s.level, steps)].map(w => w.id); expect([...types(s.level, steps, "wanderer", 2500).keys()].sort(), `${s.name} ${steps}`).toEqual([...here].sort()); }
+    expect(earlyOn(1, 1).map(w => w.id).sort()).toEqual(["ribbon", "standard"]); expect(earlyOn(30, 2)).toHaveLength(0);
+  }, 60000);
+  it("they stay rarer than on their own maps, and mostly fit the own class", () => { const own = types(1, 1).get("ribbon")!, home = types(7, 0).get("ribbon")!; expect(own).toBeGreaterThan(400); expect(own).toBeLessThan(home * 0.7); expect(types(1, 1).get("standard")!).toBeLessThan(own); expect([...types(1, 2)].filter(([t]) => earlyOn(1, 2).some(w => w.id === t)).reduce((n, [, c]) => n + c, 0) / 4000).toBeCloseTo(EARLY.part, 1); });
+  it("those that are hard to get never come early", () => { for (const w of WEAPONS.filter(w => w.hard)) for (const step of [1, 2]) expect(earlyMapsOf(w.id, step), w.id).toHaveLength(0); });
+  it("any rarity works, also a legendary one in the first region", () => { for (let rarity = 0; rarity < 5; rarity++) { const rng = seeded(rarity); for (let i = 0; i < 400; i++) { const it = makeItem(3, "archer", rng, { any: true, slot: "weapon", map: 3, steps: 2, exact: rarity as 0 | 1 | 2 | 3 | 4 }); if (rarity > 2) expect(it.power).toBeDefined(); if (rarity === 4) expect(POWERS[it.power!].unique!.type).toBe(baseOf(it).type); } } });
+  it("a map gives them only when it is played harder", () => {
+    const found = (tier: number, twists: (typeof TWISTS)[number]["id"][]) => { const p = player("wanderer"), base = empty(0, "wanderer", p), g = new (base.constructor as typeof Game)(STAGES[0]!, p, tier, 3, false, undefined, twists); for (let i = 0; i < 600; i++) g.dropItem(g.hero.x, g.hero.y, { slot: "weapon" }); return g.drops.some(d => d.item && baseOf(d.item).type === "ribbon"); };
+    expect(found(0, [])).toBe(false); expect(found(0, ["fast"])).toBe(false); expect(found(0, ["fast", "tough"])).toBe(true); expect(found(1, [])).toBe(true);
+  });
+  it("the stars that bring them bring raiders as strong as there, and finds of that level; fewer stars change nothing", () => {
+    const at = (index: number, twists: (typeof TWISTS)[number]["id"][], tier = 0) => { const p = player("wanderer"), base = empty(index, "wanderer", p); return new (base.constructor as typeof Game)(STAGES[index]!, p, tier, 3, false, undefined, twists); }, four = ["named", "traps", "dry", "tired"] as const, eight = ["fast", "crowd", "fierce", "tough"] as const;
+    expect([[0, 3], [0, 4], [0, 8], [1, 0], [1, 4], [1, 8], [2, 13]].map(([t, s]) => levelsUp(t!, s!))).toEqual([0, 6, 12, 0, 6, 6, 0]);
+    expect(at(0, ["named", "traps", "dry"]).level).toBe(1); const a = at(0, [...four]), b = at(0, [...eight]), there = at(6, []); expect(a.level).toBe(7); expect(b.level).toBe(13);
+    expect(a.land.health).toBeCloseTo(there.land.health * EARLY.hard); expect(a.land.damage).toBeCloseTo(there.land.damage * EARLY.hard); expect(a.land.xp).toBeLessThanOrEqual(there.land.xp); expect(at(13, [...four]).land.health).toBeGreaterThan(at(13, []).land.health);
+    const weakest = (g: Game) => Math.min(...g.foes.filter(f => f.def.id === "tomato" && !f.trait).map(f => f.health)); expect(weakest(a)).toBeGreaterThan(weakest(at(0, [])) * 2.5);
+    a.dropItem(a.hero.x, a.hero.y, { slot: "weapon" }); expect(a.drops.at(-1)!.item!.level).toBeGreaterThanOrEqual(7);
+    expect([levelForStars(STAGES[0]!, 0, 4), levelForStars(STAGES[0]!, 0, 8), levelForStars(STAGES[5]!, 0, 4)]).toEqual([needLevel(STAGES[6]!, 0), needLevel(STAGES[12]!, 0), needLevel(STAGES[11]!, 0)]); expect(levelForStars(STAGES[29]!, 0, 8)).toBeGreaterThan(needLevel(STAGES[29]!, 0));
   });
 });
