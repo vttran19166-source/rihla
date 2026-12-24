@@ -41,7 +41,7 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.lesson` is what still has to be answered.
 
 ## Words with friends
-`Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
+`Game.asking` is the chest that waits; `stepAsking` keeps the time and opens it. With `asking.back` there is no chest: everyone fell in front of a leader, alone or with friends, and `standUp` follows when nobody has words left. Before a journey the room holds `travel` while `behind()` names someone; each page tells how many words are left with `words`. The answers themselves are checked on the page of the player.
 
 ## Gadgets, craftwork, challenges, tries
 Numbers and texts are in `content/gadgets.ts`, `crafts.ts` and `twists.ts`, the rules around the save in `core/gadgets.ts`, `core/crafts.ts` and `core/plays.ts`; what they do in a fight is in `game.ts` (`useTool`, `twist`, `sheet.craft`). The two choices on an item come from its `uid` and are never saved, only what was chosen (`Item.craft`). Tries are counted in `app.ts` when a map begins, on the clock of the player.

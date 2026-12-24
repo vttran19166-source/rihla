@@ -28,10 +28,13 @@ export function tricky(g: Game, f: FoeState, ally: boolean): number {
 }
 /** The guard is broken: dizzy for a moment, a leader with a rind for longer. */
 export function softened(g: Game, f: FoeState) {
-  f.guard = 0; f.bare = true; const melon = f.boss?.id === "boss0"; f.stun = Math.max(f.stun, melon ? 2.4 : 1.1);
+  f.guard = 0; f.bare = true; const melon = f.boss?.id === "boss0"; f.stun = Math.max(f.stun, melon ? 1.5 : 1.1);
   g.emit({ k: "guard", x: f.x, y: f.y, ...(melon ? { text: "The rind is cracked!" } : f.def.trick === "shell" ? { text: "Cracked!" } : {}) });
   if (melon) for (let i = 0; i < 6; i++) puddle(g, f.x + Math.cos((i / 6) * TAU) * 2.4, f.y + Math.sin((i / 6) * TAU) * 2.4);
 }
+
+/** Half beaten, the melon grows a second rind. */
+export function harden(g: Game, f: FoeState) { f.guard = f.max * 0.08; f.bare = false; g.emit({ k: "guard", x: f.x, y: f.y, text: "A new rind!" }); }
 
 /** Every step of an awake raider. True: it is busy with its trick. */
 export function stepTrick(g: Game, f: FoeState, dt: number, h: Spot, far: number, pace: number): boolean {
