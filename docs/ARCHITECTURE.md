@@ -45,6 +45,9 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 - **Without a server** (`npm run dev`, `tools/build-page.mjs`) there are no accounts (`ALONE`).
 - **Cost:** a page writes at most twice a minute, and only when something changed. This and the parties share Cloudflare's free daily limit. When the server does not answer, whoever played on that device before can go on.
 
+## The test version
+`node tools/build-page.mjs <folder> --test` builds a page for the owner alone, with everything unlocked and a window "Test" that makes any weapon or armor, sets class and level, and goes to any map. `core/testing.ts` has the save and the made-to-order items, `ui/test.ts` the window. It is not an account: the save stays on the device under `rihla-test-save`, so it never meets a real journey. The code is only reached behind `import.meta.env.VITE_TEST`, which `npm run build` does not set, so the live game does not contain it; keep it that way (`grep -r test-save dist` finds nothing). Weapons, abilities and maps come from the content, so new ones appear by themselves.
+
 ## Words
 `core/bounties.ts` holds the notice board. `track()` sees every event of a map once, from `app.ts` and from the bot, and counts work and practice. Potions and food are in `content/supplies.ts`; `Player.pack()` fills the belt, and a used one that was not free leaves `profile.stock` (at home in a party, through the `potion` event). Special arrows work the same way: `content/arrows.ts`, `core/arrows.ts`, `profile.arrows`, the `arrow` event. `profile.nock` is the kind that is loaded, `Shot.tip` makes a shot special, and `tipHits` in `game.ts` says what it does; a new weapon of the Archer that shoots needs nothing extra.
 
