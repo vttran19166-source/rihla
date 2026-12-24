@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.21.0
+## 0.22.0
 - **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
 - **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
 - **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
@@ -8,6 +8,15 @@
 - **A full bag no longer turns Epic and Legendary finds into scrap.** They are always kept, even above the number of places. Only Common, Fine and Rare finds become scrap when there is no room.
 - Weapons you have stay as they are.
 - The "Wear" button is no longer cut off on small phones.
+
+## 0.21.0
+- **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
+- **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
+- **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
+- **A locked phone or a short break no longer ends your party.** Your place stays free for 5 minutes, the party itself for 2 hours, and a fight stands still while everyone is away. When you come back the game goes on where you are, without a loading screen, and with what you found.
+- **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
+- **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
+- Players in a party need the same version; the page updates by itself.
 
 ## 0.20.0
 - **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.

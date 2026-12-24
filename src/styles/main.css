@@ -255,3 +255,7 @@ body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .r
 .use{bottom:14px;left:40%}.peril,.boss:not([hidden])~.peril{top:auto;bottom:70px;left:40%}.boss{top:10px;left:46%;width:32%}.boss b{font-size:19px}.toasts,#hud:has(.mates:not(:empty)) .toasts{left:27%;top:84px}#hud .mates{top:calc(max(10px,env(safe-area-inset-top)) + 170px)}}
 /* the bar of the browser takes a part of a sideways screen */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:345px){#mini{margin-right:68px}#hud .side{right:calc(max(10px,env(safe-area-inset-right)) + 188px)}}
+/* 0.21: parties with a host */
+.road [hidden]{display:none}.trouble{position:absolute;left:50%;translate:-50% 0;top:max(8px,env(safe-area-inset-top));z-index:4;padding:8px 16px;border:var(--line);border-radius:14px;background:#a8321f;color:#fff;font-weight:800;font-size:15px;white-space:nowrap}.trouble[hidden]{display:none}
+.party .mates em{margin-top:4px;padding:2px 12px;border-radius:10px;background:var(--ink);color:#ffd35c;font:800 14px/22px Nunito}.party .mates button{min-height:44px;margin-top:4px;padding:4px 10px;font-size:14px}.note.wish button{flex:none}
+.party .mates+.small{margin-top:12px}.party p+.stack{margin-top:12px}body:has(.panel .wish) .road:has([data-agree]:not([hidden])){display:none}

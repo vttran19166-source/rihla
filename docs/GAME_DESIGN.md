@@ -234,13 +234,13 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
 
-**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses or suggested the map needs the level; for a friend who is too low the map does not count as beaten.
 
 **Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
-**Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
+**Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses or suggested the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
@@ -485,13 +485,17 @@ The first time the game explains that the maker of the browser may receive the s
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.
 
+- **The host** is who started the party. Only the host sets out, and only the host can stop the countdown of 5 seconds; choosing the same map again does not restart it. Everyone else suggests: the host sees it for 40 seconds and says Go or No. The host can make someone else the host.
+- **Someone is always the host.** When the host leaves, the player who joined first after them is the host. When the connection of the host is gone for 15 seconds, or the host touches nothing for 90 seconds, that player takes over until the host is back.
+- **Being away:** after 15 seconds in the background the hero leaves the fight and nobody waits for it; coming back puts it next to a friend. With everyone away the fight stands still. The party can be joined again for 2 hours, unless everyone left it on purpose. An account has one place in a party: opening it in a second window takes it over.
+- **After an update of the game** everyone comes back by itself. A map that was not finished begins again and costs no try.
 - Everyone has an own bag, own loot, own gold and own companions (3 each alone or with two, 2 with three or four, 1 with five or six). Nobody can take another player's find.
 - **Giving something away:** an item that is dragged out of the bag lies on the ground, for everyone to see. Whoever walks over it takes it, once, if there is room in the bag. The one who dropped it has to walk away first to take it back. What nobody takes goes back to its owner when the party moves on. Each player can have twelve items lying there.
 - Raiders get 55% more health and leaders 75% more for every extra player, and hit 4% harder.
 - Low levels are lifted to the level of the map, so friends of any level can play together.
 - Who is knocked out can be helped up by a friend standing close for 3 seconds, or stands up again after 20. The map is lost only when everyone is down, and in front of a leader ten right words from everyone bring the party back.
 - The map ends 20 seconds after the first player uses the gate, or as soon as everyone is there. The game does not pause for windows.
-- The Support's care also heals friends. Whoever loses the connection keeps the place for 45 seconds.
+- The Support's care also heals friends. Whoever loses the connection keeps the place for 5 minutes.
 - **Chests open together.** When someone opens a chest, every player gets a word of their own. The chest opens when all have answered right; a mistake shows the answer and brings another word. Meanwhile the fight stands still and nobody can be hurt. Everyone gets own loot. In a word chest a player who made a mistake finds a little less.
 - **The next map waits for everyone.** The party leaves for a map only when every player has answered the words of the gate; the screen shows who is still busy. The way back to camp is always open.
 - So that nobody can block the others for good, a player who gives no answer at all for 60 seconds at a chest, or 90 seconds before a journey, is not waited for any longer. A lost connection is not waited for either.
