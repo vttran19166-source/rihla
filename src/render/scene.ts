@@ -85,7 +85,7 @@ export class Scene {
     this.camX = sx(game.hero.x, game.hero.y); this.camY = sy(game.hero.x, game.hero.y);
     const light = (this.night() && act.theme.night) || mood?.light; this.shade.visible = !!light; this.shade.tint = light ?? "#ffffff"; this.shade.blendMode = "multiply";
     // the land around the start and all pictures are ready before the screen opens
-    this.warm([...this.textures.values()].map(v => v.t)); this.warm([...picturesFor(game)].map(k => sheet(k)?.frames[0]).filter(t => !!t)); const v = this.view(); this.paintGround(v.left, v.right, v.top, v.bottom, true);
+    this.warm([...this.textures.values()].map(v => v.t)); this.warm([...picturesFor(game)].flatMap(k => [sheet(k)?.frames[0], sheet(k)?.blue[0]]).filter(t => !!t)); const v = this.view(); this.paintGround(v.left, v.right, v.top, v.bottom, true);
   }
   /** No sun: at night, indoors, in rain or mist. */
   private get dim() { const m = this.game.stage?.mood; return this.night() || m?.around === "walls" || m?.weather === "rain" || m?.weather === "mist"; }
@@ -200,7 +200,7 @@ export class Scene {
     return { box, cast, body, flash, bar, label: null, art, scale: (size * TALL) / art.tall, phase: Math.random() * 6, lean: 0, squash: 0, hop: 0, shown: -1 };
   }
   /** Sets the pose. pose: 0 standing, 1 second idle, 2 wind-up, 3 strike (figures with one picture lean instead). */
-  private pose(f: Figure, x: number, y: number, face: number, moving: boolean, pose: number, dt: number, o: { speed?: number; flash?: boolean; tint?: number; /** Coloured light on the whole body. */ glaze?: number; dizzy?: boolean }) {
+  private pose(f: Figure, x: number, y: number, face: number, moving: boolean, pose: number, dt: number, o: { speed?: number; flash?: boolean; tint?: number; /** Slowed. */ blue?: boolean; dizzy?: boolean }) {
     const near = Math.min(1, dt * 16), many = f.art.frames.length > 1;
     f.phase += dt * (moving ? 11 * (o.speed ?? 1) : 2.6);
     // walking is a hop on alternating feet: the whole body tips, stretches and lands
@@ -210,9 +210,9 @@ export class Scene {
     // stunned: it hangs its head, sinks together and sways from foot to foot
     if (o.dizzy) { lean = 0.12 + (this.calm ? 0 : Math.sin(this.time * 4.6 + f.phase * 0.1) * 0.2); squash = -0.13; dx = 0; }
     f.lean += (lean - f.lean) * (pose === 3 ? Math.min(1, near * 1.8) : near); f.squash += (squash - f.squash) * near; f.hop += (hop - f.hop) * Math.min(1, near * 1.5);
-    const frame = many ? f.art.frames[pose === 0 ? (moving ? 0 : Math.sin(f.phase * 0.5) > 0.75 ? 1 : 0) : pose]! : f.art.frames[0]!, side = face;
-    for (const s of [f.body, f.flash]) { if (s.texture !== frame) s.texture = frame; s.rotation = f.lean * side; s.scale.set(f.scale * side * (1 - f.squash * 0.8), f.scale * (1 + f.squash)); s.position.set(dx * side, -f.hop); }
-    const glaze = o.flash ? 0 : o.glaze ?? 0; f.flash.visible = !!o.flash || !!glaze; f.flash.tint = glaze || 0xffffff; f.flash.alpha = glaze ? 0.55 : 0.85; f.body.tint = o.tint ?? 0xffffff;
+    const frame = many ? f.art.frames[pose === 0 ? (moving ? 0 : Math.sin(f.phase * 0.5) > 0.75 ? 1 : 0) : pose]! : f.art.frames[0]!, side = face, look = (o.blue && f.art.blue[f.art.frames.indexOf(frame)]) || frame;
+    for (const s of [f.body, f.flash]) { if (s.texture !== look) s.texture = look; s.rotation = f.lean * side; s.scale.set(f.scale * side * (1 - f.squash * 0.8), f.scale * (1 + f.squash)); s.position.set(dx * side, -f.hop); }
+    f.flash.visible = !!o.flash; if (o.flash) f.flash.alpha = 0.85; f.body.tint = o.tint ?? 0xffffff;
     f.box.position.set(sx(x, y), sy(x, y)); f.box.zIndex = f.box.y;
     if (f.cast.texture !== frame) f.cast.texture = frame; this.throwOf(f.cast, f.box.x, f.box.y, f.scale * (1 + f.squash), side, f.lean, f.hop);
   }
@@ -264,7 +264,7 @@ export class Scene {
         v = this.figure(art, f.size); this.figures.set(f.id, v);
       }
       v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0, glaze: f.slow > 0 && f.slowBy === "cold" ? 0x3f8fd8 : 0, tint: f.slow > 0 && f.slowBy === "cold" ? 0xc4dcf4 : f.burnTime > 0 ? 0xffd8b0 : f.slow > 0 ? 0xdfe4ee : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0, blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
@@ -304,8 +304,8 @@ export class Scene {
   /** How many raiders had marks in the last picture: in a large crowd, or on a slow phone, the signs stay and the small bits are left out. */
   private marked = 0; private marking = 0; private bitsOff = false;
   private markOf(v: Figure, f: FoeState, dt: number) {
-    if (!isMarked(f)) { if (v.marks && (v.marks.pile.visible || v.marks.cold)) paintMarks(v.marks, f, f.size * TALL, this.time, dt, this.fx, this.calm, false, "#ffffff"); return; }
-    if (!v.marks) { const pile = new Pile(this.fx.marks.all); v.box.addChildAt(pile, 3); v.marks = { pile, stun: 0, cold: false, fire: false, tied: false }; }
+    if (!isMarked(f)) { if (v.marks && v.marks.pile.visible) paintMarks(v.marks, f, f.size * TALL, this.time, dt, this.fx, this.calm, false, "#ffffff"); return; }
+    if (!v.marks) { const pile = new Pile(this.fx.marks.all); v.box.addChildAt(pile, 3); v.marks = { pile, stun: 0, fire: false, tied: false }; }
     this.marking++; v.marks.pile.x = v.art.head * v.scale * f.face; v.marks.pile.y = f.stun > 0 ? 0 : -v.hop * 0.6; paintMarks(v.marks, f, f.size * TALL, this.time, dt, this.fx, this.calm, !this.bitsOff, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff");
   }
   /** Ropes between raiders that are tied together, each to the next one. */

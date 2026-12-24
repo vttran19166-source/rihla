@@ -422,7 +422,7 @@ export class Game {
     const h = this.hero, id = this.me.edge.id, at = { x: h.x + Math.cos(angle) * far, y: h.y + Math.sin(angle) * far }, near = (r: number, n: number) => this.foes.filter(f => !f.gone && Math.hypot(f.x - at.x, f.y - at.y) < r + f.r).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).slice(0, n);
     const calm = { angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 } as const;
     this.emit({ k: "edge", e: EDGES.indexOf(this.me.edge), ...at, angle, own: true });
-    if (id === "water") { for (const f of near(1.6, 9)) this.hitFoe(f, damage * 0.3, { slow: 0.4, by: "cold" }, true, true); this.heal(this.sheet.health * 0.008, false); }
+    if (id === "water") { for (const f of near(1.6, 9)) this.hitFoe(f, damage * 0.3, { slow: 0.4, by: "" }, true, true); this.heal(this.sheet.health * 0.008, false); }
     if (id === "sand") this.field(at.x, at.y, 1.25, 1.8, damage * 0.12, 0.35, "sand");
     if (id === "mirror") this.shoot(h.x, h.y, angle, 13, 6.5, 0.5, damage * 0.5, "hero", "wave", true, 0, true);
     if (id === "stone") this.addArea({ ...calm, shape: "circle", ...at, r: 1.5, wait: 0.32, damage: damage * 0.5, look: "sand" });
@@ -565,7 +565,7 @@ export class Game {
       if (this.has("fist") && this.rng() < 0.1) k = { ...k, stun: Math.max(0.8, k?.stun ?? 0) };
     }
     if (!ally && !chained) { if (!skill) armHit(this, f, amount); armShare(this, f, amount, !skill); }
-    if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25, by: "cold" };
+    if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25, by: "" };
     if (crit && !ally && !chained) { if (this.has("embers")) k = { ...k, burn: Math.max(0.5, k?.burn ?? 0) }; if (this.has("u-smith")) for (let i = 0; i < 4; i++) this.hero.waits[i] = Math.max(0, this.hero.waits[i]! - 0.5); }
     if (k) {
       const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1;

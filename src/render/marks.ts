@@ -10,14 +10,12 @@ const line = (g: G, d: string, color: string, width: number) => { g.strokeStyle 
 const shape = (g: G, d: string, fill: string, width = 5) => { if (width) line(g, d, INK, width); g.fillStyle = fill; g.fill(new Path2D(d)); };
 const round = (g: G, x: number, y: number, rx: number, ry: number, fill: string, width = 4) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (width) { g.strokeStyle = INK; g.lineWidth = width; g.stroke(); } g.fillStyle = fill; g.fill(); };
 const star = (r: number, inner: number, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, q = i % 2 ? inner : r; return `${i ? "L" : "M"}${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join(" ") + " Z";
-export type Mark = Bit | "dizzy" | "orbit" | "ice" | "frost" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "soft" | "plate";
+export type Mark = Bit | "dizzy" | "orbit" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "soft" | "plate";
 /** Width, height, and the picture around its middle. The bits are white, so each ability gives them its own colour. */
 type Shape = [number, number, (g: G) => void];
 const SHAPES: Record<Mark, Shape> = {
   dizzy: [38, 38, g => { shape(g, star(15, 7), "#ffd84a", 6); shape(g, "M-2 -9 L2 -9 L3 -3 L-5 -2 Z", "#fff6c8", 0); }],
   orbit: [120, 44, g => { g.globalAlpha = 0.75; g.beginPath(); g.ellipse(0, 0, 52, 16, 0, 0, 7); g.strokeStyle = INK; g.lineWidth = 7; g.stroke(); g.strokeStyle = "#fff3cf"; g.lineWidth = 3; g.stroke(); }],
-  ice: [116, 62, g => { shape(g, "M-50 20 L-46 -2 L-36 8 L-30 -20 L-18 6 L-6 -6 L4 8 L14 -10 L22 7 L34 -24 L40 6 L49 -4 L50 20 Q0 34 -50 20 Z", "#a9e4fb", 6); shape(g, "M34 -24 L40 6 L49 -4 L50 20 Q30 27 12 28 L24 8 Z M-30 -20 L-18 6 L-24 24 L-36 22 Z", "#6fbfe6", 0); line(g, "M-44 8 L-42 16 M-29 -8 L-31 8 M14 0 L11 12 M33 -10 L30 6", "#ffffff", 4); }],
-  frost: [84, 40, g => { shape(g, "M-34 -8 Q0 -18 34 -8 L33 0 L28 14 L23 1 L16 3 L11 17 L5 3 L-3 3 L-8 14 L-13 2 L-20 1 L-25 11 L-31 -1 Z", "#c9f1ff", 5); line(g, "M-27 -6 Q0 -13 24 -7", "#ffffff", 4); }],
   flame: [48, 64, g => { shape(g, "M0 28 Q-20 26 -18 6 Q-17 -4 -9 -10 Q-9 -2 -4 -2 Q-6 -18 6 -29 Q5 -15 13 -8 Q20 -1 18 9 Q17 27 0 28 Z", "#ff7a2c", 6); shape(g, "M0 26 Q-11 24 -9 11 Q-7 4 -2 0 Q0 7 4 3 Q11 9 9 16 Q7 25 0 26 Z", "#ffd35c", 0); }],
   flame2: [48, 64, g => { shape(g, "M0 28 Q-19 26 -17 9 Q-16 0 -10 -4 Q-15 -14 -6 -24 Q-5 -12 1 -8 Q6 -14 4 -21 Q18 -10 17 7 Q18 27 0 28 Z", "#ff7a2c", 6); shape(g, "M0 26 Q-10 24 -9 13 Q-7 7 -4 6 Q-3 0 1 -2 Q9 7 9 15 Q8 25 0 26 Z", "#ffd35c", 0); }],
   rope: [104, 38, g => { for (const y of [-7, 5]) { const d = `M-44 ${y - 4} Q0 ${y + 12} 44 ${y - 4}`; line(g, d, INK, 13); line(g, d, "#d9b273", 8); g.setLineDash([3, 7]); line(g, d, "#9a7038", 8); g.setLineDash([]); } }],
@@ -64,21 +62,19 @@ export class Pile extends Container {
 }
 
 /** What a raider had in the last picture, to see what is new. */
-export interface MarkState { pile: Pile; stun: number; cold: boolean; fire: boolean; tied: boolean }
+export interface MarkState { pile: Pile; stun: number; fire: boolean; tied: boolean }
 const CUTS = [[-9, 0.5, -0.5], [10, 0.38, 0.6], [2, 0.62, -0.2], [-13, 0.3, 0.4], [14, 0.56, -0.7]] as const, PINS = [[-12, 0.42, 0.5], [11, 0.52, -0.45], [-3, 0.6, 0.1], [15, 0.32, -0.8], [-17, 0.28, 0.9]] as const;
 /** Draws all marks of one raider into its pile. tall: its height in pixels. still: nothing moves. bits: small bits may fly. */
 export function paintMarks(m: MarkState, f: FoeState, tall: number, time: number, dt: number, fx: Effects, still: boolean, bits: boolean, juice: string) {
-  const p = m.pile, k = Math.max(0.75, Math.min(2.1, tall / 92)), t = still ? 0 : time, cold = f.slow > 0 && f.slowBy === "cold", fire = f.burnTime > 0, stun = f.stun > 0, id = f.id * 1.7;
+  const p = m.pile, k = Math.max(0.75, Math.min(2.1, tall / 92)), t = still ? 0 : time, fire = f.burnTime > 0, stun = f.stun > 0, id = f.id * 1.7;
   // from the feet up: what holds it, what is stuck in it, what burns on it, and the stars above it
-  if (cold) { p.put("ice", 0, -7 * k, k * 0.86); p.put("frost", 0, -tall * 0.8, k * 0.72); if (!m.cold) { fx.spray("flake", f.x, f.y, "#e2f8ff", 4, tall * 0.4); fx.glow(f.x, f.y, "#9fdcff", 0.9 * k, tall * 0.4, 0.3); } else if (bits && Math.random() < dt * 2.2) fx.spray("flake", f.x, f.y, "#e2f8ff", 1, tall * 0.6); }
-  else if (m.cold) fx.chips(f.x, f.y, "#bfeaff", 5, 0.6, 12);
   if (f.slow > 0 && f.slowBy === "rope") p.put("rope", 0, -tall * 0.12, k * 0.74);
   if (f.slow > 0 && f.slowBy === "sand") p.put("sand", Math.sin(t * 5 + id) * 2, -5 * k, k * 0.85);
   if (f.slow > 0 && f.slowBy === "pin") for (const s of [-1, 1]) p.put("pin", s * 17 * k, -10 * k, k * 0.72, s * 0.35);
   if (f.nailed > 0) for (const s of [-1, 0, 1]) p.put("pin", s * 24 * k, -(s ? 14 : 6) * k, k, s * 0.45);
   if (f.tied > 0) { p.put("rope", 0, -tall * 0.4, k * 0.8); if (!m.tied) fx.spray("knot", f.x, f.y, "#ffffff", 3, tall * 0.4); }
   for (let i = 0; i < Math.min(5, f.pins); i++) { const [x, y, r] = PINS[i]!; p.put("pin", x * k, -tall * y, k * 0.6, r + Math.PI * 0.5 * Math.sign(-r)); }
-  if (f.cutTime > 0) { for (let i = 0; i < Math.min(5, f.cuts); i++) { const [x, y, r] = CUTS[i]!; p.put("slash", x * k, -tall * y, k * 0.8, r); } if (bits && Math.random() < dt * 1.1 * f.cuts) fx.spray("drop", f.x, f.y, juice, 1, tall * 0.35); }
+  if (f.cutTime > 0) { for (let i = 0; i < Math.min(5, f.cuts); i++) { const [x, y, r] = CUTS[i]!; p.put("slash", x * k, -tall * y, k * 0.8, r); } if (bits && Math.random() < dt * 0.5 * f.cuts) fx.spray("drop", f.x, f.y, juice, 1, tall * 0.35); }
   if (f.soft > 0) p.put("soft", 0, -tall * 0.42, k * (0.72 + Math.sin(t * 8) * 0.08));
   if (fire) {
     for (let i = 0; i < 3; i++) { const s = [-1, 1, 0][i]!, q = t * 9 + id + i * 2.1; p.put(Math.floor(q) % 2 ? "flame" : "flame2", s * 19 * k, -tall * (i === 2 ? 0.7 : 0.3), k * (0.62 + Math.sin(q * 1.7) * 0.07), Math.sin(q) * 0.1, 0.95); }
@@ -90,6 +86,6 @@ export function paintMarks(m: MarkState, f: FoeState, tall: number, time: number
     for (const [x, sy, d] of half.sort((a, b) => a[2] - b[2])) p.put("dizzy", x, sy, k * (0.72 + d * 0.16), Math.sin(t * 7 + x * 0.05) * 0.25);
     if (m.stun <= 0) { fx.burst(f.x, f.y, "#ffd84a", 1.7 * k, tall * 0.8); fx.spray("star", f.x, f.y, "#ffd84a", 5, tall * 0.85); }
   }
-  m.stun = f.stun; m.cold = cold; m.fire = fire; m.tied = f.tied > 0; p.done();
+  m.stun = f.stun; m.fire = fire; m.tied = f.tied > 0; p.done();
 }
 export const isMarked = (f: FoeState) => f.stun > 0 || f.slow > 0 || f.burnTime > 0 || f.cutTime > 0 || f.tied > 0 || f.soft > 0 || f.nailed > 0 || f.pins > 0;

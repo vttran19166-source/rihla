@@ -3,7 +3,7 @@
 ## 0.33.0
 You see what your weapon does.
 - **Stunned raiders really look stunned:** they sink together, sway from side to side, and stars go around their head.
-- **Every slowdown looks different:** ice around the feet and frost on the head from cold weapons, a rope around the feet, sand, or something sharp in the way. Raiders on fire have flames on them.
+- **Slowed raiders turn blue,** whatever slows them. A rope around the feet, sand, or knives in the way show where it comes from. Raiders on fire have flames on them.
 - **Life steal:** red drops of juice fly from the raider to you when a hit heals you. Stamina comes back as a blue-green wave, healing for companions as green drops.
 - **Every ability has its own sign.** In a fight small bits in its own shape and colour leave your weapon: drops, snowflakes, embers, sparks. The rind that absorbs damage stands around you as up to four green plates.
 - **Your weapon shines** when it has gathered strength, and when its next attack is the special one.

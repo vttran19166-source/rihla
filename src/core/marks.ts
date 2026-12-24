@@ -1,10 +1,10 @@
 import type { WeaponId } from "../content/weapons";
 import type { Area, FoeState } from "./game";
 
-/** What slows a raider, for the picture: cold, a rope around its feet, sand and smoke, or something sharp in its way. The rules treat all of them the same. */
-export const SLOWS = ["", "cold", "rope", "sand", "pin"] as const;
+/** What slows a raider, when that can be seen: a rope around its feet, sand and smoke, or something sharp in its way. Every slowed raider turns blue, whatever the reason. The rules treat all of them the same. */
+export const SLOWS = ["", "rope", "sand", "pin"] as const;
 export type SlowBy = (typeof SLOWS)[number];
-export const slowOfArm = (arm: WeaponId): SlowBy => (arm === "knives" ? "pin" : arm === "dart" || arm === "net" ? "rope" : arm === "waterpole" ? "cold" : "");
+export const slowOfArm = (arm: WeaponId): SlowBy => (arm === "knives" ? "pin" : arm === "dart" || arm === "net" ? "rope" : "");
 export const slowOfArea = (look: Area["look"]): SlowBy => (look === "rain" ? "pin" : look === "bees" ? "" : look === "net" ? "rope" : "sand");
 
 /** Everything the weapons left on a raider, as one number: friends in a party see the same. */
