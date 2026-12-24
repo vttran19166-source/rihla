@@ -2,7 +2,7 @@ import { ARROW, ARROWS } from "../content/arrows";
 import { usesArrows } from "../core/arrows";
 import { CALL, OTHER_CALLS } from "../content/calls";
 import { callChoice, isCall } from "../core/calls";
-import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
+import { listen, stopListening, voiceNew, voiceOn, whyOff } from "../platform/voice";
 import { plotById } from "../content/village";
 import { endLesson, lessonPay, lessonReady, passMap, schoolWords, welcome } from "../core/village";
 import { GADGET, type GadgetId } from "../content/gadgets";
@@ -131,7 +131,7 @@ export class App {
     this.hud.says(`Say <bdi lang="ar">${CALL.ar}</bdi> <small>${CALL.tr}</small>`, true);
     listen(isCall, (r, text) => {
       if (this.game !== g) return; this.hud.says(""); if (r === "yes") { this.misses = 0; this.come(); return; }
-      if (r === "off") { this.hud.toast("The microphone cannot be used now. Choose the word instead."); this.choose(); return; }
+      if (r === "off") { this.hud.toast(whyOff()); this.choose(); return; }
       this.misses++; this.hud.toast(r === "quiet" ? `Nothing heard. Press again and say <bdi lang="ar">${CALL.ar}</bdi>` : `Heard: <bdi lang="ar">${esc(text.slice(0, 40))}</bdi>. Try <bdi lang="ar">${CALL.ar}</bdi> (${CALL.tr})`);
     });
   }

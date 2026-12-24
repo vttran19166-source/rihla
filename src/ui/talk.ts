@@ -9,7 +9,7 @@ import { replied, timesHeld, type Got } from "../core/talks";
 import { wordOf } from "../core/words";
 import { canSpeak, speak } from "../platform/device";
 import { play } from "../platform/sound";
-import { listen, stopListening, voiceOn } from "../platform/voice";
+import { listen, stopListening, voiceOn, whyOff } from "../platform/voice";
 import { faceOf, pictureOf } from "../render/art";
 import { itemUrl } from "../render/armor";
 import { $, esc, icon } from "./dom";
@@ -49,7 +49,7 @@ export function runTalk(root: HTMLElement, p: Profile, t: Talk, o: TalkOptions) 
       if (mic.classList.contains("listening")) { stopListening(); show(false); return; } show(true); text.textContent = ""; const open = list.filter(r => !off.has(r)); let n = -1;
       listen(all => (n = saidWhich(all, open.map(r => r.ar))) >= 0, (how, got) => {
         if (!mic.isConnected) return; show(false); if (how === "yes") { pick(open[n]!); return; } play("no");
-        if (how === "off") { mic.hidden = true; text.textContent = "The microphone cannot be used now. Tap an answer."; return; }
+        if (how === "off") { mic.hidden = true; text.textContent = `${whyOff()} You can tap an answer.`; return; }
         text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again, or tap an answer.`;
       });
     };
