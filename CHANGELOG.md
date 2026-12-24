@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22.1
+- **On phones the camera stands further back,** so you see about a quarter more to every side. Names and numbers keep their size.
+
 ## 0.22.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
 - **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.

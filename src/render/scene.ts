@@ -36,9 +36,11 @@ const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَر
 /** Pixels that a figure of size 1 stands tall. */
 export const TALL = 92;
 interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
-const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set(size / 40); t.anchor.set(0.5, 1); return t; };
+/** On a phone the world is shown smaller, so the letters in it are made larger again. */
+let letters = 1;
+const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
-const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
+const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * letters * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
 /** Colours of the bits that fly off when something breaks. */
 export const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
 const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"], juice: ["#f08a2e", "#ffd98a"], fruit: ["#e8412e", "#ffd0a8"], sprout: ["#e8412e", "#ffd0a8"], kettle: ["#7fbf5a", "#e2f5c0"], flag: ["#c8372f", "#ffb0a0"], catapult: ["#3f7f86", "#c4e6e6"] };
@@ -63,7 +65,7 @@ export class Scene {
   async show(game: Game) {
     const act = ACTS[game.stage?.act ?? 0]!;
     await Promise.all([loadHeads(), loadItemArt(), ...[...picturesFor(game)].map(loadSheet)]);
-    this.clear(); this.game = game; this.act = game.stage?.act ?? 0;
+    this.clear(); this.lookFrom(this.app.screen.width, this.app.screen.height); this.game = game; this.act = game.stage?.act ?? 0;
     const mood = game.stage?.mood; this.theme = themeOf(game.stage); this.app.renderer.background.color = this.theme.deep; this.ground = new Ground(game.map, this.theme, mood?.around); this.mood.set(mood ? mood.weather : "leaves", mood?.around ?? "cliff", mood?.around === "walls", this.theme.leaf); this.streak = 0;
     this.mate(game.me);
     for (const p of game.map.props) this.prop(p); if (!game.stage) this.village();
@@ -174,6 +176,10 @@ export class Scene {
     f.box.position.set(sx(x, y), sy(x, y)); f.box.zIndex = f.box.y;
   }
 
+  /** How far away the camera is. A phone stands further back than its size asks for, to see what comes. */
+  private lookFrom(width: number, height: number) {
+    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = 1 / back;
+  }
   /** A phone that cannot keep up gets a slightly softer picture. When that does not make it faster, the sharp one comes back. */
   private speed = { time: 0, n: 0, was: 0, sharp: 0, done: false };
   private keepUp(dt: number) {
@@ -185,7 +191,7 @@ export class Scene {
   /** Draws the state of the game. alpha time dt is real time, so effects go on during a pause. */
   render(dt: number) {
     const g = this.game, h = g.hero, { width, height } = this.app.screen; this.time += dt; this.keepUp(dt);
-    this.zoom = Math.max(0.6, Math.min(1.25, Math.min(width / 640, height / 620)));
+    this.lookFrom(width, height);
     /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 : 0.47;
     const z = this.zoom, hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
     this.shake = Math.max(0, this.shake - dt * 28); const sh = this.shaking ? this.shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
