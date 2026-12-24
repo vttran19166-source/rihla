@@ -1,4 +1,5 @@
 import { BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
+import { TOOL } from "../content/gadgets";
 import { drawing } from "./shapes";
 import { sx, sy, TX, TY } from "./iso";
 
@@ -60,6 +61,26 @@ export class Effects {
       const n = Math.max(2, Math.round(Math.hypot(bx - hx, by - hy) / 15)); for (const [w, c] of [[8, "#2a1a12"], [3.5, "#d5dade"]] as const) for (let i = 1; i < n; i++) g.ellipse(hx + ((bx - hx) * i) / n, hy + ((by - hy) * i) / n, 6, 5).stroke({ color: c, width: w });
       for (let i = 0; i < 8; i++) { const q = (i / 8) * Math.PI * 2 + k * 5; g.poly([bx + Math.cos(q - 0.3) * 17, by + Math.sin(q - 0.3) * 17, bx + Math.cos(q) * 33, by + Math.sin(q) * 33, bx + Math.cos(q + 0.3) * 17, by + Math.sin(q + 0.3) * 17]).fill(color).stroke({ color: "#2a1a12", width: 3.5, join: "round" }); }
       g.circle(bx, by, 23).fill("#2a1a12"); g.circle(bx, by, 19).fill("#77747f"); g.circle(bx - 5, by - 6, 6).fill("#c9c7d2");
+    });
+  }
+  /** A rocket flies to a place in an arc and bursts in colours; smaller sparks burst around it, where and when the gadget hits. */
+  firework(x: number, y: number, tx: number, ty: number) {
+    const ax = sx(x, y), ay = sy(x, y) - 40, bx = sx(tx, ty), by = sy(tx, ty) - 40, at = (k: number) => [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * 190] as const;
+    this.graphic(this.high, 0.55, (g, k) => {
+      for (let i = 8; i > 0; i--) { const q = k - i * 0.035; if (q < 0) continue; const [px, py] = at(q); g.circle(px, py, 11 - i).fill({ color: i < 4 ? "#ffd35c" : "#ff7a2c", alpha: 1 - i / 9 }); }
+      const [px, py] = at(k), [qx, qy] = at(Math.min(1, k + 0.03)), a = k > 0.95 ? Math.PI / 2 : Math.atan2(qy - py, qx - px), c = Math.cos(a), s = Math.sin(a), p = (l: number, w: number) => [px + c * l - s * w, py + s * l + c * w];
+      g.poly([...p(-16, -8), ...p(12, -8), ...p(28, 0), ...p(12, 8), ...p(-16, 8)]).fill("#d9488f").stroke({ color: "#2a1a12", width: 5, join: "round" }); g.poly([...p(12, -8), ...p(28, 0), ...p(12, 8)]).fill("#ffe14a");
+    });
+    this.blossom(tx, ty, 0.55, 150, "#d9488f"); const colors = ["#ffe14a", "#5fc9ef", "#8fd66f", "#ff8a2b", "#c9a6ff", "#ff6a8a"];
+    for (let i = 0; i < TOOL.sparks; i++) { const a = (i / TOOL.sparks) * Math.PI * 2; this.blossom(tx + Math.cos(a) * TOOL.sparkFar, ty + Math.sin(a) * TOOL.sparkFar, 0.8 + i * 0.09, 74, colors[i % colors.length]!); }
+  }
+  /** Coloured rays that open like a flower and sink. wait: seconds until it bursts. */
+  private blossom(x: number, y: number, wait: number, wide: number, color: string) {
+    const n = wide > 100 ? 16 : 10, turn = Math.random() * 3, px = sx(x, y), py = sy(x, y) - 50, life = wait + 0.6;
+    this.graphic(this.high, life, (g, k) => {
+      const q = (k * life - wait) / 0.6; if (q < 0) return; const out = ease(q), fall = q * q * 36, fade = 1 - q * q;
+      if (q < 0.25) g.circle(px, py, wide * 0.4 * (1 - q * 3)).fill({ color: "#ffffff", alpha: 0.9 });
+      for (let i = 0; i < n; i++) { const a = turn + (i / n) * Math.PI * 2, d = wide * out * (i % 2 ? 1 : 0.68), c = Math.cos(a), s = Math.sin(a) * 0.8, tail = Math.max(0, d - wide * 0.34 * (1 - q)); for (const [w, col] of [[14, "#2a1a12"], [8, i % 2 ? color : "#fff3cf"]] as const) g.moveTo(px + c * tail, py + s * tail + fall).lineTo(px + c * d, py + s * d + fall).stroke({ color: col, width: w * (1 - q * 0.6), alpha: fade, cap: "round" }); g.circle(px + c * d, py + s * d + fall, 6 * (1 - q * 0.5)).fill({ color: i % 2 ? color : "#ffffff", alpha: fade }); }
     });
   }
   /** Bits that belong to the metal of a weapon: water, sand, light, stone, sparks, thunder, shards. */

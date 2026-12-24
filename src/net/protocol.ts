@@ -13,7 +13,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 11;
+export const PROTOCOL = 13;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -93,7 +93,7 @@ export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEv
 /** Only for the player it is about. */
 export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
-export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout"];
+export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult"];
 export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin"];
 export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
 export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];

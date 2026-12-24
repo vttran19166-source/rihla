@@ -198,7 +198,7 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
-**Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and often a gadget; otherwise it is gone.
+**Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
@@ -229,7 +229,7 @@ A map that was beaten on this difficulty can be started with twists, chosen free
 Every star adds 5% luck with rare finds, 12% gold and 8% experience. The best number of stars is kept for each map; reaching 3, 6, 9 and 12 for the first time gives a gadget each. In a party the twists hold for everyone.
 
 ## Gadgets
-Hand-made tools without any magic. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
+Sixteen hand-made tools without any magic, for every class. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
 
 | Gadget | At level 1 | Again after |
 |---|---|---|
@@ -242,8 +242,15 @@ Hand-made tools without any magic. One can be carried from the start, two from l
 | Wind fan (مِرْوَحَة) | Blows raiders and everything they throw away from you, for 80% damage | 13 s |
 | Whetstone (مِسَنّ) | Every hit is critical for 3.5 seconds | 22 s |
 | Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 5 seconds and hurts them | 18 s |
+| Fireworks (أَلْعَاب نَارِيَّة) | A rocket bursts for 170% damage, then six sparks burst around it for 80% each and stun for 0.6 seconds | 17 s |
+| Pepper oil (زَيْت الْفُلْفُل) | For 8 seconds you hit 40% harder and everything you hit burns | 26 s |
+| Iron plates (صَفَائِح حَدِيد) | For 7 seconds hits hurt you 35% less, and whoever hits you takes 60% damage | 26 s |
+| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 8 seconds; heroes and companions near it get 6.0% health back every second | 38 s |
+| Coffee pot (دَلَّة الْقَهْوَة) | For 7 seconds you walk and attack 35% faster | 24 s |
+| Red flag (رَايَة حَمْرَاء) | Raiders within 7 steps that see it run to it and strike it instead of you, for 5.0 seconds, and every hit on them there does 30% more; leaders do not fall for it | 24 s |
+| Small catapult (مَنْجَنِيق) | Stands for 8 seconds and throws a stone every 1.2 seconds by itself, for 100% damage | 28 s |
 
-The first map gives the first gadget. Others come from leaders, runaways and challenges. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
+The first map gives the first gadget. Others come from leaders and runaways (three times in four) and from challenges. A gadget that was never found turns up twice as easily as one that is known. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
 
 ## Special arrows
 Only for the Archer, with every weapon of the class. The smith makes them from what is found on the road, six in a bundle; they are gone when they are shot. Rules in `src/core/arrows.ts`, numbers in `src/content/arrows.ts`.

@@ -1,10 +1,17 @@
 # Changelog
 
-## 0.18.0
+## 0.20.0
 - **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
 - **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.
 - **Load them before you leave, or change in a fight** with the new arrow button (Y on a keyboard). An arrow is only used when a raider is in its way.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.19.0
+- **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
+- They come from the same places as before: leaders, runaway raiders and challenges. A gadget you never had turns up twice as easily as one you know.
+- The button of a gadget shines while it still works.
+- Players in a party need the same version; the page updates by itself.
+- Leaders and runaways have a gadget three times in four, before one in two.
 
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
