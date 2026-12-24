@@ -2,9 +2,9 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.36.0, with maps like dungeons (about half more rooms, dead ends, locked doors):** about as hard as 0.35.0, and a map takes a little longer. The same heroes, saved before each map of one story, played every map in both versions, 180 plays each:
+**In 0.37.0, with maps like dungeons (about half more rooms, dead ends, locked doors):** about as hard as 0.35.0, and a map takes a little longer. The same heroes, saved before each map of one story, played every map in both versions, 180 plays each:
 
-| | 0.35.0 | 0.36.0 |
+| | 0.35.0 | 0.37.0 |
 |---|---|---|
 | Won | 66% | 72% |
 | Seconds for a map | 168 | 179 |
@@ -12,9 +12,19 @@
 | Gold | 4,451 | 3,855 |
 | Items | 32 | 28 |
 
-For this, a raider on the way gives 80% of the rewards of one in a wave (`longRoad`, before 60%). Whole stories, 15 with each version: 78 visits instead of 68, 20 of them lost instead of 15. One Assassin alone needed 139 visits, so this is mostly chance, but it may be a little harder over a whole story. No map stayed closed.
+For this, a raider on the way gives 80% of the rewards of one in a wave (`longRoad`, before 60%). Whole stories, 15 with each version, the new ones already with the Carrot Chieftain of 0.36.0: 79 visits instead of 68, 21 of them lost instead of 15. All of the difference comes from two unlucky Assassins, who needed 143 and 122 visits; the other four classes lose 15 maps a story, as before. Played map by map from the same start, the Assassin wins 68% of 270 games, against 62% before. No map stayed closed.
 
 **The bot knows the way, a person does not.** A walker who goes into every branch until the gate is found needs about 415 steps instead of 159, 2.6 times as many. So the real time for a map grows more than the bot's 7%.
+
+**In 0.36.0, with the Carrot Chieftain who has to fall into pits:** the same heroes, as the bot had them before Carrot Stronghold, played the map 12 times in each version with 60% of the hits seen in time. Seconds of the fight, how often the hero was down, potions, falls:
+
+| | 0.35.0 | 0.36.0 |
+|---|---|---|
+| Swordsman | 73 s, 0.6 down, 6.3 potions | 64 s, 0 down, 2.7 potions, 3 falls |
+| Archer | 157 s, 5.2 down, 12.1 potions | 149 s, 1.5 down, 7.9 potions, 7 falls |
+| Heavy Swordsman | 114 s, 2.2 down, 8.6 potions | 149 s, 1.0 down, 6.5 potions, 7 falls |
+
+About as long, and somewhat milder for a bot that needs 3 seconds to answer and is right in three of four. With only guessed answers: Swordsman (35% of hits seen) 86 s and 2.0 down, Archer 200 s and 3.5 down; whoever reached him won every time. `LURE` in `content/balance.ts` sets it. His health went from 3.5 to 3.9 and his damage from 2.3 to 2.7.
 
 **In 0.29.0, with raiders of its own for every map and groups that work together:** about as hard as 0.25.0, only different. 40 stories were played with each version (all five classes, slow and normal players). For one story, on average:
 
@@ -155,13 +165,13 @@ A plain hit of the melon takes 28% to 54% of the health of the bot's heroes, a s
 
 **Classes.** Lost maps per story, average of three players. Before, the Heavy Swordsman was the toughest and also hit as fast as the others. Now his blows take 60% longer and most of them stun.
 
-| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 | 0.25.0 | 0.29.0 | 0.36.0 |
+| Class | 0.8.2 | 0.9.0 | 0.10.0 | 0.11.0 | 0.13.0 | 0.15.0 | 0.19.0 | 0.23.0 | 0.25.0 | 0.29.0 | 0.37.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 31 | 23 | 18 | 19 |
-| Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 11 | 16 | 38 | 13 |
-| Heavy Swordsman | 3 | 8 | 6 | 5 | 4 | 6 | 7 | 13 | 25 | 35 | 15 |
-| Support | 9 | 6 | 10 | 23 | 11 | 8 | 15 | 15 | 22 | 24 | 21 |
-| Assassin | 11 | 10 | 9 | 7 | 11 | 15 | 20 | 11 | 15 | 26 | 32 |
+| Swordsman | 14 | 13 | 17 | 10 | 9 | 19 | 9 | 31 | 23 | 18 | 20 |
+| Archer | 10 | 6 | 11 | 10 | 9 | 10 | 22 | 11 | 16 | 38 | 9 |
+| Heavy Swordsman | 3 | 8 | 6 | 5 | 4 | 6 | 7 | 13 | 25 | 35 | 14 |
+| Support | 9 | 6 | 10 | 23 | 11 | 8 | 15 | 15 | 22 | 24 | 17 |
+| Assassin | 11 | 10 | 9 | 7 | 11 | 15 | 20 | 11 | 15 | 26 | 43 |
 
 Three players are few and one hard map can cost ten tries, so a difference of three or four means nothing.
 
@@ -194,7 +204,7 @@ Each cell: visits until the map was beaten (with those to older maps) / how many
 
 ```
 Swordsman: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 1 1 2
+days: 1 2 2
  1 The Broken Bridge     3/2 0p  71s L 3   |   1/0 3p  98s L 2   |   2/1 7p 103s L 2 
  2 Date Palm Groves      5/3 5p 146s L 6   |   2/0 10p 194s L 4   |   2/0 9p 213s L 5 
  3 Reed Marsh            1/0 7p 132s L 7   |   1/0 2p 178s L 6   |   1/0 6p 299s L 6 
@@ -212,19 +222,19 @@ days: 1 1 2
 15 Echo Cliffs           2/0 6p 140s L18   |   2/0 5p 149s L18   |   3/0 7p 236s L18 
 16 The Rockfall          4/0 4p  96s L19   |   7/3 2p  86s L20   |   3/1 0p  70s L19 
 17 Deep Gorge            5/1 10p 149s L21   |   1/0 6p 124s L21   |   8/3 5p 209s L21 
-18 Carrot Stronghold     1/0 8p 214s L21 +3  |   1/0 9p 199s L21 +2  |   1/0 4p 179s L22 
-19 Wet Fields            1/0 2p 104s L22   |   1/0 8p 116s L22   |   1/0 3p  82s L22 
-20 Flooded Village       1/0 3p 248s L23   |   1/0 4p 235s L23   |   1/0 3p 220s L24 
-21 Spear Hills           1/0 7p 136s L24   |   1/0 8p 142s L24   |   1/0 2p 200s L25 
-22 Eye of the Storm      1/0 4p  73s L24   |   4/2 3p  77s L25   |   1/0 3p  64s L26 
-23 Broken Watchtowers    2/0 5p 163s L26   |   1/0 7p 146s L26   |   1/0 5p 166s L26 
-24 Pepper Barracks       3/0 12p 159s L28 +7  |   3/1 9p 130s L28 +4  |   2/0 10p 203s L28 +4
-25 Moonlit Approach      1/0 8p 112s L29   |   1/0 5p 133s L29   |   1/0 6p 112s L29 
-26 The Dungeons          2/1 2p 224s L30   |   2/1 3p 237s L30   |   2/1 1p 227s L30 
-27 Captains' Court       7/4 5p 114s L35   |   5/3 6p 153s L34   |   1/0 3p 170s L31 
-28 Outer Wall            1/0 4p  64s L35   |   1/0 7p  90s L34   |   2/1 0p  65s L33 
-29 Inner Keep            5/3 12p 221s L37   |   1/0 3p 189s L35   |   2/1 7p 164s L34 
-30 Overlord's Hall       4/2 14p 207s L38 +10  |   2/1 15p 227s L36 +8  |   1/0 5p 198s L35 +1
+18 Carrot Stronghold     1/0 7p 225s L21 +1  |   1/0 7p 209s L21   |   1/0 0p 160s L22 
+19 Wet Fields            1/0 9p 108s L22   |   1/0 4p 105s L22   |   1/0 2p  79s L22 
+20 Flooded Village       1/0 6p 249s L23   |   1/0 5p 240s L23   |   1/0 5p 227s L23 
+21 Spear Hills           1/0 10p 142s L24   |   7/4 7p 165s L27   |   1/0 4p 134s L24 
+22 Eye of the Storm      4/2 6p  64s L26   |  10/6 3p  83s L31   |   1/0 1p  69s L25 
+23 Broken Watchtowers    1/0 6p 163s L27   |   1/0 2p 194s L31   |   1/0 2p 135s L26 
+24 Pepper Barracks       5/3 17p 201s L30 +5  |   1/0 12p 203s L32 +4  |   3/0 11p 150s L27 +5
+25 Moonlit Approach      1/0 6p 113s L31   |   1/0 5p 138s L32   |   1/0 6p 115s L28 
+26 The Dungeons          1/0 6p 246s L31   |   2/1 3p 229s L33   |   1/0 2p 172s L30 
+27 Captains' Court       1/0 8p 161s L32   |   4/2 3p 166s L35   |   2/1 10p 225s L32 
+28 Outer Wall            5/3 8p  78s L34   |   1/0 2p  82s L36   |   1/0 2p  82s L33 
+29 Inner Keep            1/0 6p 170s L35   |   1/0 3p 166s L36   |   1/0 6p 164s L34 
+30 Overlord's Hall       4/2 10p 145s L37 +2  |   2/1 7p 244s L37 +2  |   1/0 12p 195s L35 +5
 
 Archer: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
 days: 1 1 1
@@ -245,22 +255,22 @@ days: 1 1 1
 15 Echo Cliffs           3/1 8p 307s L19   |   5/0 1p 147s L18   |   4/0 1p 226s L18 
 16 The Rockfall          2/1 3p 116s L19   |   3/0 2p  74s L19   |   3/0 2p  85s L19 
 17 Deep Gorge            7/3 6p 209s L21   |   6/2 1p 185s L21   |   5/1 1p 184s L21 
-18 Carrot Stronghold     2/1 9p 141s L21 +2  |   1/0 5p 238s L22 +4  |   2/1 5p 195s L21 +1
-19 Wet Fields            1/0 1p 118s L22   |   1/0 0p 106s L22   |   1/0 1p 149s L21 
-20 Flooded Village       1/0 1p 268s L23   |   1/0 5p 251s L23   |   1/0 2p 318s L23 
-21 Spear Hills           1/0 5p 156s L24   |   1/0 2p 136s L24   |   1/0 2p 191s L24 
-22 Eye of the Storm      2/1 2p  75s L25   |   1/0 2p  72s L25   |   2/1 5p  83s L24 
-23 Broken Watchtowers    1/0 4p 164s L26   |   1/0 5p 165s L25   |   2/0 3p 205s L26 
-24 Pepper Barracks       3/0 9p 144s L27 +6  |   7/3 9p 182s L29 +4  |   2/0 10p 248s L28 +4
-25 Moonlit Approach      1/0 4p 149s L28   |   5/3 4p 126s L31   |   1/0 3p 150s L28 
-26 The Dungeons          1/0 0p 178s L29   |   1/0 0p 229s L32   |   1/0 1p 178s L29 
-27 Captains' Court       1/0 4p 211s L31   |   1/0 1p 158s L33   |   1/0 1p 195s L30 
-28 Outer Wall            5/3 2p  88s L34   |   1/0 1p  58s L34   |   4/2 1p  83s L33 
-29 Inner Keep            5/3 0p 263s L36   |   1/0 2p 200s L35   |   1/0 4p 200s L34 
-30 Overlord's Hall       1/0 17p 261s L36 +13  |   1/0 13p 224s L36 +11  |   1/0 8p 151s L35 +2
+18 Carrot Stronghold     2/1 4p 154s L21 +1  |   1/0 3p 244s L22 +2  |   2/1 1p 190s L21 
+19 Wet Fields            1/0 2p 121s L22   |   1/0 5p 113s L22   |   1/0 3p 158s L21 
+20 Flooded Village       1/0 1p 267s L23   |   1/0 3p 293s L23   |   1/0 1p 316s L23 
+21 Spear Hills           1/0 6p 141s L24   |   1/0 5p 168s L24   |   1/0 1p 164s L24 
+22 Eye of the Storm      2/1 1p  66s L25   |   4/2 4p  61s L26   |   1/0 1p  70s L24 
+23 Broken Watchtowers    1/0 0p 157s L26   |   2/1 1p 176s L28   |   2/0 0p 140s L26 
+24 Pepper Barracks       2/0 14p 199s L28 +6  |   1/0 12p 187s L28 +7  |   3/0 5p 154s L27 +2
+25 Moonlit Approach      1/0 4p 144s L28   |   1/0 6p 135s L29   |   1/0 2p 136s L28 
+26 The Dungeons          1/0 0p 199s L29   |   1/0 0p 226s L30   |   1/0 0p 183s L29 
+27 Captains' Court       1/0 4p 209s L31   |   1/0 4p 177s L31   |   1/0 2p 181s L30 
+28 Outer Wall            1/0 4p  74s L31   |   1/0 0p  57s L32   |   2/1 2p  77s L32 
+29 Inner Keep            1/0 4p 214s L32   |   1/0 3p 213s L33   |   1/0 2p 243s L33 
+30 Overlord's Hall       2/0 19p 330s L34 +12  |   1/0 13p 269s L34 +9  |   1/0 11p 367s L34 +6
 
 Heavy Swordsman: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 2 1 2
+days: 1 1 2
  1 The Broken Bridge     1/0 0p 130s L 2   |   1/0 0p 134s L 2   |   1/0 0p 151s L 2 
  2 Date Palm Groves      2/0 13p 246s L 4   |   2/0 3p 223s L 4   |   2/0 1p 194s L 4 
  3 Reed Marsh            2/1 6p 241s L 6   |   1/0 5p 220s L 6   |   1/0 0p 167s L 6 
@@ -278,22 +288,22 @@ days: 2 1 2
 15 Echo Cliffs           2/0 5p 182s L18   |   2/1 3p 155s L19   |   5/2 3p 211s L19 
 16 The Rockfall          3/0 5p  78s L19   |   1/0 0p  72s L19   |   4/2 1p 110s L20 
 17 Deep Gorge            5/1 8p 174s L20   |   3/0 2p 124s L20   |  13/8 8p 160s L22 
-18 Carrot Stronghold     2/0 8p 152s L21 +1  |   2/0 6p 127s L21 +2  |   1/0 11p 271s L22 +8
-19 Wet Fields            2/1 3p 150s L22   |   1/0 1p  87s L22   |   1/0 4p 133s L23 
-20 Flooded Village       1/0 2p 296s L23   |   1/0 2p 225s L23   |   1/0 4p 168s L24 
-21 Spear Hills           1/0 8p 164s L24   |   1/0 3p 112s L24   |   2/1 8p 217s L25 
-22 Eye of the Storm      1/0 2p  72s L25   |   2/1 1p  58s L25   |   2/1 6p  77s L26 
-23 Broken Watchtowers    1/0 6p 184s L26   |   2/1 3p 140s L26   |   1/0 7p 215s L27 
-24 Pepper Barracks       3/0 7p 115s L28 +4  |   3/0 8p 103s L27 +5  |   1/0 12p 350s L28 +6
-25 Moonlit Approach      4/2 4p 143s L30   |   1/0 7p 117s L28   |   1/0 5p 142s L29 
-26 The Dungeons          7/4 3p 142s L33   |   1/0 3p 169s L29   |   1/0 1p 261s L31 
-27 Captains' Court      10/6 2p 177s L36   |   4/2 9p 203s L33   |   1/0 7p 246s L32 
-28 Outer Wall            2/1 3p 120s L37   |   1/0 1p  74s L33   |   2/1 6p 129s L33 
-29 Inner Keep            1/0 5p 201s L37   |   1/0 6p 227s L34   |   1/0 1p 268s L34 
-30 Overlord's Hall       2/1 3p 110s L38   |   1/0 7p 291s L35 +3  |   2/1 12p 419s L36 +3
+18 Carrot Stronghold     2/0 8p 168s L21   |   2/0 5p 141s L21   |   1/0 7p 288s L22 +3
+19 Wet Fields            2/1 3p 153s L22   |   1/0 1p  82s L21   |   5/3 8p 139s L24 
+20 Flooded Village       1/0 3p 290s L23   |   1/0 3p 245s L23   |   2/1 7p 181s L25 
+21 Spear Hills           1/0 6p 165s L24   |   1/0 3p 119s L24   |   1/0 6p 188s L25 
+22 Eye of the Storm      1/0 4p  80s L25   |   1/0 2p  71s L24   |   7/4 4p  83s L28 
+23 Broken Watchtowers    1/0 3p 119s L25   |   2/0 4p 149s L26   |   1/0 2p 224s L29 
+24 Pepper Barracks       4/0 9p 147s L28 +2  |   2/0 15p 286s L27 +11  |   2/1 22p 313s L29 +12
+25 Moonlit Approach      4/2 3p 142s L30   |   2/1 4p 112s L29   |   1/0 1p 249s L30 
+26 The Dungeons          1/0 3p 168s L31   |   1/0 5p 199s L30   |   1/0 3p 182s L31 
+27 Captains' Court       2/1 6p 237s L32   |   2/1 6p 267s L32   |   1/0 5p 216s L32 
+28 Outer Wall            2/1 3p  79s L34   |   2/1 3p 112s L33   |   2/1 5p  91s L33 
+29 Inner Keep            1/0 5p 257s L35   |   1/0 8p 253s L34   |   1/0 4p 250s L34 
+30 Overlord's Hall       1/0 7p 139s L36 +1  |   1/0 14p 354s L35 +7  |   2/1 14p 376s L37 +3
 
 Support: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 3 2 1
+days: 2 2 2
  1 The Broken Bridge     1/0 6p 129s L 2   |   2/1 2p 110s L 2   |   1/0 4p 133s L 2 
  2 Date Palm Groves      3/1 3p 181s L 5   |   5/2 1p 287s L 5   |   2/0 1p 219s L 4 
  3 Reed Marsh            1/0 6p 369s L 6   |   1/0 0p 350s L 6   |   1/0 2p 225s L 6 
@@ -311,22 +321,22 @@ days: 3 2 1
 15 Echo Cliffs           4/2 7p 235s L19   |   3/0 2p 269s L18   |   8/3 8p 188s L19 
 16 The Rockfall          4/2 2p  73s L20   |   3/0 0p  95s L19   |   4/2 0p  86s L20 
 17 Deep Gorge            1/0 2p 157s L20   |   4/0 1p 216s L20   |   1/0 1p 131s L21 
-18 Carrot Stronghold     2/0 7p 153s L21 +1  |   2/0 7p 223s L21   |   1/0 2p 244s L21 
-19 Wet Fields            1/0 3p 120s L22   |   1/0 1p 144s L21   |   1/0 0p 134s L22 
-20 Flooded Village       1/0 2p 179s L23   |   1/0 2p 305s L22   |   1/0 2p 260s L23 
-21 Spear Hills           1/0 1p 133s L23   |   1/0 7p 267s L24   |   2/1 1p 205s L24 
-22 Eye of the Storm      2/0 0p  79s L24   |   2/1 6p  92s L25   |   2/1 0p  86s L25 
-23 Broken Watchtowers    2/0 1p 121s L25   |   4/2 8p 251s L28   |   1/0 0p 135s L26 
-24 Pepper Barracks       4/0 11p 231s L28 +4  |   1/0 16p 309s L28 +9  |   2/0 9p 196s L28 +4
-25 Moonlit Approach      1/0 4p 134s L29   |   1/0 2p 146s L29   |   2/1 5p 123s L29 
-26 The Dungeons          4/2 5p 163s L31   |   5/3 1p 230s L32   |   2/1 6p 230s L30 
-27 Captains' Court       1/0 6p 185s L32   |   1/0 3p 192s L33   |   4/2 4p 192s L33 
-28 Outer Wall            4/2 5p  87s L33   |   5/3 3p  98s L35   |   2/1 3p  78s L34 
-29 Inner Keep            8/5 8p 183s L36   |   1/0 7p 310s L36   |   1/0 4p 236s L35 
-30 Overlord's Hall       1/0 11p 210s L37 +6  |   7/4 5p 231s L38 +1  |   2/1 8p 292s L36 
+18 Carrot Stronghold     2/0 4p 199s L21 +1  |   2/0 3p 235s L21   |   1/0 0p 267s L21 
+19 Wet Fields            1/0 5p 112s L22   |   4/2 2p 132s L22   |   1/0 0p 134s L22 
+20 Flooded Village       1/0 2p 262s L23   |   2/1 2p 112s L24   |   1/0 2p 259s L23 
+21 Spear Hills           1/0 2p 157s L23   |   2/1 5p 205s L25   |   1/0 2p 157s L24 
+22 Eye of the Storm      3/1 0p  72s L24   |   1/0 3p  83s L26   |   1/0 0p  88s L25 
+23 Broken Watchtowers    2/0 0p 151s L26   |   2/1 5p 271s L27   |   1/0 1p 178s L26 
+24 Pepper Barracks       3/0 8p 177s L28   |   1/0 15p 336s L28 +7  |   2/0 10p 327s L27 +4
+25 Moonlit Approach      1/0 2p 140s L29   |   1/0 0p 133s L29   |   2/1 4p 115s L29 
+26 The Dungeons          1/0 1p 199s L30   |   2/1 1p 254s L30   |   4/2 3p 184s L32 
+27 Captains' Court       1/0 2p 211s L31   |   1/0 1p 186s L31   |   2/1 5p 209s L33 
+28 Outer Wall            1/0 2p  97s L32   |   1/0 1p  96s L32   |   1/0 4p  68s L34 
+29 Inner Keep            1/0 8p 248s L33   |   1/0 5p 240s L34   |  10/6 4p 215s L37 
+30 Overlord's Hall       1/0 11p 370s L34 +2  |   1/0 12p 473s L35 +8  |   1/0 11p 304s L38 +3
 
 Assassin: visits needed / of those lost / potions / seconds, level, for a slow, normal and quick player
-days: 10 1 1
+days: 10 6 1
  1 The Broken Bridge     2/1 3p  78s L 2   |   2/1 4p  96s L 3   |   1/0 5p 115s L 2 
  2 Date Palm Groves      8/4 1p 128s L 7   |   4/2 6p 200s L 5   |   2/0 6p 183s L 4 
  3 Reed Marsh            1/0 4p 134s L 7   |   1/0 0p 264s L 6   |   1/0 5p 190s L 5 
@@ -344,17 +354,17 @@ days: 10 1 1
 15 Echo Cliffs          27/16 7p 133s L20   |   3/0 0p 203s L18   |   2/0 1p 129s L18 
 16 The Rockfall          8/5 2p  74s L21   |   4/0 0p  78s L19   |   4/1 3p  73s L19 
 17 Deep Gorge           32/21 11p 128s L24   |   2/0 3p 126s L20   |   2/0 6p 123s L20 
-18 Carrot Stronghold     2/1 9p 153s L24 +4  |   2/0 7p 169s L21   |   2/0 6p 106s L21 
-19 Wet Fields            7/4 1p 106s L27   |   1/0 0p 106s L22   |   1/0 7p  90s L22 
-20 Flooded Village       1/0 2p  98s L27   |   1/0 0p 205s L23   |   1/0 5p 152s L23 
-21 Spear Hills           1/0 2p 156s L28   |   1/0 2p 106s L24   |   1/0 5p 123s L24 
-22 Eye of the Storm      1/0 0p  60s L28   |   2/1 1p  56s L25   |   1/0 4p  57s L25 
-23 Broken Watchtowers    2/1 0p 183s L29   |   1/0 1p 116s L26   |   2/1 5p 161s L26 
-24 Pepper Barracks       1/0 6p 170s L30 +5  |   3/0 6p  85s L28 +1  |   3/1 10p 145s L28 +8
-25 Moonlit Approach      1/0 3p  92s L31   |   1/0 1p  97s L29   |   1/0 6p 107s L29 
-26 The Dungeons          5/3 0p 164s L33   |   4/2 2p 142s L31   |   1/0 3p 173s L30 
-27 Captains' Court       1/0 5p 159s L34   |   1/0 3p 140s L32   |   1/0 7p 138s L31 
-28 Outer Wall            1/0 1p 111s L35   |   4/2 0p  61s L34   |   2/1 1p  72s L32 
-29 Inner Keep            1/0 0p 147s L35   |   5/3 3p 175s L37   |   2/1 6p 167s L34 
-30 Overlord's Hall       1/0 1p  96s L36   |   1/0 10p 235s L37 +1  |   2/1 10p 229s L35 +9
+18 Carrot Stronghold     2/1 5p 180s L24 +2  |   2/0 3p 158s L21 +1  |   2/0 2p 120s L21 +2
+19 Wet Fields            7/4 5p 118s L25   |   1/0 5p 105s L22   |   1/0 3p  86s L22 
+20 Flooded Village       1/0 6p  72s L26   |   1/0 1p 212s L23   |   2/1 2p  78s L24 
+21 Spear Hills           1/0 4p 102s L27   |   1/0 6p 128s L24   |   1/0 6p 181s L25 
+22 Eye of the Storm      2/1 4p  55s L27   |   1/0 1p  62s L24   |   2/1 3p  44s L26 
+23 Broken Watchtowers    4/2 5p 164s L28   |   2/0 6p 160s L26   |   2/1 6p 183s L28 
+24 Pepper Barracks       1/0 9p 133s L29 +5  |   2/0 6p 144s L27 +3  |   1/0 13p 170s L28 +7
+25 Moonlit Approach      2/1 5p 116s L31   |  25/16 4p  90s L33   |   1/0 8p 118s L29 
+26 The Dungeons          1/0 5p 200s L32   |   2/1 1p 181s L33   |   4/2 2p 159s L32 
+27 Captains' Court       2/1 8p 180s L33   |   7/4 8p 190s L35   |   1/0 6p 146s L33 
+28 Outer Wall            1/0 2p  50s L33   |  19/12 3p  52s L37   |   2/1 1p  67s L34 
+29 Inner Keep            1/0 11p 178s L35   |   7/4 7p 157s L38   |   1/0 0p 149s L35 
+30 Overlord's Hall       4/2 13p 196s L36 +8  |   2/1 10p 119s L38 +6  |   2/1 0p  85s L36 
 ```

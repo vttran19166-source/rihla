@@ -1,6 +1,7 @@
 /** What only one kind of raider does. The seven basic ways to fight are in core/game.ts; here is the trick on top, one for each entry of Trick. */
 import { MOVES } from "../content/foes";
 import { BODY, angleGap, type Area, type FoeState, type Game, type Shot } from "./game";
+import { throughSkin } from "./lure";
 import type { Spot } from "./map";
 
 const TAU = Math.PI * 2;
@@ -18,6 +19,7 @@ function nextPack(g: Game, f: FoeState) { let best: FoeState | null = null, near
 
 /** How much of a hit gets through because of a trick. */
 export function tricky(g: Game, f: FoeState, ally: boolean): number {
+  if (f.boss) return throughSkin(g, f);
   switch (f.def.trick) {
     // the shield points one way only; companions hit it from any side
     case "shield": if (f.guard > 0 && !ally && f.stun <= 0 && angleGap(toward(f, g.hero), f.look) > 1.2) { f.act = "behind"; return 1.3; } return 1;

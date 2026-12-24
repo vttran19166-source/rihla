@@ -1,5 +1,6 @@
 import { STAGES, type Stage } from "../src/content/acts";
 import { Game, noInput, type Area } from "../src/core/game";
+import { isRight } from "../src/core/lure";
 import { ARROWS } from "../src/content/arrows";
 import { makeArrows } from "../src/core/arrows";
 import { powerOf, raiseSkill, raiseTalent, pointsFree, sheetOf } from "../src/core/hero";
@@ -23,7 +24,7 @@ const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
 export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = []) {
   const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
-  let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1, comebacks = 0;
+  let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1, comebacks = 0, reading = 0;
   const input = noInput();
   fillBoard(profile, rng); const hear = () => { for (const e of g.events) track(profile, e, stage.id); g.events.length = 0; };
   while (!g.finished && (!g.hero.dead || g.facing) && g.time < limit) {
@@ -38,9 +39,15 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (awake && h.vigor < 30) input.supply = 1; else if (awake && (foe.boss || foe.captain)) input.supply = h.strong > 0 ? 3 : 2;
     if (awake) { const many = g.foes.filter(f => f.state !== "sleep" && Math.hypot(f.x - foe.x, f.y - foe.y) < 3).length, n = many > 2 || foe.trait ? h.quiver.findIndex(n => n > 0) + 1 : 0; input.load = n; }
     if (awake) { const i = g.save.tools.findIndex((id, n) => h.toolWaits[n]! <= 0 && h.vigor >= GADGET[id].cost && (id === "skin" || id === "kettle" ? h.health < g.sheet.health * 0.6 : id === "shield" ? !!danger : Math.hypot(foe.x - h.x, foe.y - h.y) < (GADGET[id].range || 4))); input.tool = i; }
+    // the leader who asks: read, answer (often wrong when the player is slow), then lead him over the pit
+    const lure = g.lure, lured = lure && g.foes.find(f => f.boss && !f.gone); if (!lure?.open) reading = 0;
+    else if ((reading += dt) > 4.5 - skill * 2) { const left = lure.options.map((_, n) => n).filter(n => !(lure.out & (1 << n))), right = left.find(n => isRight(lure, n))!; g.sayTo(rng() < 0.4 + skill * 0.6 ? right : left[Math.floor(rng() * left.length)]!); }
     if (danger && seen.get(danger)) {
       const a = danger.shape === "ring" ? Math.atan2(danger.y - h.y, danger.x - h.x) : danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
       input.x = Math.cos(a); input.y = Math.sin(a); input.dodge = h.dodge <= 0 && h.dodges > 0 && danger.wait - danger.t < 0.2;
+    } else if (lure?.phase === "follow" && lured) {
+      const p = lure.pits[lure.item]!, away = Math.atan2(p.y - lured.y, p.x - lured.x), behind = Math.hypot(p.x - h.x, p.y - h.y) < 1.2 || Math.hypot(lured.x - h.x, lured.y - h.y) > Math.hypot(lured.x - p.x, lured.y - p.y) + 0.6, x = p.x + (behind ? Math.cos(away) * 1.7 : 0) - h.x, y = p.y + (behind ? Math.sin(away) * 1.7 : 0) - h.y, n = Math.hypot(x, y);
+      if (n > 0.2 && Math.hypot(lured.x - h.x, lured.y - h.y) < 6) { input.x = x / n; input.y = y / n; }
     } else if (awake) {
       const d = Math.hypot(foe.x - h.x, foe.y - h.y), a = Math.atan2(foe.y - h.y, foe.x - h.x), crowd = g.foes.filter(f => Math.hypot(f.x - h.x, f.y - h.y) < 3).length;
       const ready = [3, 2, 1, 0].find(i => g.canCast(i) && (i === 0 || crowd > 1 || foe.trait || foe.boss) && d < (g.kind.skills[i]!.range ?? 3) + 0.5);
