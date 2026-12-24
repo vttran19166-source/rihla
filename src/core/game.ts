@@ -20,7 +20,7 @@ import { gainXp, skillPower, skillWait } from "./hero";
 import { hunt, huntFor } from "./hunt";
 import { baseOfType, keepUp, makeItem, type Item, type LootLuck } from "./items";
 import { receive } from "./village";
-import { buildCamp, buildMap, flood, tileAt, walkable, type FoeSpot, type GameMap, type Spot, type Thing } from "./map";
+import { buildCamp, buildMap, flood, tileAt, unlock, walkable, type FoeSpot, type GameMap, type Lock, type Spot, type Thing } from "./map";
 import { callAllies } from "./calls";
 import { callFriend, gather, hurtAlly, stepAllies, useAbility, type AllyState } from "./allies";
 import { addUnit } from "./merge";
@@ -63,6 +63,10 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | /** So many javelins are stuck in a raider now. */ { k: "stuck"; foe: number; n: number } | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
 const TAU = Math.PI * 2;
+export const LOCKS: Record<Lock, { name: string; ar: string; found: string; shut: string }> = {
+  iron: { name: "Iron key", ar: "مِفْتَاح", found: "You found the iron key مِفْتَاح", shut: "The iron door is locked. Its key مِفْتَاح is somewhere on this side" },
+  gold: { name: "Gold key", ar: "مِفْتَاح", found: "You found the gold key مِفْتَاح of a treasure room", shut: "A treasure room! Look for the gold key مِفْتَاح" },
+};
 /** Everyone takes this much room between solid things, so every raider fits wherever the hero fits. */
 export const BODY = 0.28;
 export const angleGap = (a: number, b: number) => Math.abs(((a - b + Math.PI) % TAU + TAU) % TAU - Math.PI);
@@ -920,6 +924,7 @@ export class Game {
     this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "jar" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 0.75) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "jar" }); this.share(() => { if (this.rng() < 0.75) this.dropGold(t.x, t.y, 1.2); else if (this.rng() < 0.5) this.dropItem(t.x, t.y); if (this.rng() < BALANCE.herbJar) this.herbs(t.x, t.y, 1 + Math.floor(this.rng() * 3)); }); } });
     // road signs along the road show a word to everyone
     this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "sign" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 1.6) { t.used = true; this.signs++; this.emit({ k: "open", x: t.x, y: t.y, type: "sign" }); this.share(() => this.emit({ k: "sign", n: this.signs - 1 })); } });
+    this.each(({ hero: h }) => { for (const t of this.map.things) if (t.type === "key" && !t.used && Math.hypot(t.x - h.x, t.y - h.y) < 1) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "key" }); this.share(() => this.emit({ k: "say", text: LOCKS[t.lock!].found })); } });
     if (this.stage?.goal !== "waves" || this.goal.done) return;
     const { arena } = this.map;
     if (!this.wave && !this.standing().some(({ hero: h }) => Math.hypot(h.x - arena.x, h.y - arena.y) <= 4.5)) return;
@@ -934,10 +939,12 @@ export class Game {
       this.addFoe({ ...s, foe: who[i]!.id, pack: 1000 + this.wave, ...((this.wave >= 3 && i === chief) || (this.twist("named") && this.rng() < 0.14) ? { trait: pick(Object.keys(TRAITS) as Trait[], this.rng) } : {}) }, true).t = 0.6 + this.rng();
     }
   }
+  /** A key belongs to everyone on the map, and stays until its door is open. */
+  hasKey(lock: Lock) { const at = (type: Thing["type"]) => this.map.things.find(t => t.type === type && t.lock === lock); return !!at("key")?.used && !at("door")?.used; }
   /** The thing the hero can use now. */
   nearby(): Thing | null {
     let best: Thing | null = null, d = 1.5;
-    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const far = Math.hypot(t.x - this.hero.x, t.y - this.hero.y); if (far < d) { d = far; best = t; } }
+    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const far = Math.hypot(t.x - this.hero.x, t.y - this.hero.y); if (far < d) { d = far; best = t; } }
     return best;
   }
   use() {
@@ -947,6 +954,7 @@ export class Game {
     switch (t.type) {
       case "chest": if (this.players.filter(p => !p.away).length < 2) { this.openChest(t, 2, 1); break; } if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } this.askAll(t); break;
       case "keg": this.light(t); break;
+      case "door": if (!this.hasKey(t.lock!)) { this.emit({ k: "say", text: LOCKS[t.lock!].shut }); break; } t.used = true; unlock(this.map, t); for (const p of this.players) { p.flowWait = 0; if (p.order) p.order.wait = 0; } this.emit({ k: "open", x: t.x, y: t.y, type: "door" }); break;
       case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; const more = Math.max(0, SUPPLY.health.free + 1 - h.potions); h.potions += more; h.free[0]! += more; if (!h.belt[0]) { h.belt[0] = 1; h.free[1]!++; } this.emit({ k: "say", text: "Fresh water: health, stamina and flasks refilled" }); }); break;
       case "cage": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "cage" }); this.share(() => { this.join(); this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * 6); this.dropItem(t.x, t.y, { least: 1 }); }); this.progress(); break;
       case "wordchest": {

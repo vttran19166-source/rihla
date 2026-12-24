@@ -88,6 +88,24 @@ export const drawWell = (used: boolean) => world(130, 150, 20, g => {
   mark(g, "M-38 -14 L-38 -96 M38 -14 L38 -96", INK, 15); mark(g, "M-38 -14 L-38 -96 M38 -14 L38 -96", "#8f5f3a", 7); shape(g, "M-58 -92 L0 -132 L58 -92 Q0 -80 -58 -92 Z", "#d2622d", 9); mark(g, "M-20 -98 L-6 -118 M14 -97 L8 -118", "#9c4119", 4);
   shape(g, "M-48 -26 L-46 2 Q0 24 46 2 L48 -26 Z", "#cdbb9d", 9); mark(g, "M-44 -10 Q0 10 44 -10 M-16 2 L-16 13 M18 3 L18 13", "#988666", 4); g.beginPath(); g.ellipse(0, -27, 47, 17, 0, 0, 7); g.fillStyle = "#e6d8bd"; g.strokeStyle = INK; g.lineWidth = 5; g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -26, 34, 11, 0, 0, 7); g.fillStyle = used ? "#6e5a44" : "#46b8d6"; g.fill(); g.stroke(); if (!used) mark(g, "M-18 -28 Q-6 -33 6 -30", "#d6f6ff", 4);
 });
+/** A key that stands upright on a cloth, so it can be seen from far. */
+export const drawKey = (gold: boolean) => world(90, 96, 16, g => {
+  const c = gold ? "#ffcf3f" : "#b9c6cf", d = gold ? "#c98a1c" : "#7a8894"; g.beginPath(); g.ellipse(0, 0, 36, 13, 0, 0, 7); g.fillStyle = "rgba(255,226,130,.5)"; g.fill();
+  const ring = (w: number, color: string) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.arc(0, -66, 14, 0, 7); g.stroke(); };
+  ring(18, INK); mark(g, "M0 -52 L0 -6 M0 -10 L16 -10 M0 -24 L13 -24", INK, 17); ring(9, c); mark(g, "M0 -52 L0 -6 M0 -10 L16 -10 M0 -24 L13 -24", c, 8); mark(g, "M3 -50 L3 -8", d, 3); mark(g, "M-9 -73 Q-5 -79 3 -79", "rgba(255,255,255,.8)", 3.5);
+});
+/** A door between two stone posts across a corridor. wide: tiles that it closes. alongX: the way through runs along x. */
+export const drawDoor = (gold: boolean, alongX: boolean, wide: number, open: boolean) => world(wide * 52 + 130, wide * 26 + 150, wide * 26 + 46, g => {
+  const half = wide / 2, H = 84, c = gold ? "#ffcf3f" : "#8d99a5", at = (s: number, d: number, up: number) => (alongX ? P(d, s, up) : P(s, d, up)), post = (s: number) => { block(g, 0.2, 0.2, H + 16, "#b9a88c", "#8c7b63", "#dccdb0", 0, alongX ? 0 : s, alongX ? s : 0); block(g, 0.26, 0.26, 10, "#cbbb9e", "#9d8b70", "#eadcc0", H + 16, alongX ? 0 : s, alongX ? s : 0); };
+  const leaf = (p: (k: number, up: number) => string, planks: number) => {
+    const line = (k1: number, u1: number, k2: number, u2: number) => `M${p(k1, u1)} L${p(k2, u2)}`; shape(g, `M${p(0, 0)} L${p(1, 0)} L${p(1, H)} L${p(0, H)} Z`, gold ? "#9a5a2a" : "#7d5233", 8);
+    for (let i = 1; i < planks; i++) mark(g, line(i / planks, 2, i / planks, H - 2), "rgba(42,20,12,.5)", 3); for (const u of [18, H - 20]) { mark(g, line(0, u, 1, u), INK, 12); mark(g, line(0, u, 1, u), c, 7); }
+  };
+  post(-half - 0.05);
+  if (open) leaf((k, up) => at(-half + 0.1, -k * 1.1, up), 3);
+  else { leaf((k, up) => at(-half + k * wide, 0, up), wide * 3); const [x, y] = at(0, 0, H * 0.48).split(" ").map(Number) as [number, number]; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fill(); shape(g, `M${x} ${y - 8} a5 5 0 0 1 3 9 l2 8 l-10 0 l2 -8 a5 5 0 0 1 3 -9 Z`, INK, 0); }
+  post(half + 0.05);
+});
 /** A wooden road sign with a letter on it. */
 export const drawSign = (used: boolean) => world(130, 140, 14, g => {
   shape(g, "M-7 6 L-7 -104 L7 -104 L7 6 Q0 10 -7 6 Z", "#8f5f3a", 7); shape(g, "M-50 -98 L34 -98 L56 -70 L34 -42 L-50 -42 Z", used ? "#b98c5a" : "#d99b52", 9); mark(g, "M-40 -88 L30 -88 M-40 -52 L30 -52", used ? "#97703f" : "#b37c3d", 4);

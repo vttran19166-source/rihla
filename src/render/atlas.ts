@@ -5,11 +5,11 @@ import { sx, sy, TX, TY } from "./iso";
 /** The map of the area: the small one in the corner and the large one in its own window. */
 export interface View { w: number; h: number; /** Size of the land compared with the world on the screen. */ k: number; /** The middle of the picture, in pixels of the world. */ x: number; y: number }
 /** What a mark on the map means. */
-export type Sign = "you" | "friend" | "goal" | "gate" | "open" | "chest" | "wordchest" | "well" | "cage" | "sign" | "keg" | "raider" | "leader" | "sack" | "place";
+export type Sign = "you" | "friend" | "goal" | "gate" | "open" | "chest" | "wordchest" | "well" | "cage" | "sign" | "keg" | "door" | "key" | "raider" | "leader" | "sack" | "place";
 export const SIGNS: Record<Sign, { name: string; color: string }> = {
   you: { name: "You", color: "#ffffff" }, friend: { name: "Friend", color: "#8ff08a" }, goal: { name: "This way", color: "#ffe14a" }, gate: { name: "Gate, closed", color: "#b9a184" }, open: { name: "Gate, open", color: "#ffe14a" },
   leader: { name: "Leader or captain", color: "#ff2f2f" }, raider: { name: "Raider", color: "#e8553f" }, sack: { name: "Runs away with loot", color: "#ffe14a" }, cage: { name: "Captured traveler", color: "#ffffff" },
-  chest: { name: "Chest", color: "#ff9d2e" }, wordchest: { name: "Word chest", color: "#2fc0b6" }, well: { name: "Well", color: "#5fc9ef" }, sign: { name: "Road sign", color: "#c9a6ff" }, keg: { name: "Keg", color: "#8a4a26" }, place: { name: "Place", color: "#f08a24" },
+  chest: { name: "Chest", color: "#ff9d2e" }, wordchest: { name: "Word chest", color: "#2fc0b6" }, well: { name: "Well", color: "#5fc9ef" }, sign: { name: "Road sign", color: "#c9a6ff" }, keg: { name: "Keg", color: "#8a4a26" }, door: { name: "Locked door", color: "#7d5233" }, key: { name: "Key", color: "#ffcf3f" }, place: { name: "Place", color: "#f08a24" },
 };
 export const PLACES = { smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", farm: "Field", wood: "Workshop", school: "School", stable: "Stable" };
 const placeOf = (type: string) => (PLACES as Partial<Record<string, string>>)[type];
@@ -25,10 +25,12 @@ export function fit(m: GameMap, seen: Uint8Array, w: number, h: number, edge: nu
   return { w, h, k: Math.min(most, (w - edge * 2) / ((r - l) * TX), (h - edge * 2) / ((b - t) * TY)), x: ((l + r) / 2) * TX, y: ((t + b) / 2) * TY };
 }
 const near = <T extends Spot>(list: T[], at: Spot) => [...list].sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
-/** Where the hero has to go now. */
-export function aimOf(g: Game): Spot | undefined {
-  const m = g.map, h = g.hero; if (!g.stage) return undefined; if (g.goal.done) return m.exit;
-  const goal = g.stage.goal; return goal === "rescue" ? near(m.things.filter(t => t.type === "cage" && !t.used), h) : goal === "hunt" ? near(g.foes.filter(f => f.captain), h) : goal === "road" ? near(g.foes, h) ?? m.exit : m.arena;
+/** Where the hero has to go now, but only to a place that was already seen: the way there has to be found. The first map shows it from the start. */
+export function aimOf(g: Game, seen: Uint8Array): Spot | undefined {
+  const m = g.map, h = g.hero; if (!g.stage) return undefined; const known = (p: Spot) => !g.stage!.index || !!seen[Math.floor(p.y) * m.width + Math.floor(p.x)], one = (p: Spot) => (known(p) ? p : undefined);
+  const goal = g.stage.goal, found = g.goal.done ? one(m.exit) : goal === "rescue" ? near(m.things.filter(t => t.type === "cage" && !t.used && known(t)), h) : goal === "hunt" ? near(g.foes.filter(f => f.captain && known(f)), h) : goal === "road" ? near(g.foes.filter(known), h) : one(m.arena);
+  // with a key in the hand, the door it belongs to
+  return found ?? near(m.things.filter(t => t.type === "door" && !t.used && known(t) && g.hasKey(t.lock!)), h);
 }
 /** Draws the land that was seen with everything on it, and returns the kinds of marks that are in the picture.
  *  size: how large marks are. large: the whole land, a square gate, names of the places in the camp, and the pointer next to the hero instead of at the edge. */
@@ -58,7 +60,7 @@ export function drawMap(c: CanvasRenderingContext2D, g: Game, seen: Uint8Array, 
       const hits = (y: number) => full.filter(b => b.p !== t && Math.abs(b.x - x) < b.w + w && Math.abs(b.y - y) < b.h + h).length, y = hits(py - off) <= hits(py + off) ? py - off : py + off; full.push({ p: null, x, y, w, h }); c.strokeText(name, x, y); c.fillText(name, x, y);
     }
   }
-  const goal = aimOf(g);
+  const goal = aimOf(g, seen);
   if (goal && Math.hypot(goal.x - h.x, goal.y - h.y) > 7) {
     const [hx, hy] = at(h), a = Math.atan2(sy(goal.x, goal.y) - sy(h.x, h.y), sx(goal.x, goal.y) - sx(h.x, h.y)), e = large ? 26 * size : Math.min((v.w / 2 - 18) / Math.abs(Math.cos(a) || 1e-6), (v.h / 2 - 18) / Math.abs(Math.sin(a) || 1e-6)); on.add("goal");
     c.save(); c.translate(hx + Math.cos(a) * e, hy + Math.sin(a) * e); c.rotate(a); c.scale(size, size); c.fillStyle = SIGNS.goal.color; c.strokeStyle = INK; c.lineWidth = 5; c.lineJoin = "round"; c.beginPath(); c.moveTo(14, 0); c.lineTo(-10, -11); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill(); c.restore();

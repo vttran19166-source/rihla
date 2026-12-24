@@ -4,8 +4,8 @@ export type Layout = "road" | "ring" | "cross" | "arena" | "maze";
 /** What lies around the land: a drop, water, high walls or a dense wood. */
 export type Around = "cliff" | "water" | "walls" | "trees";
 export type RoomKind = "blob" | "court" | "hall" | "octagon" | "cross" | "quad";
-/** What stands in a room: see setPiece() in core/map.ts. */
-export type SetPiece = "ruin" | "grove" | "garden" | "camp" | "village" | "fields" | "market" | "quarry" | "towers" | "fountain" | "reeds";
+/** What stands in a room: see setPiece() in core/map.ts. vault and store belong to treasure rooms and store rooms. */
+export type SetPiece = "ruin" | "grove" | "garden" | "camp" | "village" | "fields" | "market" | "quarry" | "towers" | "fountain" | "reeds" | "vault" | "store";
 export type Weather = "leaves" | "sand" | "rain" | "mist" | "dust" | "embers";
 /** The character of one map: the same region never looks the same twice. */
 export interface Mood { around: Around; rooms: RoomKind[]; sets: SetPiece[]; /** Part of the ways that are bridges. */ bridges?: number; weather?: Weather; /** Light of the hour, laid over everything. */ light?: string; colors?: Partial<Theme> }
@@ -71,7 +71,7 @@ export const ACTS: Act[] = [
 export const needLevel = (s: Stage, tier: number) => (s.index < 1 && !tier ? 1 : s.level + (landOf(s.act, tier).need ?? NEED[s.map]!) + [0, 30, 60][tier]!);
 const NEED = [1, 1, 1, 2, 2, 3];
 /** The plans above count the main places; so many times more rooms are built. */
-const LENGTH = 1.75;
+const LENGTH = 2.7;
 export interface Stage { id: string; index: number; act: number; map: number; level: number; name: string; goal: Goal; layout: Layout; /** How many rooms. */ size: number; ar: string; mood: Mood; foes: string[] }
 export const STAGES: Stage[] = ACTS.flatMap((a, act) => a.maps.map((m, map) => ({ name: m.name, ar: m.ar, goal: m.goal, layout: m.layout, size: Math.round(m.size * LENGTH), mood: m, foes: m.foes, id: `${a.id}-${map + 1}`, index: act * 6 + map, act, map, level: act * 6 + map + 1 })));
 export const GOAL_ARABIC: Record<Goal, string> = { road: "اُطْرُدِ اللُّصُوص", rescue: "أَنْقِذِ الْمُسَافِرِينَ", hunt: "اِهْزِمِ الْقَادَة", waves: "اُصْمُدْ", boss: "اِهْزِمِ الزَّعِيم" };
