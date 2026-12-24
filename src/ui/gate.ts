@@ -57,19 +57,34 @@ function showCode(frame: Frame, screen: HTMLElement, code: string): Promise<void
 }
 function choose(frame: Frame, screen: HTMLElement, ask: { from: "cache" | "loose"; here: Profile; cloud: Profile }): Promise<void> {
   frame(`<h2>Two journeys</h2><p>${ask.from === "loose" ? "This device has a journey from before you had this account." : "You played on another device, and this one has progress that was not sent."} Which one do you want to go on with?</p>
-    <div class="stack"><button data-pick="cloud"><b>From your account</b><span>${say(ask.cloud)}</span></button><button data-pick="here"><b>From this device</b><span>${say(ask.here)}</span></button></div><p class="small">${ask.from === "loose" ? "Take the one of this device, and it replaces the one in your account. Take the one of your account, and the other stays on this device." : "The other one is deleted."}</p>`);
+    <div class="stack"><button data-pick="cloud"><b>From your account</b><span>${say(ask.cloud)}</span></button><button data-pick="here"><b>From this device</b><span>${say(ask.here)}</span></button></div><p class="small">${ask.from === "loose" ? "Take the one of this device, and it replaces the one in your account. Take the one of your account, and the other stays on this device." : "The other one is replaced. For 29 days you can bring it back under Account in the menu."}</p>`);
   return new Promise(r => screen.querySelectorAll<HTMLElement>("[data-pick]").forEach(b => (b.onclick = () => { play("click"); account.choose(b.dataset.pick === "here"); r(); })));
 }
 
 /** The window behind "Account" in the menu. */
 export function accountWindow(screen: HTMLElement, close: () => void) {
-  screen.innerHTML = `<section class="modal gate"><h2>${esc(account.name)}</h2><p>Your journey is kept in your account. Sign in with the same name on another device to go on there.</p><p class="fault" role="alert"></p><div class="stack"><button class="main" id="aclose">Back</button><button id="aout">Sign out</button><button class="danger" id="adel">Delete account</button></div></section>`;
+  screen.innerHTML = `<section class="modal gate"><h2>${esc(account.name)}</h2><p>Your journey is kept in your account. Sign in with the same name on another device to go on there.</p><p class="fault" role="alert"></p><div class="stack"><button class="main" id="aclose">Back</button><button id="aback2">Go back to an earlier journey</button><button id="aout">Sign out</button><button class="danger" id="adel">Delete account</button></div></section>`;
   const wrong = (text: string) => { $(".fault", screen).textContent = text; }; $("#aclose", screen).onclick = close; $("#aclose", screen).focus();
   $("#aout", screen).onclick = async e => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; if (await account.leave()) location.reload(); else { b.disabled = false; wrong(WHY.net); } };
+  $("#aback2", screen).onclick = () => rewindWindow(screen, () => accountWindow(screen, close));
   $("#adel", screen).onclick = () => {
     screen.innerHTML = `<section class="modal gate"><h2>Delete account</h2><p>Your account and your whole journey are deleted for good.</p><form novalidate><input hidden autocomplete="username" value="${esc(account.name)}">${secret("Your password", false)}<p class="fault" role="alert"></p><div class="stack"><button class="danger">Delete everything</button><button type="button" id="aback">Back</button></div></form></section>`;
     wireShow(screen); $("#aback", screen).onclick = () => accountWindow(screen, close); const b = $<HTMLButtonElement>("form .danger", screen);
     $<HTMLFormElement>("form", screen).onsubmit = async e => { e.preventDefault(); if (b.disabled) return; b.disabled = true; const a = await account.remove($<HTMLInputElement>("#apass", screen).value); if (a.ok) { location.reload(); return; } b.disabled = false; $(".fault", screen).textContent = a.why === "wrong" ? "The password is not right." : WHY[a.why]; };
+  };
+}
+/** For a journey that got lost: the whole account goes back to a time. The player sees what was there, and can still return. */
+function rewindWindow(screen: HTMLElement, back: () => void, at = Date.now() - 3_600_000) {
+  const local = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16), now = Date.now();
+  screen.innerHTML = `<section class="modal gate"><h2>An earlier journey</h2><p>Choose a time just before your journey got lost, up to 29 days ago. Close the game on your other devices first.</p><form novalidate><input hidden autocomplete="username" value="${esc(account.name)}">${field("atime", "Day and time", `type="datetime-local" value="${local(at)}" max="${local(now)}" required`)}${secret("Your password", false)}<p class="fault" role="alert"></p><div class="stack"><button class="main">Look at that time</button><button type="button" id="aback">Back</button></div></form></section>`;
+  wireShow(screen); $("#aback", screen).onclick = back; const b = $<HTMLButtonElement>("form .main", screen), wrong = (t: string) => { b.disabled = false; $(".fault", screen).textContent = t; };
+  $<HTMLFormElement>("form", screen).onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return; const to = new Date($<HTMLInputElement>("#atime", screen).value).getTime(), password = $<HTMLInputElement>("#apass", screen).value; if (!(to < Date.now())) return wrong("Choose a time that has passed.");
+    b.disabled = true; $(".fault", screen).textContent = ""; const a = await account.rewind(to, password);
+    if (!a.ok && a.undo === undefined) return wrong(a.why === "wrong" ? "The password is not right." : a.why === "bad" ? "Your account cannot go back to that time. Choose a later one." : WHY[a.why]);
+    screen.innerHTML = `<section class="modal gate"><h2>Your account at that time</h2><p>${a.ok ? say(a.save) : "It went back, but this device could not sign in. Load the game and sign in with the password you had then."}</p><p class="fault" role="alert"></p><div class="stack"><button class="main" id="akeep">Go on with this one</button>${a.ok ? `<button id="aundo">No, look at another time</button>` : ""}</div></section>`;
+    $("#akeep", screen).onclick = () => location.reload(); if (!a.ok) return;
+    $("#aundo", screen).onclick = async e => { const u = e.currentTarget as HTMLButtonElement; u.disabled = true; const x = await account.rewind(a.undo, password); if (x.ok) rewindWindow(screen, () => location.reload(), to); else if (x.undo) location.reload(); else { u.disabled = false; $(".fault", screen).textContent = WHY[x.why]; } };
   };
 }
 /** Covers the whole game when it cannot go on. */
