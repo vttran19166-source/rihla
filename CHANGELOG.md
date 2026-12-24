@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0
+Your finds and your heroes at a glance.
+- **The bag shows your items first.** On a phone about 25 of them are on the first screen; before, there were none until you scrolled. Your hero and what you wear are a strip above them. Tap the number of your power for your strengths and sets.
+- **Phones held sideways:** the list stays on the left, and what you tap opens on the right. That goes for the bag, the smithy, the trader, the companions and the gadgets. Before, it covered the list.
+- **Choosing your first hero:** all five are on one screen, also on small phones. Tap one to see its strengths, then start.
+
 ## 0.31.0
 Winning feels like winning, and good finds are easy to use.
 - **The end of a map is a small moment.** Your XP fills the bar, level by level, and then your finds appear one after the other, the rarest last. One tap shows everything at once, and the buttons work from the start. Before, the XP was not shown at all.

@@ -13,7 +13,7 @@ import { applyText, dayNow, recall, remember } from "../platform/device";
 import { BALANCE, COMEBACK } from "../content/balance";
 import { BOSSES } from "../content/foes";
 import { ACTS, GOAL_TEXT, STAGES } from "../content/acts";
-import { HEROES, type HeroId } from "../content/heroes";
+import { heroById, HEROES, type HeroId } from "../content/heroes";
 import { RARITIES } from "../content/items";
 import { Game, noInput, type GameEvent, type Word } from "../core/game";
 import { nameOf, oddsOf, type Item } from "../core/items";
@@ -105,10 +105,17 @@ export class App {
   private askWalk() { return new Promise<void>(done => { this.modal = true; this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="modal walkask"><h2>How do you want to walk?</h2><p>You can change this at any time in the menu.</p>${walkCards()}</div></section>`; this.screen.querySelectorAll<HTMLElement>("[data-walk]").forEach(b => (b.onclick = () => { this.profile.controls = b.dataset.walk as "click"; this.profile.asked = true; store(this.profile); this.applySettings(); this.screen.innerHTML = ""; this.modal = false; done(); })); }); }
   /** How much Arabic the player knows. The scenes of the story start there and get harder on the way. */
   private askArabic() { return new Promise<void>(done => { this.modal = true; this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="modal walkask"><h2>How much Arabic do you know?</h2><p>The people in the story speak Arabic and ask you about it. It gets harder on the way. You can change this at any time in the Story window.</p>${arabicCards()}</div></section>`; this.screen.querySelectorAll<HTMLElement>("[data-arabic]").forEach(b => (b.onclick = () => { play("click"); this.profile.arabic = Number(b.dataset.arabic); store(this.profile); this.screen.innerHTML = ""; this.modal = false; done(); })); }); }
+  /** The choice of the first hero: all five at once, and more about the one that was tapped. */
   private title() {
     this.modal = true;
-    this.screen.innerHTML = `<section class="title" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="heroes">${HEROES.map(h => `<button data-hero="${h.id}">${heroView(dressed(newHero(h.id)), 130, 136)}<b>${h.name}</b><span>${h.about}</span><span class="gauges">${STRENGTHS.map(s => { const n = Math.round(strengthsOf(h.id)[s.id] * 100); return `<span>${s.name}<i role="img" aria-label="${n} of 100"><u style="width:${n}%"></u></i></span>`; }).join("")}</span></button>`).join("")}</div></section>`;
-    this.screen.querySelectorAll<HTMLElement>("[data-hero]").forEach(b => (b.onclick = () => { this.profile.hero = b.dataset.hero as HeroId; store(this.profile); if (this.pending) void this.enter(null).then(() => this.accept()); else void this.enter(0); }));
+    const show = (id: HeroId) => {
+      const k = heroById(id), good = strengthsOf(id);
+      this.screen.innerHTML = `<section class="title choose" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><p class="sub">The raiders of the Great Garden have cut the caravan road. Choose who will open it again.</p><div class="five">${HEROES.map(h => `<button data-pick="${h.id}" ${h.id === id ? 'aria-current="true"' : ""}>${heroView(dressed(newHero(h.id)), 96, 100)}<b>${h.name}</b></button>`).join("")}</div>
+        <div class="about"><p>${k.about}</p><div class="gauges">${STRENGTHS.map(s => { const n = Math.round(good[s.id] * 100); return `<span>${s.name}<i role="img" aria-label="${n} of 100"><u style="width:${n}%"></u></i></span>`; }).join("")}</div><button class="main" data-hero="${id}">Play as ${k.name}</button></div></section>`;
+      this.screen.querySelectorAll<HTMLElement>("[data-pick]").forEach(b => (b.onclick = () => { const top = $(".title", this.screen).scrollTop; play("click"); show(b.dataset.pick as HeroId); $(".title", this.screen).scrollTop = top; $(`[data-pick="${b.dataset.pick}"]`, this.screen).focus({ preventScroll: true }); }));
+      $("[data-hero]", this.screen).onclick = () => { this.profile.hero = id; store(this.profile); if (this.pending) void this.enter(null).then(() => this.accept()); else void this.enter(0); };
+    };
+    show(HEROES[0]!.id);
   }
   /** The words of this map, and how slow time goes after a great find. */
   private lesson: Word[] = []; private slow = 0;
