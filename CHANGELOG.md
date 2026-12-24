@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+- **Sea of Dunes and Red Canyon are harder.** Raiders there have 40% (Dunes) and 55% (Canyon) more health and hit about half as hard again. Traps, kegs and the weather hit harder too. The two leaders stay as they were.
+- **You have to grow before you go on.** Every map of these two regions asks for a hero three levels above the map, and raiders there give about a third of the experience they gave. Expect to play an older map once or twice before almost every new one. Maps you have already beaten stay open.
+- Hard and Master stay as they were.
+
 ## 0.14.0
 - **The journey has a story now.** A short scene plays before each of the 30 maps, one before the first journey, and one after each of the five leaders: 36 scenes about five keys and the gate of the Great Garden. Your own hero is in them, with the equipment you wear.
 - **The scenes are in easy Arabic.** Short sentences with vowel marks, and the pronunciation and English below. The "EN" button hides both when you want to read alone, and the device says each line aloud when it has an Arabic voice.

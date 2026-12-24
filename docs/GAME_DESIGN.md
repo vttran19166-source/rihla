@@ -194,7 +194,9 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Dangers.** From the second map on, plates with spikes and (from the third region) steam vents lie on the way. They go off by the clock, one after the other, and show red first, so there is always a gap to walk through. In one to three rooms raiders hide and jump out when someone comes in; they wait a moment before they strike.
 
-**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+**Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses the map needs the level; for a friend who is too low the map does not count as beaten.
+
+**Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and often a gadget; otherwise it is gone.
 
