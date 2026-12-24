@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.30.0
+- **Fifteen weapons have a big moment.** Fight the way the weapon wants and a ring fills around your feet; then one attack does far more than usual. Twin swords cut everything twice, the battle axe spins around you, the quarry pick breaks a cracked raider open, the mace catches a hit and strikes back, knives nail a raider to the ground. Each has its own Arabic word. An item says what fills it.
+- **Five weapons are hard to get now, one for each class:** Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. They no longer lie around on their maps. Beat one of their maps with the right class for a small chance, which grows every time and with challenge stars. The travel window shows it.
+- **They are worth it:** always Epic or better, with some of the strongest big moments, and they grow with you, so they never get too old. Those you have already stay yours, and grow too.
+- **The ring blade is held in the hand up close** and cuts all around you, instead of using the same daggers as the others.
+- The thrusting sword keeps to one raider when it stabs through several, so its passive also works in a crowd. The double blade hits a little harder.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.29.0
+- **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
+- **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
+- **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
+- **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
+- Raiders that were stopped by a rock beside their way now walk on.
+- Players in a party need the same version; the page updates by itself.
+
+## 0.28.1
+- **Speaking on a computer: the game says what is wrong.** Brave cannot understand Arabic speech, even when the microphone is allowed. The game now says so once and lets you choose the answers, instead of blaming the microphone. In Chrome you can speak.
+- When speaking stops working, you see why: the microphone is not allowed, none was found, or the browser cannot understand speech now.
+- **Time to allow the microphone.** The six seconds to speak now begin after you answered the question of the browser.
+
+## 0.28.0
+Arabic taught the way strong research says it stays best.
+- **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.
+- **Old words before new ones.** When many words are waiting for you, a map teaches fewer new ones and asks more of the old ones. There are not more questions. Before, the words that waited could pile up into the hundreds.
+- **A new word is asked twice** at the gate and in the school: first what it means, and at the end you choose the Arabic yourself.
+- **Vowel marks leave one word at a time.** Near the end of the story only words you know well lose them, no longer all at once.
+- **More than one voice.** If your device has several Arabic voices, they take turns.
+- Word chests also ask the words of the story.
+
+## 0.27.1
+- **A page that finds a journey on a device:** `/find.html` shows the copies this browser still has, without starting the game, and can put one back into your account.
+- Going back to an earlier journey says why when Cloudflare refuses it.
+
+## 0.27.0
+- **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
+- **The goal steps back.** Some seconds after it changes it becomes one line, and it is gone while a leader fights you.
+- **One message at a time.** The most important one goes first, and none covers another any more. On phones small lines about finds wait for the large ones, and longer texts stay longer.
+- **Your health at your feet.** Below half, a bar shows below your hero, where you are looking anyway. The Danger sign comes once and then makes room.
+- **Larger text.** Nothing is below 14 px any more, and the menu has three text sizes: normal, large and largest. The choice belongs to the device.
+
 ## 0.26.1
 - **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
 - **Go back to an earlier journey.** Under Account in the menu you can look at your account at a time up to 29 days ago, and keep that or return.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ARABIC, STEP_FROM, STEPS } from "../src/content/arabic";
 import { picture } from "../src/content/pictures";
 import { SCENES, sceneById } from "../src/content/story";
-import { againWords, askLines, askWord, helpOf, KEYS, keysFor, quietWords, sameLetter, stepOf, tilesOf, timesSaid, wordsIn } from "../src/core/lines";
+import { fewerMarks, againWords, askLines, askWord, helpOf, KEYS, keysFor, quietWords, sameLetter, stepOf, tilesOf, timesSaid, wordsIn } from "../src/core/lines";
 import { newProfile, readProfile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { answered, dueWords, lettersOf, meet, questionFor, STORY_WORDS, WORDS } from "../src/core/words";
@@ -46,4 +46,7 @@ describe("the Arabic of the story", () => {
     const p = knowing(2), w = STORY_WORDS[0]!; answered(p, w, true); const q = readProfile(JSON.parse(JSON.stringify(p))); expect(q.arabic).toBe(2); expect(q.review[w.ar]).toEqual(p.review[w.ar]); const old = JSON.parse(JSON.stringify(p)); delete old.arabic; expect(readProfile(old).arabic).toBeNull(); expect(readProfile({ arabic: 99 }).arabic).toBe(3); expect(readProfile({ arabic: "x" }).arabic).toBeNull();
   });
   it("who knows more is asked harder everywhere, also words of the story", () => { const w = WORDS[0]!; expect(questionFor(knowing(null), w, seeded(1)).ask).toBe("mean"); expect(questionFor(knowing(1), w, seeded(1)).ask).toBe("write"); for (const x of STORY_WORDS) { const q = questionFor(knowing(0), x, seeded(2)); expect(new Set(q.options.map(o => o.en)).size).toBe(4); expect(q.options).toContain(x); } });
+  it("at the end only words that are known well lose their vowel marks, and all of them for who speaks Arabic", () => {
+    const ar = "أَيْنَ الْمِفْتَاح؟", p = knowing(0), key = WORDS.find(w => w.en === "key")!; expect(fewerMarks(p, ar)).toBe(ar); p.words[key.ar] = 2; expect(fewerMarks(p, ar)).toBe(ar); p.words[key.ar] = 3; expect(fewerMarks(p, ar)).toBe("أَيْنَ المفتاح؟"); expect(fewerMarks(knowing(3), ar)).toBe("أين المفتاح؟");
+  });
 });

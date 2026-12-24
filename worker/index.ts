@@ -84,7 +84,7 @@ async function accounts(path: string, request: Request, env: Env, url: URL): Pro
   const name = typeof b?.name === "string" ? b.name : "", password = typeof b?.password === "string" ? b.password : "", code = typeof b?.code === "string" ? b.code : "", id = accountId(name);
   if (path === "remove") { if (!v) return fault("out"); const x = await v.account.remove(v.token, password); return x === "gone" ? json({}, 200, cookie(url, "", 0)) : fault(x); }
   if (path === "rewind") {
-    if (!v) return fault("out"); const to = b?.to; if (typeof to !== "number" && typeof to !== "string") return fault("bad"); const x = await v.account.rewind(v.token, password, to); if (typeof x === "string") return fault(x);
+    if (!v) return fault("out"); const to = b?.to; if (typeof to !== "number" && typeof to !== "string") return fault("bad"); const x = await v.account.rewind(v.token, password, to); if (typeof x === "string") return fault(x); if ("refused" in x) return json({ why: "bad", refused: x.refused }, 400);
     // stopping the object always throws here; the next request finds the old state
     try { await v.account.restart(); } catch { /* as meant */ } return json(x);
   }

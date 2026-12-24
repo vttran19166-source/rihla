@@ -39,13 +39,15 @@ export class Player {
   /** For the weapons in arms.ts. When the last attack was, how many hits landed, and attacks that are still stronger after a skill. */ lastSwing = -9; landed = 0; ready = 0;
   /** Thrusting sword: the raider that is hit again and again. Great bow: arrows from the same place. Stone fists: the last attack that made the skills ready sooner. Standard: how much harder this player hits, and how long. */
   spot = 0; spotHits = 0; stance = 0; stanceAt: Spot = { x: 0, y: 0 }; warmed = 0; cheer = 0; cheerTime = 0;
+  /** The big moment (moments.ts): how full it is, and seconds until that is lost; the raider the thrusting sword is at; the last attack that filled it; when the last one was; the next shot carries it; seconds of the twin swords and the axe. plain: without it, for measuring. */
+  load = 0; loadLeft = 0; needled = 0; filled = -1; lastBig = -9; loaded = false; frenzy = 0; whirl = 0; whirlWait = 0; plain = false;
   /** Running boots: when each raider was run over. Bush: where the hero was last seen. */ trod = new Map<number, number>(); lost: Spot = { x: 0, y: 0 };
   blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
-  takeArm() { this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };
+  takeArm() { const old = this.arm as WeaponType | undefined; this.save = heroOf(this.profile); this.kind = heroById(this.save.id); const w = (this.arm = armOf(this.save)); this.edge = EDGES[this.save.worn.weapon ? styleOf(this.save.worn.weapon) : 0]!; const look = { name: w.name, color: this.edge.color };
     const chain = (first: Partial<Skill>, more: Partial<Skill>[], name: string): Skill[] => [{}, ...more].map(m => ({ ...this.kind.basic, ...first, ...m, ...look, name }));
-    this.steps = chain(w.basic, w.chain, w.name); this.nearSteps = w.near ? chain(w.near, w.nearChain ?? [], w.near.name ?? w.name) : []; this.basic = this.steps[0]!; this.near = this.nearSteps[0] ?? null; this.step = 0; this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
+    this.steps = chain(w.basic, w.chain, w.name); this.nearSteps = w.near ? chain(w.near, w.nearChain ?? [], w.near.name ?? w.name) : []; this.basic = this.steps[0]!; this.near = this.nearSteps[0] ?? null; this.step = 0; if (w !== old) { this.load = 0; this.frenzy = this.whirl = 0; this.loaded = false; } this.armPower = passiveValue(w, this.save.worn.weapon?.rarity ?? 0); }
   /** How many dodges this hero has, and how many more health potions it can carry. */
   get charges() { return BALANCE.dodgeCharges + (this.sheet.powers.has("u-goat") ? 1 : 0); }
   get more() { return this.sheet.powers.has("saddle") ? 2 : 0; }

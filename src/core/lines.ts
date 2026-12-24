@@ -10,6 +10,10 @@ import { isDue, knows, lettersOf, met, STORY_WORDS, WORDS } from "./words";
 /** The Arabic of the story: how much help a scene gives, what it asks, and which words it brings back. */
 
 export const withoutMarks = (s: string) => s.replace(/\p{M}/gu, "");
+/** From so many right answers on a word can be read without its vowel marks. */
+export const MARKS_OFF = 3;
+/** A line on the last step: only words that the player knows well lose their vowel marks. Whoever speaks Arabic reads without any. */
+export const fewerMarks = (p: Profile, ar: string) => (p.arabic === 3 ? withoutMarks(ar) : ar.split(" ").map((t, i) => { const f = find(t, i); return f && knows(p, f.word) >= MARKS_OFF ? withoutMarks(t) : t; }).join(" "));
 /** How far this scene is on the way from English to Arabic, as a place in STEPS. */
 export function stepOf(p: Profile, s: StoryScene): number {
   const map = STAGES.findIndex(x => x.id === s.map), road = STEP_FROM.filter(n => map >= n).length - 1;

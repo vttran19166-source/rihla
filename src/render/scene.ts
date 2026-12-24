@@ -1,4 +1,5 @@
 import { plotById } from "../content/village";
+import { textSize } from "../platform/device";
 import { lives, villageProps, waits } from "../core/village";
 import { PEOPLE, type PersonId } from "../content/talks";
 import { wantsTalk } from "../core/talks";
@@ -40,21 +41,21 @@ export const TALL = 92;
 const SUN = { x: 0.6, y: 0.27 }, LEAN = Math.atan2(-SUN.x, SUN.y), LONG = Math.hypot(SUN.x, SUN.y);
 /** Every sign that the labels need. */
 const SIGNS = " !\"'()*+,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz·";
-interface Figure { sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 /** On a phone the world is shown smaller, so the letters in it are made larger again. */
 let letters = 1;
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
 const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * letters * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
 /** Colours of the bits that fly off when something breaks. */
-export const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
+export const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_3b: "#e8433f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
 const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"], juice: ["#f08a2e", "#ffd98a"], fruit: ["#e8412e", "#ffd0a8"], sprout: ["#e8412e", "#ffd0a8"], kettle: ["#7fbf5a", "#e2f5c0"], flag: ["#c8372f", "#ffb0a0"], catapult: ["#3f7f86", "#c4e6e6"], bees: ["#e0a21e", "#fff0b0"] };
 /** Juice of the leaders and of the beet, by region: melon, orange, beet. */
 const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a"], ["#9a2756", "#e58ab0"]];
 
 export class Scene {
-  readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
-  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
+  readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); /** Your own health at your feet, above everybody who stands in front. */ private own = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
+  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
   private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
   readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
   zoom = 1; shaking = true; private icons = new Map<string, Texture>();
@@ -64,7 +65,7 @@ export class Scene {
     host.prepend(this.app.canvas);
     this.fx = new Effects(); this.things.sortableChildren = true;
     const sc = document.createElement("canvas"); sc.width = 128; sc.height = 64; const sg = sc.getContext("2d")!; sg.scale(1, 0.5); const soft = sg.createRadialGradient(64, 64, 8, 64, 64, 62); soft.addColorStop(0, "rgba(26,14,40,.62)"); soft.addColorStop(0.55, "rgba(26,14,40,.34)"); soft.addColorStop(1, "rgba(26,14,40,0)"); sg.fillStyle = soft; sg.fillRect(0, 0, 128, 128); this.shadowTex = Texture.from(sc);
-    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.hoops, this.things, this.air, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
+    this.world.addChild(this.floor, this.mood.water, this.shadows, this.fx.low, this.marks, this.hoops, this.things, this.air, this.own, this.mood.clouds, this.fx.high, this.fx.texts); this.app.stage.addChild(this.world, this.shade, this.lights, this.mood.over);
     const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, light = g.createRadialGradient(128, 128, 0, 128, 128, 128); light.addColorStop(0, "rgba(255,214,140,.42)"); light.addColorStop(0.5, "rgba(255,180,90,.17)"); light.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = light; g.fillRect(0, 0, 256, 256); this.lamp = Texture.from(c);
     // all signs of the labels at once: otherwise the first numbers of a fight are drawn while it runs
     for (const t of [label(SIGNS, "#ffffff", 16), this.fx.figures(SIGNS)]) { void t.width; this.fx.texts.addChild(t); this.app.render(); t.destroy(); } this.warm([this.shadowTex, this.lamp, ...this.fx.textures]);
@@ -99,14 +100,25 @@ export class Scene {
     if (look && v.look !== look) { v.look = look; v.figure.dress(look); }
     return v;
   }
+  /** The big moment of the weapon fills a ring on the ground; when it is ready the ring shines. */
+  private paintLoad(v: { figure: HeroFigure; load?: Graphics; full?: number }, p: Player) {
+    const part = p.hero.dead ? 0 : Math.round(p.load * 40) / 40; if (part >= 1 && v.load) v.load.alpha = 0.8 + Math.sin(this.time * 9) * 0.2; if ((v.full ?? 0) === part) return; v.full = part;
+    if (!v.load) { v.load = new Graphics(); v.figure.box.addChildAt(v.load, 1); } const g = v.load, color = part >= 1 ? "#ffd23f" : p.edge.color; g.clear(); g.alpha = 1; if (!part) return;
+    const arc = (to: number, w: number, c: string, a: number) => { for (let i = 0; i <= 36 * to; i++) { const t = -Math.PI / 2 + (i / 36) * Math.PI * 2, x = Math.cos(t) * 50, y = Math.sin(t) * 25; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke({ color: c, width: w, alpha: a, cap: "round" }); };
+    arc(1, 13, "#2a1a12", 0.45); arc(part, 13, "#2a1a12", 0.9); arc(part, 8, color, 1); if (part >= 1) arc(1, 18, "#ffd23f", 0.28);
+  }
   private paintMate(p: Player, dt: number) {
     const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) { v.figure.outline.visible = false; return; }
     v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
     // a bush with two feet: it sways when the hero walks
     const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => S.drawBush(this.theme), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
+    // below the ring of the big moment, when the weapon has one
+    if (mine) { this.paintLoad(v, p); this.own.position.set(box.x, box.y + (p.arm.big ? 32 : 12)); }
     // friends have a name and a bar; whoever is down shows how far the help is
     const part = h.health / p.sheet.health, key = `${mine ? "" : p.name}|${Math.round(part * 40)}|${h.dead ? Math.ceil(h.down) : ""}|${Math.round(h.help * 20)}`; if (v.shown === key) return; v.shown = key; const t = v.tag; t.clear();
+    // once health matters it is shown where you look in a fight
+    if (mine) { const o = this.own.clear(); if (!h.dead && part < 0.5) { o.roundRect(-34, 0, 68, 14, 6).fill("#2a1a12"); o.roundRect(-31, 3, 62, 8, 3).fill("#6b4a38"); o.roundRect(-31, 3, Math.max(4, 62 * part), 8, 3).fill(part < 0.33 ? "#ff4a32" : "#ffb03a"); } }
     if (v.name) { v.name.destroy(); v.name = null; } const text = h.dead && h.down > 0 ? (mine ? `Up in ${Math.ceil(h.down)}` : `Help ${p.name}!`) : mine ? "" : p.name;
     if (text) { v.name = nameLabel(text, h.dead ? "#ff8a70" : Scene.colorOf(p.id), 17); v.name.y = v.tag.y - 8; box.addChild(v.name); }
     if (h.dead && h.down > 0) { t.roundRect(-33, -2, 66, 13, 6).fill("#2a1a12"); t.roundRect(-30, 1, 60, 7, 3).fill("#6b4a38"); if (h.help > 0) t.roundRect(-30, 1, Math.max(5, 60 * Math.min(1, h.help)), 7, 3).fill("#ffd35c"); }
@@ -118,7 +130,7 @@ export class Scene {
     for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
+    this.heroes.clear(); this.own.clear(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1;
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -204,7 +216,7 @@ export class Scene {
 
   /** How far away the camera is. A phone stands further back than its size asks for, to see what comes. */
   private lookFrom(width: number, height: number) {
-    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = 1 / back;
+    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = textSize() / back;
   }
   /** A phone that cannot keep up gets a slightly softer picture. When that does not make it faster, the sharp one comes back. */
   private speed = { time: 0, n: 0, was: 0, sharp: 0, done: false };
@@ -277,6 +289,8 @@ export class Scene {
     const all = [v.body, v.flash];
     if (f.state === "dash" && f.act === "roll") { v.spin = (v.spin ?? 0) + dt * 15; const up = f.size * TALL * 0.46; for (const s of all) { s.anchor.set(v.art.ax, v.art.ay - 0.46); s.rotation = v.spin * f.face; s.position.set(0, -up); } if (Math.random() < 0.4) this.fx.dust(f.x, f.y, 1, "#f3e2bd", f.size); }
     else if (v.spin) { v.spin = 0; for (const s of all) s.anchor.set(v.art.ax, v.art.ay); }
+    // a hop: up and down again in the time it is in the air
+    if (f.def.trick === "hop" && f.state === "dash") { v.air = (v.air ?? 0) + dt; const up = Math.sin(Math.min(1, v.air / 0.32) * Math.PI) * 78; for (const s of all) s.position.y -= up; v.cast.position.x += up * SUN.x; v.cast.position.y -= up * SUN.y; } else if (v.air) { v.air = 0; this.fx.dust(f.x, f.y, 5, "#f3e2bd", f.size); }
     if (f.def.trick === "layers") { const n = layersOf(f); if (v.skins && n < v.skins) { this.fx.chips(f.x, f.y, "#e3b45a", 12, 1.2, 24); this.fx.number(f.x, f.y, "Lost a layer!", "#ffe0a0", 19); } v.skins = n; const k = 0.7 + n * 0.075; for (const s of all) { s.scale.x *= k; s.scale.y *= k; } }
     if (f.loot && !f.sack) { if (!v.sack) { v.sack = this.draw("sack", S.drawSack, 0.6); v.box.addChild(v.sack); } v.sack.position.set(-20 * f.face, -f.size * TALL * 0.3 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
     if (f.boss?.id === "boss4" && f.bare && Math.random() < dt * 22) this.fx.sparks(f.x + (Math.random() - 0.5) * 1.2, f.y + (Math.random() - 0.5) * 1.2, "#f4eaff", 1, 90);
@@ -458,6 +472,15 @@ export class Scene {
       case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
       case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
+      case "ready": this.fx.sparks(e.x, e.y, "#ffd23f", 12, 120); this.fx.glow(e.x, e.y, "#ffd23f", 1.5, 0, 0.4); return 0;
+      case "big": {
+        const b = who.arm.big, m = who.edge; if (!b) return 0; const aimed = (["needle", "spear", "greatbow", "longknife", "crossbow"] as string[]).includes(who.arm.id), end = { x: e.x + Math.cos(e.angle) * e.r, y: e.y + Math.sin(e.angle) * e.r };
+        if (mineOrNear) this.fx.word(e.x, e.y, b.ar, "#ffd23f", 34, 140);
+        if (aimed) { this.fx.trail(e.x, e.y, end.x, end.y, "#ffd23f"); this.fx.thrust(e.x, e.y, e.angle, e.r, 1.8, "#ffd23f", m.dark); this.fx.slam(e.x, e.y, 1, "#ffd23f", m.dark); this.fx.dust(e.x, e.y, 8); }
+        else { this.fx.slam(e.x, e.y, Math.max(1.6, Math.min(3, e.r)), "#ffd23f", m.dark); this.fx.cut(e.x, e.y, e.angle, Math.max(1.8, Math.min(3, e.r)), 2.95, "#ffd23f", 1, 0.5, 0.36); }
+        if (who.arm.id === "pick") this.fx.chips(e.x, e.y, "#d9b48a", 24, 1.7, 40); if (who.arm.id === "knives") this.fx.burst(e.x, e.y, "#ffd23f", 2.4);
+        this.jolt(14); return 0.09;
+      }
       case "perfect": this.fx.number(h.x, h.y, "Perfect dodge!", "#9fe7ff", 27); this.fx.sparks(h.x, h.y, "#9fe7ff", 14); return 0.07;
       case "chain": this.fx.chain(e.from, e.to, e.color); return 0;
       case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;

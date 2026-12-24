@@ -22,13 +22,20 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
 
+## On top of the world
+**While raiders are close** (within 9 steps and awake, or a leader, and 2.5 seconds after) a phone shows only what a fight needs: bag, skills and companions lie behind one button that opens them for 5 seconds, the small map is smaller, and the level is hidden. On a desktop there is room and they stay. The goal is shown whole with its Arabic for 8 seconds whenever it changes, then as one line, and not at all next to the bar of a leader.
+
+**Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
+
+**Text** is at least 14 px. The menu has three sizes (1, 1.15 and 1.3 times) for windows, scenes and what is written in the world. The choice is kept on the device, not in the save.
+
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
 - **Dodge:** two charges; nothing hits you while you dodge. Pressed up to 0.25 seconds too early, it still comes. Without a direction the hero rolls out of red shapes and away from raiders (`wayOut`); without danger straight ahead. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
 - **Health potions** heal 40%, with 5 seconds in between. After each loss on the same map the next try starts with one more, up to three more. See Potions and food.
 - **Red shapes** fill up from the inside. When the colour reaches the border, the hit lands. At most three raiders (later five or six) strike up close at the same time.
 - Armor reduces every hit, up to 70%.
-- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen. With "reduce motion" on the device nothing pulses.
+- **Low health shows on the whole screen:** below half the edges turn red, below about a third the colours fade, a heartbeat is heard and seen, and a warning stands on the screen for 2 seconds, at most every 10. Below half a bar at the hero's feet shows the health. With "reduce motion" on the device nothing pulses.
 - Knocked out: back to camp or try again; everything found is kept.
 
 ## Classes
@@ -92,7 +99,29 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Swordsman | Sheathed sword (rare) | Draw and cut through, full turn | **First cut:** After a second without attacking the first cut is 40% harder, after two seconds twice as much |
 | Support | Tower shield (rare) | Shove, shove, run with the shield | **Cover:** Companions and friends within 5 steps take 15% less damage, and you half as much less |
 
-**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
+**The big moment.** Fifteen types have one: the player does something that fills a ring on the ground around the hero, and then one attack does far more than usual, with its Arabic word above it. What fills it is different for each type, so each asks for its own way to fight. Rules in `src/core/moments.ts`, numbers in `BIG` in `src/content/balance.ts`. A ring that nothing fills is lost after 8 seconds. Rarer weapons have a stronger moment, as with the passive. The other types have none, because their attack or passive already changes how one plays.
+
+| Class | Weapon | Big moment |
+|---|---|---|
+| Swordsman | Twin swords | **Both blades** (سَيْفَان): Hit 14 times without a long pause: for 3.5 seconds every attack cuts twice, and you walk while you cut |
+| Heavy Swordsman | Greatsword | **Payback** (رَدّ): Every swing that lands and every hit you take fills it: the next crash is far bigger, and stuns longer |
+| Heavy Swordsman | Battle axe | **Whirl** (دَوَّامَة): Hits fill it, defeats fill it faster: then the axe spins around you for 2 seconds while you walk |
+| Support | Spear | **Far thrust** (رُمْح): Hit 5 times with the tip: the next far thrust goes much further, stuns, and makes your companions strike harder |
+| Support | Mace and shield | **Shield up** (تُرْس): Every 8 seconds the shield is ready: it catches the next hit whole, and strikes back at everyone around you |
+| Archer | Crossbow | **Splinters** (شَظَايَا): Hit 5 times: the next bursting bolt breaks in the first raider, and five pieces fly on |
+| Assassin | Bow and daggers | **Change of hands** (خَنْجَر): Change between bow and daggers: the first stab cuts and stuns everyone around you, the first shot sends five arrows |
+| Assassin | Throwing knives | **Nailed** (مِسْمَار): Six knives in one raider nail it to the ground: go in, the next stab hits four times as hard |
+| Heavy Swordsman | Quarry pick (hard to get) | **Shatter** (كَسْر): Crack a raider three times: the next long split breaks it open, and the pieces hit everyone around it |
+| Swordsman | Thrusting sword | **Straight through** (طَعْنَة): Hit the same raider 10 times: the next long stab goes far through everyone and stuns |
+| Archer | Great bow (hard to get) | **Full draw** (سَهْم): Four arrows from the same place: the fifth flies through everyone, hits three times as hard and throws them back |
+| Heavy Swordsman | Battering ram | **Crash** (صَدْمَة): Push a raider into a wall or into others: all of them are hurt and stunned |
+| Swordsman | Sword and buckler (hard to get) | **Answer back** (جَوَاب): Hits you catch fill it: the next bash strikes everyone around you, and nothing can hurt you for a moment |
+| Assassin | Long knife (hard to get) | **Run through** (سِكِّين): Every defeat makes it ready: the next run goes twice as far through everyone, and nothing can hurt you on the way |
+| Support | Tower shield (hard to get) | **Wall** (جِدَار): Hits you give and take fill it: the next run carries everyone off, and covers you and your friends with a shield |
+
+**Hard to get.** Five types, one for each class, are never an ordinary find: Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. Only whoever beats one of their three maps with the class it belongs to can find it. The chance is 3% the first time and grows by 1.5 points every time without it, so it takes about nine maps on average; every challenge star adds a seventh to the chance. The travel window shows the chance. Such a weapon is at least Epic, and it grows with the hero who wears it: its level is never below that of the hero. Rules in `src/core/hunt.ts`, numbers in `HUNT`. Whoever found one before 0.30.0 keeps it.
+
+**Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
 
 | Class | Weapon | Maps |
 |---|---|---|
@@ -189,17 +218,18 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 
 | Raider | Trick |
 |---|---|
-| Tomato | None: the first raider to learn from |
+| Tomato | Jumps at the hero from a few steps away; a circle shows where it lands |
 | Blueberry | Splits into two little berries |
 | Carrot Guard | Shield covers the front; from behind +30% damage, past the guard. It turns slowly |
 | Eggplant Runner | Runs until something stops it; a wall makes it dizzy for 2 seconds |
 | Pumpkin Stomper | A second, wider ring after the stomp, safe in the middle |
 | Pineapple Thrower | Throws a pineapple that bursts where it lands |
-| Lemon Bandit | Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
+| Melon Spitter | Spits five seeds in a fan, with room to stand between them |
+| Lemon Bandit | Comes from the side. Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
 | Orange Bandit | Charges twice |
 | Plated Potato | Rolls and bounces off walls |
 | Sandstone Golem | Digs and comes up under the hero; cannot be hit below ground |
-| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group |
+| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group. Hits and jumps back out of reach |
 | Onion Fighter | Four layers; 15% faster with each one lost |
 | Beet Thrower | Puddles that slow heroes to 55% |
 | Iron Sweet Potato | Stomp throws the hero far back |
@@ -207,13 +237,59 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 | Chili Spearman | Spears leave a hot spot |
 | Pepper Knight | Stops arrows for everyone behind it while its guard holds |
 | Corn Lancer | Popcorn all around at half health |
-| Broccoli Boxer | Three punches, then a pause |
+| Broccoli Boxer | Comes from the side: three punches, then a pause |
 | Storm Golem | Three strikes of lightning after its stomp; they hit raiders too |
 | Coconut Brute | Hard shell, then +35% damage |
 | Artichoke Archer | Jumps back, three arrows in a row |
 | Pumpkin Knight | Loses its armor at half health: faster, but takes more |
 | Bursting Durian | Bursts |
 | Night Golem | Breaks into three small stones |
+
+**Every map has its own raiders** (`foes` in `src/content/acts.ts`). The first two are the main ones, the others are rarer. No two maps have the same main pair, every kind is a main raider somewhere, and some come from another region. The travel window shows who waits on the chosen map.
+
+| Map | Main raiders | Others |
+|---|---|---|
+| 1 The Broken Bridge | Tomato Raider, Blueberry | Carrot Guard |
+| 2 Date Palm Groves | Carrot Guard, Tomato Raider | Blueberry, Eggplant Runner |
+| 3 Reed Marsh | Blueberry, Pineapple Thrower | Tomato Raider, Pumpkin Stomper |
+| 4 The Old Mill | Tomato Raider, Pumpkin Stomper | Eggplant Runner, Carrot Guard, Pineapple Thrower |
+| 5 Orchard Maze | Melon Spitter, Carrot Guard | Pineapple Thrower, Eggplant Runner, Blueberry |
+| 6 Melon Camp | Pumpkin Stomper, Melon Spitter | Tomato Raider, Pineapple Thrower, Carrot Guard, Eggplant Runner |
+| 7 Shifting Sands | Lemon Bandit, Orange Bandit | Blueberry |
+| 8 Lost Caravan | Plated Potato, Lemon Bandit | Pineapple Thrower, Orange Bandit |
+| 9 Bandit Hideout | Orange Bandit, Plated Potato | Lemon Bandit, Pumpkin Stomper, Eggplant Runner |
+| 10 Sandstorm Pit | Lemon Bandit, Sandstone Golem | Orange Bandit, Plated Potato, Pumpkin Stomper |
+| 11 Buried Road | Sandstone Golem, Blueberry | Plated Potato, Melon Spitter, Lemon Bandit |
+| 12 Citrus Fort | Orange Bandit, Carrot Guard | Lemon Bandit, Pineapple Thrower, Sandstone Golem |
+| 13 Canyon Mouth | Radish Scout, Onion Fighter | Beet Thrower |
+| 14 Quarry Prisoners | Iron Sweet Potato, Radish Scout | Carrot Guard, Beet Thrower |
+| 15 Echo Cliffs | Beet Thrower, Radish Scout | Onion Fighter, Carrot Guard, Eggplant Runner |
+| 16 The Rockfall | Onion Fighter, Canyon Golem | Eggplant Runner, Iron Sweet Potato, Radish Scout |
+| 17 Deep Gorge | Canyon Golem, Beet Thrower | Radish Scout, Plated Potato, Orange Bandit |
+| 18 Carrot Stronghold | Carrot Guard, Beet Thrower | Onion Fighter, Radish Scout, Iron Sweet Potato, Canyon Golem |
+| 19 Wet Fields | Chili Spearman, Pepper Knight | Corn Lancer |
+| 20 Flooded Village | Broccoli Boxer, Corn Lancer | Beet Thrower, Pepper Knight |
+| 21 Spear Hills | Chili Spearman, Eggplant Runner | Pepper Knight, Corn Lancer, Broccoli Boxer |
+| 22 Eye of the Storm | Corn Lancer, Storm Golem | Broccoli Boxer, Chili Spearman, Eggplant Runner |
+| 23 Broken Watchtowers | Storm Golem, Pepper Knight | Chili Spearman, Radish Scout, Broccoli Boxer |
+| 24 Pepper Barracks | Pepper Knight, Corn Lancer | Chili Spearman, Broccoli Boxer, Storm Golem, Eggplant Runner |
+| 25 Moonlit Approach | Coconut Brute, Artichoke Archer | Bursting Durian |
+| 26 The Dungeons | Pumpkin Knight, Bursting Durian | Onion Fighter, Coconut Brute |
+| 27 Captains' Court | Pepper Knight, Artichoke Archer | Pumpkin Knight, Coconut Brute, Broccoli Boxer |
+| 28 Outer Wall | Bursting Durian, Coconut Brute | Artichoke Archer, Night Golem, Corn Lancer |
+| 29 Inner Keep | Night Golem, Artichoke Archer | Pumpkin Knight, Broccoli Boxer, Coconut Brute, Bursting Durian |
+| 30 Overlord's Hall | Pumpkin Knight, Coconut Brute | Pepper Knight, Artichoke Archer, Eggplant Runner, Night Golem |
+
+**Raiders walk in groups that work together** (`src/core/packs.ts`):
+
+| Group | What it is |
+|---|---|
+| Mix | Two or three kinds |
+| Swarm | Many light ones of one kind |
+| Wall | Shields in front, throwers behind. As long as a shield stands, the throwers of its group stay behind it: break it or go around |
+| Big one | One heavy raider with light helpers |
+
+A group is worth the same whatever it is made of: heavy ones are few, light ones many. How much a group is worth follows from the region, so the main raiders of a map do not make it harder. Waves and raiders in hiding are put together the same way.
 
 **Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
 
@@ -236,7 +312,7 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses or suggested the map needs the level; for a friend who is too low the map does not count as beaten.
 
-**Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
+**Harder regions.** On the first journey, raiders in Sea of Dunes have 34% more health and do 36% more damage than their level says, in Red Canyon 48% and 42%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map there needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
@@ -256,7 +332,9 @@ The story is told in 36 short scenes (`src/content/story.ts`): one before the fi
 | 7 | the longest 60% | every line | 2: missing word, meaning or order | 2, choose the meaning |
 | 13 | the longest 30% | the longest 60% | 2: write a word (10 letters), meaning or order | 2, choose the Arabic |
 | 19 | none | none | 3: missing word, order, write (16 letters) | 2, write |
-| 25 | none, and no vowel marks | none | 3: order, write (all letters) | 2, write |
+| 25 | none, and no vowel marks on words that are known well | none | 3: order, write (all letters) | 2, write |
+
+**Vowel marks.** On the last step a word loses its marks after three right answers; all others keep them, because learners read better with marks than without. Whoever chose "I speak Arabic" reads without any.
 
 **Repetition.** The words that are asked are the ones that are due or shaky, then new ones that the story says most often. After the last line come words from earlier scenes, and once more each word that was missed. Every answer counts in the word review, so a word of the story also comes back at the gate, in the school and in chests. While scenes ask nothing yet, two of their words are kept for the gate all the same. A mistake costs nothing. When building a sentence or a word a wrong piece is not taken; one slip still counts as right, "Help" does not. Letters that differ only in their hamza count as the same.
 
@@ -474,15 +552,16 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-271 words and 46 short phrases with vowel marks, short and useful ones first (`content/words.json`, `content/phrases.json`; the order is the order of teaching).
+271 words, 53 words of the story and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
 
-- **Road signs:** eight on every map, with four new words and, once twelve words are known, a phrase. Walking past shows it with its picture and says it, without stopping the game.
-- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
+- **Road signs:** eight on every map, with up to four new words and, once twelve words are known, a phrase. For every eight words that are due today there is one new word less and an old one instead, and no phrase; one new word always stays. Walking past shows it with its picture and says it, without stopping the game.
+- **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A new word is asked twice: what it means, and after the other words the other way round. Here and in the school a mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
 - **Words come back on time.** Every word has a day on which it comes back, just before it would be forgotten: 1 day after the first right answer, then 3, 7, 14, 30 and 60 days. Only a right answer on or after that day moves it one step on, so asking a word ten times in a row does not push it away. A mistake brings it back today, and then it starts again with one day. Days change at midnight where the player is. There is no extra task and nothing is lost by staying away: the gate, the school, word chests, sealed finds, the notice board, the ten words in front of a leader and the cook simply ask first what is due, the word nearest to being forgotten before the others. After an answer the game says when the word comes back. Words from before 0.17 have no day until they are answered once; well-known ones then start with up to 7 days. In a party each player gets their own words.
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
 - The **cook** in camp keeps the words, reads them aloud and asks more for scrap. Words that are due today stand first, under "Back today".
+- **Voices:** when a device has several Arabic voices they take turns.
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
 
@@ -512,7 +591,9 @@ The player says Arabic words aloud at chests, for the pay of the notice board, a
 
 **Calling:** تَعَالَ ("come"), also in its other forms, brings all companions to the hero. They run more than twice as fast, defend him for a few seconds, and get up if they were knocked out. It works again after 20 seconds.
 
-The first time the game explains that the maker of the browser may receive the speech, and asks: microphone or choosing. The microphone is only on after a press on the button.
+The first time the game explains that the maker of the browser may receive the speech, and asks: microphone or choosing. The microphone is only on after a press on the button. The six seconds to speak begin once the browser listens, not while it still asks for permission.
+
+Brave has no speech service that knows Arabic, so there the game says once that speaking needs Chrome, and all questions are answered by choosing. When speaking fails elsewhere, the game says why: not allowed, no microphone, or no speech service.
 
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.

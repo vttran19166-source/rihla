@@ -11,7 +11,7 @@ export type LineKind = "mean" | "gap" | "order" | "type";
 /** again: a word from an earlier scene. pick: choose what it means. write: choose the Arabic. type: write it. */
 export type AgainKind = "pick" | "write" | "type";
 export interface Step {
-  /** The part of the lines that has English below it, and the pronunciation; the longest lines keep them last. */ english: number; sound: number; /** Vowel marks are shown. */ marks: boolean;
+  /** The part of the lines that has English below it, and the pronunciation; the longest lines keep them last. */ english: number; sound: number; /** Vowel marks are shown on every word; without it words that are known well lose them (core/lines.ts). */ marks: boolean;
   /** What is asked about lines of the scene; two sets take turns. */ asks: readonly [readonly LineKind[], readonly LineKind[]];
   /** Words from earlier scenes at the end, and how. */ again: number; how: AgainKind; /** The keyboard has only so many letters; 0: all of them. */ keys: number;
 }

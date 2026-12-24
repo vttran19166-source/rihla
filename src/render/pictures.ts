@@ -8,7 +8,7 @@ export const pictureOfFoe = (f: Pick<FoeState, "boss" | "def">) => (f.boss ? f.b
 /** Every picture that a map can need. It follows from the map itself and not from who stands on it now: in a party the map comes without its list of raiders. */
 export function picturesFor(game: Pick<Game, "stage" | "foes">): Set<string> {
   const { stage } = game, act = ACTS[stage?.act ?? 0]!, need = new Set(["trader", "hub-team", ...UNITS.map(u => u.art), ...(stage ? [] : ["cook", "hub-armory", "hub-gate"])]);
-  for (const id of act.foes) { const f = FOES[id]!; need.add(f.art); if (f.split) need.add(FOES[f.split]!.art); }
+  for (const id of stage?.foes ?? act.foes) { const f = FOES[id]!; need.add(f.art); if (f.split) need.add(FOES[f.split]!.art); }
   if (stage?.goal === "boss") need.add(BOSSES[act.boss]!.id);
   for (const f of game.foes) need.add(pictureOfFoe(f));
   return need;

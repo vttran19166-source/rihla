@@ -15,6 +15,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Levels that open the road, work on the notice board, stamina and other potions, equipment that wears out, practice with skills, traps and ambushes~~ (done in 0.7, on request). **Open:** the owner's judgement of how much grinding feels good.
 - ~~Map challenges, gadgets, craftwork, kegs and runaways, five tries a day, choosing how to walk~~ (0.8, on request).
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
+- ~~Raiders of its own for every map, and groups that work together~~ (0.29, on request). **Open:** pictures for new raiders (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.
 
@@ -22,7 +23,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
 1. ~~A camp that grows, with companion missions~~ (0.9). On request also: a slower Heavy Swordsman who stuns, and dropping items for friends.
    Also on request (0.9.1): saying words aloud, and calling the companions. **Open:** how well real phones and accents are understood.
-   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis. **Open:** pictures from the Art Lab for them.
+   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis; and (0.30) big moments for fifteen types and five weapons that are hard to get. **Open:** pictures from the Art Lab for them.
 2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
 3. **Raider book, daily map, endless road (0.12).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
 4. **Camel to ride (0.13).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
