@@ -6,6 +6,14 @@
 - **Ten words to stand up again.** When you, or everyone in the party, is knocked out in the fight with a leader, every player answers ten Arabic words right. Then all stand up with full health, and the leader does not heal. A mistake brings another word and takes nothing away. This works as often as you need it, on all maps with a leader.
 - Players in a party need the same version; the page updates by itself.
 
+## 0.12.0
+- **All windows are calmer and simpler.** Far fewer words, thinner lines, and one clear thing to do. What a window explains is behind its new "?" button.
+- **Bars instead of numbers in a row.** Your hero, every item, skill and companion shows its values as bars. An item shows in green what you win and in red what you lose compared with what you wear; at the smith you see what one step adds.
+- **Tap for more.** What you tap opens at the lower edge with its buttons always in reach. The rest is under "More about it".
+- **Bag:** items, looks, gadgets and treasures are four tabs. Merging all, scrapping, repairing and more places are under "Tidy up".
+- **Travel:** tap a place on the map to see it, then press Go. **Companions, gadgets and heroes** are pictures to choose from.
+- **While playing:** the goal has a bar, and the name of your class no longer takes up room.
+
 ## 0.11.1
 - **Fixed: the screen stood still for a party on Melon Camp,** and on the other four maps with a leader, while the fight went on. The picture of the leader was not loaded when playing together.
 

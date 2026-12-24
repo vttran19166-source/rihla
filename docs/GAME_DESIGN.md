@@ -17,6 +17,11 @@ A player with a mouse is asked once how the hero should walk; the menu shows bot
 
 **WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. The rules for orders are in `src/core/orders.ts`.
 
+## Windows
+One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
+
+**Bars** (`src/core/gauges.ts`) are calculated from the real rules. For damage, health and armor of an item, and damage and health of a hero, a full bar is legendary equipment of the hero's level (or the item's, when that is higher), improved as far as it goes. Armor in percent, critical hits and speed of a hero are full at the most the rules allow, skill damage at +100%. Damage of a weapon is one basic attack on average, so that a slow hammer and quick twin swords can be compared; speed is attacks in a second and reach is in steps, both compared with all types of weapon. Green is what is won compared with the worn item, red what is lost.
+
 ## Fighting
 - **Stamina** (0–100, called `vigor` in the code) comes back slowly, and a little with every basic hit. Skills use it and have their own waiting time; a dodge costs 12. Without enough of it neither works.
 - **Dodge:** two charges; nothing hits you while you dodge. A dodge just before a hit lands is **perfect**: 25 stamina and 1.8 seconds of sure critical hits.
@@ -140,7 +145,7 @@ Travelers who were freed come to live in the camp. After the first map with capt
 **Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
 
 ## Raiders
-Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window):
+Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window when its face is tapped):
 
 | Raider | Trick |
 |---|---|

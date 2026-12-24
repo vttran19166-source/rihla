@@ -19,6 +19,9 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 
 A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and attacks, and `follow` turns that into the same input as keys. World places are in tiles; `render/iso.ts` turns them into screen places. Random numbers come from `core/rng.ts`, so a seed always gives the same map and fight.
 
+## Windows
+`ui/panels.ts` has one method for each window that gives its HTML. Small pieces (bars, prices, pips, tabs) are in `ui/parts.ts`. `sheet()` fills the part at the lower edge, `about()` is the text behind "?", `fold()` a line that opens. The numbers of bars come from `core/gauges.ts`.
+
 ## Playing together
 `Game` knows several `players`; `me` is the one whose turn it is in the code (`each`, `share`), and `hero`, `sheet` and `save` point to them. Alone there is exactly one, and nothing else changes.
 
