@@ -34,7 +34,7 @@ import * as S from "./shapes";
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 /** Pixels that a figure of size 1 stands tall. */
 export const TALL = 92;
-interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
+interface Figure { sack?: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set(size / 40); t.anchor.set(0.5, 1); return t; };
 /** Names can be in any alphabet; letters that join, like Arabic, need real text. */
 const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
@@ -230,6 +230,9 @@ export class Scene {
   }
   /** Javelins that are stuck in a raider, and a small hook above the one the companions go for. */
   private pins(v: Figure, f: FoeState) {
+    // cuts drip, and cracks show how many there are
+    if (f.cutTime > 0 && Math.random() < 0.05 * f.cuts) this.fx.chips(f.x, f.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", 1, 0.4, 30);
+    const cracks = f.crackTime > 0 ? f.crack : 0; if ((v.cracks ?? 0) !== cracks) { v.cracks = cracks; v.crackle ??= v.box.addChild(new Graphics()); const g = v.crackle, h = f.size * TALL; g.clear(); for (let i = 0; i < cracks; i++) { const x = [-4, 12, -16][i]!, y = -h * [0.62, 0.42, 0.34][i]!; g.moveTo(x - 9, y - 14).lineTo(x + 2, y - 5).lineTo(x - 4, y + 3).lineTo(x + 8, y + 14).stroke({ color: "#2a1a12", width: 6, join: "round", cap: "round" }); g.moveTo(x - 9, y - 14).lineTo(x + 2, y - 5).lineTo(x - 4, y + 3).lineTo(x + 8, y + 14).stroke({ color: "#fff3cf", width: 2, join: "round" }); } }
     if ((v.pinned ?? 0) !== f.stuck) {
       v.pinned = f.stuck; v.pins ??= v.box.addChild(new Graphics()); const g = v.pins, h = f.size * TALL; g.clear();
       for (let i = 0; i < f.stuck; i++) { const x = i ? 12 : -10, y = -h * (i ? 0.62 : 0.48), ex = x + (i ? 40 : -42), ey = y - 34; g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#2a1a12", width: 11, cap: "round" }); g.moveTo(x, y).lineTo(ex, ey).stroke({ color: "#b98048", width: 5, cap: "round" }); g.circle(ex, ey, 7).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
@@ -321,12 +324,15 @@ export class Scene {
         else if (s.look === "barrel") { g.roundRect(-30, -24, 60, 48, 15).fill("#a86a38").stroke({ color: "#2a1a12", width: 6 }); g.rect(-19, -23, 7, 46).fill("#4d4a4c"); g.rect(12, -23, 7, 46).fill("#4d4a4c"); g.rect(-8, -14, 16, 4).fill("#cf9457"); g.rect(-8, 6, 16, 4).fill("#7f4c26"); }
         else if (s.look === "dagger") { g.poly([-4, -6, 24, 0, -4, 6]).fill("#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); g.poly([-18, -3, -4, -3, -4, 3, -18, 3]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3.5 }); }
         else if (s.look === "javelin") { g.poly([-92, 0, -30, -7, -30, 7]).fill({ color: metal ?? "#fff6b0", alpha: 0.55 }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#2a1a12", width: 12, cap: "round" }); g.moveTo(-40, 0).lineTo(16, 0).stroke({ color: "#b98048", width: 6, cap: "round" }); g.poly([-46, -9, -30, -3, -30, 3, -46, 9, -41, 0]).fill("#c8372f").stroke({ color: "#2a1a12", width: 3, join: "round" }); g.poly([10, -11, 40, 0, 10, 11, 16, 0]).fill(metal ?? "#eef1f4").stroke({ color: "#2a1a12", width: 4, join: "round" }); }
+        else if (s.look === "mill") { g.circle(0, 0, 30).fill("#a39a8e").stroke({ color: "#2a1a12", width: 6 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.moveTo(Math.cos(a) * 12, Math.sin(a) * 12).lineTo(Math.cos(a + 0.3) * 27, Math.sin(a + 0.3) * 27).stroke({ color: "#6e655c", width: 4 }); } g.circle(0, 0, 9).fill(metal ?? "#c79a4a").stroke({ color: "#2a1a12", width: 4 }); }
+        else if (s.look === "jar") { g.ellipse(0, 3, 15, 14).fill("#c9713f").stroke({ color: "#2a1a12", width: 5 }); g.rect(-13, 2, 26, 4).fill(metal ?? "#e2bd7c"); g.poly([-9, -18, 9, -18, 7, -9, -7, -9]).fill("#c8372f").stroke({ color: "#2a1a12", width: 4, join: "round" }); }
         else if (s.look === "thorn") g.poly([-9, -5, 13, 0, -9, 5]).fill(s.by === "foe" ? "#c23a2a" : "#7fae4a").stroke({ color: "#2a1a12", width: 3 });
         else { const w = s.look === "heavy" ? 1.7 : 1; g.poly([-64 * w, 0, -8, -5 * w, -8, 5 * w]).fill({ color: s.look === "spear" ? "#ffb3a0" : (metal ?? "#fff6b0"), alpha: 0.6 }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: "#2a1a12", width: 9 * w }); g.moveTo(-24 * w, 0).lineTo(12, 0).stroke({ color: s.look === "spear" ? "#a86a3a" : col, width: 4 * w }); g.poly([8, -9 * w, 27 * w, 0, 8, 9 * w]).fill(s.look === "spear" ? "#d5dde2" : "#ffffff").stroke({ color: "#2a1a12", width: 3 }); }
         this.things.addChild(g); v = g; this.shots.set(s, v);
       }
-      v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : s.look === "peel" || s.look === "corn" ? this.time * 12 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
+      v.position.set(sx(s.x, s.y), sy(s.x, s.y) - 36); v.zIndex = v.y + 36; v.rotation = s.look === "ring" ? this.time * 22 : s.look === "mill" ? this.time * (s.vx - s.vy > 0 ? 10 : -10) : s.look === "peel" || s.look === "corn" || s.look === "jar" ? this.time * 12 : Math.atan2((s.vx + s.vy) * TY, (s.vx - s.vy) * TX);
       if (s.look === "wave") v.scale.set(1.15);
+      if (s.look === "mill") { v.position.y += 10; if (Math.random() < 0.3) this.fx.dust(s.x, s.y, 1, "#f3e2bd", 0.6); }
       if (s.look === "barrel") { v.position.y += 14; v.rotation = this.time * (s.vx - s.vy > 0 ? 13 : -13); if (Math.random() < 0.4) this.fx.dust(s.x, s.y, 1, "#f3e2bd", 0.7); }
     }
     for (const [s, v] of this.shots) if (s.done || !this.game.shots.includes(s)) { v.destroy(); this.shots.delete(s); }
@@ -388,12 +394,20 @@ export class Scene {
   /** A basic attack. Every kind of weapon draws its own lines, in the colour of its metal. */
   private attack(e: Extract<GameEvent, { k: "cast" }>, who: Player) {
     const k = e.skill, arm = who.arm.id, m = who.edge, r = k.range ?? 2, wide = Math.min(2.95, k.angle ?? 1), way = this.swing, tip = { x: e.x + Math.cos(e.angle) * Math.min(r, 2) * 0.8, y: e.y + Math.sin(e.angle) * Math.min(r, 2) * 0.8 };
-    if (k.shape === "shots") { this.fx.burst(e.x + Math.cos(e.angle) * 0.6, e.y + Math.sin(e.angle) * 0.6, m.color, arm === "crossbow" ? 1.1 : 0.6, 40); if (arm === "crossbow") { this.fx.dust(e.x, e.y, 3); this.jolt(3); } return; }
+    if (k.shape === "shots") { this.fx.burst(e.x + Math.cos(e.angle) * 0.6, e.y + Math.sin(e.angle) * 0.6, m.color, arm === "crossbow" || arm === "fan" || arm === "greatbow" ? 1.1 : 0.6, 40); if (arm === "crossbow" || arm === "fan" || arm === "greatbow" || arm === "millstone") { this.fx.dust(e.x, e.y, 3); this.jolt(3); } return; }
     if (arm === "flail") {
       if (k.shape === "ring") { this.fx.ball(e.x, e.y, e.angle, r * 0.95, m.color, true); this.fx.cut(e.x, e.y, e.angle, r * 1.05, 2.95, m.color, 1, 0.62, 0.32); }
       else { const d = Math.max(0.8, Math.min(r * 0.75, Math.hypot(e.to.x - e.x, e.to.y - e.y))); this.fx.ball(e.x, e.y, e.angle, d, m.color); this.fx.chips(e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d, m.dark, 7, 1, 10); }
     }
     else if (k.shape === "line") { this.fx.thrust(e.x, e.y, e.angle, r, k.width! * 1.8, m.color, m.dark); if (arm === "axe") { this.fx.dust(tip.x, tip.y, 6); this.jolt(6); } if (arm === "crook") this.fx.cut(e.x + Math.cos(e.angle) * r * 0.62, e.y + Math.sin(e.angle) * r * 0.62, e.angle, 1, 1.25, m.color, way, 0.55, 0.24); }
+    else if (arm === "net" && k.shape === "blow") { const d = Math.max(0.8, Math.min(r * 0.75, Math.hypot(e.to.x - e.x, e.to.y - e.y))); this.fx.net(e.x + Math.cos(e.angle) * d, e.y + Math.sin(e.angle) * d, k.width! * (who.sheet.powers.has("u-fisher") ? 1.6 : 1), "#f0dcae"); }
+    else if (arm === "fists" && k.shape === "arc") { this.fx.burst(tip.x, tip.y, m.color, 1.3); this.fx.cut(e.x, e.y, e.angle, r, 0.6, m.color, way, 0.2, 0.16); }
+    else if (arm === "claws" && k.shape === "arc") for (const [d, c] of [[1.05, m.color], [0.8, "#ffffff"], [0.55, m.color]] as const) this.fx.cut(e.x, e.y, e.angle, r * d, 0.8, c, way, 0.8, 0.13);
+    else if (arm === "ribbon") { this.fx.cut(e.x, e.y, e.angle, r * 1.05, wide, m.color, way, 0.8, 0.22); this.fx.cut(e.x, e.y, e.angle, r * 0.95, wide, "#ffffff", -way, 0.86, 0.4); }
+    else if (arm === "ram" && k.shape === "dash") { this.fx.trail(e.x, e.y, who.hero.x + Math.cos(e.angle), who.hero.y + Math.sin(e.angle), m.color); this.fx.dust(e.x, e.y, 8); this.fx.burst(who.hero.x + Math.cos(e.angle), who.hero.y + Math.sin(e.angle), "#ffffff", 1.8); this.jolt(6); }
+    else if (arm === "dart" && k.shape === "ring") { this.fx.cut(e.x, e.y, e.angle, r, 2.95, "#f0dcae", 1, 0.88, 0.32); this.fx.cut(e.x, e.y, e.angle, r * 1.05, 0.5, m.color, 1, 0.8, 0.3); }
+    else if (arm === "waterpole") { this.fx.cut(e.x, e.y, e.angle, r * 1.05, k.shape === "ring" ? 2.95 : wide, k.shape === "ring" ? "#6fdcf0" : m.color, way, 0.55, 0.24); if (k.shape === "ring") for (let i = 0; i < 5; i++) this.fx.metal("water", e.x + Math.cos(i * 1.26) * r * 0.7, e.y + Math.sin(i * 1.26) * r * 0.7, "#6fdcf0", "#1f7f9c", 4); }
+    else if (arm === "tower") { this.fx.cut(e.x, e.y, e.angle, r * 1.1, 1, m.color, way, 0.25, 0.2); this.fx.dust(tip.x, tip.y, 4, "#f3e2bd", 0.9); if (k.shape === "dash") { this.fx.burst(tip.x, tip.y, "#ffffff", 2); this.jolt(6); } }
     else if (k.shape === "dash") { this.fx.trail(e.x, e.y, who.hero.x + Math.cos(e.angle), who.hero.y + Math.sin(e.angle), m.color); this.fx.dust(e.x, e.y, 3); }
     else if (k.shape === "blow") { this.fx.cut(e.x, e.y, e.angle, r * 1.15, 0.5, m.color, way, 0.3, 0.24); this.fx.chips(tip.x, tip.y, m.dark, 5, 0.9, 10); }
     else if (k.shape === "ring") this.fx.cut(e.x, e.y, e.angle, r * 1.1, 2.95, m.color, way, 0.55, 0.28);

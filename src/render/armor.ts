@@ -5,12 +5,13 @@ import { namedOf, styleOf, type Item } from "../core/items";
 import { STYLES, type Style } from "../content/styles";
 import type { WeaponId } from "../content/weapons";
 import { hasPicture, pictureLayer, tieOf, type Tone } from "./itemart";
+import { forged, TINTS } from "./forge";
 import { drawing, type Drawing } from "./shapes";
 
 /** Every piece of armor and every weapon as its own layer, in the drawn style of the game: thick dark outline, flat colours, two or three shades.
  *  Each layer is drawn around the joint it turns on (0,0): arms, legs and cloaks hang down from it, weapons and bodies stand up from it. */
 type G = CanvasRenderingContext2D;
-const INK = "#2a1a12", SKIN = "#efa77c", SKIN2 = "#d48459";
+export const INK = "#2a1a12", SKIN = "#efa77c", SKIN2 = "#d48459";
 /** Clothes without armor, after the original pictures of the heroes. wide: shoulders; thick: arms and legs. */
 export const BUILD: Record<HeroId, { wide: number; thick: number; coat: string; under: string; trim: string; sleeves: boolean; boot: string; brow: { x: number; y: number; w: number } }> = {
   wanderer: { wide: 1, thick: 1, coat: "#c9821f", under: "#8a4a24", trim: "#f5b83a", sleeves: true, boot: "#5a3020", brow: { x: 250, y: 68, w: 94 } },
@@ -20,19 +21,19 @@ export const BUILD: Record<HeroId, { wide: number; thick: number; coat: string; 
   assassin: { wide: 0.9, thick: 0.88, coat: "#3b3f52", under: "#2a2c3a", trim: "#c8372f", sleeves: true, boot: "#26222c", brow: { x: 264, y: 98, w: 124 } },
 };
 const TRIM = ["#8b7355", "#c79a4a", "#f2c14b", "#f6cf5e", "#ffd76a"], GEM = [null, null, null, "#b75cf0", "#ff8a24"];
-function mix(a: string, b: string, k: number) { const n = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map(i => Math.round(n(a, i) * (1 - k) + n(b, i) * k).toString(16).padStart(2, "0")).join("")}`; }
-interface Paint { m: string; md: string; ml: string; c: string; cd: string; a: string; t: string; td: string; gem: string | null; s: Style; /** A named item, drawn in code with a form of its own. */ own?: PowerId }
+export function mix(a: string, b: string, k: number) { const n = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map(i => Math.round(n(a, i) * (1 - k) + n(b, i) * k).toString(16).padStart(2, "0")).join("")}`; }
+export interface Paint { m: string; md: string; ml: string; c: string; cd: string; a: string; t: string; td: string; gem: string | null; s: Style; /** A named item, drawn in code with a form of its own. */ own?: PowerId }
 function paintOf(p: Piece): Paint {
-  const s = STYLES[p.style]!, m = p.dye ?? s.metal, soft = s.helm === "scarf" || s.helm === "cap" ? 0.3 : 0.36, t = TRIM[p.rarity]!;
-  return { m, md: mix(m, "#1c0f1e", soft), ml: mix(m, "#ffffff", 0.5), c: s.cloth, cd: mix(s.cloth, "#1c0f1e", 0.32), a: s.accent, t, td: mix(t, "#3a1a10", 0.35), gem: GEM[p.rarity] ?? null, s, ...(p.named ? { own: p.named } : {}) };
+  const s = STYLES[p.style]!, tint = p.named && TINTS[p.named], m = p.dye ?? (tint ? tint[0] : s.metal), cloth = tint ? tint[1] : s.cloth, soft = s.helm === "scarf" || s.helm === "cap" ? 0.3 : 0.36, t = TRIM[p.rarity]!;
+  return { m, md: mix(m, "#1c0f1e", soft), ml: mix(m, "#ffffff", 0.5), c: cloth, cd: mix(cloth, "#1c0f1e", 0.32), a: tint ? tint[2] : s.accent, t, td: mix(t, "#3a1a10", 0.35), gem: GEM[p.rarity] ?? null, s, ...(p.named ? { own: p.named } : {}) };
 }
 const path = (d: string) => new Path2D(d);
 /** A closed shape with outline; inside() paints shade and details that stay within it. */
-function body(g: G, d: string, fill: string, inside?: () => void, line = 6) { const p = path(d); g.strokeStyle = INK; g.lineWidth = line; g.stroke(p); g.fillStyle = fill; g.fill(p); if (inside) { g.save(); g.clip(p); inside(); g.restore(); } }
-const flat = (g: G, d: string, fill: string) => { g.fillStyle = fill; g.fill(path(d)); };
-const line = (g: G, d: string, color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(path(d)); };
-const dot = (g: G, x: number, y: number, r: number, fill: string, ink = 3) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (ink) { g.strokeStyle = INK; g.lineWidth = ink * 2; g.stroke(); } g.fillStyle = fill; g.fill(); };
-const gem = (g: G, p: Paint, x: number, y: number, r = 4) => { if (!p.gem) return; dot(g, x, y, r, p.gem, 2); dot(g, x - r * 0.3, y - r * 0.35, r * 0.35, "#ffffff", 0); };
+export function body(g: G, d: string, fill: string, inside?: () => void, line = 6) { const p = path(d); g.strokeStyle = INK; g.lineWidth = line; g.stroke(p); g.fillStyle = fill; g.fill(p); if (inside) { g.save(); g.clip(p); inside(); g.restore(); } }
+export const flat = (g: G, d: string, fill: string) => { g.fillStyle = fill; g.fill(path(d)); };
+export const line = (g: G, d: string, color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(path(d)); };
+export const dot = (g: G, x: number, y: number, r: number, fill: string, ink = 3) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (ink) { g.strokeStyle = INK; g.lineWidth = ink * 2; g.stroke(); } g.fillStyle = fill; g.fill(); };
+export const gem = (g: G, p: Paint, x: number, y: number, r = 4) => { if (!p.gem) return; dot(g, x, y, r, p.gem, 2); dot(g, x - r * 0.3, y - r * 0.35, r * 0.35, "#ffffff", 0); };
 const rows = (g: G, y0: number, y1: number, step: number, w: number, color: string, scallop: number, width = 2.6) => { for (let y = y0, n = 0; y < y1; y += step, n++) { let d = ""; for (let x = -w - (n % 2 ? scallop / 2 : 0); x < w; x += scallop) d += `M${x} ${y} Q${x + scallop / 2} ${y + step * 0.95} ${x + scallop} ${y}`; line(g, d, color, width); } };
 
 /* ---------- body ---------- */
@@ -172,7 +173,7 @@ function blade(p: Paint | null, n: number, size = 1): Drawing {
 }
 /** The bow bends to the right; drawn is how far the string is pulled to the left. */
 export const BOW_PULL = 30;
-function bow(p: Paint | null, n: number, drawn: boolean, size = 1): Drawing {
+export function bow(p: Paint | null, n: number, drawn: boolean, size = 1): Drawing {
   const q = p ?? { m: "#ffe226", md: "#c9a10e", ml: "#fffbd0", t: "#565162", td: "#3a3644", gem: null, a: "#403c4c", c: "#403c4c", cd: "#2b2836", s: STYLES[0]! }, r = [40, 42, 40, 44, 46, 46, 46, 50][n]! * size, e = drawn ? -10 : -6, y = drawn ? r - 4 : r;
   return drawing(110, 66, 66, g => {
     line(g, `M${e} ${-y} L${drawn ? -BOW_PULL : e} 0 L${e} ${y}`, INK, 4); line(g, `M${e} ${-y} L${drawn ? -BOW_PULL : e} 0 L${e} ${y}`, "#fff6dc", 1.800);
@@ -184,7 +185,8 @@ function bow(p: Paint | null, n: number, drawn: boolean, size = 1): Drawing {
   }, 2);
 }
 export const GRIP = -17;
-const PLAIN = (m: string, md: string, a: string, t = "#b98a55"): Paint => ({ m, md, ml: "#ffffff", t, td: "#7d5630", gem: null, a, c: "#8a4a24", cd: "#5a3a22", s: STYLES[0]! });
+/** A function with a name, because forge.ts needs it while this file is still loading. */
+export function PLAIN(m: string, md: string, a: string, t = "#b98a55"): Paint { return { m, md, ml: "#ffffff", t, td: "#7d5630", gem: null, a, c: "#8a4a24", cd: "#5a3a22", s: STYLES[0]! }; }
 /** A sword as long as its owner, for two hands. The guard slopes down like a roof, so the sword never looks like a cross. */
 function greatsword(p: Paint | null, n: number): Drawing {
   const q = p ?? PLAIN("#c9c6c0", "#8f8b88", "#8f5f3a"), w = [11, 12, 10, 12, 16, 11, 14, 17][n]!, len = [96, 98, 104, 104, 100, 106, 106, 112][n]!;
@@ -392,7 +394,7 @@ export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | 
 const cache = new Map<string, Drawing | null>();
 const key = (p?: Piece) => (p ? `${p.named ?? p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
 /** The picture of a weapon in the hand; drawn is a bow that is pulled. */
-const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { const own = p?.own && ownWeapon(p, drawn); if (own) return own; switch (t) {
+const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { const own = p?.own && ownWeapon(p, drawn); if (own) return own; const made = forged(t, p && (["millstone", "jars", "waterpole", "repeater", "fan", "greatbow", "cord"].includes(t) ? p : steel(p, t === "fists" || t === "ram" ? 0.3 : 0.55)), n, "weapon", drawn); if (made) return made; switch (t) {
   case "curved": return blade(steel(p, 0.62), n); case "long": return longsword(steel(p, 0.6), n); case "twin": return blade(steel(p, 0.62), n);
   case "great": return greatsword(steel(p, 0.5), n); case "maul": return hammer(steel(p, 0.3), n); case "axe": return axe(steel(p, 0.5), n);
   case "spear": return spear(steel(p, 0.55), n); case "mace": return mace(steel(p, 0.4), n); case "sling": return slingstaff(p, n);
@@ -419,11 +421,12 @@ function strung(name: string, p: Piece, drawn: boolean, size: number, cross: boo
 function pictured(look: Look, id: PartId): Drawing | null {
   const s = look.pieces, b = BUILD[look.hero], w: Piece = s.weapon ?? { style: 0, rarity: 1, dye: null }, dark = id.startsWith("far"), arm = look.arm;
   // a named weapon without a picture is drawn in code, so it never looks like an ordinary one
-  if (id.startsWith("weapon") && w.named && !hasPicture(w.named)) return null;
+  if ((id.startsWith("weapon") || id.startsWith("dagger") || id === "shield") && w.named && !hasPicture(w.named)) return null;
+  if ((id.startsWith("dagger") || id === "shield") && !(arm in WEAPON_SET)) return null;
   const show = (set: string, p: Piece | undefined, wide = 1, tall = 1, cut?: Parameters<typeof pictureLayer>[4], second = false) => { const n = p && nameOfPicture(set, p, second); return n ? pictureLayer(n, tone(p, dark), wide, tall, cut) : null; };
   switch (id) {
     case "weapon": case "weaponDrawn": { const set = WEAPON_SET[arm], n = set && nameOfPicture(set, w); return !n ? null : set === "bow" || set === "crossbow" ? strung(n, w, id === "weaponDrawn", arm === "shortbow" ? 0.8 : 1, set === "crossbow") : pictureLayer(n, tone(w)); }
-    case "dagger": case "dagger2": return arm === "sickles" ? null : arm === "twin" ? show("curved", w, 0.8, 0.8) : arm === "ring" && id === "dagger2" ? show("ring", w) : show("dagger", w, 1, 1, undefined, arm === "daggers");
+    case "dagger": case "dagger2": return arm === "twin" ? show("curved", w, 0.8, 0.8) : arm === "ring" && id === "dagger2" ? show("ring", w) : show("dagger", w, 1, 1, undefined, arm === "daggers");
     case "shield": return show("shield", w, 1, 1, undefined, true);
     case "helmet": { const z = (b.brow.w * (look.hero === "guide" ? 0.936 : look.hero === "assassin" ? 0.684 : 0.72)) / 67.68; return show("helmet", s.helmet, z, z); }
     case "torso": return show("torso", s.armor, b.wide, 1, { to: 5 }); case "skirt": return show("torso", s.armor, b.wide, 1, { from: -4 });
@@ -444,8 +447,8 @@ export function partOf(look: Look, id: PartId): Drawing | null {
       case "cloak": return s.cloak ? cloak(h, P("cloak")!, !!s.cloak.dye) : null; case "torso": return torso(h, P("armor")); case "skirt": return skirt(h, P("armor")); case "belt": return belt(h, P("belt")); case "helmet": return s.helmet ? helmet(h, P("helmet")!) : null;
       case "farUpper": case "nearUpper": return upperArm(h, P("armor"), back); case "farFore": case "nearFore": return foreArm(h, P("gloves"), back); case "farPad": case "nearPad": return s.shoulders ? shoulder(h, P("shoulders")!, back) : null;
       case "farThigh": case "nearThigh": return thigh(h, P("legs"), back); case "farShin": case "nearShin": return shin(h, P("legs"), P("boots"), back); case "farFoot": case "nearFoot": return foot(h, P("boots"), back);
-      case "weapon": return weaponOf(look.arm, P("weapon"), w); case "weaponDrawn": return weaponOf(look.arm, P("weapon"), w, true); case "ball": return chainball(steel(P("weapon"), 0.3), w); case "spare": return javelin(steel(P("weapon"), 0.55), w, 3);
-      case "dagger": case "dagger2": return look.arm === "sickles" ? weaponOf("sickles", P("weapon"), w) : look.arm === "ring" && id === "dagger2" ? weaponOf("ring", P("weapon"), w) : look.arm === "twin" ? blade(steel(P("weapon"), 0.62), w, 0.8) : dagger(steel(P("weapon"), 0.55), w); case "shield": return shield(steel(P("weapon"), 0.2), w);
+      case "weapon": return weaponOf(look.arm, P("weapon"), w); case "weaponDrawn": return weaponOf(look.arm, P("weapon"), w, true); case "ball": return forged(look.arm, steel(P("weapon"), 0.55), w, "ball") ?? chainball(steel(P("weapon"), 0.3), w); case "spare": return forged(look.arm, P("weapon"), w, "spare") ?? javelin(steel(P("weapon"), 0.55), w, 3);
+      case "dagger": case "dagger2": return look.arm === "sickles" || look.arm === "fists" || look.arm === "claws" ? weaponOf(look.arm, P("weapon"), w) : look.arm === "ring" && id === "dagger2" ? weaponOf("ring", P("weapon"), w) : look.arm === "twin" ? blade(steel(P("weapon"), 0.62), w, 0.8) : dagger(steel(P("weapon"), 0.55), w); case "shield": return forged(look.arm, look.arm === "buckler" ? steel(P("weapon"), 0.5) : P("weapon"), w, "shield") ?? shield(steel(P("weapon"), 0.2), w);
     }
   };
   const d = pictured(look, id) ?? make(); cache.set(k, d); return d;
@@ -458,9 +461,12 @@ export function iconOf(base: number, p: Piece): Drawing {
   switch (b.slot) {
     case "weapon": {
       if (t === "twin") parts.push([get("weapon"), 6, 0, -0.55], [get("weapon"), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([get("dagger"), r * 18, 0, r]);
-      else if (t === "sickles") parts.push([get("dagger"), 20, 8, 0.35], [get("dagger"), -22, 0, -0.1]); else if (t === "flail") parts.push([get("ball"), 20, -24, -0.55], [get("weapon"), 0, 0, 0.7]); else if (t === "javelin") parts.push([get("spare"), 0, 0, 0.7]);
-      else parts.push([get("weapon"), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0 }[t as string] ?? 0.7]);
-      if (t === "daggers") parts.push([get("dagger"), -4, 26, 0.9], [get("dagger"), 22, 30, -0.6]); if (t === "mace") parts.push([get("shield"), 6, 6]); break;
+      else if (t === "sickles" || t === "fists" || t === "claws") parts.push([get("dagger"), 20, 8, 0.35], [get("dagger"), -22, 0, -0.1]); else if (t === "flail" || t === "dart") parts.push([get("ball"), 20, -24, -0.55], [get("weapon"), 0, 0, 0.7]); else if (t === "javelin") parts.push([get("spare"), 0, 0, 0.7]);
+      else if (t === "tower") parts.push([get("weapon"), 14, -20, 0.6], [get("shield"), 0, 0]);
+      else if (t === "jars" || t === "millstone") parts.push([get("spare"), 26, 4], [get("weapon"), 0, 0]);
+      else if (t === "sheath") parts.push([get("spare"), 20, 0, 0.7], [get("weapon"), 0, 0, 0.7]);
+      else parts.push([get("weapon"), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0, greatbow: 0.35, cord: 0.35, repeater: -0.6, fan: -0.6 }[t as string] ?? 0.7]);
+      if (t === "daggers") parts.push([get("dagger"), -4, 26, 0.9], [get("dagger"), 22, 30, -0.6]); if (t === "mace" || t === "buckler") parts.push([get("shield"), 6, 6]); break;
     }
     case "helmet": parts.push([get("helmet"), 0, 0]); break; case "armor": parts.push([get("skirt"), 0, 0], [get("torso"), 0, 0]); break; case "belt": parts.push([get("belt"), 0, 0]); break; case "cloak": parts.push([get("cloak"), 0, 0]); break;
     case "shoulders": parts.push([get("farPad"), 30, -4], [get("nearPad"), -8, 0]); break; case "gloves": parts.push([get("farFore"), 24, -3, -0.2], [get("nearFore"), 0, 0, 0.12]); break;

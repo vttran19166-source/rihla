@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.0
+- **Twice as many weapons: 40 types instead of 20.** Every region after Green Oasis has five of its own, one for each class, and each fights in its own way: a ribbon sword that strikes again on its way back, stone fists that make skills ready sooner, a millstone that rolls through everyone, a cord bow that ties raiders together, a tower shield that covers your friends, and more.
+- **26 new Legendary weapons,** 52 in all, each with something only it can do. Six of them are for older types and are found only after Green Oasis.
+- **Seven new abilities** that any weapon can have, 14 in all, found only after Green Oasis.
+- **They are not harder to find.** Half of the weapons on these maps are of the rare types, and the one for your own class comes most often. Each type has a home map where it drops for certain the first time, and the leader of a region has all five. The travel window shows what drops where.
+- Weapons you have stay as they are.
+- The "Wear" button is no longer cut off on small phones.
+
 ## 0.17.1
 - **New pictures for all five leaders:** heavier armor, dents and scratches, and a big weapon for each. They fight as before.
 - Small white patches beside the arms and heads of the Citrus Bandit King, the Carrot Chieftain and the Melon Warlord are gone.

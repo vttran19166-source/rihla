@@ -46,7 +46,7 @@ export const BALANCE = {
   /** The maps are long: an ordinary raider on the way gives so much of the experience, gold and finds of one in a wave. */
   longRoad: 0.6,
   xpBase: 10, xpPerLevel: 2, levelMax: 50,
-  /** On a map with a rare type of weapon: this part of its weapons is of that type. */ placeWeapon: 0.3,
+  /** On a map with rare types of weapon: this part of its weapons is of those types, and one for the own class comes so many times as often as another. */ placeWeapon: 0.5, placeOwn: 3,
   dropFoe: 0.115, dropElite: 1, dropBoss: 5, goldFoe: 0.45,
   /** Difficulty tiers after the story: foe levels added, and better loot. */
   tierLevels: [0, 30, 60], tierLoot: [1, 1.6, 2.4],

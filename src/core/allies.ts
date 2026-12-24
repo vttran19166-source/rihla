@@ -1,6 +1,7 @@
 import { CALL } from "../content/calls";
 import { LEADER } from "../content/heroes";
 import { abilityTimes, starStrength, waitTimes, type UnitKind } from "../content/units";
+import { armCover } from "./arms";
 import type { FoeState, Game } from "./game";
 import type { Spot } from "./map";
 import { teamOf } from "./merge";
@@ -23,7 +24,7 @@ export function gather(g: Game) {
 export const powerOfAlly = (g: Game, a: AllyState) => g.sheet.damage * starStrength(a.star) * leads(g) * (a.rally > 0 ? 1.35 : 1);
 export function hurtAlly(g: Game, a: AllyState, n: number) {
   if (a.down > 0 || a.rush) return;
-  a.health -= n * 0.7; a.flash = 0.12;
+  a.health -= n * 0.7 * armCover(g, a); a.flash = 0.12;
   if (a.health <= 0) { a.health = 0; a.down = REST; a.foe = 0; a.state = "walk"; g.emit({ k: "say", text: `${a.kind.name} needs a moment` }); }
 }
 export function stepAllies(g: Game, dt: number) {
