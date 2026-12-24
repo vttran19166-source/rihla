@@ -32,7 +32,7 @@ export class Hud {
         <div class="goal"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i></div><canvas id="mini" width="300" height="220" aria-label="Map of the area"></canvas></div>
       <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div class="toasts" id="toasts" role="status"></div>
-      <div class="stick" id="stick" hidden><i></i></div>
+      <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><i id="life"></i><i id="shell"></i><b id="lifeN"></b></div>
@@ -45,9 +45,20 @@ export class Hud {
     this.mini = $("#mini", this.root);
     this.root.querySelectorAll<HTMLElement>("[data-open]").forEach(b => (b.onclick = () => this.onOpen(b.dataset.open as "bag"))); $("#use", this.root).onclick = () => this.onUse(); $("[data-wait]", this.root).onclick = () => this.onWait(); $("[data-agree]", this.root).onclick = () => this.onAgree(); $("[data-words]", this.root).onclick = () => this.onWords(); this.road("");
     this.root.querySelectorAll<HTMLElement>("[data-hold]").forEach(b => { const id = b.dataset.hold!; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); this.controls.held.add(id); if (b.dataset.i) this.controls.press("skill", Number(b.dataset.i)); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => this.controls.held.delete(id); });
+    const pad = this.root.querySelector<HTMLElement>(".pad"); if (pad) this.wirePad(pad);
     this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach(b => (b.onpointerdown = () => this.controls.press("supply", Number(b.dataset.supply))));
     this.root.querySelectorAll<HTMLElement>("[data-tool]").forEach(b => (b.onpointerdown = () => this.controls.press("tool", Number(b.dataset.tool))));
     this.root.querySelectorAll<HTMLElement>("[data-tap]").forEach(b => (b.onpointerdown = () => this.controls.press(b.dataset.tap as "dodge")));
+  }
+  /** A thumb does not look where it lands: a touch just beside a button counts for the nearest one, and the thumb that attacks can slide onto the dodge. */
+  private wirePad(pad: HTMLElement) {
+    const NEAR = 20, off = (b: HTMLElement, e: PointerEvent) => { const r = b.getBoundingClientRect(); return r.width ? Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) - r.width / 2 : Infinity; };
+    pad.onpointerdown = e => {
+      if (e.target !== pad || e.pointerType === "mouse") return;
+      const b = [...pad.querySelectorAll<HTMLElement>("button")].map(b => ({ b, d: off(b, e) })).sort((x, y) => x.d - y.d)[0]; if (b && b.d < NEAR) { e.stopPropagation(); b.b.onpointerdown?.(e); }
+    };
+    const attack = $(".attack", pad), dodge = $(".dodge", pad); let on = false;
+    attack.onpointermove = e => { if (e.pointerType === "mouse" || !this.controls.held.has("attack")) return; const now = off(dodge, e) < 0; if (now && !on) this.controls.press("dodge"); on = now; };
   }
   /** One button for each companion: its face, health, and when the ability is ready. */
   private paintTeam() {
@@ -73,7 +84,7 @@ export class Hud {
   update(dt: number) {
     if (this.game.save.tools.join() !== this.tools) { const seen = this.seen, joined = this.joined; this.show(this.game); this.seen = seen; this.joined = joined; }
     const g = this.game, h = g.hero, s = g.save, near = g.nearby();
-    $("#life", this.root).style.transform = `scaleY(${h.health / g.sheet.health})`; $("#vigor", this.root).style.transform = `scaleY(${h.vigor / 100})`; const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } $("#shell", this.root).style.transform = `scaleY(${Math.min(1, h.shell / g.sheet.health)})`; this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
+    const part = (id: string, n: number) => $(id, this.root).style.setProperty("--n", String(Math.max(0, Math.min(1, n)))); part("#life", h.health / g.sheet.health); part("#vigor", h.vigor / 100); const low = !h.dead && h.health < g.sheet.health * 0.33; if (this.low !== low) { this.low = low; this.root.classList.toggle("low", low); $("#danger", this.root).hidden = !low; } part("#shell", h.shell / g.sheet.health); this.set("lifeN", String(Math.ceil(h.health + h.shell))); this.set("vigorN", String(Math.floor(h.vigor)));
     this.set("lv", `Level ${s.level}`); $("#xp", this.root).style.width = `${s.level >= BALANCE.levelMax ? 100 : (100 * s.xp) / xpNeeded(s.level)}%`; this.badge("ptN", pointsFree(s)); this.badge("bagN", g.found); this.badge("unitN", this.joined); this.paintTeam();
     this.set("goalAr", !g.stage ? "الْمُخَيَّم" : g.goal.done ? "الْبَوَّابَة مَفْتُوحَة" : GOAL_ARABIC[g.stage.goal]);
     if (g.stage) {

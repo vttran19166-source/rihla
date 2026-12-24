@@ -14,10 +14,10 @@ export const keyName = (code: string) => code.replace(/^Key|^Digit/, "");
 /** Keyboard and mouse, and a stick under the left thumb. The buttons on the right are in the HUD. */
 export class Controls {
   readonly keys = new Set<string>(); readonly held = new Set<string>(); private once = { skill: -1, dodge: false, potion: false, supply: -1, tool: -1, unit: -1 }; private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null; private tap: { id: number; x: number; y: number; at: number } | null = null;
-  readonly mouse: { x: number; y: number; down: boolean; used: number } = { x: 0, y: 0, down: false, used: 0 }; mode: "click" | "keys" = "click"; private again = 0;
+  readonly mouse: { x: number; y: number; down: boolean; used: number } = { x: 0, y: 0, down: false, used: 0 }; mode: "click" | "keys" = "click"; private again = 0; private walked = -1e9;
   onKey: (code: string) => void = () => {}; active = false;
   /** A click on the world, in window pixels. fresh: just pressed; otherwise the button is held. */
-  onOrder: (x: number, y: number, fresh: boolean) => void = () => {}; onStop = () => {}; onNearest = () => {};
+  onOrder: (x: number, y: number, fresh: boolean, /** Only a raider or a thing counts: a thumb that walks also touches the ground. */ loose?: boolean) => void = () => {}; onStop = () => {}; onNearest = () => {};
   constructor(private host: HTMLElement, private stickView: () => HTMLElement | null) {
     addEventListener("keydown", e => {
       if ((e.target as HTMLElement).matches?.("input,select")) return;
@@ -33,11 +33,11 @@ export class Controls {
         else { if (e.button === 0) this.mouse.down = true; if (e.button === 2) this.press("skill", 0); }
       } else { if (!this.tap) this.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() }; if (!this.stick && e.clientX < innerWidth * 0.6) this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; }
     });
-    addEventListener("pointermove", e => { if (e.pointerType === "mouse") this.move(e); const s = this.stick; if (this.tap?.id === e.pointerId && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 12) this.tap = null; if (s?.id === e.pointerId) { const dx = e.clientX - s.x, dy = e.clientY - s.y, n = Math.hypot(dx, dy), k = n > 52 ? 52 / n : 1; if (n > 52) { s.x += dx * (1 - k); s.y += dy * (1 - k); } s.dx = (dx * k) / 52; s.dy = (dy * k) / 52; this.paint(); } });
+    addEventListener("pointermove", e => { if (e.pointerType === "mouse") this.move(e); const s = this.stick; if (this.tap?.id === e.pointerId && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 12) this.tap = null; if (s?.id === e.pointerId) { const dx = e.clientX - s.x, dy = e.clientY - s.y, n = Math.hypot(dx, dy), k = n > 52 ? 52 / n : 1; if (n > 52) { s.x += dx * (1 - k); s.y += dy * (1 - k); } s.dx = (dx * k) / 52; s.dy = (dy * k) / 52; if (Math.hypot(s.dx, s.dy) > 0.2) this.walked = performance.now(); this.paint(); } });
     const up = (e: PointerEvent) => {
       if (e.pointerType === "mouse") this.mouse.down = false;
       // a short tap on the world is an order, like a click
-      if (this.tap?.id === e.pointerId) { if (e.type === "pointerup" && this.active && performance.now() - this.tap.at < 280) this.onOrder(this.tap.x, this.tap.y, true); this.tap = null; }
+      if (this.tap?.id === e.pointerId) { if (e.type === "pointerup" && this.active && performance.now() - this.tap.at < 280) this.onOrder(this.tap.x, this.tap.y, true, performance.now() - this.walked < 4000 || this.held.size > 0); this.tap = null; }
       if (this.stick?.id === e.pointerId) { this.stick = null; this.paint(); }
     }; addEventListener("pointerup", up); addEventListener("pointercancel", up);
     host.addEventListener("contextmenu", e => e.preventDefault());
@@ -49,7 +49,7 @@ export class Controls {
     if (code === m.stop) this.onStop(); if (this.mode === "click" && code === m.attack) this.onNearest();
   }
   private move(e: PointerEvent) { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.used = performance.now(); }
-  private paint() { const v = this.stickView(); if (!v) return; const s = this.stick; v.hidden = !s; if (s) { const r = this.host.getBoundingClientRect(); v.style.transform = `translate(${s.x - r.left}px,${s.y - r.top}px)`; (v.firstElementChild as HTMLElement).style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } }
+  private paint() { const v = this.stickView(); if (!v) return; const s = this.stick; v.classList.toggle("rest", !s); if (!s) { v.style.transform = (v.firstElementChild as HTMLElement).style.transform = ""; return; } { const r = this.host.getBoundingClientRect(); v.style.transform = `translate(${s.x - r.left}px,${s.y - r.top}px)`; (v.firstElementChild as HTMLElement).style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } }
   press(kind: "skill" | "dodge" | "potion" | "supply" | "tool" | "unit", n = 0) { if (kind === "skill" || kind === "tool" || kind === "unit" || kind === "supply") this.once[kind] = n; else this.once[kind] = true; }
   release() { this.keys.clear(); this.held.clear(); this.mouse.down = false; this.stick = this.tap = null; this.once = { skill: -1, dodge: false, potion: false, supply: -1, tool: -1, unit: -1 }; this.paint(); }
   /** A skill button is held down. */

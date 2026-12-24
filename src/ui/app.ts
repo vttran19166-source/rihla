@@ -18,7 +18,7 @@ import { heroOf, newProfile, mustLearn, tooLow, unseal, type Profile } from "../
 import { bountyDone, fillBoard, track } from "../core/bounties";
 import { SUPPLY } from "../content/supplies";
 import { account, ALONE } from "../platform/account";
-import { buzz, speak } from "../platform/device";
+import { buzz, guardBack, isTouch, speak } from "../platform/device";
 import { play, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
@@ -31,6 +31,7 @@ import { $, esc } from "./dom";
 import { orderAt } from "../core/orders";
 import { unitById } from "../content/units";
 import { artUrl, pictureOf } from "../render/art";
+import { loadItemArt } from "../render/itemart";
 import { accountWindow, passGate, stopScreen } from "./gate";
 import { Hud } from "./hud";
 import { Controls } from "./input";
@@ -66,9 +67,9 @@ export class App {
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
     account.onStop = why => { this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
     this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyU") return this.toggle("units"); if (c === "KeyH" && !this.panels.open) return this.call(); if (c === this.controls.map.use && !this.panels.open) this.use(); };
-    this.controls.onOrder = (x, y, fresh) => {
+    this.controls.onOrder = (x, y, fresh, loose) => {
       const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
-      const r = this.root.getBoundingClientRect(), at = this.scene.pointAt(x - r.left, y - r.top), o = orderAt(g, at.x, at.y); if (!o) return;
+      const r = this.root.getBoundingClientRect(), at = this.scene.pointAt(x - r.left, y - r.top), o = orderAt(g, at.x, at.y); if (!o || (loose && !o.foe && !o.thing)) return;
       // while the button is held the hero follows the mouse, but keeps the raider that was clicked
       if (!fresh && (g.order?.foe || g.order?.thing || o.thing)) return;
       if (!fresh && g.order && g.order.way) { o.way = g.order.way; o.wayX = g.order.wayX; o.wayY = g.order.wayY; o.wait = g.order.wait; }
@@ -76,11 +77,12 @@ export class App {
     };
     this.controls.onStop = () => { if (this.game) this.game.order = null; };
     this.controls.onNearest = () => { const g = this.game, f = g?.target(9); if (g && f) { g.order = orderAt(g, f.x, f.y, true); this.scene.fx.pointer(f.x, f.y, "#ff5a3c"); } };
+    if (isTouch()) guardBack(() => { if (this.modal || this.busy || !this.game) return !!this.game; if (!this.panels.open) { this.openPanel("menu"); return true; } if (this.panels.open === "menu") return false; this.panels.close(); return true; });
     addEventListener("pointerdown", wakeSound); addEventListener("keydown", wakeSound); document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.profile.today = dayNow(); clearTimeout(this.resting); this.party.link?.hurry(); } if (document.hidden) { if (this.game && !this.shared) { this.game.reclaim(); } store(this.profile); void account.flush(true); if (this.party.link) { clearTimeout(this.resting); this.resting = window.setTimeout(() => this.party.link?.pause(), REST); } if (this.shared) { this.controls.release(); this.shared.still(); } else if (this.game?.stage && !this.over && !this.panels.open && !this.modal) this.openPanel("menu"); } });
   }
   async start() {
     await Promise.all(["40px Lalezar", "800 16px Nunito", "700 30px 'Noto Naskh Arabic'"].map(f => document.fonts.load(f, f.includes("Naskh") ? "ض" : "A").catch(() => [])));
-    await Promise.all([this.scene.start(this.root), loadHeads()]); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
+    await Promise.all([this.scene.start(this.root), loadHeads()]); void loadItemArt(); this.scene.mood.onBeat = () => { if (!this.panels.open && !this.modal) play("heart"); }; $("#loading", this.root).remove();
     if (!ALONE) await passGate(this.screen); this.profile = account.load(); this.profile.today = dayNow(); fillBoard(this.profile, Math.random); this.applySettings();
     if (!this.profile.asked && matchMedia("(pointer: fine)").matches) await this.askWalk();
     requestAnimationFrame(t => this.frame(t));
@@ -234,11 +236,12 @@ export class App {
     }
     this.closeModal(); if (this.over) this.controls.active = false; return true;
   }
-  private teach() { const touch = matchMedia("(pointer: coarse)").matches, tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? "Right-click to walk. Click a raider to attack it. Q uses your skill." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the arrow to dodge." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${this.profile.controls === "click" ? "D" : "Q"} for a potion.`], [26000, touch ? "Skills and dodging use stamina, the green bar. The green flask fills it." : `Skills and dodging use stamina. ${this.profile.controls === "click" ? "G" : "R"} drinks a stamina potion.`]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
+  private teach() { const touch = isTouch(), tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? "Right-click to walk. Click a raider to attack it. Q uses your skill." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the green arrow to roll out of them." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${this.profile.controls === "click" ? "D" : "Q"} for a potion.`], [26000, touch ? "Skills and dodging use stamina, the green bar at the top. The green flask fills it." : `Skills and dodging use stamina. ${this.profile.controls === "click" ? "G" : "R"} drinks a stamina potion.`]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
   private toggle(id: "bag" | "skills" | "units") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
   private openPanel(id: Parameters<Panels["show"]>[0]) { if (this.modal || this.over || this.busy) return; this.controls.active = false; this.controls.release(); this.panels.show(id); }
   private use() { if (this.modal || this.panels.open || !this.game) return; this.game.use(); }
 
+  /** The controls are only read when the game takes a step: a fast screen draws pictures without one, and a tap must not get lost there. */
   private frame(now: number) {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.min(0.05, (now - this.last) / 1000 || 0), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
@@ -246,10 +249,10 @@ export class App {
     const m0 = this.shared;
     if (m0) {
       // friends never wait: with a window open the hero stands still and the game goes on
-      this.left += dt; const idle = !!this.panels.open || this.modal || this.over, input = idle || this.party.link?.state !== "open" ? noInput() : this.controls.read(this.scene); if (idle) m0.order = null;
+      this.left += dt; const idle = !!this.panels.open || this.modal || this.over, input = idle || this.left < STEP || this.party.link?.state !== "open" ? noInput() : this.controls.read(this.scene); if (idle) m0.order = null;
       while (this.left >= STEP) { this.left -= STEP; m0.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = -1; if (input.skill >= 0 && !this.controls.holding) input.skill = -1; } if (m0.over && !this.over) this.end(m0.over === "finish", m0);
     } else if (!this.panels.open && !this.modal && !this.over) {
-      if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = -1; } }
+      if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.left < STEP ? noInput() : this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
     this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.hud.update(dt);

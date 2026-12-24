@@ -1,4 +1,4 @@
-import type { FoeState, Game, Input } from "./game";
+import { inArea, type FoeState, type Game, type Input } from "./game";
 import { flood, tileAt, walkable, type Spot, type Thing } from "./map";
 
 /** What the player clicked on: a place to walk to, a raider to attack, or a thing to use. */
@@ -40,6 +40,18 @@ export function orderAt(g: Game, x: number, y: number, only = false): Order | nu
   const thing = g.map.things.find(t => !t.used && t.type !== "jar" && t.type !== "sign" && Math.min(Math.hypot(t.x - x, t.y - y), Math.hypot(t.x - 0.6 - x, t.y - 0.6 - y)) < 0.95);
   if (thing) return make(thing, 0, thing);
   const s = reachable(g, x, y); return s && make(s);
+}
+/** Where a hero rolls who dodges without a direction: out of the red and away from raiders, not into them. Without danger straight ahead. */
+export function wayOut(g: Game): number {
+  const h = g.hero, FAR = 4, foes = g.foes.filter(f => !f.gone && !f.hidden && f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) - f.r < FAR + 2.5), red = g.areas.filter(a => a.by === "foe" && !a.done && (a.t >= a.wait || a.wait - a.t < 1.2));
+  if (!foes.some(f => Math.hypot(f.x - h.x, f.y - h.y) - f.r < 3.5) && !red.some(a => inArea(a, h.x, h.y, 0.4))) return h.angle;
+  let best = h.angle, low = Infinity;
+  for (let i = 0; i < 16; i++) {
+    const a = h.angle + (i * Math.PI) / 8, at = (n: number) => ({ x: h.x + Math.cos(a) * n, y: h.y + Math.sin(a) * n }); let run = FAR; while (run > 0 && !clear(g, h, at(run))) run -= 0.5;
+    const to = at(run); let cost = (FAR - run) * 1.5; for (const q of red) if (inArea(q, to.x, to.y, 0.35)) cost += q.t >= q.wait ? 2 : 6;
+    for (const f of foes) cost += Math.max(0, 5 - Math.hypot(f.x - to.x, f.y - to.y) + f.r) * 0.6; if (cost < low - 0.01) { low = cost; best = a; }
+  }
+  return best;
 }
 /** Fills in walking and attacking for the order that is going on. */
 export function follow(g: Game, dt: number, input: Input): Input {

@@ -17,6 +17,8 @@ tests/         rules, 1200 random maps, saves, and the bot beating all maps
 ## One moment of play
 `App.frame` reads `Controls` → `Game.step(1/60, input)` changes the state and adds **events** (`hit`, `drop`, `level`…) → `Scene.react` and the sounds answer to events → `Scene.render` draws the state → `Hud.update`.
 
+`App.frame` reads the controls only when the game takes a step: a screen of 120 Hz draws pictures without one, and `Controls.read` forgets a tap once it is read. `Scene.keepUp` lowers the resolution on a device that cannot keep up. The places of the buttons on a phone are at the end of `main.css`.
+
 A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and attacks, and `follow` turns that into the same input as keys. World places are in tiles; `render/iso.ts` turns them into screen places. Random numbers come from `core/rng.ts`, so a seed always gives the same map and fight.
 
 ## Windows

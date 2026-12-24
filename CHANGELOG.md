@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.20.0
+## 0.21.0
 - **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
 - **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
 - **There is always a host.** When the host leaves, is away for 15 seconds or touches nothing for 90 seconds, the next player takes over until the host is back. The host can also make someone else the host.
@@ -8,6 +8,15 @@
 - **An update of the game no longer breaks up a party.** The page loads the new version by itself and brings everyone back. A map that was not finished begins again and costs no try.
 - **Send link** opens the share window of your phone, and "Back to party" takes you to the party you were in last. You see who joined, left or is away.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.20.0
+- **Every tap counts on phones.** On screens that refresh faster than 60 times a second about half of the taps on dodge, potion, gadgets and companions did nothing. That is fixed, also in a party.
+- **A dodge is easier to get right.** Pressed a moment too early, it now comes as soon as it can. Without a direction your hero rolls out of the red and away from raiders, not into them. This works on a computer too.
+- **New places for your thumbs.** Dodge is bigger and right beside attack, and your thumb can slide onto it. Skills lie around them, the rest further out. The left side is free for walking, and sideways the middle of the screen stays clear.
+- **Close is good enough.** A touch just beside a button counts for that button. A short touch of the thumb that walks no longer sends your hero somewhere.
+- **Health and stamina are bars at the top** on phones, no longer under your thumb.
+- **Back button and swipes from the edge** open the menu first and do not leave the game at once. On Android the menu has a switch for the full screen.
+- A phone that cannot keep up gets a slightly softer picture by itself. Pictures of equipment load while you choose your hero.
 
 ## 0.19.0
 - **Seven new gadgets for every class,** so there are sixteen now. **Fireworks:** a rocket bursts, then six sparks burst around it and stun. **Pepper oil:** you hit harder and everything you hit burns. **Iron plates:** hits hurt less, and whoever hits you is hurt too. **Soup kettle:** heals everyone who stays near it. **Coffee pot:** walk and attack faster. **Red flag:** raiders run to it, leave you alone and do not look out: hits do more there. **Small catapult:** throws stones by itself.
