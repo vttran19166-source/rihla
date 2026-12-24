@@ -93,6 +93,16 @@ export const drawSign = (used: boolean) => world(130, 140, 14, g => {
   shape(g, "M-7 6 L-7 -104 L7 -104 L7 6 Q0 10 -7 6 Z", "#8f5f3a", 7); shape(g, "M-50 -98 L34 -98 L56 -70 L34 -42 L-50 -42 Z", used ? "#b98c5a" : "#d99b52", 9); mark(g, "M-40 -88 L30 -88 M-40 -52 L30 -52", used ? "#97703f" : "#b37c3d", 4);
   g.fillStyle = used ? "#6b4a2b" : "#fff3cf"; g.strokeStyle = INK; g.lineWidth = 6; g.font = "800 40px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; if (!used) g.strokeText("ك", -4, -58); g.fillText("ك", -4, -58);
 });
+/** A pit in the ground: covered with thin sticks, open with somebody in it, or broken and of no use. */
+export const drawPit = (state: "set" | "open" | "shut") => drawing(170, 60, 60, g => {
+  const oval = (rx: number, ry: number, y: number, fill: string, line = 0) => { g.beginPath(); g.ellipse(0, y, rx, ry, 0, 0, 7); g.fillStyle = fill; if (line) { g.strokeStyle = INK; g.lineWidth = line; g.stroke(); } g.fill(); };
+  oval(76, 40, 0, "#a8623c", 7); if (state === "shut") { oval(60, 30, 0, "#7d452b"); oval(50, 23, 3, "#8f5233"); mark(g, "M-42 -8 L-12 6 M-20 14 L16 2 M10 -14 L38 -4 M22 14 L46 6", "#c79a5f", 6); return; }
+  oval(64, 32, 0, "#2c1812"); oval(54, 24, 5, "#160c0a"); if (state === "open") { mark(g, "M-66 -16 L-46 -4 M50 -20 L66 -8 M-60 18 L-44 8 M46 10 L62 20", "#c79a5f", 6); return; }
+  for (const w of [10, 5]) mark(g, "M-62 -10 L56 -20 M-68 6 L68 -2 M-54 20 L60 16 M-40 -28 L-28 28 M-8 -33 L2 33 M26 -30 L36 26", w === 10 ? INK : "#c79a5f", w);
+  for (const [x, y] of [[-44, 2], [14, 8], [42, -10], [-14, -14]] as const) shape(g, `M${x - 11} ${y} Q${x} ${y - 10} ${x + 11} ${y} Q${x} ${y + 9} ${x - 11} ${y} Z`, "#7fa04a", 4);
+});
+/** The board next to a pit. The picture of what lies in the pit comes on top. */
+export const drawBoard = () => world(100, 130, 12, g => { shape(g, "M-6 6 L-6 -50 L6 -50 L6 6 Q0 9 -6 6 Z", "#8f5f3a", 7); shape(g, "M-38 -112 Q0 -118 38 -112 L38 -44 Q0 -40 -38 -44 Z", "#fff0cd", 9); });
 export const drawExit = (open: boolean) => world(190, 190, 18, g => {
   if (open) { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#ffe9a6", 6); shape(g, "M-26 4 L-26 -82 Q0 -112 26 -82 L26 4 Q0 9 -26 4 Z", "#fffbe6", 0); }
   else { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#7d5130", 6); mark(g, "M-22 4 L-22 -112 M0 6 L0 -120 M22 4 L22 -112 M-42 -60 L42 -60 M-42 -24 L42 -24", "#4f301b", 5); }

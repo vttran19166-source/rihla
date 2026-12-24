@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.36.0
+The Carrot Chieftain can only be beaten with Arabic.
+- **Weapons hardly hurt him.** Around him are pits, each with the picture of what lies in it. He asks "Where is the key?" in Arabic, you answer "in the pit", and he runs after whoever said it. Lead him over the right pit: he falls in, and for 7 seconds every hit counts more than twice.
+- **Again and again.** Each time he climbs out he asks for another thing you have learned. Later you also have to choose between "he" and "she": the key is a he, the apple is a she.
+- **A wrong sentence makes him stronger** for a while, and the game shows you why it was wrong. It never costs loot, and he asks again.
+- Tap the answer, or say it aloud where the microphone works.
+- With friends, anyone can answer. He follows only that player; everybody can hit him in the pit.
+- New word in the story before the fight: حُفْرَة, pit.
+
 ## 0.35.0
 A large map, a key for everything, and a clear mouse pointer.
 - **Tap or click the small map to open it large,** or press M. It shows all the land you have seen on this map, with raiders, chests, wells, travelers and the gate, and says what each mark means. An arrow next to you points to your goal.

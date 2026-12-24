@@ -53,7 +53,7 @@ export interface Boss { id: string; name: string; ar: string; size: number; spee
 export const BOSSES: Record<string, Boss> = {
   boss0: { id: "boss0", name: "Melon Warlord", ar: "بِطِّيخ", size: 1.75, speed: 2.1, hp: 2.5, dmg: 2.5, hint: "Crack the hard rind first", moves: ["spit", "cone", "leap", "roll", "summon", "cone", "slam"] },
   boss1: { id: "boss1", name: "Citrus Bandit King", ar: "بُرْتُقَال", size: 1.65, speed: 3, hp: 3, dmg: 2.2, hint: "Stand between the slices, stay out of the juice", moves: ["charge", "charge", "slices", "peel", "cone", "squirt"] },
-  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, hp: 3.5, dmg: 2.3, hint: "Keep moving when the ground shakes", moves: ["burrow", "rows", "slam", "summon", "burrow", "cone", "quake"] },
+  boss2: { id: "boss2", name: "Carrot Chieftain", ar: "جَزَر", size: 1.8, speed: 2.1, hp: 3.9, dmg: 2.7, hint: "Weapons do not hurt him. Answer him in Arabic", moves: ["burrow", "rows", "slam", "summon", "burrow", "cone", "quake"] },
   boss3: { id: "boss3", name: "Pepper General", ar: "فِلْفِل", size: 1.75, speed: 2.5, hp: 4, dmg: 1.8, hint: "Do not stand where it burns", moves: ["breath", "charge", "lanes", "embers", "cone", "rings", "summon"] },
   boss4: { id: "boss4", name: "Eggplant Overlord", ar: "بَاذِنْجَان", size: 1.9, speed: 2.4, hp: 5.5, dmg: 1.5, hint: "No arrows while the skin shines", moves: ["cone", "vines", "leap", "fruit", "charge", "swell", "gloss", "summon"] },
 };

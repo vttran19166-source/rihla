@@ -7,6 +7,7 @@ import { STURDY } from "../content/heroes";
 import { GOAL_TEXT, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, HUNT, landOf, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
+import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
 import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes } from "./arms";
 import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, takeCover, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
@@ -58,7 +59,8 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | /** A hit gave the hero something back, from a raider at this place: health, stamina, or health for the companions. */ { k: "gain"; what: "life" | "breath" | "allies"; x: number; y: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
-  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
+  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | /** A player answered the leader who asks. n: number of the answer. */ { k: "told"; x: number; y: number; n: number; text: string; right: boolean } | /** What he does then. */ { k: "lure"; what: "ask" | "wrong" | "follow" | "fall" | "not" | "lost" | "out"; x: number; y: number; text: string } | /** The player showed that this word is known. */ { k: "learn"; ar: string }
+  | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
   | /** The big moment of a weapon is ready, or happens. */ { k: "ready"; x: number; y: number } | { k: "big"; x: number; y: number; angle: number; r: number } | /** A map without the weapon that is hard to get: how often now. */ { k: "hunt"; id: string; n: number }
   | /** So many javelins are stuck in a raider now. */ { k: "stuck"; foe: number; n: number } | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
 
@@ -85,7 +87,7 @@ export const stepCode = (p: Player, s: Skill) => { const i = p.steps.indexOf(s);
 
 /** One visit to a map. Nothing here knows about the screen: call step() and read the state and the events. */
 export class Game {
-  readonly map: GameMap; readonly level: number; readonly rng: Rng; /** Words have a row of chance of their own, so which word is asked never changes what a map brings. */ private readonly wordRng: Rng; readonly players: Player[] = [];
+  readonly map: GameMap; readonly level: number; readonly rng: Rng; /** Words have a row of chance of their own, so which word is asked never changes what a map brings. */ readonly words: Rng; readonly players: Player[] = [];
   /** The player whose turn it is. The rules below are written for one hero; with friends they run once for each. On a screen this is always the person who looks at it. */ me!: Player;
   foes: FoeState[] = []; areas: Area[] = []; shots: Shot[] = []; drops: Drop[] = []; events: GameEvent[] = [];
   time = 0; defeated = 0; paused = false; finished = false; /** Everybody was knocked out. */ lost = false;
@@ -95,6 +97,8 @@ export class Game {
   private get blow() { return BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * this.land.damage; }
   twist(id: TwistId) { return this.twists.includes(id); }
   goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
+  /** A leader who can only be beaten with a trick in Arabic. */ lure: Lure | null = null;
+  /** The player whose turn it is answers him. */ sayTo(n: number): boolean { return !this.finished && reply(this, n); }
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
   get save() { return this.me.save; } get kind() { return this.me.kind; } get arm() { return this.me.arm; } get basic() { return this.me.basic; } get near() { return this.me.near; } get armPower() { return this.me.armPower; }
   get hero() { return this.me.hero; } get sheet() { return this.me.sheet; } get profile() { return this.me.profile; } get flow() { return this.me.flow; } get gold() { return this.me.gold; } get found() { return this.me.found; }
@@ -103,7 +107,7 @@ export class Game {
   /** shared: played with friends. Nobody can pause, and players come and go with join() and leave(). */
   constructor(readonly stage: Stage | null, profile: Profile | null, readonly tier = profile?.tier ?? 0, seed?: number, readonly shared = false, map?: GameMap, readonly twists: TwistId[] = []) {
     this.map = map ?? (stage ? buildMap(stage, seed) : buildCamp());
-    this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.wordRng = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
+    this.rng = seeded((seed ?? 1) * 31 + (stage?.index ?? 99)); this.words = seeded((seed ?? 1) * 37 + (stage?.index ?? 99) + 7);
     this.level = stage ? stage.level + BALANCE.tierLevels[tier]! : 1;
     if (stage) this.goal = { text: GOAL_TEXT[stage.goal], have: 0, need: { road: 1, rescue: 3, hunt: 3, waves: 5, boss: 1 }[stage.goal], done: false };
     if (!map) for (const f of this.band(this.map.foes)) this.addFoe(f);
@@ -168,7 +172,7 @@ export class Game {
   /** input: what the player does, or a function that gives it for each player. */
   step(dt: number, input: Input | ((p: Player) => Input)) {
     if (this.paused || this.finished) return;
-    this.time += dt; const inputOf = typeof input === "function" ? input : () => input;
+    this.time += dt; if (!this.lure && this.stage?.goal === "boss" && this.players.length) this.lure = startLure(this); const inputOf = typeof input === "function" ? input : () => input;
     for (const p of [...this.players]) {
       if (p.away) continue; this.me = p;
       if (p.hero.dead) { if (!this.asking?.back) this.rest(dt); continue; }
@@ -198,7 +202,7 @@ export class Game {
   giveUp() { if (!this.asking?.back) return; this.asking = null; this.me.word = null; this.lose(); }
   /** Raiders go for the nearest player, and do not change their mind for a small difference. */
   private markOf(f: FoeState, up: Player[]): Player {
-    if (up.length === 1) return up[0]!; const seen = up.filter(p => p.hero.unseen <= 0); if (seen.length && !f.boss) up = seen;
+    if (up.length === 1) return up[0]!; const after = followed(this, f), led = after ? up.find(p => p.id === after) : undefined; if (led) return led; const seen = up.filter(p => p.hero.unseen <= 0); if (seen.length && !f.boss) up = seen;
     const now = up.find(p => p.id === f.mark); if (now && (f.taunt > 0 || f.state === "wind" || f.state === "dash")) return now;
     let best = up[0]!, far = Infinity; for (const p of up) { const d = Math.hypot(p.hero.x - f.x, p.hero.y - f.y) - (p === now ? 1.5 : 0); if (d < far) { far = d; best = p; } }
     f.mark = best.id; return best;
@@ -717,7 +721,7 @@ export class Game {
     f.flash = Math.max(0, f.flash - dt); f.moving = false;
     if (f.state === "sleep") { if (far < (f.boss ? 6.5 : 7.5) && (far < 3 || this.sees(f, h))) this.wake(f); return; }
     f.taunt = Math.max(0, f.taunt - dt);
-    if (f.burnTime > 0) { f.burnTime -= dt; f.health -= f.burn * dt; if (f.health <= 0) { this.defeat(f); return; } }
+    if (f.burnTime > 0) { f.burnTime -= dt; f.health -= f.burn * dt * Math.min(1, throughSkin(this, f)); if (f.health <= 0) { this.defeat(f); return; } }
     if (armFoe(this, f, dt)) { const p = this.playerOf(f.cutBy); if (p) this.me = p; this.defeat(f); return; }
     if ((f.slowTime -= dt) <= 0) f.slow = 0;
     if (Math.abs(f.pushX) + Math.abs(f.pushY) > 0.1) { this.go(f, f.pushX * dt, f.pushY * dt, BODY); const keep = 0.0008 ** dt; f.pushX *= keep; f.pushY *= keep; }
@@ -731,7 +735,7 @@ export class Game {
 
     if (f.trait === "caller" && !f.angry && f.health < f.max / 2) { f.angry = true; const kinds = this.stage!.foes; this.emit({ k: "say", text: `${f.name} calls for help!` }); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU, s = { x: f.x, y: f.y }; this.go(s, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.3); this.addFoe({ ...s, foe: kinds[i % 2]!, pack: f.pack }, true); } }
 
-    if (stepTrick(this, f, dt, h, far, pace)) return;
+    if (stepLure(this, f, dt, h, far) || stepTrick(this, f, dt, h, far, pace)) return;
     if (f.state === "wind") { if (f.t <= 0) this.strike(f); return; }
     if (f.state === "dash") {
       f.moving = true;
@@ -744,7 +748,7 @@ export class Game {
     const side = dx - dy; if (Math.abs(side) > 0.15) f.face = side > 0 ? 1 : -1;
     if (f.state === "rest" && f.t <= 0) f.state = "walk";
     if (far > 22) return;
-    if (f.boss) { if (f.state === "walk" && f.t <= 0 && far < 7.5) { bossMove(this, f, Math.atan2(dy, dx), far); return; } if (far > 1.6 + f.r && f.state === "walk") this.chase(f, dt, pace, far, h); return; }
+    if (f.boss) { if (f.state === "walk" && f.t <= 0 && far < 7.5) { countMove(this, f); bossMove(this, f, Math.atan2(dy, dx), far); return; } if (far > 1.6 + f.r && f.state === "walk") this.chase(f, dt, pace, far, h); return; }
     const reach = f.def.range + f.r, ranged = f.def.ai === "shoot", sees = far < reach + 0.5 && this.sees(f, h);
     if (f.state === "walk" && far < reach + (ranged || f.def.ai === "charge" ? 0 : 0.25) && sees && (ranged || this.mayStrike())) { this.wind(f, Math.atan2(dy, dx)); return; }
     if (ranged && takeCover(this, f, dt, h, pace)) return;
@@ -960,9 +964,9 @@ export class Game {
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
   /** A word for this player: one that is due, or that needs it most; at the very start one of the first words. */
   private question(t: Thing | null) {
-    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = TAUGHT.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.wordRng);
-    const others = shuffle(TAUGHT, this.wordRng).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
-    back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.wordRng), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = TAUGHT.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
+    const others = shuffle(TAUGHT, this.words).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.words), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */
   private askAll(t: Thing) {

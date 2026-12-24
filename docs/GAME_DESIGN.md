@@ -317,9 +317,19 @@ A group is worth the same whatever it is made of: heavy ones are few, light ones
 |---|---|
 | Melon Warlord | Rind (half damage until cracked, then dizzy for 1.5 seconds and in a pool of juice; a second one grows at half health), seeds from side to side, rolling, juice where he lands |
 | Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
-| Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots |
+| Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots. Weapons hardly hurt him: see below |
 | Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
 | Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
+
+**The Carrot Chieftain asks in Arabic** (`src/core/lure.ts`, words in `content/lure.ts`, numbers in `LURE`). Only 12% of every hit, burn and cut gets through his skin.
+
+1. Around him lie up to four pits, covered with sticks that hold a hero but not him. A board at each shows the picture of what lies in it: things whose words the players have met.
+2. After three attacks he waits for 9 seconds and asks: أَيْنَ الْمِفْتَاح؟ (Where is the key?) The answers are buttons below his health; with a microphone they can also be said aloud. The fight never stops for it.
+3. **Right:** the first time فِي الْحُفْرَة (in the pit) among other places. From the second time on he or she has to fit the thing as well: هُوَ فِي الْحُفْرَة for a key, هِيَ فِي الْحُفْرَة for an apple. After three falls the other place is only a small word away: above or near the pit.
+4. He runs after whoever answered, for at most 14 seconds, and stomps when he is close. The others can hit raiders meanwhile. Over the pit with that thing he falls in and sits there for 7 seconds: every hit does 260%.
+5. He climbs out with a circle that is shown first. That pit is closed for one question, and all things change. So he falls again and again, about three to seven times.
+
+**A wrong sentence, or the wrong pit, makes him stronger:** 12% more damage and 6% faster when he follows. At most three times, each fades after 20 seconds, and a fall takes all of it away. The answer is crossed out, the game says what it means or why it is he or she, and he asks the same again after one attack. No answer costs nothing. Mistakes never cost loot, and a player who only guesses still wins. A word counts as known when he was led to its pit without a mistake.
 
 Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 5.5), and a fight takes one and a half to three minutes.
 

@@ -3,6 +3,7 @@ import type { FoeState, Game, Shot } from "./game";
 import { tileAt, walkable, type Spot } from "./map";
 import { bigCaught, bigDefeat, bigFoe, bigGuard, bigHit, bigPassed, bigReach, bigShot, bigStep, bigSwing, bigTimes, shatters } from "./moments";
 import type { Player } from "./player";
+import { throughSkin } from "./lure";
 import { softened } from "./tricks";
 
 /** What the weapons that belong to one region do, their named items, and the abilities that are only found after the Oasis.
@@ -134,7 +135,7 @@ export function armFoe(g: Game, f: FoeState, dt: number): boolean {
   bigFoe(f, dt); f.soft = Math.max(0, f.soft - dt); f.tied = Math.max(0, f.tied - dt);
   if (f.crackTime > 0 && (f.crackTime -= dt) <= 0) { f.crack = 0; f.cracked = false; }
   if (f.cutTime <= 0) return false;
-  f.cutTime -= dt; f.health -= f.cut * f.cuts * dt; return f.health <= 0;
+  f.cutTime -= dt; f.health -= f.cut * f.cuts * dt * Math.min(1, throughSkin(g, f)); return f.health <= 0;
 }
 
 /** Part of the damage that gets through to someone at this place, behind tower shields. own: whoever carries one is covered half as well. */

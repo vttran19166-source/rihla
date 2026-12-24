@@ -18,7 +18,7 @@ export const ORDER: readonly string[] = [
   "أَحْمَر", "مَدْرَسَة", "كَثِير", "نَار", // red, school, much, many, fire
   "نَحْنُ", "يَمِين", "قَمَر", "قَوِيّ", // we, right, moon, strong
   "سُوق", "أَرْبَعَة", "أَعْرِف", "مَفْتُوح", // market, four, I know, open
-  "حَدِيقَة", "أَبْيَض", "آسِف", "يَسَار", // garden, white, sorry, left
+  "حَدِيقَة", "أَبْيَض", "آسِف", "يَسَار", "حُفْرَة", // garden, white, sorry, left, pit
   "شَارِع", "شَاي", "كَمْ", "قَلْب", // street, tea, how many?, heart
   "الصُّنْدُوق", "قِفْ", "قَهْوَة", "مُغْلَق", // box, stop! stand!, coffee, closed
   "نَهْر", "تَعَالَ", "أَوَّل", "مَال", // river, come!, first, money
