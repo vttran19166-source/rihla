@@ -3,14 +3,14 @@
  * ai: melee = walks up and hits; shoot = keeps its distance; charge = runs in a line; slam = hits a circle;
  * burst = runs in and bursts; guard = blocks half of every hit until its guard is broken.
  */
-export type Trick = "shield" | "crash" | "ring" | "roll" | "lob" | "dig" | "thief" | "twice" | "call" | "layers" | "puddle" | "fling" | "rocks" | "hot" | "cover" | "pop" | "combo" | "storm" | "shell" | "arrows" | "wild" | "crumble";
-export interface Foe { id: string; art: string; name: string; /** What it is, in Arabic: the names are learned by meeting them. */ ar: string; hp: number; dmg: number; speed: number; r: number; size: number; ai: "melee" | "shoot" | "charge" | "slam" | "burst" | "guard"; range: number; wind: number; rest: number; weight: number; split?: string; /** What only this raider does: see core/tricks.ts. */ trick?: Trick; /** The same in one line, for the player. */ about?: string }
-const ARABIC: Record<string, string> = { tomato: "طَمَاطِم", blueberry: "تُوت", berrylet: "تُوتَة", carrot: "جَزَر", eggplant: "بَاذِنْجَان", pumpkin: "يَقْطِين", potato: "بَطَاطِس", pineapple: "أَنَانَاس", sandgolem: "رَمْل", lemon: "لَيْمُون", orange: "بُرْتُقَال", radish: "فِجْل", onion: "بَصَل", beet: "شَمَنْدَر", sweetpotato: "بَطَاطَا", redgolem: "صَخْر", chili: "فُلْفُل حَارّ", pepper: "فُلْفُل", corn: "ذُرَة", broccoli: "بْرُوكُلِي", bluegolem: "حَجَر", coconut: "جَوْز هِنْد", artichoke: "خُرْشُوف", durian: "دُورِيَان", pumpkinknight: "يَقْطِين", darkgolem: "صَخْر أَسْوَد", pebble: "حَصَاة" };
+export type Trick = "shield" | "crash" | "ring" | "roll" | "lob" | "dig" | "thief" | "twice" | "call" | "layers" | "puddle" | "fling" | "rocks" | "hot" | "cover" | "pop" | "combo" | "storm" | "shell" | "arrows" | "wild" | "crumble" | "hop" | "fan";
+export interface Foe { id: string; art: string; name: string; /** What it is, in Arabic: the names are learned by meeting them. */ ar: string; hp: number; dmg: number; speed: number; r: number; size: number; ai: "melee" | "shoot" | "charge" | "slam" | "burst" | "guard"; range: number; wind: number; rest: number; weight: number; split?: string; /** How it moves in a fight. flank: comes around the side; dart: hits and jumps back out of reach. */ gait?: "flank" | "dart"; /** What only this raider does: see core/tricks.ts. */ trick?: Trick; /** The same in one line, for the player. */ about?: string }
+const ARABIC: Record<string, string> = { tomato: "طَمَاطِم", blueberry: "تُوت", berrylet: "تُوتَة", carrot: "جَزَر", melon: "بِطِّيخ", eggplant: "بَاذِنْجَان", pumpkin: "يَقْطِين", potato: "بَطَاطِس", pineapple: "أَنَانَاس", sandgolem: "رَمْل", lemon: "لَيْمُون", orange: "بُرْتُقَال", radish: "فِجْل", onion: "بَصَل", beet: "شَمَنْدَر", sweetpotato: "بَطَاطَا", redgolem: "صَخْر", chili: "فُلْفُل حَارّ", pepper: "فُلْفُل", corn: "ذُرَة", broccoli: "بْرُوكُلِي", bluegolem: "حَجَر", coconut: "جَوْز هِنْد", artichoke: "خُرْشُوف", durian: "دُورِيَان", pumpkinknight: "يَقْطِين", darkgolem: "صَخْر أَسْوَد", pebble: "حَصَاة" };
 const F = (id: string, art: string, name: string, ai: Foe["ai"], hp: number, dmg: number, speed: number, size: number, range: number, wind: number, rest: number, weight: number, more: Partial<Foe> = {}): Foe =>
   ({ id, art, name, ar: ARABIC[id] ?? "", ai, hp, dmg, speed, r: 0.3 + size * 0.12, size, range, wind, rest, weight, ...more });
 
 export const FOES: Record<string, Foe> = Object.fromEntries([
-  F("tomato", "foe_t0_0a", "Tomato Raider", "melee", 1, 1, 2.6, 0.72, 0.95, 0.42, 0.9, 10, { about: "Walks up and hits." }),
+  F("tomato", "foe_t0_0a", "Tomato Raider", "melee", 1, 1, 2.6, 0.72, 0.95, 0.42, 0.9, 10, { trick: "hop", about: "Jumps at you from a few steps away. Step out of the circle." }),
   F("blueberry", "foe_t0_0b", "Blueberry", "melee", 0.9, 0.8, 3, 0.7, 0.9, 0.36, 0.8, 6, { split: "berrylet", about: "Splits into two little berries." }),
   F("berrylet", "foe_t0_0b", "Little Berry", "melee", 0.3, 0.45, 3.7, 0.42, 0.7, 0.3, 0.8, 0),
   F("carrot", "foe_t0_1a", "Carrot Guard", "guard", 1.5, 1.1, 2.1, 0.88, 1, 0.5, 1, 5, { trick: "shield", about: "Its shield stops hits from the front. Go around it." }),
@@ -18,10 +18,11 @@ export const FOES: Record<string, Foe> = Object.fromEntries([
   F("pumpkin", "foe_t0_2a", "Pumpkin Stomper", "slam", 2.4, 1.7, 1.8, 1.05, 1.6, 0.95, 1.5, 3, { trick: "ring", about: "After the stomp comes a second, wider ring. Step in close." }),
   F("potato", "foe_t0_2b", "Plated Potato", "guard", 2.3, 1.3, 1.8, 1, 1.05, 0.55, 1.1, 4, { trick: "roll", about: "Rolls up into a ball and bounces off the walls." }),
   F("pineapple", "foe_t0_3a", "Pineapple Thrower", "shoot", 0.9, 1, 2.2, 0.98, 6, 0.6, 1.7, 5, { trick: "lob", about: "Throws a pineapple that bursts where it lands." }),
+  F("melon", "foe_t0_3b", "Melon Spitter", "shoot", 1.4, 1, 2, 1, 4.6, 0.75, 2, 5, { trick: "fan", about: "Spits five seeds at once. Stand between them." }),
   F("sandgolem", "foe_t0_stone", "Sandstone Golem", "slam", 3.6, 2, 1.5, 1.2, 1.8, 1.1, 1.7, 2, { trick: "dig", about: "Digs into the sand and comes up under you." }),
-  F("lemon", "foe_t1_0a", "Lemon Bandit", "melee", 0.85, 1, 3.4, 0.78, 1, 0.34, 0.7, 10, { trick: "thief", about: "Takes some of your gold and runs. Catch it to get the gold back." }),
+  F("lemon", "foe_t1_0a", "Lemon Bandit", "melee", 0.85, 1, 3.4, 0.78, 1, 0.34, 0.7, 10, { trick: "thief", gait: "flank", about: "Comes from the side, takes some of your gold and runs. Catch it to get the gold back." }),
   F("orange", "foe_t1_1a", "Orange Bandit", "charge", 1.1, 1.3, 2.9, 0.84, 5.5, 0.65, 1.5, 6, { trick: "twice", about: "Charges twice, and turns after you the second time." }),
-  F("radish", "foe_t2_0a", "Radish Scout", "melee", 0.9, 0.95, 3.4, 0.76, 0.95, 0.36, 0.8, 10, { trick: "call", about: "Calls the next group when it sees you. Stop it in time." }),
+  F("radish", "foe_t2_0a", "Radish Scout", "melee", 0.9, 0.95, 3.4, 0.76, 0.95, 0.36, 0.8, 10, { trick: "call", gait: "dart", about: "Calls the next group when it sees you. Hits and jumps back." }),
   F("onion", "foe_t2_1a", "Onion Fighter", "melee", 2, 1.2, 2.3, 0.86, 1, 0.48, 0.9, 6, { trick: "layers", about: "Loses its layers one by one and gets faster." }),
   F("beet", "foe_t2_2a", "Beet Thrower", "shoot", 1.1, 1.15, 2.1, 0.9, 6.5, 0.65, 1.8, 5, { trick: "puddle", about: "Its juice leaves puddles that slow you." }),
   F("sweetpotato", "foe_t2_3a", "Iron Sweet Potato", "slam", 2.7, 1.8, 1.8, 1.05, 1.7, 0.95, 1.5, 3, { trick: "fling", about: "Its stomp throws you far back." }),
@@ -29,7 +30,7 @@ export const FOES: Record<string, Foe> = Object.fromEntries([
   F("chili", "foe_t3_0a", "Chili Spearman", "shoot", 0.95, 1.15, 2.6, 0.86, 7, 0.6, 1.7, 7, { trick: "hot", about: "Its spears leave a hot spot on the ground." }),
   F("pepper", "foe_t3_1a", "Pepper Knight", "guard", 1.8, 1.25, 2.3, 0.92, 1.05, 0.48, 0.9, 6, { trick: "cover", about: "Its shield stops your arrows for everyone behind it." }),
   F("corn", "foe_t3_2a", "Corn Lancer", "charge", 1.4, 1.5, 2.6, 1.05, 6, 0.7, 1.6, 5, { trick: "pop", about: "Pops when it is hurt: popcorn flies all around." }),
-  F("broccoli", "foe_t3_3a", "Broccoli Boxer", "melee", 1.7, 0.95, 2.9, 0.98, 1.05, 0.36, 1.5, 7, { trick: "combo", about: "Three quick punches in a row, then a pause." }),
+  F("broccoli", "foe_t3_3a", "Broccoli Boxer", "melee", 1.7, 0.95, 2.9, 0.98, 1.05, 0.36, 1.5, 7, { trick: "combo", gait: "flank", about: "Comes from the side: three quick punches in a row, then a pause." }),
   F("bluegolem", "foe_t3_stone", "Storm Golem", "slam", 3.7, 2.1, 1.6, 1.28, 2, 1.05, 1.6, 2, { trick: "storm", about: "Lightning strikes after its stomp." }),
   F("coconut", "foe_t4_0a", "Coconut Brute", "melee", 1.6, 1.3, 2.7, 0.95, 1.05, 0.42, 0.8, 8, { trick: "shell", about: "A hard shell. Crack it, then it is weak." }),
   F("artichoke", "foe_t4_1a", "Artichoke Archer", "shoot", 1.2, 1.2, 2.5, 0.92, 7, 0.6, 1.5, 6, { trick: "arrows", about: "Jumps back and shoots three arrows in a row." }),

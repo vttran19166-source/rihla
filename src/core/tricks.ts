@@ -36,6 +36,15 @@ export function softened(g: Game, f: FoeState) {
 /** Half beaten, the melon grows a second rind. */
 export function harden(g: Game, f: FoeState) { f.guard = f.max * 0.08; f.bare = false; g.emit({ k: "guard", x: f.x, y: f.y, text: "A new rind!" }); }
 
+/** Seconds that a hop is in the air. */
+const HOP = 0.32;
+/** Throwers with a shield in their group stay behind it. True: it is on its way there. */
+export function takeCover(g: Game, f: FoeState, dt: number, h: Spot, pace: number): boolean {
+  let best: FoeState | null = null, near = 6;
+  for (const o of g.foes) if (o.pack === f.pack && !o.gone && o.guard > 0 && !o.boss && o.def.ai !== "shoot" && o.state !== "sleep") { const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < near) { near = d; best = o; } }
+  if (!best) return false; const a = toward(h, best), x = best.x + Math.cos(a) * 1.5 - f.x, y = best.y + Math.sin(a) * 1.5 - f.y, d = Math.hypot(x, y); if (d < 0.5) return true;
+  const v = Math.min(d, f.speed * pace * dt); f.moving = g.go(f, (x / d) * v, (y / d) * v, BODY); return true;
+}
 /** Every step of an awake raider. True: it is busy with its trick. */
 export function stepTrick(g: Game, f: FoeState, dt: number, h: Spot, far: number, pace: number): boolean {
   const trick = f.def.trick; if (f.cool > 0) f.cool -= dt;
@@ -48,7 +57,10 @@ export function stepTrick(g: Game, f: FoeState, dt: number, h: Spot, far: number
     if ((f.n -= dt) > 0 && far > 0.5) { g.chase(f, dt, f.boss ? 2.6 : 2.9, far, h); return true; }
     f.state = "wind"; f.t = f.boss ? MOVES.burrow!.wait : 0.95; f.n = 0; g.warn(f, { shape: "circle", r: f.boss ? 2.7 : 1.8, damage: f.damage * (f.boss ? 1.3 : 1), push: 1 }); return true;
   }
+  // in the air: the circle on the ground does the hurting
+  if (f.act === "hop" && f.state === "dash") { const k = Math.min(1, dt / Math.max(dt, f.t + dt)); g.go(f, (f.leapX - f.x) * k, (f.leapY - f.y) * k, BODY); f.moving = true; if (f.t <= 0) { f.state = "rest"; f.t = f.def.rest; f.act = ""; } return true; }
   if (f.state !== "walk" || f.boss) return false;
+  if (trick === "hop" && f.cool <= 0 && far > 2.2 && far < 5 && g.mayStrike() && g.sees(f, h)) { f.cool = 6; f.act = "hop"; f.state = "wind"; f.t = 0.7; f.angle = toward(f, h); f.leapX = h.x; f.leapY = h.y; g.warn(f, { shape: "circle", x: h.x, y: h.y, r: 0.95, wait: f.t + HOP }); return true; }
   if (trick === "dig" && f.cool <= 0 && far > 2.4 && far < 8) { f.hidden = true; f.n = 2; f.cool = 8; g.emit({ k: "ground", x: f.x, y: f.y, r: 1, by: "foe" }); return true; }
   if (trick === "roll" && f.cool <= 0 && far > 2.2 && far < 6.5 && g.sees(f, h)) { f.cool = 6; f.act = "roll"; f.state = "wind"; f.t = 0.8; f.angle = toward(f, h); g.warn(f, { shape: "line", r: wayAhead(g, f, f.angle, 9), width: f.r * 2 + 0.2, damage: 0 }); return true; }
   if (trick === "call" && !f.n && far < 8 && g.sees(f, h)) {
@@ -72,6 +84,8 @@ export function strikeTrick(g: Game, f: FoeState): boolean {
   const { trick, range, rest } = f.def, h = g.prey(f), done = (t = rest) => { f.state = "rest"; f.t = t; f.act = ""; return true; };
   if (f.hidden) { f.hidden = false; return done(); }
   if (f.act === "call") { const o = nextPack(g, f); if (o) { g.wake(o); text(g, f, "Help is coming!"); } return done(0.3); }
+  if (f.act === "hop") { f.state = "dash"; f.t = HOP; return true; }
+  if (f.def.gait === "dart") { f.pushX = -Math.cos(f.angle) * 9; f.pushY = -Math.sin(f.angle) * 9; }
   if (f.act === "roll") { f.state = "dash"; f.t = 2.3; f.hitHero = false; return true; }
   switch (trick) {
     case "ring": g.addArea({ ...calm, shape: "ring", x: f.x, y: f.y, r: 3.7, width: 1.6, wait: 0.8, damage: f.damage * 0.72, from: f.id }); return false;
@@ -80,6 +94,7 @@ export function strikeTrick(g: Game, f: FoeState): boolean {
       const k = g.hero.moving && g.stage!.act && !("ally" in h) ? 0.6 * g.kind.speed : 0;
       g.addArea({ ...calm, shape: "circle", x: h.x + Math.cos(g.hero.angle) * k, y: h.y + Math.sin(g.hero.angle) * k, r: 1.2, wait: 1, damage: f.damage, look: "fruit" }); return done();
     }
+    case "fan": for (let i = -2; i < 3; i++) g.shoot(f.x, f.y, f.angle + i * 0.3, 5.4, range + 2, 0.2, f.damage * 0.7, "foe", "seed"); return done();
     case "storm": for (let i = 0; i < 3; i++) { const a = g.rng() * TAU, d = i ? 1.2 + g.rng() * 1.6 : 0; g.addArea({ ...calm, shape: "circle", x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, r: 1.15, wait: 0.95 + i * 0.3, damage: f.damage * 0.72, look: "bolt" }); } return false;
     case "combo":
       if (++f.n > 2) return done();

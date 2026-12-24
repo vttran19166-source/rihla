@@ -196,17 +196,18 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 
 | Raider | Trick |
 |---|---|
-| Tomato | None: the first raider to learn from |
+| Tomato | Jumps at the hero from a few steps away; a circle shows where it lands |
 | Blueberry | Splits into two little berries |
 | Carrot Guard | Shield covers the front; from behind +30% damage, past the guard. It turns slowly |
 | Eggplant Runner | Runs until something stops it; a wall makes it dizzy for 2 seconds |
 | Pumpkin Stomper | A second, wider ring after the stomp, safe in the middle |
 | Pineapple Thrower | Throws a pineapple that bursts where it lands |
-| Lemon Bandit | Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
+| Melon Spitter | Spits five seeds in a fan, with room to stand between them |
+| Lemon Bandit | Comes from the side. Takes gold with a hit and runs for 7 seconds, then comes back. Defeating it returns all of it |
 | Orange Bandit | Charges twice |
 | Plated Potato | Rolls and bounces off walls |
 | Sandstone Golem | Digs and comes up under the hero; cannot be hit below ground |
-| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group |
+| Radish Scout | Calls the nearest sleeping group (1.7 seconds; a stun stops it), once for each group. Hits and jumps back out of reach |
 | Onion Fighter | Four layers; 15% faster with each one lost |
 | Beet Thrower | Puddles that slow heroes to 55% |
 | Iron Sweet Potato | Stomp throws the hero far back |
@@ -214,13 +215,59 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 | Chili Spearman | Spears leave a hot spot |
 | Pepper Knight | Stops arrows for everyone behind it while its guard holds |
 | Corn Lancer | Popcorn all around at half health |
-| Broccoli Boxer | Three punches, then a pause |
+| Broccoli Boxer | Comes from the side: three punches, then a pause |
 | Storm Golem | Three strikes of lightning after its stomp; they hit raiders too |
 | Coconut Brute | Hard shell, then +35% damage |
 | Artichoke Archer | Jumps back, three arrows in a row |
 | Pumpkin Knight | Loses its armor at half health: faster, but takes more |
 | Bursting Durian | Bursts |
 | Night Golem | Breaks into three small stones |
+
+**Every map has its own raiders** (`foes` in `src/content/acts.ts`). The first two are the main ones, the others are rarer. No two maps have the same main pair, every kind is a main raider somewhere, and some come from another region. The travel window shows who waits on the chosen map.
+
+| Map | Main raiders | Others |
+|---|---|---|
+| 1 The Broken Bridge | Tomato Raider, Blueberry | Carrot Guard |
+| 2 Date Palm Groves | Carrot Guard, Tomato Raider | Blueberry, Eggplant Runner |
+| 3 Reed Marsh | Blueberry, Pineapple Thrower | Tomato Raider, Pumpkin Stomper |
+| 4 The Old Mill | Tomato Raider, Pumpkin Stomper | Eggplant Runner, Carrot Guard, Pineapple Thrower |
+| 5 Orchard Maze | Melon Spitter, Carrot Guard | Pineapple Thrower, Eggplant Runner, Blueberry |
+| 6 Melon Camp | Pumpkin Stomper, Melon Spitter | Tomato Raider, Pineapple Thrower, Carrot Guard, Eggplant Runner |
+| 7 Shifting Sands | Lemon Bandit, Orange Bandit | Blueberry |
+| 8 Lost Caravan | Plated Potato, Lemon Bandit | Pineapple Thrower, Orange Bandit |
+| 9 Bandit Hideout | Orange Bandit, Plated Potato | Lemon Bandit, Pumpkin Stomper, Eggplant Runner |
+| 10 Sandstorm Pit | Lemon Bandit, Sandstone Golem | Orange Bandit, Plated Potato, Pumpkin Stomper |
+| 11 Buried Road | Sandstone Golem, Blueberry | Plated Potato, Melon Spitter, Lemon Bandit |
+| 12 Citrus Fort | Orange Bandit, Carrot Guard | Lemon Bandit, Pineapple Thrower, Sandstone Golem |
+| 13 Canyon Mouth | Radish Scout, Onion Fighter | Beet Thrower |
+| 14 Quarry Prisoners | Iron Sweet Potato, Radish Scout | Carrot Guard, Beet Thrower |
+| 15 Echo Cliffs | Beet Thrower, Radish Scout | Onion Fighter, Carrot Guard, Eggplant Runner |
+| 16 The Rockfall | Onion Fighter, Canyon Golem | Eggplant Runner, Iron Sweet Potato, Radish Scout |
+| 17 Deep Gorge | Canyon Golem, Beet Thrower | Radish Scout, Plated Potato, Orange Bandit |
+| 18 Carrot Stronghold | Carrot Guard, Beet Thrower | Onion Fighter, Radish Scout, Iron Sweet Potato, Canyon Golem |
+| 19 Wet Fields | Chili Spearman, Pepper Knight | Corn Lancer |
+| 20 Flooded Village | Broccoli Boxer, Corn Lancer | Beet Thrower, Pepper Knight |
+| 21 Spear Hills | Chili Spearman, Eggplant Runner | Pepper Knight, Corn Lancer, Broccoli Boxer |
+| 22 Eye of the Storm | Corn Lancer, Storm Golem | Broccoli Boxer, Chili Spearman, Eggplant Runner |
+| 23 Broken Watchtowers | Storm Golem, Pepper Knight | Chili Spearman, Radish Scout, Broccoli Boxer |
+| 24 Pepper Barracks | Pepper Knight, Corn Lancer | Chili Spearman, Broccoli Boxer, Storm Golem, Eggplant Runner |
+| 25 Moonlit Approach | Coconut Brute, Artichoke Archer | Bursting Durian |
+| 26 The Dungeons | Pumpkin Knight, Bursting Durian | Onion Fighter, Coconut Brute |
+| 27 Captains' Court | Pepper Knight, Artichoke Archer | Pumpkin Knight, Coconut Brute, Broccoli Boxer |
+| 28 Outer Wall | Bursting Durian, Coconut Brute | Artichoke Archer, Night Golem, Corn Lancer |
+| 29 Inner Keep | Night Golem, Artichoke Archer | Pumpkin Knight, Broccoli Boxer, Coconut Brute, Bursting Durian |
+| 30 Overlord's Hall | Pumpkin Knight, Coconut Brute | Pepper Knight, Artichoke Archer, Eggplant Runner, Night Golem |
+
+**Raiders walk in groups that work together** (`src/core/packs.ts`):
+
+| Group | What it is |
+|---|---|
+| Mix | Two or three kinds |
+| Swarm | Many light ones of one kind |
+| Wall | Shields in front, throwers behind. As long as a shield stands, the throwers of its group stay behind it: break it or go around |
+| Big one | One heavy raider with light helpers |
+
+A group is worth the same whatever it is made of: heavy ones are few, light ones many. How much a group is worth follows from the region, so the main raiders of a map do not make it harder. Waves and raiders in hiding are put together the same way.
 
 **Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
 
@@ -243,7 +290,7 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 
 **Levels open the road.** Every map after the first asks for a hero level, shown in the travel window: the level of the map plus 1, plus 2 for the fourth and fifth map of a region, plus 3 for a leader. In Sea of Dunes and Red Canyon it is always plus 3. Levels come slower than maps, so older maps have to be played again. A map that was beaten once stays open for every hero. In a party only the one who chooses or suggested the map needs the level; for a friend who is too low the map does not count as beaten.
 
-**Harder regions.** On the first journey, raiders in Sea of Dunes have 40% more health and do 45% more damage than their level says, in Red Canyon 55% and 50%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
+**Harder regions.** On the first journey, raiders in Sea of Dunes have 34% more health and do 36% more damage than their level says, in Red Canyon 48% and 42%. Traps, kegs and the weather grow with the damage. Leaders do not. Maps there give 36% of the experience, less than half a level for a visit, so almost every new map there needs one or two visits to older ones first. Hard and Master are not changed. The numbers are `LANDS` in `src/content/balance.ts`.
 
 **Kegs and runaways.** On every map but the first, kegs of hot pepper can stand around: a hit lights one, the ground shows red for a moment, and it bursts for raiders and heroes. On about one map in five a raider with a sack runs away from the hero. Caught in time it leaves three items, gold, herbs and, three times in four, a gadget; otherwise it is gone.
 
