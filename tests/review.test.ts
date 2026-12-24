@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newProfile, readProfile, type Profile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { schoolWords } from "../src/core/village";
-import { answered, backIn, byNeed, dueWords, GAPS, isDue, knows, lessonOf, meet, noteAnswer, pickWord, REVIEW, sealWords, setLesson, WORDS } from "../src/core/words";
+import { answered, backIn, byNeed, dueWords, GAPS, isDue, knows, lessonOf, meet, noteAnswer, pickWord, REVIEW, sealWords, setLesson, answeredNew, freshFor, LESSON, isPhrase, TAUGHT, WORDS } from "../src/core/words";
 import { fairProfile, slim } from "../src/net/protocol";
 import { empty, player } from "./helpers";
 
@@ -23,7 +23,7 @@ describe("words that come back on time", () => {
     expect(dueWords(p)).toEqual(due); const has = (l: { ar: string }[]) => due.filter(d => l.some(x => x.ar === d.ar)).length;
     /* two new words and a phrase leave two places */ expect(has(schoolWords(p, seeded(1)))).toBe(2); expect(has(sealWords(p, 3, seeded(1)))).toBe(3); for (let i = 0; i < 20; i++) expect(due).toContain(pickWord(p, WORDS.slice(0, 40), seeded(i)));
     setLesson(p, WORDS.slice(40, 44), seeded(1)); expect(REVIEW).toBe(3); expect(due.every(d => p.lesson.includes(d.ar))).toBe(true);
-    for (const x of WORDS) if (!p.review[x.ar]) { p.words[x.ar] = 1; p.review[x.ar] = [103, 2]; } expect(has(lessonOf(p, 4, seeded(1)))).toBe(3);
+    for (const x of TAUGHT) if (!p.review[x.ar]) { p.words[x.ar] = 1; p.review[x.ar] = [103, 2]; } expect(has(lessonOf(p, 4, seeded(1)))).toBe(3);
   });
   it("the word nearest to being forgotten is first, and one that is not due is last", () => {
     const p = on(100), [a, b, c, d, e] = WORDS as [typeof w, typeof w, typeof w, typeof w, typeof w]; for (const x of [a, b, c, d, e]) p.words[x.ar] = 4;
@@ -41,4 +41,12 @@ describe("words that come back on time", () => {
     const bad = readProfile({ words: { [w.ar]: 2 }, review: { [w.ar]: [1e99, 77], nobody: [1, 1], [WORDS[1]!.ar]: "x", [WORDS[2]!.ar]: [null, -3] } }); bad.today = 5; expect(Object.keys(bad.review)).toHaveLength(2); expect(isDue(bad, w)).toBe(true); expect(Number.isFinite(backIn(bad, WORDS[2]!)!)).toBe(true);
   });
   it("friends' maps know what is due for each player", () => { const p = { ...player(), today: 100 }; learned(p, 3, 99); const q = fairProfile(JSON.parse(JSON.stringify(slim(p)))); expect(dueWords(q)).toEqual([WORDS[3]]); });
+  it("whoever is behind gets fewer new words, but always one, and as many questions as before", () => {
+    const p = on(100), l = (n: number) => { p.review = {}; TAUGHT.slice(0, 40).forEach((x, i) => { p.words[x.ar] = 2; p.review[x.ar] = [i < n ? 99 : 103, 2]; }); return lessonOf(p, LESSON, seeded(1)); }, fresh = (n: number) => l(n).filter(x => p.words[x.ar] === undefined && !isPhrase(x)).length;
+    expect([0, 7, 8, 16, 24, 40].map(fresh)).toEqual([4, 4, 3, 2, 1, 1]); expect(freshFor(p, 2)).toBe(1); expect(l(4)).toHaveLength(LESSON + 1); for (const n of [8, 20, 40]) { const all = l(n); expect(all).toHaveLength(LESSON); expect(all.filter(x => p.words[x.ar] !== undefined).every(x => isDue(p, x))).toBe(true); }
+  });
+  it("a new word stays in the lesson until its second right answer, and still comes back tomorrow", () => {
+    const p = on(100); setLesson(p, WORDS.slice(0, 2), seeded(1)); answeredNew(p, w, false); expect(p.lesson).toHaveLength(2); answeredNew(p, w, true); expect(p.lesson).toEqual([WORDS[1]!.ar, w.ar]); answered(p, w, true); expect(p.lesson).toEqual([WORDS[1]!.ar]); expect(backIn(p, w)).toBe(1);
+    /* in the school it was not waiting for the gate */ answeredNew(p, WORDS[9]!, true); expect(p.lesson).toEqual([WORDS[1]!.ar]);
+  });
 });

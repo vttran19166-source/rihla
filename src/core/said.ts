@@ -1,5 +1,5 @@
 import type { Word } from "./game";
-import { WORDS } from "./words";
+import { TAUGHT } from "./words";
 
 /** Arabic without vowel marks, and with one shape for letters that are often mixed up in writing. */
 export const plain = (s: string) => s.normalize("NFC").replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى|ئ/g, "ي").replace(/ؤ/g, "و").replace(/ة/g, "ه").replace(/ء/g, "");
@@ -15,7 +15,7 @@ const slack = (n: number) => (n >= 9 ? 2 : n >= 4 ? 1 : 0);
 let keys: Set<string> | null = null;
 /** Whether one of the things that were understood is this word. A letter may differ in longer words, unless that makes another word of the game. */
 export function said(heard: readonly string[], w: Word): boolean {
-  const want = key(w.ar), long = want.length; keys ??= new Set(WORDS.map(x => key(x.ar)));
+  const want = key(w.ar), long = want.length; keys ??= new Set(TAUGHT.map(x => key(x.ar)));
   return heard.some(t => { const parts = tokens(t); for (let i = 0; i < parts.length; i++) for (let k = i + 1; k <= Math.min(parts.length, i + 6); k++) { const got = parts.slice(i, k).join(""); if (got === want || (!keys!.has(got) && apart(got, want) <= slack(long))) return true; } return false; });
 }
 /** Which of a few sentences was said, or -1. Only the words that the others do not have decide, so "I want a sword", "a sword" and a small mishearing all work. */

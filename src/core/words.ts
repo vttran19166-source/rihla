@@ -1,5 +1,6 @@
 import WORDS_JSON from "../content/words.json";
 import PHRASES_JSON from "../content/phrases.json";
+import { ORDER } from "../content/order";
 import { STORY_LIST } from "../content/storywords";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
@@ -7,19 +8,25 @@ import { shuffle, type Rng } from "./rng";
 import { countWord } from "./bounties";
 import { pronounce } from "./script";
 
-/** All words, in the order they are taught: short and useful ones first. */
+/** All words of the list. The order in which they are taught is in content/order.ts. */
 export const WORDS = WORDS_JSON as Word[];
 /** Two or three words together, taught after the first few maps. */
 export const PHRASES = PHRASES_JSON as Word[];
 /** Words that only the story teaches (core/lines.ts); then they come back everywhere like the others. */
 export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
-const ALL = [...WORDS, ...PHRASES, ...STORY_WORDS];
+/** Single words, the ones to learn first in front. */
+export const TAUGHT: Word[] = ORDER.map(ar => [...WORDS, ...STORY_WORDS].find(w => w.ar === ar)!);
+/** Everything that can be learned, phrases too. */
+export const ALL: Word[] = [...WORDS, ...PHRASES, ...STORY_WORDS];
 export const isPhrase = (w: Word) => PHRASES.includes(w);
 export const wordOf = (ar: string) => ALL.find(w => w.ar === ar);
 /** New words on a map, and older ones that the gate asks as well. */
 export const LESSON = 4, REVIEW = 3, LESSON_MAX = 14;
 /** From this many words on, every map also teaches a phrase. */
 export const PHRASE_FROM = 12;
+/** So many words that are due make room for one more old word in place of a new one: whoever is behind first keeps what they have. One new word always stays. */
+export const DUE_FOR_ONE = 8;
+export const freshFor = (p: Profile, n = LESSON) => Math.max(1, n - Math.floor(dueWords(p).length / DUE_FOR_ONE));
 /** Right answers in a row that open a sealed find, by rarity. */
 export const sealOf = (rarity: number) => (rarity >= 4 ? 3 : 2);
 
@@ -45,8 +52,8 @@ function need(p: Profile, w: Word) {
 export function byNeed(p: Profile, words: readonly Word[], rng: Rng): Word[] { const n = new Map(words.map(w => [w, need(p, w)])); return shuffle(words, rng).sort((a, b) => n.get(b)! - n.get(a)!); }
 /** One word to ask now: one that is due, or else one of those that need it most. */
 export function pickWord(p: Profile, words: readonly Word[], rng: Rng): Word { const all = byNeed(p, words, rng), due = all.filter(w => isDue(p, w)), from = due.length ? due : all; return from[Math.floor(rng() * Math.min(12, from.length))]!; }
-/** The words that a map teaches: the next new ones, and the ones that need it most when all have been met. */
-export const lessonOf = (p: Profile, n = LESSON, rng: Rng = Math.random) => { const fresh = WORDS.filter(w => !met(p, w)).slice(0, n), phrase = metWords(p).length >= PHRASE_FROM ? PHRASES.find(w => !met(p, w)) : undefined; return [...fresh, ...(phrase ? [phrase] : []), ...(fresh.length < n ? byNeed(p, metWords(p), rng).slice(0, n - fresh.length) : [])]; };
+/** The words that a map teaches: the next new ones, and the ones that need it most when many are due or all have been met. */
+export const lessonOf = (p: Profile, n = LESSON, rng: Rng = Math.random) => { const room = freshFor(p, n), fresh = TAUGHT.filter(w => !met(p, w)).slice(0, room), phrase = room === n && metWords(p).length >= PHRASE_FROM ? PHRASES.find(w => !met(p, w)) : undefined; return [...fresh, ...(phrase ? [phrase] : []), ...(fresh.length < n ? byNeed(p, metWords(p), rng).slice(0, n - fresh.length) : [])]; };
 export function meet(p: Profile, w: Word) { p.words[w.ar] ??= 0; }
 /** Counts an answer and sets the day when the word comes back. An early right answer leaves the day as it is, so a word cannot be pushed away by asking it often. */
 export function noteAnswer(p: Profile, w: Word, right: boolean) {
@@ -56,6 +63,8 @@ export function noteAnswer(p: Profile, w: Word, right: boolean) {
 }
 /** Remembers an answer that the player gave outside of the rules of a map. */
 export function answered(p: Profile, w: Word, right: boolean) { noteAnswer(p, w, right); if (right) { p.lesson = p.lesson.filter(a => a !== w.ar); countWord(p); } }
+/** An answer in the first lesson of a word. After the first right answer it stays in the lesson: it is asked once more after the other words, and then the other way round. */
+export function answeredNew(p: Profile, w: Word, right: boolean) { const waits = p.lesson.includes(w.ar); answered(p, w, right); if (right && waits) p.lesson.push(w.ar); }
 /** After a map: its words and a few older ones that are due have to be answered before a new map opens. */
 export function setLesson(p: Profile, words: Word[], rng: Rng) {
   for (const w of words) meet(p, w);

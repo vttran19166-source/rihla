@@ -1,3 +1,4 @@
+import { nextVoice } from "../src/platform/device";
 import { describe, expect, it } from "vitest";
 import { CALL } from "../src/content/calls";
 import { callAllies, callChoice, isCall } from "../src/core/calls";
@@ -23,4 +24,8 @@ describe("calling the companions", () => {
     expect(callAllies(g)).toBe(false); g.me.callWait = 0; const at = { x: h.x, y: h.y }; g.go(at, 4, 0, 0.25); g.go(at, 0, 4, 0.25); a.x = at.x; a.y = at.y; const far = Math.hypot(a.x - h.x, a.y - h.y); expect(callAllies(g)).toBe(true); for (let i = 0; i < 90; i++) g.step(1 / 60, noInput()); expect(Math.hypot(a.x - h.x, a.y - h.y)).toBeLessThan(Math.min(2.2, far)); expect(g.me.callWait).toBeGreaterThan(10);
   });
   it("nothing happens in camp or while the hero is down", () => { const g = empty(0); gather(g); g.hero.dead = true; expect(callAllies(g)).toBe(false); });
+  it("the Arabic voices of a device take turns", () => {
+    const v = (lang: string, voiceURI: string, localService = true) => ({ lang, voiceURI, localService }), all = [v("en-US", "e"), v("ar-SA", "a"), v("ar-EG", "b"), v("ar-AE", "net", false)];
+    for (const r of [0, 0.5, 0.99]) { expect(nextVoice(all, "a", () => r)!.voiceURI).toBe("b"); expect(["a", "b"]).toContain(nextVoice(all, "", () => r)!.voiceURI); } expect(nextVoice([v("ar-SA", "a")], "a")!.voiceURI).toBe("a"); expect(nextVoice([v("en-US", "e")], "")).toBeUndefined(); expect(nextVoice([], "")).toBeUndefined();
+  });
 });

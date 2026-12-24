@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rihla: find a journey</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#2a1a12;--sand:#f7e3b5;--sand2:#e8c98d}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:16px;background:#c78f4c;color:var(--ink);font:700 16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:18px;border:5px solid var(--ink);border-radius:24px;background:var(--sand)}
+h1{margin:0 0 8px;font-size:26px;line-height:1.15}h2{margin:0 0 4px;font-size:18px}p{margin:0 0 10px}
+section{margin-top:12px;padding:12px;border:3px solid var(--ink);border-radius:14px;background:#fff6dc}
+button{width:100%;min-height:48px;margin-top:8px;padding:6px 14px;border:4px solid var(--ink);border-radius:14px;background:var(--sand);font:inherit;font-weight:800;cursor:pointer}
+button.main{background:#f08a24}button:disabled{opacity:.5}#say{min-height:1.4em;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Journeys on this device</h1>
+<p>This page only looks. Your account changes when you press an orange button, not before.</p>
+<div id="list"></div>
+<p id="say" role="status"></p>
+</main>
+<script>
+// A page on its own, on purpose: the game would replace the copies on this device as soon as it opens.
+const HEROES = { wanderer: "Swordsman", archer: "Archer", breaker: "Heavy Swordsman", guide: "Support", assassin: "Assassin" }, el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+const list = document.getElementById("list"), say = text => { document.getElementById("say").textContent = text; };
+const parse = text => { try { const p = JSON.parse(text); return p && typeof p === "object" && p.heroes ? p : null; } catch { return null; } };
+const about = p => { if (!p || !p.hero) return "An empty journey"; const h = p.heroes[p.hero] || {}, name = HEROES[p.hero] || p.hero[0].toUpperCase() + p.hero.slice(1); return `${name}, level ${h.level || 1}, ${Number(p.gold || 0).toLocaleString("en")} gold, ${Object.keys(p.cleared || {}).length} maps cleared, ${(p.bag || []).length} items in the bag`; };
+const load = async () => { const r = await fetch("/api/account/save", { cache: "no-store" }); if (r.status === 401) return null; if (!r.ok) throw 0; return r.json(); };
+const download = (name, text) => { const a = el("a", "", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+(async () => {
+  let me = null, reached = true; try { me = await load(); } catch { reached = false; }
+  const box = el("section", ""); box.append(el("h2", me ? `In your account (${me.name})` : "Your account"), el("p", me ? (me.save ? about(parse(me.save)) : "Nothing yet") : reached ? "Nobody is signed in here. That is fine for looking." : "The server did not answer. That is fine for looking.")); list.append(box);
+  if (me && me.save) box.append(el("button", "Download a copy", { onclick: () => download("rihla-account.json", me.save) }));
+  let found = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i); if (key !== "rihla-save" && !key.startsWith("rihla-save-")) continue; const text = localStorage.getItem(key), p = parse(text); if (!p) continue; found++;
+    const s = el("section", ""), owner = key === "rihla-save" ? "from before accounts" : key.slice(11); s.append(el("h2", `On this device (${owner})`), el("p", about(p)), el("button", "Download a copy", { onclick: () => download(`${key}.json`, text) }));
+    if (me && p.hero && text !== me.save && (key === "rihla-save" || owner === me.id)) {
+      let sure = false; const b = el("button", "Put this one in my account", { className: "main" });
+      b.onclick = async () => {
+        if (!sure) { sure = true; b.textContent = "Press again: it replaces the one in your account"; return; } b.disabled = true;
+        try { const r = await fetch(`/api/account/save?rev=${me.rev}&by=find`, { method: "PUT", body: text }), a = await r.json(); if (!r.ok || !a.ok) throw 0; localStorage.setItem(`rihla-save-${me.id}`, text); localStorage.setItem(`rihla-sync-${me.id}`, JSON.stringify({ rev: a.rev, by: "find", dirty: false })); b.textContent = "Done"; say("This journey is in your account now. You can open the game."); }
+        catch { say("It was not saved. Close the game everywhere, load this page again and try once more. The copy here is still there."); }
+      }; s.append(b);
+    }
+    list.append(s);
+  }
+  if (!found) say("This browser has no copy of a journey.");
+})();
+</script>
+</body>
+</html>

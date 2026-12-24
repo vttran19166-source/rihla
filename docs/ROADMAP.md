@@ -15,7 +15,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 - ~~Levels that open the road, work on the notice board, stamina and other potions, equipment that wears out, practice with skills, traps and ambushes~~ (done in 0.7, on request). **Open:** the owner's judgement of how much grinding feels good.
 - ~~Map challenges, gadgets, craftwork, kegs and runaways, five tries a day, choosing how to walk~~ (0.8, on request).
 - Own walking frames and hit frames for the raiders, instead of moving one picture (see ART_GUIDE).
-- ~~Raiders of its own for every map, and groups that work together~~ (0.28, on request). **Open:** pictures for new raiders (see ART_GUIDE).
+- ~~Raiders of its own for every map, and groups that work together~~ (0.29, on request). **Open:** pictures for new raiders (see ART_GUIDE).
 - Better sounds. A practice place in camp.
 - *Done when:* a new player plays three maps without being asked to go on.
 

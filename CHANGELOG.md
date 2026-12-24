@@ -1,12 +1,25 @@
 # Changelog
 
-## 0.28.0
+## 0.29.0
 - **Every map has its own raiders.** Before, all six maps of a region had mostly the same ones, and tomatoes, lemons, radishes, chilis or coconuts led nearly everywhere. Now each of the 30 maps has two main raiders of its own, and some raiders visit other regions. The travel window shows who waits on the map you choose.
 - **Raiders work together.** Shields walk in front and throwers hide behind them. A golem comes with small helpers. Light raiders come as a swarm. Groups are about as hard as before.
 - **A new raider: the Melon Spitter.** It spits five seeds at once. Stand between them.
 - **Tomatoes jump at you.** A circle shows where they land. Lemons and broccoli come from the side, radishes hit and jump back.
 - Raiders that were stopped by a rock beside their way now walk on.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.28.0
+Arabic taught the way strong research says it stays best.
+- **Useful words come first.** New players start with words such as water, yes, where, good, here and I want, no longer with duck, umbrella and submarine. Words of the same kind, such as two colours or two numbers, are kept apart, because they are easily mixed up. Everything you know stays.
+- **Old words before new ones.** When many words are waiting for you, a map teaches fewer new ones and asks more of the old ones. There are not more questions. Before, the words that waited could pile up into the hundreds.
+- **A new word is asked twice** at the gate and in the school: first what it means, and at the end you choose the Arabic yourself.
+- **Vowel marks leave one word at a time.** Near the end of the story only words you know well lose them, no longer all at once.
+- **More than one voice.** If your device has several Arabic voices, they take turns.
+- Word chests also ask the words of the story.
+
+## 0.27.1
+- **A page that finds a journey on a device:** `/find.html` shows the copies this browser still has, without starting the game, and can put one back into your account.
+- Going back to an earlier journey says why when Cloudflare refuses it.
 
 ## 0.27.0
 - **A calmer fight.** On phones the bag, skills and companions fold into one button while raiders are close, the small map shrinks and your level steps aside. Buttons and labels now cover 15 to 18% of an upright screen in a fight, before 21 to 23%. After the fight everything comes back by itself.
