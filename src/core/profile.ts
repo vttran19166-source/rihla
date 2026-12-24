@@ -14,6 +14,7 @@ import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../co
 import { starsOf, TWISTS } from "../content/twists";
 import { readCrafts } from "./crafts";
 import { PLAYS } from "./plays";
+import { ARROW, ARROWS, ARROWS_MAX, type ArrowId } from "../content/arrows";
 import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
 import { baseFor, fits, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
@@ -39,6 +40,8 @@ export interface Profile {
   treasures: Treasure[];
   /** For potions and food: what was gathered, and what was made and not yet used. */
   herbs: number; stock: Record<SupplyId, number>;
+  /** Special arrows that were made and not yet shot, and which kind is loaded (null: plain ones). */
+  arrows: Record<ArrowId, number>; nock: ArrowId | null;
   /** Places in the bag, and the work on the notice board. */
   bagSize: number; bounties: Bounty[];
   /** Gadgets: how often each was found. Stars: the hardest challenge beaten on each map. Plays: tries on one day. */
@@ -61,7 +64,7 @@ export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
 export const BAG_MAX = 48;
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, talks: {} });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", asked: false, sound: true, shake: true, story: [], scenes: true, talks: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
@@ -115,6 +118,7 @@ export function readProfile(raw: unknown): Profile {
   p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
+  for (const { id } of ARROWS) p.arrows[id] = num(obj(r.arrows)[id], 0, ARROWS_MAX); p.nock = typeof r.nock === "string" && Object.hasOwn(ARROW, r.nock) ? (r.nock as ArrowId) : null;
   p.bounties = (Array.isArray(r.bounties) ? r.bounties : []).map(obj).filter(b => typeof b.kind === "string" && b.kind in BOUNTY_KINDS && num(b.need, 0) > 0 && (b.kind !== "again" || STAGES.some(s => s.id === b.stage))).slice(0, BOUNTIES).map(b => ({ kind: b.kind as Bounty["kind"], have: num(b.have, 0, num(b.need, 1, 999)), need: num(b.need, 1, 999), level: Math.max(1, num(b.level, 1, BALANCE.levelMax)), ...(b.kind === "again" ? { stage: b.stage as string } : {}) }));
   for (const g of GADGETS) { const n = num(obj(r.gadgets)[g.id], 0, GADGET_STEPS.at(-1)!); if (n) p.gadgets[g.id] = n; } for (const { id } of HEROES) p.heroes[id].tools = p.heroes[id].tools.filter(t => p.gadgets[t]).slice(0, TOOL_PLACES.filter(n => p.heroes[id].level >= n).length);
   const plays = obj(r.plays), known = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v && STAGES.some(s => s.id === k))); p.stars = known(nums(r.stars, MOST_STARS)); p.plays = { day: num(plays.day, 0), n: known(nums(plays.n, PLAYS)) };

@@ -1,5 +1,7 @@
 import { CALL } from "../content/calls";
 import { GADGET } from "../content/gadgets";
+import { ARROWS } from "../content/arrows";
+import { usesArrows } from "../core/arrows";
 import { SUPPLIES } from "../content/supplies";
 import { GOAL_ARABIC } from "../content/acts";
 import { BALANCE } from "../content/balance";
@@ -39,7 +41,7 @@ export class Hud {
       <div class="side"><button data-open="bag" aria-label="Bag">${icon("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${icon("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${icon("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${icon("party")}</button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
       ${game.stage ? `<div class="pad"><button class="attack" data-hold="attack" aria-label="${game.basic.name}"><img id="arm" alt=""></button>
         ${k.skills.map((s, i) => `<button class="skill s${i}" data-hold="skill${i}" data-i="${i}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.skills[i]![0]!)}</kbd><span></span></button>`).join("")}
-        <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.supplies[i]![0]!)}</kbd><em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${icon(id)}<i></i><kbd>${keyName(keys.tools[i]![0]!)}</kbd><span></span></button>`).join("")}</div>` : ""}
+        <button class="dodge" data-tap="dodge" aria-label="Dodge">${icon("dodge")}<kbd>Space</kbd><em id="dodges"></em></button><button class="potion" data-tap="potion" aria-label="Potion"><svg viewBox="0 0 24 24"><path d="M10 3h4M10.500 3v6C6 11 5 14 5 16a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5c0-2-1-5-5.500-7V3"/><path d="M7 15h10" /></svg><kbd>${keyName(keys.potion[0]!)}</kbd><em id="potions"></em></button>${SUPPLIES.slice(1).map((s, i) => `<button class="sup u${i + 1}" data-supply="${i + 1}" style="--c:${s.color}" aria-label="${s.name}">${icon(s.id)}<i></i><kbd>${keyName(keys.supplies[i]![0]!)}</kbd><em></em></button>`).join("")}${game.save.tools.map((id, i) => `<button class="tool t${i}" data-tool="${i}" style="--c:${GADGET[id].color}" aria-label="${GADGET[id].name}">${icon(id)}<i></i><kbd>${keyName(keys.tools[i]![0]!)}</kbd><span></span></button>`).join("")}${usesArrows(k.id) ? `<button class="quiver" data-arrows hidden><i></i><kbd>${keyName(keys.arrows)}</kbd><em></em></button>` : ""}</div>` : ""}
       <div class="globe vigor"><i id="vigor"></i><b id="vigorN"></b></div>`;
     this.dress(); this.team = ""; this.low = false; this.root.classList.remove("low");
     this.mini = $("#mini", this.root);
@@ -48,7 +50,17 @@ export class Hud {
     const pad = this.root.querySelector<HTMLElement>(".pad"); if (pad) this.wirePad(pad);
     this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach(b => (b.onpointerdown = () => this.controls.press("supply", Number(b.dataset.supply))));
     this.root.querySelectorAll<HTMLElement>("[data-tool]").forEach(b => (b.onpointerdown = () => this.controls.press("tool", Number(b.dataset.tool))));
+    this.controls.nextArrows = () => this.nextArrows(); this.arrows = ""; const q = this.root.querySelector<HTMLElement>("[data-arrows]"); if (q) q.onpointerdown = () => this.controls.press("load", this.nextArrows());
     this.root.querySelectorAll<HTMLElement>("[data-tap]").forEach(b => (b.onpointerdown = () => this.controls.press(b.dataset.tap as "dodge")));
+  }
+  /** Which kind is loaded, as a number for Input.load: 0 for plain ones, also when the quiver is empty. */
+  private get loaded() { const g = this.game, i = ARROWS.findIndex(a => a.id === g.profile.nock); return i >= 0 && g.hero.quiver[i]! > 0 ? i + 1 : 0; }
+  /** The kind after the loaded one that is still at hand; after the last one plain arrows again. */
+  private nextArrows() { const q = this.game.hero.quiver; if (!q.some(n => n)) return -1; for (let i = this.loaded; i < q.length; i++) if (q[i]! > 0) return i + 1; return 0; }
+  private arrows = "";
+  private paintArrows() {
+    const b = this.root.querySelector<HTMLElement>("[data-arrows]"); if (!b) return; const q = this.game.hero.quiver, at = this.loaded, key = `${at} ${q.join()}`; if (key === this.arrows) return; this.arrows = key;
+    const a = ARROWS[at - 1]; b.hidden = !q.some(n => n); b.style.setProperty("--c", a?.color ?? "#8a7a66"); b.querySelector("i")!.innerHTML = icon(a ? `arrow${a.id}` : "arrowplain"); b.querySelector("em")!.textContent = a ? String(q[at - 1]) : "∞"; b.setAttribute("aria-label", `Arrows: ${a ? `${a.name}, ${q[at - 1]} left` : "plain"}. Change`);
   }
   /** A thumb does not look where it lands: a touch just beside a button counts for the nearest one, and the thumb that attacks can slide onto the dodge. */
   private wirePad(pad: HTMLElement) {
@@ -94,6 +106,7 @@ export class Hud {
       this.set("dodges", String(h.dodges)); this.set("potions", String(h.potions)); $(".potion", this.root).classList.toggle("poor", !h.potions || h.potionWait > 0); $(".dodge", this.root).classList.toggle("poor", !h.dodges || h.vigor < BALANCE.dodgeCost); $(".vigor", this.root).classList.toggle("tired", h.vigor < 20);
       this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach((b, i) => { const n = h.belt[i] ?? 0, left = [h.fresh / BALANCE.staminaTime, h.strong / BALANCE.foodTime, h.sturdy / BALANCE.foodTime][i]!; b.classList.toggle("none", !n && left <= 0); b.classList.toggle("on", left > 0); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${left})`; const e = b.querySelector("em")!, t = String(n); if (e.textContent !== t) e.textContent = t; });
       s.tools.forEach((id, i) => { const b = this.root.querySelector<HTMLElement>(`.t${i}`), wait = h.toolWaits[i]!; if (!b) return; (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${Math.min(1, wait / GADGET[id].wait)})`; b.classList.toggle("on", (id === "oil" ? h.oily : id === "plates" ? h.plated : id === "coffee" ? h.quick : 0) > 0); const t = wait > 0.05 ? String(Math.ceil(wait)) : "", e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
+      this.paintArrows();
       const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; }
     } else this.set("goal", "Camp");
     const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", keg: "Light the keg", jar: "", sign: "", farm: "Field", wood: "Workshop", school: "School", stable: "Stable" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${keyName(this.controls.map.use)}</kbd>`; }

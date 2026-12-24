@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+- **Special arrows for the Archer.** **Pepper arrows** burst where they land and hurt everyone close by. **Lightning arrows** stun a raider and jump on to four more. They work with every weapon of the Archer.
+- **You make them at the smith,** under "Arrows", six at a time: pepper arrows from herbs, from level 3, and lightning arrows from scrap, from level 8. Up to 18 of each kind come along to a map, and what you do not shoot you keep.
+- **Load them before you leave, or change in a fight** with the new arrow button (Y on a keyboard). An arrow is only used when a raider is in its way.
+- Players in a party need the same version; the page updates by itself.
+
 ## 0.21.0
 - **A party has a host.** Whoever starts the party is the host, chooses the next map and is the only one who can stop the countdown. Nobody else can make it start again.
 - **Friends suggest a map.** Tap "Suggest" in the travel window; the host sees it and answers Go or No.
