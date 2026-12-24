@@ -5,6 +5,7 @@ export const ICONS: Record<string, string> = {
   play: '<path d="M7 4l12 8-12 8z"/>', lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2.500"/>',
   party: '<path d="M7 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21c0-3 2.500-5 6-5s6 2 6 5M1.500 17c0-2.500 1.500-4 4-4.500M22.500 17c0-2.500-1.500-4-4-4.500"/>',
   bag: '<path d="M8 10V7a4 4 0 0 1 8 0v3M5 10h14l1 11H4z"/>', skills: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>', map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  larger: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
   merge: '<path d="M4 4l8 8M20 4l-8 8M12 12v9M8 17l4 4 4-4"/>',
   thrust: '<path d="M3 21L17 7M14 3l7 0 0 7-4-3z"/>', 
   quickshot: '<path d="M8 3c8 4 8 14 0 18M8 3v18M3 12h18M17 8l4 4-4 4"/>', stab: '<path d="M4 20l5-5M7 12l5 5M10 13L20 3l-3 10-5 3M4 6l5 3"/>', 

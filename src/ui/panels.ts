@@ -55,12 +55,12 @@ import { emblem, SUPPLY_ART } from "./icons";
 
 /** Where a type of weapon is found, in words. */
 const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
-export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story";
+export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area";
 /** What a window can spend, shown at its top. */
 const MONEY: Partial<Record<PanelId, Money[]>> = { bag: ["gold", "scrap"], smith: ["gold", "scrap"], trader: ["gold"], cook: ["gold", "herbs"], units: ["gold"], village: ["gold", "scrap", "herbs"], tasks: ["gold", "herbs"] };
 const TIERS = ["Story", "Hard", "Master"];
 /** Titles of the windows, and short names of the classes for small places. */
-const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة" };
+const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة", area: "الْخَرِيطَة" };
 const SHORT: Record<HeroId, string> = { wanderer: "Sword", archer: "Archer", breaker: "Heavy", guide: "Support", assassin: "Assassin" };
 /** An item in a list. Its level always shows; a weapon of another class says whose it is. */
 const cell = (i: Item | undefined, attrs: string, better = false, empty = "", hero?: HeroId, low = 99) => i ? `<button class="cell r${i.rarity}" ${attrs} style="--c:${rarityColor(i.rarity)}" aria-label="${esc(nameOf(i))}, level ${i.level}"><img src="${itemUrl(i)}" alt=""><b class="lv ${low < levelFor(i) ? "high" : ""}">${i.level}</b>${(i.wear ?? 0) > BALANCE.wearFree ? `<small class="torn" aria-label="worn ${i.wear}%"><q style="width:${100 - i.wear!}%"></q></small>` : ""}${hero && !fits(i, hero) ? `<small class="for">${SHORT[baseOf(i).hero!]}</small>` : ""}${i.up ? `<em>+${i.up}</em>` : ""}${i.sealed ? `<s>${icon("lock")}</s>` : ""}${better ? '<u aria-label="stronger">▲</u>' : ""}</button>` : `<button class="cell none" ${attrs} disabled>${empty}</button>`;
@@ -91,7 +91,7 @@ export class Panels {
   private changed(ok: boolean, sound: "pick" | "level" | "open" = "pick") { play(ok ? sound : "no"); if (ok) this.onChange(); this.paint(); }
   paint() {
     if (!this.open) return;
-    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story" }[this.open], p = this.profile();
+    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story", area: "Map" }[this.open], p = this.profile();
     this.foot = ""; const body = this[this.open](), about = this.about(), money = this.open === "smith" && this.mode === "arrows" ? (["gold", "scrap", "herbs"] as const) : MONEY[this.open] ?? [];
     this.root.innerHTML = `<section class="panel ${this.open}" role="dialog" aria-label="${title}"><header><h2>${title} <span lang="ar">${ARABIC[this.open]}</span></h2>${about ? `<button class="ask1" data-help aria-expanded="${this.help}" aria-label="Explain this window">?</button>` : ""}<button class="x" data-close aria-label="Close">${icon("close")}</button></header>${money.length ? `<p class="money">${money.map(k => coins(k, p[k])).join("")}</p>` : ""}<div class="body">${this.help && about ? `<div class="help">${about}</div>` : ""}${body}</div>${this.foot}</section>`;
     $(".body", this.root).scrollTop = scroll; const tab = this.root.querySelector<HTMLElement>('.tabs:not(.even) [aria-current]'); if (tab) tab.parentElement!.scrollLeft = tab.offsetLeft - 60; this.on("[data-close]", () => this.close()); this.wire();
@@ -269,6 +269,8 @@ export class Panels {
     const p = this.profile(), me = heroOf(p).id, all = huntsOn(level); if (!all.length) return ""; const mine = all.find(w => w.hero === me), n = mine ? p.hunts[mine.id] ?? 0 : 0;
     return `<p class="small hunt">${(mine ? [mine] : all).map(w => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 3, dye: null })}" alt="">`).join("")}<span>Hard to get: <b>${mine ? mine.name : all.map(w => `${w.name} (${SHORT[w.hero]})`).join(", ")}</b>${mine ? `<br>${Math.round(huntChance(p, mine) * 100)}% when you beat this map${n ? `, after ${n} ${n === 1 ? "time" : "times"} without it` : ""}. Every time adds more, and so do challenge stars.` : ""}</span></p>`;
   }
+  /** The large map of the land around the hero. The HUD draws it, because it knows what was seen. */
+  private area() { return `<button class="land1" data-close aria-label="Map of the area. Close"><canvas></canvas></button><ul class="signs"></ul>`; }
   /** The map of a region. A tap on a place shows it below; the next one is chosen at the start. */
   private travel(): string {
     const p = this.profile(), a = ACTS[this.act]!, next = nextStage(p), done = (id: string) => (p.cleared[id] ?? 0) > p.tier, left = (id: string) => playsLeft(p, id, dayNow());

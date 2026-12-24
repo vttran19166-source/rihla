@@ -66,13 +66,13 @@ export class App {
   /** The game, when it is played with friends. */ private get shared() { return this.game instanceof Mirror ? this.game : null; }
   constructor(private root: HTMLElement) {
     this.screen = $("#screen", root); this.controls = new Controls(root, () => root.querySelector("#stick")); this.hud = new Hud($("#hud", root), this.controls); this.panels = new Panels(this.screen, () => this.profile, this.party);
-    this.hud.onOpen = id => this.openPanel(id); this.hud.onCall = () => this.call(); this.hud.onChoice = ar => this.chosen(ar); this.hud.onUse = () => this.use(); const p = this.panels;
+    this.hud.onOpen = id => this.openPanel(id); this.hud.large = () => (this.panels.open === "area" ? this.screen.querySelector<HTMLElement>(".panel.area") : null); this.hud.onCall = () => this.call(); this.hud.onChoice = ar => this.chosen(ar); this.hud.onUse = () => this.use(); const p = this.panels;
     p.onChange = () => { if (this.game) { this.game.refresh(); this.scene.dress(); this.hud.dress(); } this.party.link?.gear(); store(this.profile); }; p.onClose = () => { this.controls.active = true; this.controls.release(); }; p.inMap = () => !!this.game?.stage; p.onTravel = (n, tw) => this.go(n, tw); p.onCamp = () => this.go(null); p.onDrop = i => !!this.game && !this.over && this.game.putDown(i); p.onBuilt = () => this.scene.village(); p.onLesson = () => this.school(); p.onQuest = at => this.quest(at); p.onTalk = who => this.talk(who); p.onOpen = i => this.openFind(i); p.onLearn = () => this.learn(() => { this.closeModal(); this.hud.toast("The gate is open for a new map"); }, () => this.closeModal()); this.wireParty();
     p.onHero = id => { this.profile.hero = id; if (this.shared) { this.shared.refresh(); this.party.link!.gear(); store(this.profile); this.scene.mateAgain(this.shared.id); this.hud.show(this.shared); this.panels.close(); } else void this.enter(null); }; p.onSound = () => this.applySettings(); p.onReset = () => { this.busy = true; this.profile = newProfile(); store(this.profile); void account.flush().finally(() => location.reload()); };
     p.onScene = id => { void this.watch([sceneById(id)!]).then(on => { if (on && !this.busy && !this.over) { this.controls.active = false; this.panels.show("story", STAGES.find(s => s.id === sceneById(id)!.map)!.act); } }); };
     p.onAccount = () => { this.panels.open = null; this.modal = true; this.controls.active = false; accountWindow(this.screen, () => { this.closeModal(); this.openPanel("menu"); }); };
     account.onStop = why => { this.busy = true; this.controls.active = false; this.controls.release(); this.party.link?.stop(); stopScreen(this.root, why); };
-    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyU") return this.toggle("units"); if (c === "KeyH" && !this.panels.open) return this.call(); if (c === this.controls.map.use && !this.panels.open) this.use(); };
+    this.controls.onKey = c => { if (this.modal || !this.game) return; if (c === "Escape") return this.panels.open ? this.panels.close() : this.openPanel("menu"); if (c === "KeyI" || c === "KeyB") return this.toggle("bag"); if (c === "KeyK") return this.toggle("skills"); if (c === "KeyU") return this.toggle("units"); if (c === "KeyM") return this.toggle("area"); if (c === "KeyH" && !this.panels.open) return this.call(); if (c === this.controls.map.use && !this.panels.open) this.use(); };
     this.controls.onOrder = (x, y, fresh, loose) => {
       const g = this.game; if (!g || this.modal || this.over || this.panels.open) return;
       const r = this.root.getBoundingClientRect(), at = this.scene.pointAt(x - r.left, y - r.top), o = orderAt(g, at.x, at.y); if (!o || (loose && !o.foe && !o.thing)) return;
@@ -228,7 +228,7 @@ export class App {
     const g = new Mirror(m, this.party.id, this.profile, x => link.send(x)); g.members(this.party.members); g.giving = old.giving.splice(0); g.me.gold = old.me.gold; g.me.found = old.me.found;
     // the map ended in the meantime: it counts all the same
     if (m.over && !old.over) g.settle(m.over);
-    await this.scene.show(g); this.game = g; this.hud.show(g); this.left = 0; for (const x of this.late) g.take(x.s, x.o); g.members(this.party.members); if (this.waiting === m) this.waiting = null; this.late = []; this.busy = false;
+    await this.scene.show(g); this.game = g; this.hud.show(g, true); this.left = 0; for (const x of this.late) g.take(x.s, x.o); g.members(this.party.members); if (this.waiting === m) this.waiting = null; this.late = []; this.busy = false;
     // a chest that asked everyone did not wait
     if (this.screen.querySelector(".together") && !g.hero.dead) { this.still = []; this.closeModal(); } if (this.panels.open || this.modal) this.controls.active = false; link.gear(); this.hosted = this.party.hosting; this.road(); this.report();
   }
@@ -267,7 +267,7 @@ export class App {
     this.closeModal(); if (this.over) this.controls.active = false; return true;
   }
   private teach() { const touch = isTouch(), tips: [number, string][] = [[3200, touch ? "Slide your left thumb to walk. Hold the big button to attack." : this.profile.controls === "click" ? "Right-click to walk. Click a raider to attack it. Q uses your skill." : "WASD to walk. Hold the left mouse button to attack. 1 uses your skill."], [10500, touch ? "Red shapes on the ground will hurt. Tap the green arrow to roll out of them." : "Red shapes on the ground will hurt. Press Space to dodge."], [18000, touch ? "Low on health? Tap the flask." : `Low on health? Press ${this.profile.controls === "click" ? "D" : "Q"} for a potion.`], [26000, touch ? "Skills and dodging use stamina, the green bar at the top. The green flask fills it." : `Skills and dodging use stamina. ${this.profile.controls === "click" ? "G" : "R"} drinks a stamina potion.`]], g = this.game; for (const [t, text] of tips) setTimeout(() => { if (this.game === g) this.hud.toast(text); }, t); }
-  private toggle(id: "bag" | "skills" | "units") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
+  private toggle(id: "bag" | "skills" | "units" | "area") { if (this.panels.open === id) this.panels.close(); else this.openPanel(id); }
   private openPanel(id: Parameters<Panels["show"]>[0]) { if (this.modal || this.over || this.busy) return; this.controls.active = false; this.controls.release(); this.panels.show(id); }
   private use() { if (this.modal || this.panels.open || !this.game) return; this.game.use(); }
 

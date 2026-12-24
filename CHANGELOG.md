@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0
+A large map.
+- **Tap or click the small map to open it large,** or press M. It shows all the land you have seen on this map, with raiders, chests, wells, travelers and the gate, and says what each mark means. An arrow next to you points to your goal.
+- **In the camp** it shows the name of every place.
+- Close it with the cross, with another tap on the map, or with M. Alone the journey waits while it is open; with friends it goes on, and the map moves along.
+- Kegs are brown on the map now, so they no longer look like raiders, and places in the camp are orange.
+- What you have seen stays on the map when the connection to your friends was lost for a moment.
+- Fixed: in a window on a map, the potions, the dodge button and the heart lay on top of it.
+
 ## 0.34.0
 A clean fight bar, clear icons, and one style everywhere.
 - **The fight bar.** With mouse and keyboard, one slim dark bar holds everything: your weapon and abilities on the left, a heart with your health in the middle, potions and gadgets on the right, with thin lines for stamina and XP below. The two large balls in the corners are gone.

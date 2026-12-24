@@ -31,6 +31,8 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **While raiders are close** (within 9 steps and awake, or a leader, and 2.5 seconds after) a phone shows only what a fight needs: bag, skills and companions lie behind one button that opens them for 5 seconds, the small map is smaller, and the level is hidden. On a desktop there is room and they stay. The goal is shown whole with its Arabic for 8 seconds whenever it changes, then as one line, and not at all next to the bar of a leader.
 
+**The map** (`src/render/atlas.ts`): the small map in the corner follows the hero and shows only land that a hero has been near. A tap on it, or M, opens the large map: all land that was seen, as large as it fits, with a list of the marks that are in the picture, and names of the places in the camp. It never shows more than what was seen; the arrow gives the direction of the goal, as on the small map. It is a window like the others: alone the journey waits, with friends it goes on.
+
 **Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
 
 **Great moments** each have their own look and sound, larger the rarer they are: a new level (ring), an epic find (thick ring), a legendary find (rays), a beaten leader (dark band with the name, and a second of slow motion when nobody else plays along). No music, only short effects.
