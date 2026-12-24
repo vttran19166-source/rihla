@@ -11,7 +11,7 @@
 <script>
 /* Here and not in the game, so that it also works when the game itself does not arrive. Just after an update a part can be missing for a moment. */
 (() => {
-  const KEY = "rihla-tries", WAITS = [1500, 4000, 8000], box = () => document.getElementById("loading"); let over = false, reason = "";
+  const KEY = "rihla-tries", WAITS = [2000, 5000, 10000, 20000, 30000], box = () => document.getElementById("loading"); let over = false, reason = "";
   const tries = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch { return WAITS.length; } };
   const count = n => { try { if (n) sessionStorage.setItem(KEY, String(n)); else sessionStorage.removeItem(KEY); return true; } catch { return false; } };
   /* A browser keeps "not found" for a file of the game as long as the file itself (public/_headers), so a reload alone can fail again. This asks the server anew. */
@@ -30,7 +30,7 @@
   /** The game did not start. missing: a part of it did not arrive, so it is worth trying again. */
   window.startFailed = (why, missing) => {
     if (over) return; over = true; reason = String(why); const n = tries();
-    if (missing && n < WAITS.length && count(n + 1)) { say("A part of the game did not arrive. Trying again…"); setTimeout(again, WAITS[n]); return; }
+    if (missing && n < WAITS.length && count(n + 1)) { say("The game is probably being updated. It starts by itself in about a minute…"); setTimeout(again, WAITS[n]); return; }
     if (missing) say("A part of the game did not arrive. The game may just have been updated, or the internet is slow. Please try again in a minute.", "", true);
     else say("Something went wrong at the start. Your journey is safe. Please try again.", reason.slice(0, 200), true);
   };

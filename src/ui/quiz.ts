@@ -4,7 +4,7 @@ import type { Profile } from "../core/profile";
 import { said } from "../core/said";
 import { aloud, answered, answeredNew, backIn, isPhrase, joined, knows, meet, partsOf, questionFor, type Question } from "../core/words";
 import { canSpeak, remember, speak } from "../platform/device";
-import { listen, stopListening, voiceNew, voiceOn } from "../platform/voice";
+import { deafBrowser, listen, stopListening, voiceNew, voiceOn, whyOff } from "../platform/voice";
 import { play } from "../platform/sound";
 import { $, esc, icon } from "./dom";
 import { backText } from "./parts";
@@ -33,12 +33,12 @@ export function wireQuestion(root: HTMLElement, q: Question, run: (right: boolea
 function wireSpeech(root: HTMLElement, q: Question, run: (right: boolean, given: string) => void) {
   const w = q.word, b = root.querySelector<HTMLButtonElement>("[data-speak]")!, text = root.querySelector<HTMLElement>(".heard")!, other = root.querySelector<HTMLElement>("[data-instead]")!; let misses = 0;
   const show = (on: boolean) => { b.classList.toggle("listening", on); b.querySelector("span")!.textContent = on ? "Listening" : "Speak"; };
-  const choose = () => { stopListening(); q.ask = q.instead ?? "write"; b.closest(".quiz")!.outerHTML = questionView(q); if (q.ask === "hear") speak(w.ar); wireQuestion(root, q, run); };
-  other.onclick = choose;
+  const choose = (note = "") => { stopListening(); q.ask = q.instead ?? "write"; b.closest(".quiz")!.outerHTML = questionView(q); if (note) root.querySelector(".quiz")!.insertAdjacentHTML("beforeend", `<p class="small" role="status">${note}</p>`); if (q.ask === "hear") speak(w.ar); wireQuestion(root, q, run); };
+  other.onclick = () => choose();
   b.onclick = () => {
     if (b.classList.contains("listening")) { stopListening(); show(false); return; } show(true); text.textContent = "";
     listen(all => said(all, w), (how, got) => {
-      if (!b.isConnected) return; show(false); if (how === "yes") { run(true, w.ar); return; } if (how === "off") { choose(); return; }
+      if (!b.isConnected) return; show(false); if (how === "yes") { run(true, w.ar); return; } if (how === "off") { choose(whyOff()); return; }
       misses++; play("no"); root.querySelector<HTMLElement>(".hint")!.hidden = false; other.hidden = misses < 2; text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again.`;
     });
   }; b.focus();
@@ -46,6 +46,10 @@ function wireSpeech(root: HTMLElement, q: Question, run: (right: boolean, given:
 /** Before the first time: what happens with the voice. Then goes on. */
 export function voiceReady(root: HTMLElement, then: () => void, lead = "Chests, quests and the gate ask you to say Arabic words aloud.") {
   if (!voiceNew()) { then(); return; }
+  if (deafBrowser()) {
+    root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>Brave cannot understand Arabic speech, even when the microphone is allowed. Here you choose the answers instead.</p><p>To answer by speaking, open Rihla in Chrome. With an account your journey comes along.</p><div class="row"><button class="main" id="deaf">Choose answers</button></div></section>`;
+    $("#deaf", root).onclick = () => { remember("deaf", "told"); play("click"); then(); }; $("#deaf", root).focus(); return;
+  }
   root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>${lead}</p><p class="small">To understand you, your browser may send what you say to its maker, such as Google or Apple. Rihla does not send or keep it. The microphone is on only after you press the button. You can change this in the menu.</p><div class="row"><button class="main" id="voice">Use my microphone</button><button id="novoice">Choose answers instead</button></div></section>`;
   for (const [id, v] of [["#voice", "yes"], ["#novoice", "no"]] as const) $(id, root).onclick = () => { remember("voice", v); play("click"); then(); };
 }

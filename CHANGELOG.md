@@ -1,9 +1,14 @@
 # Changelog
 
-## 0.28.1
+## 0.28.2
 The game starts again by itself after an update.
-- When a part of the game does not arrive, for example because an update is just going live, the game tries again by itself up to three times. Before, it said "This browser could not start the game", and in that browser it could keep saying so after a reload.
+- When a part of the game does not arrive, for example because an update is just going live, the game tries again by itself for about a minute. Before, it said "This browser could not start the game", and in that browser it could keep saying so after a reload.
 - If it still does not start, the message says what is wrong and has a button to try again. It no longer blames the browser.
+
+## 0.28.1
+- **Speaking on a computer: the game says what is wrong.** Brave cannot understand Arabic speech, even when the microphone is allowed. The game now says so once and lets you choose the answers, instead of blaming the microphone. In Chrome you can speak.
+- When speaking stops working, you see why: the microphone is not allowed, none was found, or the browser cannot understand speech now.
+- **Time to allow the microphone.** The six seconds to speak now begin after you answered the question of the browser.
 
 ## 0.28.0
 Arabic taught the way strong research says it stays best.

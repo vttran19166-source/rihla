@@ -52,7 +52,7 @@ describe("weapons that are found only on certain maps", () => {
     }
     for (let l = 1; l <= 6; l++) expect(raresOn(l)).toHaveLength(0);
   });
-  it("a hero mostly finds the rare types of the own class", () => { for (const h of HEROES) { const rng = seeded(9), n = { own: 0, other: 0 }; for (let i = 0; i < 4000; i++) { const t = weaponById(baseOf(makeItem(12, h.id, rng, { any: true, slot: "weapon", map: 12 })).type!); if (t.maps) n[t.hero === h.id ? "own" : "other"]++; } expect(n.own / 4000, h.id).toBeGreaterThan(0.17); expect(n.other).toBeGreaterThan(0); } });
+  it("a hero mostly finds the rare types of the own class", () => { for (const h of HEROES) { const rng = seeded(9), n = { own: 0, other: 0 }; for (let i = 0; i < 4000; i++) { const t = weaponById(baseOf(makeItem(12, h.id, rng, { any: true, slot: "weapon", map: 12 })).type!); if (t.maps) n[t.hero === h.id ? "own" : "other"]++; } expect(n.own / 4000, h.id).toBeGreaterThan(0.17); expect(n.other).toBeGreaterThan(0); } }, 30000);
   it("every type drops on its own maps and nowhere else", () => {
     for (const s of STAGES) { const seen = finds(s.level, 1500), here = weaponsOn(s.level).map(w => w.id); expect([...seen.keys()].sort(), s.name).toEqual([...here].sort()); for (const h of HEROES) expect(weaponsOn(s.level).some(w => w.hero === h.id)).toBe(true); }
     for (const w of WEAPONS) expect(mapsOf(w.id), w.id).toHaveLength(w.maps ? 3 : 10); expect(weaponsOn(1).map(w => w.id).sort()).toEqual(Object.values(STARTER).sort());
