@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+Winning feels like winning, and good finds are easy to use.
+- **The end of a map is a small moment.** Your XP fills the bar, level by level, and then your finds appear one after the other, the rarest last. One tap shows everything at once, and the buttons work from the start. Before, the XP was not shown at all.
+- **Better finds are marked.** A green arrow shows what is better than what you wear, and one button puts all of it on. On the way a "Wear" button appears for some seconds, but never while raiders are close. What you wore before goes into your bag.
+- **Epic and legendary finds can be worn as soon as they are open.**
+- **Great moments look and sound different:** a new level, an epic find, a legendary find and a beaten leader each have their own, larger for what is rarer. Only short sound effects, no music. With "reduce motion" on your device nothing moves.
+
 ## 0.30.1
 The game starts again by itself after an update.
 - When a part of the game does not arrive, for example because an update is just going live, the game tries again by itself for about a minute. Before, it said "This browser could not start the game", and in that browser it could keep saying so after a reload.

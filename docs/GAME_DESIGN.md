@@ -27,6 +27,12 @@ One quiet surface, few words, and one orange button for what the player most lik
 
 **Messages** (`src/core/notices.ts`): one large message at a time. The Danger sign, Knocked out and To the gate go first, then great finds, then the rest. One that started is finished; one that waited too long or is no longer true is left out. On a phone the small lines share that place and wait. How long a text stays depends on its length.
 
+**Great moments** each have their own look and sound, larger the rarer they are: a new level (ring), an epic find (thick ring), a legendary find (rays), a beaten leader (dark band with the name, and a second of slow motion when nobody else plays along). No music, only short effects.
+
+**Winning** (`src/ui/rewards.ts`, `src/core/rewards.ts`): the window at the end of a map shows the XP of this map in a filling bar, once per level that was reached, then the finds one after the other, the rarest last. Everything has its place from the start and the buttons work at once; a tap anywhere shows all of it. With "reduce motion" nothing moves. Nothing is decided by this window: what is shown was found before.
+
+**Better finds:** a find is better when the hero can wear it now and has more power with it (`gainOf`). A green arrow marks it. On the way a button offers it for 9 seconds, never while raiders are close; at the end of a map one button puts on everything better. What was worn goes into the bag. An opened epic or legendary find can be worn at once too.
+
 **Text** is at least 14 px. The menu has three sizes (1, 1.15 and 1.3 times) for windows, scenes and what is written in the world. The choice is kept on the device, not in the save.
 
 ## Fighting

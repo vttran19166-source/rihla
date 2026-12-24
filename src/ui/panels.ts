@@ -1,3 +1,4 @@
+import { gainOf } from "../core/rewards";
 import { picture } from "../content/pictures";
 import { CALL } from "../content/calls";
 import { canListen, deafBrowser } from "../platform/voice";
@@ -156,7 +157,7 @@ export class Panels {
       <h3>Colour <small>${DYES[dye]!.name}</small></h3><div class="dyes">${DYES.map((d, i) => `<button data-dye="${i}" ${i === dye ? 'aria-current="true"' : ""} aria-label="${d.name}" title="${d.name}"><i style="background:${d.color ?? "conic-gradient(#d5dfe4,#c9523a,#e0a044,#4d86bb,#d5dfe4)"}"></i></button>`).join("")}</div>
       <div class="row"><button data-dyeall>This colour on everything</button><button data-plain>Back to normal</button></div></div></div>`;
   }
-  private better(i: Item) { const h = heroOf(this.profile()), b = baseOf(i); return !i.sealed && (!b.hero || b.hero === h.id) && h.level >= levelFor(i) && powerOf(h, i) > powerOf(h); }
+  private better(i: Item) { return gainOf(this.profile(), i) > 0; }
 
   private bag(): string {
     const p = this.profile(), h = heroOf(p), i = this.chosen, worn = !!i && h.worn[slotOf(i)] === i, full = p.bag.length >= p.bagSize, worse = repairAllCost(p);
