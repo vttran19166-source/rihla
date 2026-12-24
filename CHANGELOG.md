@@ -1,12 +1,20 @@
 # Changelog
 
-## 0.25.0
+## 0.26.0
 - **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
 - **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
 - **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
 - **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
 - **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
 - In a party whoever watches is safe for three minutes, before two.
+
+## 0.25.0
+- **One gadget for each map.** Choose it in the camp under Bag, Gadgets. On the road it stays the same; only an empty place can be filled there.
+- **Every gadget takes stamina and rests longer,** 26 to 60 seconds, but does clearly more.
+- **Four new ones, twenty in all.** **Running boots:** run twice as fast and knock over everyone in your way. **Bush disguise:** raiders lose you, and your first hit out of it does three times the damage. **Bee hive:** bees fly with you and sting raiders. **Whistle:** a strong companion who is not in your team comes to help for 18 seconds, often another one each time.
+- **The coffee pot is different now:** faster attacks, and skills take no stamina while it works.
+- Everything you found stays, with its level. If you carried several, the first one comes along.
+- Players in a party need the same version; the page updates by itself.
 
 ## 0.24.0
 - **A richer world.** The sun shines in from the upper left, and trees, rocks, houses, raiders and heroes throw real shadows in their own shape. Indoors, at night and in rain they are fainter.

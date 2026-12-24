@@ -1,25 +1,33 @@
 import { CALL } from "../content/calls";
 import { LEADER } from "../content/heroes";
-import { abilityTimes, starStrength, waitTimes, type UnitKind } from "../content/units";
+import { abilityTimes, starStrength, UNITS, waitTimes, type UnitKind } from "../content/units";
 import { armCover } from "./arms";
 import type { FoeState, Game } from "./game";
 import type { Spot } from "./map";
 import { teamOf } from "./merge";
 import { clear, stepDown } from "./orders";
+import { pick } from "./rng";
 
 /** A companion on the map. It never dies: knocked out, it rests a while and comes back. */
-export interface AllyState { kind: UnitKind; star: number; x: number; y: number; face: 1 | -1; angle: number; health: number; max: number; down: number; state: "walk" | "wind" | "rest"; t: number; foe: number; wait: number; ready: number; flash: number; moving: boolean; rally: number; act: number; rush: { angle: number; t: number; hits: Set<number> } | null }
+export interface AllyState { kind: UnitKind; star: number; x: number; y: number; face: 1 | -1; angle: number; health: number; max: number; down: number; state: "walk" | "wind" | "rest"; t: number; foe: number; wait: number; ready: number; flash: number; moving: boolean; rally: number; act: number; rush: { angle: number; t: number; hits: Set<number> } | null; /** Came for a whistle and leaves after so many seconds; the own team has none of this. */ guest?: number }
 const REST = 12;
 const leads = (g: Game) => (g.kind.id === "guide" ? LEADER : 1);
 const healthOf = (g: Game, kind: UnitKind, star: number) => Math.round(g.sheet.health * kind.health * starStrength(star) * leads(g));
 /** The team that was chosen, placed around the hero. Called again when the team changes. */
 export function gather(g: Game) {
   if (g.ghost) return; const was = g.allies;
-  g.allies = teamOf(g.profile).slice(0, g.room).map(({ kind, star }, i) => {
+  g.allies = teamOf(g.profile).slice(0, g.room).map(({ kind, star }, i): AllyState => {
     const old = was.find(a => a.kind === kind), max = healthOf(g, kind, star); if (old) { old.health = Math.round((old.health / old.max) * max); old.max = max; old.star = star; return old; }
     const at = { x: g.hero.x, y: g.hero.y }, a = 2.4 + i * 1.5; g.go(at, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.25);
     return { kind, star, ...at, face: 1, angle: 0, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 3, ready: 0, flash: 0, moving: false, rally: 0, act: 0, rush: null };
-  });
+  }).concat(was.filter(a => a.guest && !teamOf(g.profile).some(t => t.kind === a.kind)));
+}
+/** The whistle: someone who is not in the team comes running, uses the ability soon and leaves again. Always behind the own team, so their numbers stay. */
+export function callFriend(g: Game, star: number, time: number) {
+  const mine = new Set(g.allies.map(a => a.kind.id)), act = g.stage?.act ?? 0, all = UNITS.filter(u => !mine.has(u.id)), kind = pick(all.filter(u => u.region <= act + 1), g.rng) ?? pick(all, g.rng); if (!kind) return;
+  const at = { x: g.hero.x, y: g.hero.y }, max = healthOf(g, kind, star); g.go(at, -Math.cos(g.hero.angle) * 1.4, -Math.sin(g.hero.angle) * 1.4, 0.25);
+  g.allies = [...g.allies.filter(a => !a.guest), { kind, star, ...at, face: g.hero.face, angle: g.hero.angle, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 0, ready: 4, flash: 0, moving: false, rally: time, act: 0, rush: null, guest: time }];
+  g.emit({ k: "say", text: `${kind.name} comes to help!` });
 }
 export const powerOfAlly = (g: Game, a: AllyState) => g.sheet.damage * starStrength(a.star) * leads(g) * (a.rally > 0 ? 1.35 : 1);
 export function hurtAlly(g: Game, a: AllyState, n: number) {
@@ -29,6 +37,7 @@ export function hurtAlly(g: Game, a: AllyState, n: number) {
 }
 export function stepAllies(g: Game, dt: number) {
   const h = g.hero, me = g.me, called = me.call > 0; me.call = Math.max(0, me.call - dt); me.callWait = Math.max(0, me.callWait - dt);
+  if (g.allies.some(a => a.guest)) { for (const a of g.allies) if (a.guest) a.guest = Math.max(0.001, a.guest - dt); g.allies = g.allies.filter(a => !a.guest || (a.guest > 0.001 && a.down <= 0)); }
   g.allies.forEach((a, i) => {
     a.flash = Math.max(0, a.flash - dt); a.rally = Math.max(0, a.rally - dt); a.act = Math.max(0, a.act - dt); a.wait = Math.max(0, a.wait - dt); a.moving = false;
     if (a.down > 0) { if ((a.down -= dt) <= 0) { a.health = a.max * 0.7; a.x = h.x; a.y = h.y; } return; }

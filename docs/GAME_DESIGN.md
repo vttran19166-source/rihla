@@ -13,9 +13,9 @@ The journey belongs to the account. A journey from before accounts comes along w
 ## Controls
 A player with a mouse is asked once how the hero should walk; the menu shows both ways and can change it at any time.
 
-**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T C V the gadgets (aimed with the mouse), Y the arrows of the Archer, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
+**Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T the gadget (aimed with the mouse), Y the arrows of the Archer, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
 
-**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F C V the gadgets, Y the arrows. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
+**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F the gadget, Y the arrows. In both ways B opens the bag, K the skills and U the companions. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
 
 ## Windows
 One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
@@ -282,26 +282,32 @@ A map that was beaten on this difficulty can be started with twists, chosen free
 Every star adds 5% luck with rare finds, 12% gold and 8% experience. The best number of stars is kept for each map; reaching 3, 6, 9 and 12 for the first time gives a gadget each. In a party the twists hold for everyone.
 
 ## Gadgets
-Sixteen hand-made tools without any magic, for every class. One can be carried from the start, two from level 8, three from level 16. They cost nothing and work again after a while. A thrown one goes to the mouse or to the nearest raider.
+Twenty hand-made tools without any magic, for every class. **One** comes along to a map, chosen in the camp; on the road only an empty place can be filled. Each costs stamina, like a skill, and then needs 26 to 60 seconds before it works again. A thrown one goes to the mouse or to the nearest raider. Without enough stamina, or with nothing to use it on, it stays ready.
 
-| Gadget | At level 1 | Again after |
-|---|---|---|
-| Pepper pot (جَرَّة الْفُلْفُل) | Bursts where it lands for 240% damage and leaves the ground hot | 14 s |
-| Fishing net (شَبَكَة) | Holds everyone under it for 2.0 seconds | 16 s |
-| Grapple rope (حَبْل) | Pulls all raiders around you close, for 70% damage | 13 s |
-| Water skin (قِرْبَة) | You, your companions and friends nearby get 28% health back | 28 s |
-| Round shield (تُرْس) | Nothing can hurt you for 2.0 seconds | 20 s |
-| Rolling barrel (بَرْمِيل) | Rolls through everyone in its way for 220% damage and pushes them aside | 12 s |
-| Wind fan (مِرْوَحَة) | Blows raiders and everything they throw away from you, for 80% damage | 13 s |
-| Whetstone (مِسَنّ) | Every hit is critical for 3.5 seconds | 22 s |
-| Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 5 seconds and hurts them | 18 s |
-| Fireworks (أَلْعَاب نَارِيَّة) | A rocket bursts for 170% damage, then six sparks burst around it for 80% each and stun for 0.6 seconds | 17 s |
-| Pepper oil (زَيْت الْفُلْفُل) | For 8 seconds you hit 40% harder and everything you hit burns | 26 s |
-| Iron plates (صَفَائِح حَدِيد) | For 7 seconds hits hurt you 35% less, and whoever hits you takes 60% damage | 26 s |
-| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 8 seconds; heroes and companions near it get 6.0% health back every second | 38 s |
-| Coffee pot (دَلَّة الْقَهْوَة) | For 7 seconds you walk and attack 35% faster | 24 s |
-| Red flag (رَايَة حَمْرَاء) | Raiders within 7 steps that see it run to it and strike it instead of you, for 5.0 seconds, and every hit on them there does 30% more; leaders do not fall for it | 24 s |
-| Small catapult (مَنْجَنِيق) | Stands for 8 seconds and throws a stone every 1.2 seconds by itself, for 100% damage | 28 s |
+| Gadget | At level 1 | Stamina | Again after |
+|---|---|---|---|
+| Pepper pot (جَرَّة الْفُلْفُل) | Bursts where it lands for 340% damage and leaves the ground hot | 35 | 28 s |
+| Fishing net (شَبَكَة) | Holds everyone under it for 3.0 seconds | 35 | 34 s |
+| Grapple rope (حَبْل) | Pulls all raiders around you close, for 120% damage | 30 | 28 s |
+| Water skin (قِرْبَة) | You, your companions and friends nearby get 40% health back | 40 | 50 s |
+| Round shield (تُرْس) | Nothing can hurt you for 3.0 seconds | 40 | 42 s |
+| Rolling barrel (بَرْمِيل) | Rolls through everyone in its way for 320% damage and pushes them aside | 35 | 26 s |
+| Wind fan (مِرْوَحَة) | Blows raiders and everything they throw away from you, for 120% damage | 30 | 28 s |
+| Whetstone (مِسَنّ) | Every hit is critical for 6.0 seconds | 40 | 42 s |
+| Sack of sand (كِيس رَمْل) | A cloud of sand slows raiders by half for 7 seconds and hurts them | 35 | 36 s |
+| Fireworks (أَلْعَاب نَارِيَّة) | A rocket bursts for 240% damage, then 6 sparks burst around it for 110% each and stun | 45 | 36 s |
+| Pepper oil (زَيْت الْفُلْفُل) | For 10 seconds you hit 50% harder and everything you hit burns | 40 | 45 s |
+| Iron plates (صَفَائِح حَدِيد) | For 10 seconds hits hurt you 45% less, and whoever hits you takes 90% damage | 40 | 45 s |
+| Soup kettle (قِدْر الْحَسَاء) | Stands on the ground for 9 seconds. Everyone near it gets 7.0% health back every second | 45 | 60 s |
+| Coffee pot (دَلَّة الْقَهْوَة) | For 9 seconds you attack 45% faster, and skills take no stamina | 30 | 50 s |
+| Red flag (رَايَة حَمْرَاء) | Raiders nearby run to it and strike it instead of you for 6.0 seconds. They do not look out then: every hit does 40% more. Leaders do not fall for it | 35 | 42 s |
+| Small catapult (مَنْجَنِيق) | Stands for 11 seconds and throws stones by itself, 140% damage each | 45 | 46 s |
+| Running boots (حِذَاء الْجَرْي) | For 6 seconds you run 110% faster and knock over every raider in your way, for 110% damage | 30 | 34 s |
+| Bush disguise (شُجَيْرَة) | Raiders lose you for 6.0 seconds. Your first hit ends it and does 200% more. Leaders are not fooled | 35 | 40 s |
+| Bee hive (خَلِيَّة النَّحْل) | Bees fly with you for 11 seconds. Twice a second they sting up to 3 raiders for 42% damage and slow them | 40 | 44 s |
+| Whistle (صَفَّارَة) | A strong companion who is not in your team comes running and fights beside you for 18 seconds. Every time it can be another one, with 2 stars | 50 | 60 s |
+
+**The whistle** calls a companion who is not in the own team, from the regions reached so far or the next one. It uses its ability by itself, cannot be told what to do, and leaves when the time is over or when it is knocked out. **The bush:** raiders strike the place where they last saw the hero. In a party they go for friends they can see. **Running boots:** each raider falls over at most once in 1.5 seconds.
 
 The first map gives the first gadget. Others come from leaders and runaways (three times in four) and from challenges. A gadget that was never found turns up twice as easily as one that is known. Finding one again counts towards the next level: 2, 4, 7 and 11 finds in all for levels 2 to 5, and each level is stronger. When all are at the highest level there is gold instead.
 
