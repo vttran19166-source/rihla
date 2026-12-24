@@ -8,7 +8,7 @@ Camp → pack potions and food → fight, loot, reach the goal → gate → repa
 ## Accounts
 Playing needs an account: a name of 3 to 14 letters and a password of at least 8 characters. No email is asked. Capitals make no difference in a name, and friends see it in a party. When it is made, a recovery code is shown once; it is the only way to set a new password.
 
-The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. Signing out and deleting the account are under Account in the menu.
+The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. An empty journey is never offered beside one with progress. Under Account in the menu the player can put the whole account back to a time up to 29 days ago, see what was there, and return; signing out and deleting the account are there too.
 
 ## Controls
 A player with a mouse is asked once how the hero should walk; the menu shows both ways and can change it at any time.
@@ -112,7 +112,7 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Assassin | Long knife (hard to get) | **Run through** (سِكِّين): Every defeat makes it ready: the next run goes twice as far through everyone, and nothing can hurt you on the way |
 | Support | Tower shield (hard to get) | **Wall** (جِدَار): Hits you give and take fill it: the next run carries everyone off, and covers you and your friends with a shield |
 
-**Hard to get.** Five types, one for each class, are never an ordinary find: Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. Only whoever beats one of their three maps with the class it belongs to can find it. The chance is 3% the first time and grows by 1.5 points every time without it, so it takes about nine maps on average; every challenge star adds a seventh to the chance. The travel window shows the chance. Such a weapon is at least Epic, and it grows with the hero who wears it: its level is never below that of the hero. Rules in `src/core/hunt.ts`, numbers in `HUNT`. Whoever found one before 0.26.0 keeps it.
+**Hard to get.** Five types, one for each class, are never an ordinary find: Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. Only whoever beats one of their three maps with the class it belongs to can find it. The chance is 3% the first time and grows by 1.5 points every time without it, so it takes about nine maps on average; every challenge star adds a seventh to the chance. The travel window shows the chance. Such a weapon is at least Epic, and it grows with the hero who wears it: its level is never below that of the hero. Rules in `src/core/hunt.ts`, numbers in `HUNT`. Whoever found one before 0.27.0 keeps it.
 
 **Where weapons are found.** Every type is tied to certain maps, on every difficulty. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
 
@@ -267,11 +267,24 @@ Five regions of six maps, built anew on every visit from a plan (road, ring, cro
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
 
-**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. The pronunciation and English are below it until the player hides them with "EN". A device with an Arabic voice reads the line aloud when the sound is on.
+**To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. How much English and pronunciation stands below it depends on the step (see below); "EN" shows or hides it for a line. A device with an Arabic voice reads the line aloud when the sound is on.
+
+**From English to Arabic.** The scenes have six steps (`STEPS` in `src/content/arabic.ts`). Whoever is new to Arabic starts at the first one; "some words" starts one step further, "I can read" two and "I speak Arabic" four, and the last step is the end for everyone. The level is chosen before the first journey and can be changed in the Story window. It also counts as right answers for how hard the words of the gate, the school and the chests are asked.
+
+| From map | English | Pronunciation | Asked about the scene | Words from before |
+| --- | --- | --- | --- | --- |
+| 1 | every line | every line | nothing | none |
+| 4 | every line | every line | 1: meaning or missing word | 1, choose the meaning |
+| 7 | the longest 60% | every line | 2: missing word, meaning or order | 2, choose the meaning |
+| 13 | the longest 30% | the longest 60% | 2: write a word (10 letters), meaning or order | 2, choose the Arabic |
+| 19 | none | none | 3: missing word, order, write (16 letters) | 2, write |
+| 25 | none, and no vowel marks | none | 3: order, write (all letters) | 2, write |
+
+**Repetition.** The words that are asked are the ones that are due or shaky, then new ones that the story says most often. After the last line come words from earlier scenes, and once more each word that was missed. Every answer counts in the word review, so a word of the story also comes back at the gate, in the school and in chests. While scenes ask nothing yet, two of their words are kept for the gate all the same. A mistake costs nothing. When building a sentence or a word a wrong piece is not taken; one slip still counts as right, "Help" does not. Letters that differ only in their hamza count as the same.
 
 **The player decides.** A line stays until the player taps. "Skip" ends the scenes that wait, and they count as seen. Each scene plays once by itself: not on a second try, and not when "Play new scenes by themselves" is off. The Story window shows all scenes the road has led to. A save from before the story has every scene of its maps there.
 
-**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most two minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
+**Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most three minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
 
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:

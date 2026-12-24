@@ -22,7 +22,7 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
 1. ~~A camp that grows, with companion missions~~ (0.9). On request also: a slower Heavy Swordsman who stuns, and dropping items for friends.
    Also on request (0.9.1): saying words aloud, and calling the companions. **Open:** how well real phones and accents are understood.
-   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis; and (0.26) big moments for fifteen types and five weapons that are hard to get. **Open:** pictures from the Art Lab for them.
+   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis; and (0.27) big moments for fifteen types and five weapons that are hard to get. **Open:** pictures from the Art Lab for them.
 2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
 3. **Raider book, daily map, endless road (0.12).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
 4. **Camel to ride (0.13).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
@@ -40,7 +40,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - *Done when:* three clearly different ways to play exist for each hero.
 
 ## M5: Story and more regions
-- ~~A story in short scenes, for every map~~ (0.14, in easy Arabic). **Open:** real voices, and more poses for the figures.
+- ~~A story in short scenes, for every map~~ (0.14, in easy Arabic; with questions, less English on the way and an Arabic keyboard since 0.26). **Open:** real voices, and more poses for the figures.
 - ~~Talking with the people in the camp in Arabic~~ (0.16). **Open:** the Arabic read by a native speaker.
 - Characters in camp with their own story, rescued travelers who come to live in the camp and add something.
 - Regions 6 to 10 (sea coast, snowy mountains, old mines, great market city, the garden itself): 60 maps.

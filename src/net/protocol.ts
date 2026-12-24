@@ -59,7 +59,7 @@ export function readMessage(raw: unknown): ToServer | null {
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson, hunts: p.hunts });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, arabic: p.arabic, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson, hunts: p.hunts });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];

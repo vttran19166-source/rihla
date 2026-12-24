@@ -70,6 +70,8 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 ## Story
 `content/story.ts` has the scenes as text: who stands where (`"hero -1.2, tomato#2 1.5"`), what stands where, and the lines `[who, Arabic, English, what happens]`. `core/story.ts` reads what happens (`"walk hero 1; wait 0.5; strike hero"`, words in `DOES`) and says which scenes are due. `core/script.ts` makes the pronunciation from the vowel marks, so nobody has to write it. `render/stage.ts` draws a scene on its own canvas with the pictures and drawings of the game; a picture that is missing is left out, and loading waits at most 5 seconds. `ui/film.ts` shows it with the words and ends with "done", "skip" or "cut" (something else needed the screen). `App.watch` plays scenes one after the other.
 
+`content/arabic.ts` has the levels and the steps from English to Arabic, `content/storywords.ts` the words that only the story teaches. `core/lines.ts` finds the words of the game in each line (`wordsIn`: without the article, with the endings listed as forms), decides the step of a scene (`stepOf`), what is asked (`askLines`) and which words come back (`againWords`). Everything is made from the lines themselves, so a new scene gets its questions without extra work. In the save `arabic` is the chosen level, null until it was asked; words of the story are in `words` and `review` like all others.
+
 A party: the page sends `story` when it starts and stops watching, and the room keeps that hero safe (`TIMES.story`).
 
 ## Adding things
@@ -87,6 +89,8 @@ A party: the page sends `story` when it starts and stops watching, and the room 
 - **Word:** `content/words.json`, with vowel marks, pronunciation and a picture that preferably no other word has: a sign, or `#name` for a drawn one in `content/pictures.ts`. The order is the order of teaching.
 
 ## Saves
-The server has the save of each account, with a number `rev` that goes up with every write. A write only counts when the page knew the newest `rev`; otherwise the game stops and the player loads again. The device keeps a copy in `localStorage` (`rihla-save-<account>`) and what it last exchanged (`rihla-sync-<account>`). `pickSave` decides which one counts, and asks when both went on. `rihla-save` is the save from before accounts; it moves into the first account made there, and is only removed after the server has it.
+The server has the save of each account, with a number `rev` that goes up with every write. A write only counts when the page knew the newest `rev`; otherwise the game stops and the player loads again. The device keeps a copy in `localStorage` (`rihla-save-<account>`) and what it last exchanged (`rihla-sync-<account>`). `pickSave` decides which one counts, and asks when both went on. `rihla-save` is the save from before accounts; it moves into the first account made there, and is only removed after the server has it. Nothing is stored before the game has taken its journey with `account.load()`, because until then it holds an empty one.
+
+**Going back:** `Account.rewind` uses the point-in-time recovery of Cloudflare (30 days), which puts back the whole object: save, password and places signed in. It gives a mark that leads back; the page keeps the last one in `rihla-undo`. It does not work under `wrangler dev`, so it can only be tried on the live game.
 
 `readProfile` accepts anything and returns a valid profile. Never rename ids of maps, heroes, skills, talents or powers, and never reorder `BASES`, `STYLES` or `DYES`: saves point to them by number. New entries go at the end.

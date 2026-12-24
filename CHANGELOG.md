@@ -1,12 +1,24 @@
 # Changelog
 
-## 0.26.0
+## 0.27.0
 - **Fifteen weapons have a big moment.** Fight the way the weapon wants and a ring fills around your feet; then one attack does far more than usual. Twin swords cut everything twice, the battle axe spins around you, the quarry pick breaks a cracked raider open, the mace catches a hit and strikes back, knives nail a raider to the ground. Each has its own Arabic word. An item says what fills it.
 - **Five weapons are hard to get now, one for each class:** Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. They no longer lie around on their maps. Beat one of their maps with the right class for a small chance, which grows every time and with challenge stars. The travel window shows it.
 - **They are worth it:** always Epic or better, with some of the strongest big moments, and they grow with you, so they never get too old. Those you have already stay yours, and grow too.
 - **The ring blade is held in the hand up close** and cuts all around you, instead of using the same daggers as the others.
 - The thrusting sword keeps to one raider when it stabs through several, so its passive also works in a crowd. The double blade hits a little harder.
 - Players in a party need the same version; the page updates by itself.
+
+## 0.26.1
+- **An empty journey can no longer replace yours.** When the game asked which of two journeys to keep, and you switched apps, locked the phone or loaded the page again, it could save an empty one. That no longer happens, and an empty one that an older version left on a device is no longer offered.
+- **Go back to an earlier journey.** Under Account in the menu you can look at your account at a time up to 29 days ago, and keep that or return.
+
+## 0.26.0
+- **The story asks you now.** The first three maps are as before. After that people wait for your answer: what does the line mean, which word is missing, put the sentence in order again, and later write the word yourself. A mistake costs nothing: you see the line again with its English.
+- **Less English on the way.** Region by region fewer lines have English and the pronunciation below them. On Storm Plains there is none, and in the Night Citadel the vowel marks are gone too. "EN" still helps with any line.
+- **Choose how much Arabic you know:** new to Arabic, some words, I can read, or I speak it. The scenes start there and get harder. New players choose at the start, everyone else once before the next scene, and the Story window changes it at any time. Words at the gate, in the school and in chests are asked harder as well.
+- **An Arabic keyboard in the game,** from Red Canyon on, first with ten letters and later with all of them. A wrong letter is not taken, "Help" writes one for you, and the vowel marks come by themselves. A real keyboard works too.
+- **Lots of repetition.** 53 words that the story says again and again, such as garden, boss, where and now, can be learned like the others. Each scene ends with words from earlier scenes and those you missed, and they come back at the gate, in the school and in chests.
+- In a party whoever watches is safe for three minutes, before two.
 
 ## 0.25.0
 - **One gadget for each map.** Choose it in the camp under Bag, Gadgets. On the road it stays the same; only an empty place can be filled there.

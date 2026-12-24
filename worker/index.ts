@@ -78,11 +78,16 @@ async function accounts(path: string, request: Request, env: Env, url: URL): Pro
   }
   if (request.method !== "POST") return new Response("Not found", { status: 404 });
   if (path === "leave") { await v?.account.leave(v.token); return json({}, 200, cookie(url, "", 0)); }
-  if (!["create", "enter", "recover", "remove"].includes(path)) return new Response("Not found", { status: 404 });
-  if (!(await env.DOOR.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" })).success) return fault("wait");
-  const body = await request.text(); if (body.length > 2000) return fault("bad"); let b: { name?: unknown; password?: unknown; code?: unknown } | null; try { b = JSON.parse(body); } catch { return fault("bad"); }
+  if (!["create", "enter", "recover", "remove", "rewind"].includes(path)) return new Response("Not found", { status: 404 });
+  if (path !== "rewind" && !(await env.DOOR.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" })).success) return fault("wait");
+  const body = await request.text(); if (body.length > 2000) return fault("bad"); let b: { name?: unknown; password?: unknown; code?: unknown; to?: unknown } | null; try { b = JSON.parse(body); } catch { return fault("bad"); }
   const name = typeof b?.name === "string" ? b.name : "", password = typeof b?.password === "string" ? b.password : "", code = typeof b?.code === "string" ? b.code : "", id = accountId(name);
   if (path === "remove") { if (!v) return fault("out"); const x = await v.account.remove(v.token, password); return x === "gone" ? json({}, 200, cookie(url, "", 0)) : fault(x); }
+  if (path === "rewind") {
+    if (!v) return fault("out"); const to = b?.to; if (typeof to !== "number" && typeof to !== "string") return fault("bad"); const x = await v.account.rewind(v.token, password, to); if (typeof x === "string") return fault(x);
+    // stopping the object always throws here; the next request finds the old state
+    try { await v.account.restart(); } catch { /* as meant */ } return json(x);
+  }
   if (path === "create" && nameFault(name)) return fault("bad"); if (!id) return fault("wrong");
   const a = accountOf(env, id), x = path === "create" ? await a.create(cleanName(name), password) : path === "enter" ? await a.enter(password) : await a.recover(code, password);
   return typeof x === "string" ? fault(x) : json({ name: x.name, code: x.code }, 200, cookie(url, `${encodeURIComponent(id)}.${x.token}`, 180 * 86_400));

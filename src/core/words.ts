@@ -1,15 +1,19 @@
 import WORDS_JSON from "../content/words.json";
 import PHRASES_JSON from "../content/phrases.json";
+import { STORY_LIST } from "../content/storywords";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
 import { shuffle, type Rng } from "./rng";
 import { countWord } from "./bounties";
+import { pronounce } from "./script";
 
 /** All words, in the order they are taught: short and useful ones first. */
 export const WORDS = WORDS_JSON as Word[];
 /** Two or three words together, taught after the first few maps. */
 export const PHRASES = PHRASES_JSON as Word[];
-const ALL = [...WORDS, ...PHRASES];
+/** Words that only the story teaches (core/lines.ts); then they come back everywhere like the others. */
+export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
+const ALL = [...WORDS, ...PHRASES, ...STORY_WORDS];
 export const isPhrase = (w: Word) => PHRASES.includes(w);
 export const wordOf = (ar: string) => ALL.find(w => w.ar === ar);
 /** New words on a map, and older ones that the gate asks as well. */
@@ -22,6 +26,8 @@ export const sealOf = (rarity: number) => (rarity >= 4 ? 3 : 2);
 /** A word is met first (0), and then every right answer counts one. */
 export const met = (p: Profile, w: Word) => p.words[w.ar] !== undefined;
 export const knows = (p: Profile, w: Word) => p.words[w.ar] ?? 0;
+/** How hard a word can be asked: how well it is known, and what the player said about their Arabic at the start. */
+export const skillOf = (p: Profile, w: Word) => knows(p, w) + (p.arabic ?? 0);
 export const metWords = (p: Profile) => ALL.filter(w => met(p, w));
 /** Days until a word comes back: each right answer on time moves it one step on, a mistake brings it back to the start. */
 export const GAPS = [0, 1, 3, 7, 14, 30, 60] as const;
@@ -64,7 +70,7 @@ export function sealWords(p: Profile, n: number, rng: Rng): Word[] { const all =
 export type Ask = "say" | "mean" | "read" | "write" | "hear" | "spell";
 export interface Question { ask: Ask; word: Word; options: Word[]; letters: string[]; /** How many of the letters are needed; later there are some too many. */ need: number; /** say: the Arabic is shown too; and how it is asked when speaking does not work. */ help?: boolean; instead?: Ask }
 /** The same question, to be answered aloud. A word that is known well is asked without showing it. */
-export const aloud = (p: Profile, q: Question): Question => ({ ...q, ask: "say", help: knows(p, q.word) < 3, instead: q.ask === "say" ? "write" : q.ask });
+export const aloud = (p: Profile, q: Question): Question => ({ ...q, ask: "say", help: skillOf(p, q.word) < 3, instead: q.ask === "say" ? "write" : q.ask });
 /** Letters with the vowel marks that belong to them. */
 export const lettersOf = (ar: string) => ar.match(/\p{L}\p{M}*/gu) ?? [];
 /** What has to be put in order: the letters of a word, or the words of a phrase. */
@@ -75,10 +81,10 @@ const known = new Map<string, Set<string>>(), bare = (ar: string) => { let s = k
 const likeness = (a: Word, b: Word) => { const x = bare(a.ar), y = bare(b.ar); let n = 0; for (const c of x) if (y.has(c)) n++; return n / Math.max(x.size, y.size); };
 /** The better a word is known, the harder it is asked. */
 export function questionFor(p: Profile, word: Word, rng: Rng, sound = false): Question {
-  const n = knows(p, word), phrase = isPhrase(word), parts = partsOf(word), spell = phrase || (!word.ar.includes(" ") && parts.length >= 3 && parts.length <= 7);
+  const n = skillOf(p, word), phrase = isPhrase(word), parts = partsOf(word), spell = phrase || (!word.ar.includes(" ") && parts.length >= 3 && parts.length <= 7);
   const hear: Ask[] = sound ? ["hear"] : [], kinds: Ask[] = n < 1 ? ["mean"] : n < 2 ? ["write", ...(phrase ? (["spell"] as Ask[]) : [])] : n < 3 ? [...hear, "read", "write"] : [...(spell ? (["spell", "spell"] as Ask[]) : []), "read", "write", ...hear], ask = kinds[Math.floor(rng() * kinds.length)]!;
   // wrong answers come from words that were met, so guessing by what looks new does not work; for a word that is known well they look alike
-  const pool = phrase ? PHRASES : WORDS, like = n >= 2 && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
+  const pool = phrase ? PHRASES : STORY_WORDS.includes(word) ? [...WORDS, ...STORY_WORDS] : WORDS, like = n >= 2 && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
   const others = shuffle(pool, rng).sort((a, b) => Number(met(p, b)) - Number(met(p, a)) + like * 3 * (likeness(word, b) - likeness(word, a))).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, like ? 4 : 8);
   // a few letters or words too many
   const extra = ask !== "spell" ? [] : phrase ? shuffle(pool.filter(o => o !== word).flatMap(partsOf).filter(x => !parts.includes(x)), rng).slice(0, 2) : n >= 4 ? shuffle(others.flatMap(partsOf).filter(x => !parts.includes(x)), rng).slice(0, 2) : [];
