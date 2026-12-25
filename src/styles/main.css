@@ -1,6 +1,6 @@
 /* One style everywhere. Seven text sizes (and one for the name of the game), four corners, and the colours below: use these, not new values.
    soft, rust, leaf, red2: text on light. gold, glow, coral, silver: text on dark. ...2: the lower edge of a button in that colour. */
-:root{--t:1;--line:4px solid var(--ink);
+:root{--t:1;--b:max(10px,env(safe-area-inset-top));--line:4px solid var(--ink);
 --s1:14px;--s2:16px;--s3:19px;--s4:22px;--s5:28px;--s6:42px;--s7:60px;--s8:clamp(72px,17vw,132px);
 --r1:8px;--r2:12px;--r3:16px;--r4:24px;
 --ink:#2a1a12;--wood:#3b2418;--deep:#5a3421;--soft:#6f4329;--sand:#f7e3b5;--sand2:#e8c98d;--cream:#fff1cc;--paper:#fffaf0;--dune:#d9b87f;--stone:#b9a184;--gold:#ffd35c;--orange:#f08a24;--orange2:#c9621a;--rust:#94440e;--teal:#1c807b;--teal2:#146662;--aqua:#2fb0a8;--red:#d5352a;--red2:#a3170d;--flame:#ff5a3c;--coral:#ff9d86;--rose:#f3a79b;--rose2:#d97a6c;--blush:#ffd3c2;--green:#8fd66f;--green2:#5a9a3c;--leaf:#1d6b22;--mint:#d9f0b0;--glow:#8ff08a;--blue:#3a6f8f;--blue2:#274d66;--silver:#cfe0e6;--slot:#2b221c;--size:54px;
@@ -486,6 +486,19 @@ body:has(.modal) .told,#hud:has(.boss:not([hidden])) .told:not(.open){visibility
 .carried{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:12px;font-size:var(--s1)}.carried i{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--slot)}.carried .emblem{width:28px;height:28px}.carried u{position:absolute;right:-4px;bottom:-4px;min-width:20px;border-radius:var(--r2);background:var(--ink);color:var(--cream);font:800 var(--s1)/20px Nunito;text-align:center;text-decoration:none}
 .depth{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0!important;padding:4px 14px;border-radius:var(--r3);background:linear-gradient(var(--soft),var(--wood));color:var(--cream)}.depth b{font:400 var(--s6)/1.1 Lalezar;color:var(--gold)}
 @media(max-height:480px){.modal.stairs{width:min(760px,calc(100% - 20px))}.stairs h3{display:none}.modal .boons button{min-height:0}.stairs .floor{margin-bottom:6px}.ahead{margin-top:6px;padding:4px 14px}}
+/* The fight with a leader: his name and health at the top edge, below them his question or one message, and the rest of the screen for the fight. --b, set at the top: where his part begins. */
+#hud .boss{top:var(--b)}.boss b{display:block;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.boss.doing b{color:var(--gold)}
+#hud:has(.boss:not([hidden])) .banner{top:calc(var(--b) + 58px)}#hud:has(.boss:not([hidden])) .banner:not(.great) b{font-size:var(--s4)}#hud:has(.boss:not([hidden])) .banner.leader :is(b,i){display:none}
+#hud #lure,#hud #lure.open{top:calc(var(--b) + 58px)}#hud:has(#lure:not([hidden],.open)) .banner{top:calc(var(--b) + 122px)}
+@media(pointer:coarse) and (orientation:portrait){#hud:has(.boss:not([hidden])){--b:calc(max(10px,env(safe-area-inset-top)) + 66px)}
+#hud .boss,#hud:has(.mates:not(:empty)) .boss{left:max(12px,env(safe-area-inset-left));translate:none;width:calc(100% - 82px)}#hud:has(#lure.open:not([hidden])) .boss{visibility:visible}
+#hud:has(.boss:not([hidden])) .mates{top:calc(var(--b) + 62px)}#hud:has(.boss:not([hidden])):has(.mates:not(:empty)) .banner{left:118px;right:10px}#hud:has(.boss:not([hidden])) .toasts{top:calc(var(--b) + 62px)!important}
+#hud .boss:not([hidden])~.peril{top:calc(var(--b) + 62px)}#hud:has(#lure:not([hidden])) .boss~.peril{top:calc(var(--b) + 120px)}#hud:has(#lure.open:not([hidden])) .boss~.peril{top:calc(var(--b) + 230px)}
+#hud:has(#lure:not([hidden])) .mates{top:calc(var(--b) + 120px)}#hud:has(#lure.open:not([hidden])) .mates{top:calc(var(--b) + 230px)}}
+@media(pointer:coarse) and (orientation:landscape){#hud .boss{top:10px}#hud #lure{top:62px}#hud #lure.open{top:8px}}
+/* an invitation stands below all this, and waits while his question is open */
+body:has(#hud #lure:not([hidden])) .invited{top:calc(max(10px,env(safe-area-inset-top)) + 122px)}body:has(#hud #lure.open:not([hidden])) .invited{visibility:hidden}
+@media(pointer:coarse) and (orientation:portrait){body:has(#hud .boss:not([hidden])) .invited{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}body:has(#hud #lure:not([hidden])) .invited{top:calc(max(10px,env(safe-area-inset-top)) + 188px)}}
 
 /* what raiders did to a hero: below the own feet, and beside the name of a friend */
 .ills{position:absolute;left:50%;top:calc(50% + 64px);translate:-50% 0;display:flex;gap:6px;pointer-events:none}.ills span{display:flex;align-items:center;gap:5px;padding:1px 9px 1px 3px;border:3px solid var(--ink);border-radius:var(--r3);background:var(--wood);color:var(--c);font:800 var(--s1)/1.3 Nunito;white-space:nowrap}.ills img{width:28px;height:28px}.ills bdi{font:700 var(--s2)/1.4 "Noto Naskh Arabic",serif}.ills em{font-style:normal;color:#fff}.ills:has(span+span) bdi{display:none}.ills:has(span+span+span) b{display:none}

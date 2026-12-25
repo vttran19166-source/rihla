@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.62.0
+Fights with leaders are easier to read.
+- **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
+- **What he is about to do** shows for a moment in the place of his name, in gold.
+- **One number instead of many:** your hits on a leader add up to one number that grows with every hit. What heals you adds up the same way.
+- **Texts hardly ever lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
+- In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
+- The hero stands a little lower on the screen, so there is more room for the leader above.
+- An invitation to a party stands below the leader's health, and waits while his question is open.
+
 ## 0.61.0
 Arabic that is really hard for whoever speaks it, and sentences that make sense.
 - **"I speak Arabic" asks much more.** 64 harder words and 16 sentences, explained in Arabic and without pictures. You type words, write down what you hear, and read without vowel marks. The gatekeeper starts with five new rules, such as ثَلَاثَةُ أَبْوَاب and لَمْ أَجِدْ. Scenes ask four things, with words too many.

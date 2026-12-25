@@ -389,6 +389,13 @@ Eight raiders (`GUESTS` in `src/content/foes.ts`, rules in `src/core/team.ts`, n
 
 A group is worth the same whatever it is made of: heavy ones are few, light ones many. How much a group is worth follows from the region, so the main raiders of a map do not make it harder. Waves and raiders in hiding are put together the same way.
 
+**Easy to read** (`render/lanes.ts`, `Effects.place` and `tally`, `Hud.act`). While a leader is awake:
+- His name and health are at the top edge (on an upright phone below the own health), and below them his question or one message. Nothing in the world is written above that line.
+- The name of his move takes the place of his name for 1.6 seconds, in gold.
+- Own hits on him are one number that grows, for at most 3 seconds, then a new one begins. Healing is added up the same way. Hits of friends have no number.
+- Every other text gets a free place. Small ones (names of skills, hits on his raiders, finds) are left out when three texts are there already. Damage to the hero and what is said in Arabic for the trick are always shown.
+- Companions show no stars and no names of abilities.
+
 **Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
 
 | Leader | Own moves |
