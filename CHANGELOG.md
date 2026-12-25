@@ -5,9 +5,12 @@ Fights with leaders are easier to read.
 - **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
 - **What he is about to do** shows for a moment in the place of his name, in gold.
 - **One number instead of many:** your hits on a leader add up to one number that grows with every hit. What heals you adds up the same way.
-- **Texts never lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
+- **Texts hardly ever lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
 - In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
 - The hero stands a little lower on the screen, so there is more room for the leader above.
+
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
 
 ## 0.50.0
 Speaking Arabic works in every browser.
