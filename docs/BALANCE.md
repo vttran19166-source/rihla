@@ -2,6 +2,8 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
+**In 0.45.0, with the road guide and the lost traveler:** as hard as before. 15 stories took 75 visits on average, of which 16 were lost, against 75 and 17 in 0.40.0, and all maps were beaten. The bot takes the right door seven times in ten and always brings the right thing. The 90 seconds with the traveler do not show in the result. Together with the ten weapons of 0.44.0, six Swordsman stories each: 66 visits and 17 times standing up again with ten words, against 75 and 17 without the guide and the traveler, which is within chance.
+
 **In 0.41.0, with more rooms from 4 stars on:** seven maps from The Broken Bridge to Echo Cliffs, 30 plays each with the same heroes (saved 8 maps further on for 4 stars, 14 for 8), 60% or 85% of the hits seen in time:
 
 | | 0.40.0 | 0.41.0 |

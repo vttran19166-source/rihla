@@ -9,6 +9,13 @@ Three more leaders can only be beaten with Arabic.
 - Four short lines in the stories show how it is said. Stone, tent, camel, yellow and "pour!" are taught earlier.
 - The Melon Warlord is as before.
 
+## 0.45.0
+More people on the way who need your Arabic.
+- **The road guide.** On some maps the way splits: one door on the right, one on the left. He tells you in Arabic which one leads on, with يَمِين (right) and يَسَار (left). The wrong door leads into a dead end with raiders in hiding. You lose nothing but the way back.
+- **The lost traveler.** He is thirsty, hungry, or misses his key. Listen to what he says, find the right one of three things in a dead end nearby, and bring it. He then fights beside you for a minute and a half.
+- **Split messages with friends.** The treasure keeper now tells each of you another part. Only together do you know which chest is right.
+- **Call a word to your friends.** Under his message are buttons with the Arabic words for the chests, and one for "not". Everyone hears the word and sees it above you.
+
 ## 0.44.0
 Ten more weapons: every class has ten now.
 - **Swordsman: Sword and cape.** After a dodge the next two cuts hit much harder and stun, and bring the next dodge closer. **Wind fan:** gusts go through everyone, blow away what raiders shoot, and grow into a storm.
