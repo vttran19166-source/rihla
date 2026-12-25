@@ -9,6 +9,9 @@ Fights with leaders are easier to read.
 - In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
 - The hero stands a little lower on the screen, so there is more room for the leader above.
 
+## 0.55.1
+- **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
 ## 0.55.0
 Raiders that you beat together.
 - **Eight new raiders** join the groups from map 4 on, a few when you play alone and more of them in a party. The **Lime Sneak** leaps over everyone to the Archer or the Support, and one hit from a friend stops it. The **Cherry Twins** hang on one rope and help each other up. The **Garlic Helper** bandages the others, and the **Turnip Bodyguard** takes the hits for them.
