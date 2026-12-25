@@ -53,7 +53,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - Endless Caravan: maps with changing conditions that go on as long as you can. Weekly goals without pressure to log in.
 
 ## M7: App and release
-- iOS and Android with Capacitor, controller support, language choice (English, Dutch, Arabic), tests with real players, store pages.
+- iOS and Android with Capacitor, controller support, ~~language choice~~ (0.54: English, French, Spanish, Dutch, Chinese, Turkish, Urdu; **open:** read by native speakers), tests with real players, store pages.
 
 ## Later, only if wanted
 Random parties with strangers.

@@ -12,8 +12,8 @@ export const forget = (key: string) => { try { localStorage.removeItem(`rihla-${
 export const remember = (key: string, value: string) => { try { localStorage.setItem(`rihla-${key}`, value); } catch { /* fine */ } };
 
 /** How large text is, chosen in the menu for this device. */
-export const TEXT_SIZES = [["Normal", 1], ["Large", 1.15], ["Largest", 1.3]] as const;
-export const textStep = () => Math.max(0, TEXT_SIZES.findIndex(([name]) => name === recall("text")));
+export const TEXT_SIZES = [["normal", 1, "Normal"], ["large", 1.15, "Large"], ["largest", 1.3, "Largest"]] as const;
+export const textStep = () => Math.max(0, TEXT_SIZES.findIndex(([name]) => name === recall("text").toLowerCase()));
 export const textSize = () => TEXT_SIZES[textStep()]![1];
 export const applyText = () => { const page = document.documentElement; page.style.setProperty("--t", String(textSize())); page.classList.toggle("big", textStep() > 0); };
 
