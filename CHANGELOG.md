@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.53.0
+## 0.54.0
 Fights with leaders are easier to read.
 - **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
 - **What he is about to do** shows for a moment in the place of his name, in gold.
