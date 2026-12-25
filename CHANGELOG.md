@@ -7,6 +7,9 @@ Friends, and invitations with one tap.
 - Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
 - The list is up to date sooner, and closing the game takes a player off at once.
 
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
