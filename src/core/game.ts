@@ -253,6 +253,15 @@ export class Game {
     }
     return moved;
   }
+  /** Walking of a hero: whoever runs against a tree or a corner is led around it, on the side where the way is shorter. A wall stays a wall. */
+  private stroll(h: Spot, mx: number, my: number, time: number) {
+    const long = Math.hypot(mx, my), r = 0.28; if (!long) return; const ux = mx / long, uy = my / long, far = long * time;
+    if (this.open(h.x, h.y, r) && !this.open(h.x + ux * 0.3, h.y + uy * 0.3, r)) for (let k = 0.15; k < 1.1; k += 0.15) for (const s of [1, -1]) {
+      const sideX = -uy * s, sideY = ux * s, px = h.x + sideX * k, py = h.y + sideY * k; if (!this.open(px, py, r) || !this.open(px + ux * 0.6, py + uy * 0.6, r)) continue;
+      if (this.go(h, (sideX * 0.87 + ux * 0.5) * far, (sideY * 0.87 + uy * 0.5) * far, r)) return;
+    }
+    this.go(h, mx * time, my * time, r);
+  }
   sees(a: Spot, b: Spot) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2); for (let i = 1; i < n; i++) if (!walkable(tileAt(this.map, a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n))) return false; return true; }
 
   /** Like sees, but wide enough for a body: nobody gets caught on a corner. */
@@ -311,7 +320,7 @@ export class Game {
     h.moving = size > 0.12 && h.held <= 0;
     if (h.moving) {
       const v = this.kind.speed * (1 + (s.speed + Math.min(40, h.rush * 4) + (h.swift > 0 ? TOOL.boots * (0.9 + this.strengthOf("boots") * 0.1) * 100 : 0)) / 100) * pace * (inJuice(this.areas, h) ? BALANCE.juice : 1);
-      this.go(h, mx * v * dt, my * v * dt, 0.28);
+      this.stroll(h, mx, my, v * dt);
       if (!h.cast) this.turn(Math.atan2(my, mx));
       if (h.swift > 0) this.trample();
       if (this.has("u-dune") && (this.me.trailWait -= dt) <= 0) { this.me.trailWait = 0.4; this.field(h.x, h.y, 0.85, 1.6, s.damage * 0.25, 0.2, "fire"); }
