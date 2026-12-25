@@ -58,6 +58,9 @@ Before a public release, confirm that everyone who made the Qal'a pictures agree
 - Cut out, turn weapons upright and fit them to the size and origin of the drawn layer. Names: `<kind>_<number of the style>`, or the id of the named item (`u-mill`); a second part of it ends in 2 (`u-gate2` is the shield).
 - Bows and crossbows come without a string; the code draws it.
 
+## Recolored raiders
+The eight raiders that a party beats together (`foe_x_*`) are pictures of the style source in other colours, made with `python3 tools/recolor-art.py`. Pictures of their own are wanted: a lime with a scarf, two cherries on one rope, a green tomato, a garlic with bandages, a zucchini with a rope, a turnip with a big shield, a red onion, a date dripping with syrup. No eyes, as always.
+
 ## Adding a picture
 1. Picture as WebP or PNG with a clear background; several poses side by side in equal cells, feet on the same line.
 2. Add it to `tools/import-art.py` and run it. It writes `public/art/` and `src/content/art.json` (size, feet).

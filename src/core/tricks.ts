@@ -2,6 +2,7 @@
 import { MOVES } from "../content/foes";
 import { BODY, angleGap, type Area, type FoeState, type Game, type Shot } from "./game";
 import { throughSkin } from "./lure";
+import { ail } from "./team";
 import type { Spot } from "./map";
 
 const TAU = Math.PI * 2;
@@ -39,7 +40,7 @@ export function softened(g: Game, f: FoeState) {
 export function harden(g: Game, f: FoeState) { f.guard = f.max * 0.08; f.bare = false; g.emit({ k: "guard", x: f.x, y: f.y, text: "A new rind!" }); }
 
 /** Seconds that a hop is in the air. */
-const HOP = 0.32;
+export const HOP = 0.32;
 /** Throwers with a shield in their group stay behind it. True: it is on its way there. */
 export function takeCover(g: Game, f: FoeState, dt: number, h: Spot, pace: number): boolean {
   let best: FoeState | null = null, near = 6;
@@ -126,6 +127,7 @@ export function afterDash(g: Game, f: FoeState, ok: boolean) {
 }
 /** A raider hit the hero whose turn it is. */
 export function onHeroHit(g: Game, f: FoeState) {
+  ail(g, f);
   if (f.def.trick !== "thief" || f.loot || f.gone) return;
   const gold = Math.min(g.profile.gold, Math.round(8 + g.level * 2.5)); if (gold < 1) return;
   g.profile.gold -= gold; g.me.gold -= gold; f.loot = { gold, owner: g.me.id }; f.run = 7; f.state = "walk";
