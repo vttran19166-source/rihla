@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.60.0
+Friends, and invitations with one tap.
+- **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
+- **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
+- Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
+- The list is up to date sooner, and closing the game takes a player off at once.
+
 ## 0.59.0
 Room to walk.
 - **Far fewer things stand in the way.** The ways between rooms are free, and in rooms the trees, rocks and crates stand along the edge. About a third as many block the way as before, and nothing leaves a gap that is too narrow.
