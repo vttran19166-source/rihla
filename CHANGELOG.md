@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.50.1
+## 0.50.2
 - **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
 
 ## 0.50.0
 Speaking Arabic works in every browser.
