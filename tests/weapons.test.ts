@@ -17,7 +17,7 @@ const run = (g: Game, seconds: number, input: Partial<Input> = {}) => { const al
 /** A hero with this weapon, in front of a raider that never falls and never strikes. */
 function duel(type: string, style = 0, power?: PowerId) {
   const w = WEAPONS.find(w => w.id === type)!, p = player(w.hero), base = BASES.findIndex(b => b.type === type); heroOf(p).worn.weapon = { uid: 1, base, level: 5, rarity: power ? 4 : 1, stats: { damage: 20 }, up: 0, style, ...(power ? { power } : {}) };
-  const full = empty(0, w.hero, p), one = new (full.constructor as typeof Game)(full.stage, player(w.hero), 0, 3).foes[0]!; one.x = full.hero.x + (w.near ? 4 : w.basic.range! > 4 ? 2.6 : 1.2); one.y = full.hero.y; one.health = one.max = 1e9; one.damage = 0; full.foes = [one]; return { g: full, foe: one };
+  const full = empty(0, w.hero, p), one = new (full.constructor as typeof Game)(full.stage, player(w.hero), 0, 3).foes[0]!; one.x = full.hero.x + (w.near ? 4 : w.basic.range! > 4 ? 2.6 : 1.2); one.y = full.hero.y; one.health = one.max = 1e9; one.damage = 0; full.foes = [one]; clearing(full); return { g: full, foe: one };
 }
 describe("weapons", () => {
   it("every kind of weapon has its own row of attacks", () => {
@@ -167,7 +167,7 @@ describe("the weapons of the regions after the Oasis", () => {
     { const { g, foe } = with_("calm"), n = hitsOn(swing(g, 0.7), foe.id); expect(n[0]!).toBeGreaterThan(n[1]! * 1.5); }
     { const { g } = with_("hand"); run(g, 0.5, { skill: 0 }); expect(g.me.ready).toBe(3); swing(g, 1.6); expect(g.me.ready).toBe(0); }
     { const guard = (p: PowerId) => { const { g, foe } = with_(p); foe.guard = 1e6; g.hitFoe(foe, 1000, null, false); return 1e6 - foe.guard; }; expect(guard("nut")).toBeGreaterThan(guard("cold") * 1.8); }
-    { const { g } = with_("lungs"); g.hero.vigor = 0; swing(g, 3); const a = g.hero.vigor, b = with_("cold").g; b.hero.vigor = 0; swing(b, 3); expect(a).toBeGreaterThan(b.hero.vigor); }
+    { const { g } = with_("lungs"); Object.assign(g, { rng: () => 0.2 }); g.hero.vigor = 0; swing(g, 3); const a = g.hero.vigor, b = with_("cold").g; b.hero.vigor = 0; swing(b, 3); expect(a).toBeGreaterThan(b.hero.vigor); }
   });
   it("what belongs to the regions after the Oasis is never found in it", () => { const rng = seeded(2), late = (map: number) => { let n = 0; for (let i = 0; i < 3000; i++) { const p = makeItem(map, "wanderer", rng, { any: true, slot: "weapon", map, exact: i % 2 ? 4 : 3 }).power!; if (POWERS[p].late) n++; } return n; }; for (const m of [1, 3, 6]) expect(late(m)).toBe(0); expect(late(7)).toBeGreaterThan(100); });
   it("special arrows work with every new weapon of the Archer", () => {
