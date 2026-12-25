@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.50.0
+Speaking Arabic works in every browser.
+- **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
+- **What you say stays on your device.** No server listens, neither ours nor that of anyone else.
+- **The button tells you what happens:** getting ready, listening, one moment.
+- When another browser turns out not to understand Arabic, the game notices and listens itself from the next question on.
+- When the microphone does not open, the game says why more clearly, also for phones.
+
+## 0.49.0
+Three more leaders can only be beaten with Arabic.
+- **The Citrus Bandit King wants everything.** He points at a tree, a tent, a door or a stone and asks "What is this?". Say هَذِهِ شَجَرَة ("this is a tree") and he charges at it, head first, and is dizzy for some seconds. Stay out of his way.
+- **The Pepper General is too hot to touch.** Call the camel with the water, lead it to him, and tell it to pour: تَعَالَ! and صُبَّ الْمَاء! Sometimes it is a she, and then the order changes.
+- **The Eggplant Overlord fears water.** Open the right gate by its colour, and lead him into the stream.
+- As with the Carrot Chieftain, weapons do almost nothing before that. The first question is easy, later ones also want the right form. A wrong sentence makes him stronger for a while, and the game tells you why it was wrong. Tapping always works, speaking is extra.
+- Four short lines in the stories show how it is said. Stone, tent, camel, yellow and "pour!" are taught earlier.
+- The Melon Warlord is as before.
+
 ## 0.48.0
 A dungeon of the day.
 - **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.

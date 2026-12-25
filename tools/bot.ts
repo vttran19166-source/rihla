@@ -1,6 +1,6 @@
 import { STAGES, type Stage } from "../src/content/acts";
 import { Game, noInput, type Area } from "../src/core/game";
-import { isRight } from "../src/core/lure";
+import { isRight, streamOf } from "../src/core/lure";
 import { ARROWS } from "../src/content/arrows";
 import { makeArrows } from "../src/core/arrows";
 import { boonsFor, comeAlong } from "../src/core/deep";
@@ -50,8 +50,9 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
     if (danger && seen.get(danger)) {
       const a = danger.shape === "ring" ? Math.atan2(danger.y - h.y, danger.x - h.x) : danger.shape === "circle" ? Math.atan2(h.y - danger.y, h.x - danger.x) : danger.angle + Math.PI / 2;
       input.x = Math.cos(a); input.y = Math.sin(a); input.dodge = h.dodge <= 0 && h.dodges > 0 && danger.wait - danger.t < 0.2;
-    } else if (lure?.phase === "follow" && lured) {
-      const p = lure.pits[lure.item]!, away = Math.atan2(p.y - lured.y, p.x - lured.x), behind = Math.hypot(p.x - h.x, p.y - h.y) < 1.2 || Math.hypot(lured.x - h.x, lured.y - h.y) > Math.hypot(lured.x - p.x, lured.y - p.y) + 0.6, x = p.x + (behind ? Math.cos(away) * 1.7 : 0) - h.x, y = p.y + (behind ? Math.sin(away) * 1.7 : 0) - h.y, n = Math.hypot(x, y);
+    } else if (lure?.phase === "follow" && lured && lure.kind !== "camel" && lure.kind !== "crash") {
+      // the middle of the pit, or of the running water
+      const it = lure.pits[lure.item]!, end = streamOf(g, it), p = lure.kind === "gate" ? { x: (it.x + end.x * 2) / 3, y: (it.y + end.y * 2) / 3 } : it, away = Math.atan2(p.y - lured.y, p.x - lured.x), behind = Math.hypot(p.x - h.x, p.y - h.y) < 1.2 || Math.hypot(lured.x - h.x, lured.y - h.y) > Math.hypot(lured.x - p.x, lured.y - p.y) + 0.6, x = p.x + (behind ? Math.cos(away) * 1.7 : 0) - h.x, y = p.y + (behind ? Math.sin(away) * 1.7 : 0) - h.y, n = Math.hypot(x, y);
       if (n > 0.2 && Math.hypot(lured.x - h.x, lured.y - h.y) < 6) { input.x = x / n; input.y = y / n; }
     } else if (awake) {
       const d = Math.hypot(foe.x - h.x, foe.y - h.y), a = Math.atan2(foe.y - h.y, foe.x - h.x), crowd = g.foes.filter(f => Math.hypot(f.x - h.x, f.y - h.y) < 3).length;

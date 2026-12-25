@@ -16,7 +16,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 26;
+export const PROTOCOL = 28;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -90,7 +90,7 @@ export type Row = (number | string | null)[];
 /** A player as friends see it. */
 export interface Member { id: number; name: string; look: Look; level: number; here: boolean; /** Chooses the next map. */ host: boolean; hero: string; /** Attack speed and the like are only needed for pictures. */ arm: string }
 /** Everything that everyone sees. Rows are left out when they did not change. */
-export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: number[]; al?: Row[]; ax?: number[]; ar?: Row[]; arx?: number[]; sh?: Row[]; shx?: number[]; u?: number[]; g?: { text: string; have: number; need: number; done: boolean; wave: number; leaving: number; /** Carried for the lost traveler. */ held: WareId | null }; n?: number; /** The leader who asks, when something about it changed. */ lu?: Lure; e?: WireEvent[] }
+export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: number[]; al?: Row[]; ax?: number[]; ar?: Row[]; arx?: number[]; sh?: Row[]; shx?: number[]; u?: number[]; g?: { text: string; have: number; need: number; done: boolean; wave: number; leaving: number; /** Carried for the lost traveler. */ held: WareId | null }; n?: number; /** The leader who asks, when something about it changed. */ lu?: Lure; /** Where the camel with the water is. */ lp?: [number, number]; e?: WireEvent[] }
 /** What only one player gets. */
 export interface Own { /** Number of the last finds in e. The page says which number it has; what got lost on the way is sent again. */ n?: number; m?: number[]; e?: WireEvent[]; d?: Row[]; dx?: number[] }
 export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; mains: number; props: GameMap["props"]; things: GameMap["things"]; packs: number }
