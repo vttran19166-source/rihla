@@ -61,19 +61,19 @@ export function floorArabic(n: number): string {
 
 /* ---------- what lies on the stairs ---------- */
 export type BoonId = "bread" | "flask" | "power" | "armor" | "heart" | "speed" | "breath" | "aim" | "craft" | "rest";
-/** now: works at once and is gone. All others last until the hero leaves the dungeon. pic: a picture sign. */
+/** now: works at once and is gone. All others last until the hero leaves the dungeon. icon: its picture in src/ui/icons.ts; what works like a talent or a gadget has the same picture. */
 export interface Boon { id: BoonId; name: string; ar: string; info: string; icon: string; now?: boolean }
 export const BOON = { bread: 0.6, flask: 2, power: 0.12, armor: 0.1, heart: 0.15, speed: 6, haste: 6, breath: 25, aim: 7, craft: 18, rest: 0.008 } as const;
 export const BOONS: Boon[] = [
-  { id: "bread", name: "Bread", ar: "خُبْز", info: `${BOON.bread * 100}% of your health back`, icon: "🍞", now: true },
-  { id: "flask", name: "Potions", ar: "دَوَاء", info: `${BOON.flask} more health potions`, icon: "🧪", now: true },
-  { id: "power", name: "Strength", ar: "قُوَّة", info: `Hit ${BOON.power * 100}% harder`, icon: "💪" },
-  { id: "armor", name: "Armor", ar: "دِرْع", info: `Hits hurt ${BOON.armor * 100}% less`, icon: "🛡️" },
-  { id: "heart", name: "Health", ar: "صِحَّة", info: `${BOON.heart * 100}% more health`, icon: "❤️" },
-  { id: "speed", name: "Speed", ar: "سُرْعَة", info: `Walk and attack ${BOON.speed}% faster`, icon: "👟" },
-  { id: "breath", name: "Patience", ar: "صَبْر", info: `Stamina comes back ${BOON.breath}% faster`, icon: "⏳" },
-  { id: "aim", name: "Precision", ar: "دِقَّة", info: `${BOON.aim}% more critical hits`, icon: "🎯" },
-  { id: "craft", name: "Skill", ar: "مَهَارَة", info: `Skills hit ${BOON.craft}% harder`, icon: "🎓" },
-  { id: "rest", name: "Rest", ar: "رَاحَة", info: `Every defeat heals ${BOON.rest * 100}% health`, icon: "🌿" },
+  { id: "bread", name: "Bread", ar: "خُبْز", info: `${BOON.bread * 100}% of your health back`, icon: "loaf", now: true },
+  { id: "flask", name: "Potions", ar: "دَوَاء", info: `${BOON.flask} more health potions`, icon: "potion", now: true },
+  { id: "power", name: "Strength", ar: "قُوَّة", info: `Hit ${BOON.power * 100}% harder`, icon: "weight" },
+  { id: "armor", name: "Armor", ar: "دِرْع", info: `Hits hurt ${BOON.armor * 100}% less`, icon: "targe" },
+  { id: "heart", name: "Health", ar: "صِحَّة", info: `${BOON.heart * 100}% more health`, icon: "heart" },
+  { id: "speed", name: "Speed", ar: "سُرْعَة", info: `Walk and attack ${BOON.speed}% faster`, icon: "boots" },
+  { id: "breath", name: "Patience", ar: "صَبْر", info: `Stamina comes back ${BOON.breath}% faster`, icon: "hourglass" },
+  { id: "aim", name: "Precision", ar: "دِقَّة", info: `${BOON.aim}% more critical hits`, icon: "edge" },
+  { id: "craft", name: "Skill", ar: "مَهَارَة", info: `Skills hit ${BOON.craft}% harder`, icon: "skills" },
+  { id: "rest", name: "Rest", ar: "رَاحَة", info: `Every defeat heals ${BOON.rest * 100}% health`, icon: "breath" },
 ];
 export const boonById = (id: string) => BOONS.find(b => b.id === id);

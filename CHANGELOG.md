@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0
+Drawn pictures in place of emoji.
+- **On the stairs of the endless dungeon** bread, strength, patience and the other seven things to take along are clear drawings on a dark ground, like the abilities. What works like a talent or a gadget has the same picture. What you carry looks the same.
+- **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
+- They look the same on every phone and computer. Before, each device showed its own emoji.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
