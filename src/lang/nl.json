@@ -2229,6 +2229,8 @@
   "Help {0}!": "Help {0}!",
   "Cook: words": "Kok: woorden",
   "Empty place": "Lege plek",
+  "No drawing for {0}": "Geen tekening voor {0}",
+  "The drawing for {0} did not load": "De tekening voor {0} is niet geladen",
   "Lost a layer!": "Een laag kwijt!",
   "{0} · Level {1}": "{0} · Level {1}",
   "Blocked": "Geblokkeerd",

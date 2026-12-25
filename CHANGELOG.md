@@ -1,11 +1,17 @@
 # Changelog
 
-## 0.53.0
+## 0.54.0
 Rihla explains itself in five languages.
 - **French, Spanish, Dutch and Chinese, next to English.** Everything that was English can now be read in these: windows, stories, conversations, rules, the meaning of every word, item names. The Arabic stays the same.
 - **Choose it at the top of the sign-in screen, or in the menu under "Language".** The first time, the game takes the language of your browser.
 - Your journey stays as it is, and friends can each play in their own language.
 - Long names no longer run under the small map or out of their button on narrow phones.
+
+## 0.53.0
+Drawn pictures in place of emoji.
+- **On the stairs of the endless dungeon** bread, strength, patience and the other seven things to take along are clear drawings on a dark ground, like the abilities. What works like a talent or a gadget has the same picture. What you carry looks the same.
+- **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
+- They look the same on every phone and computer. Before, each device showed its own emoji.
 
 ## 0.52.0
 Each region has its own scenery.

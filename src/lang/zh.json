@@ -2229,6 +2229,8 @@
   "Help {0}!": "救救{0}！",
   "Cook: words": "厨师：单词",
   "Empty place": "空地",
+  "No drawing for {0}": "没有{0}的图画",
+  "The drawing for {0} did not load": "{0}的图画没有加载",
   "Lost a layer!": "掉了一层！",
   "{0} · Level {1}": "{0} · {1}级",
   "Blocked": "格挡",

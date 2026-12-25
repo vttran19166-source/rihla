@@ -2229,6 +2229,8 @@
   "Help {0}!": "¡Ayuda a {0}!",
   "Cook: words": "Cocinero: palabras",
   "Empty place": "Sitio vacío",
+  "No drawing for {0}": "No hay dibujo para {0}",
+  "The drawing for {0} did not load": "El dibujo para {0} no se cargó",
   "Lost a layer!": "¡Una capa menos!",
   "{0} · Level {1}": "{0} · Nivel {1}",
   "Blocked": "Bloqueado",

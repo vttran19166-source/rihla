@@ -36,6 +36,7 @@ import { isMarked, paintMarks, Pile, type MarkState } from "./marks";
 import { Land } from "./land";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
+import { signUrl } from "../content/signs";
 import { callText, GUIDE, LOST } from "../content/wayfarers";
 import { ARROW } from "../content/arrows";
 import { GADGET, TOOL } from "../content/gadgets";
@@ -347,8 +348,14 @@ export class Scene {
       if (was?.key === key) return; if (was) { was.hole.destroy(); was.board.destroy({ children: true }); this.fx.dust(p.x, p.y, 8, "#f3e2bd", 1.3); }
       const hole = this.draw(`pit${state}`, () => S.drawPit(state)); hole.position.set(sx(p.x, p.y), sy(p.x, p.y)); this.world.addChildAt(hole, this.world.getChildIndex(this.shadows));
       const board = new Container(); board.position.set(sx(p.x, p.y) - 72, sy(p.x, p.y) - 22); board.zIndex = board.y; board.addChild(this.draw("board", S.drawBoard)); board.visible = state !== "shut";
-      const pic = new Text({ text: wordOf(p.ar)?.pic ?? "", style: { fontSize: 88, fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", padding: 12 } }); pic.anchor.set(0.5); pic.scale.set(0.5); pic.position.set(0, -78); board.addChild(pic); this.things.addChild(board); this.pits[i] = { hole, board, key };
+      const pic = new Sprite(); pic.anchor.set(0.5); pic.scale.set(0.38); pic.position.set(0, -78); board.addChild(pic); void this.signed(wordOf(p.ar)?.pic ?? "").then(t => { if (t && !pic.destroyed) pic.texture = t; }); this.things.addChild(board); this.pits[i] = { hole, board, key };
     });
+  }
+  /** The drawing for a word on a board. */
+  private async signed(pic: string): Promise<Texture | null> {
+    const key = `sign${pic}`, url = signUrl(pic); if (!url) { console.warn(`No drawing for ${pic}`); return null; }
+    if (!this.icons.has(key)) { const i = new Image(); i.src = url; try { await i.decode(); } catch { console.warn(`The drawing for ${pic} did not load`); return null; } if (!this.icons.has(key)) this.icons.set(key, Texture.from(i)); }
+    return this.icons.get(key)!;
   }
   /** The bed from a gate to the middle of the room, dry or with water. */
   private channel(p: { x: number; y: number }, wet: boolean) {
