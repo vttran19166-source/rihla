@@ -51,7 +51,7 @@ export function runTalk(root: HTMLElement, p: Profile, t: Talk, o: TalkOptions) 
         if (!mic.isConnected) return; show(false); if (how === "yes") { pick(open[n]!); return; } play("no");
         if (how === "off") { mic.hidden = true; text.textContent = `${whyOff()} You can tap an answer.`; return; }
         text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again, or tap an answer.`;
-      });
+      }, open.map(r => r.ar), now => { if (mic.isConnected) $("span", mic).textContent = now; });
     };
   };
   const pick = (r: Reply) => {

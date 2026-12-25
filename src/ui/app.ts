@@ -173,7 +173,7 @@ export class App {
       if (this.game !== g) return; this.hud.says(""); if (r === "yes") { this.misses = 0; this.come(); return; }
       if (r === "off") { this.hud.toast(whyOff()); this.choose(); return; }
       this.misses++; this.hud.toast(r === "quiet" ? `Nothing heard. Press again and say <bdi lang="ar">${CALL.ar}</bdi>` : `Heard: <bdi lang="ar">${esc(text.slice(0, 40))}</bdi>. Try <bdi lang="ar">${CALL.ar}</bdi> (${CALL.tr})`);
-    });
+    }, [CALL.ar], now => { if (this.game === g && now !== "Listening") this.hud.says(now, true); else if (this.game === g) this.hud.says(`Say <bdi lang="ar">${CALL.ar}</bdi> <small>${CALL.tr}</small>`, true); });
   }
   private come() { if (this.modal || this.over || this.busy) return; this.controls.press("unit", 3); }
   private choose() { this.hud.says(`<b>Which one is "${CALL.en}"?</b>${callChoice(Math.random).map(ar => `<button data-choice="${ar}"><bdi lang="ar">${ar}</bdi></button>`).join("")}`); }

@@ -755,9 +755,9 @@ The player says Arabic words aloud at chests, for the pay of the notice board, a
 
 **Calling:** تَعَالَ ("come"), also in its other forms, brings all companions to the hero. They run more than twice as fast, defend him for a few seconds, and get up if they were knocked out. It works again after 20 seconds.
 
-The first time the game explains that the maker of the browser may receive the speech, and asks: microphone or choosing. The microphone is only on after a press on the button. The six seconds to speak begin once the browser listens, not while it still asks for permission.
+The first time the game explains where the speech goes, and asks: microphone or choosing. Where the browser understands Arabic, its maker may receive the speech. Everywhere else Rihla listens itself: it loads its listener once (about 25 MB), and what is said stays on the device. The microphone is only on after a press on the button. The six seconds to speak begin once the browser listens, not while it still asks for permission.
 
-Brave has no speech service that knows Arabic, so there the game says once that speaking needs Chrome, and all questions are answered by choosing. When speaking fails elsewhere, the game says why: not allowed, no microphone, or no speech service.
+Speaking works in every newer browser, also in Brave and Firefox. When a browser turns out not to understand Arabic, the game says so and listens itself from the next question on. When speaking still fails, the game says why: not allowed, no microphone, or no speech service.
 
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.

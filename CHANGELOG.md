@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.0
+Speaking Arabic works in every browser.
+- **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
+- **What you say stays on your device.** No server listens, neither ours nor that of anyone else.
+- **The button tells you what happens:** getting ready, listening, one moment.
+- When another browser turns out not to understand Arabic, the game notices and listens itself from the next question on.
+- When the microphone does not open, the game says why more clearly, also for phones.
+
 ## 0.49.0
 Three more leaders can only be beaten with Arabic.
 - **The Citrus Bandit King wants everything.** He points at a tree, a tent, a door or a stone and asks "What is this?". Say هَذِهِ شَجَرَة ("this is a tree") and he charges at it, head first, and is dizzy for some seconds. Stay out of his way.

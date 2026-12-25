@@ -49,7 +49,7 @@ export function runMarket(root: HTMLElement, p: Profile, m: Market, d: Deal, o: 
     const mic = root.querySelector<HTMLButtonElement>("[data-speak]"); if (!mic) return; const show = (on: boolean) => { mic.classList.toggle("listening", on); $("span", mic).textContent = on ? "Listening" : "Speak"; };
     mic.onclick = () => {
       if (mic.classList.contains("listening")) { stopListening(); show(false); return; } show(true); let all: string[] = [];
-      listen(heard => { all = heard; return !!understood(heard); }, how => { if (!mic.isConnected) return; show(false); if (how === "off") { note = `${whyOff()} You can write or tap.`; paint(); } else if (how === "quiet" || !all.length) { note = "Nothing heard. Try again, a little louder."; paint(); } else text(all); });
+      listen(heard => { all = heard; return !!understood(heard); }, how => { if (!mic.isConnected) return; show(false); if (how === "off") { note = `${whyOff()} You can write or tap.`; paint(); } else if (how === "quiet" || !all.length) { note = "Nothing heard. Try again, a little louder."; paint(); } else text(all); }, [...COUNT.slice(1, 11), ...PHRASES.map(x => x.ar)], now => { if (mic.isConnected) $("span", mic).textContent = now; });
     };
   };
   voiceReady(root, () => { him(d.agreed ? LINES.agreed(d.ask) : d.said.length || d.ask < 9 ? LINES.price(d.ask) : LINES.hello(d.ask)); paint(); }, "The merchant bargains with you in Arabic. You can speak, write, or tap what you want to say.");
