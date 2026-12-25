@@ -11,7 +11,7 @@ describe("keys", () => {
   it("choosing the same key again changes nothing", () => { const b = noBinds(); expect(bind("keys", b, "use", "KeyE")).toBe(null); expect(b).toEqual(noBinds()); });
   it("no action ever loses its key, whatever is pressed", () => { for (const m of MODES) { const b = noBinds(), acts = actionsOf(m), codes = acts.flatMap(a => a[m]).concat("KeyC", "Comma", "Digit0"); let q = 7; for (let i = 0; i < 400; i++) { q = (q * 16807) % 2147483647; bind(m, b, acts[q % acts.length]!.id as "bag", codes[(q >> 8) % codes.length]!); single(m, b); const map = keyMap(m, b); for (const a of acts) expect(map[a.id as "bag"].length).toBeGreaterThan(0); } } });
   it("keeps the chosen keys in a save and refuses nonsense", () => {
-    const p = newProfile(); bind("click", p.binds, "bag", "KeyC"); expect(readProfile(JSON.parse(JSON.stringify(p))).binds).toEqual({ click: { bag: "KeyC" }, keys: {} });
+    const p = newProfile(); bind("click", p.binds, "bag", "Comma"); expect(readProfile(JSON.parse(JSON.stringify(p))).binds).toEqual({ click: { bag: "Comma" }, keys: {} });
     expect(readProfile({ version: 1 }).binds).toEqual(noBinds()); expect(readBinds({ click: { bag: "Escape", skills: 4, nothing: "KeyC" }, keys: "x" })).toEqual(noBinds()); expect(readBinds(null)).toEqual(noBinds());
   });
   it("writes keys as they are on the keyboard", () => { expect(["KeyQ", "Digit4", "Space", "ShiftLeft", "Comma", "Numpad3", undefined].map(keyName)).toEqual(["Q", "4", "Space", "Shift", ",", "Num 3", "–"]); });

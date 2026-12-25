@@ -15,7 +15,7 @@ A player with a mouse is asked once how the hero should walk; the menu shows bot
 
 **Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T the gadget (aimed with the mouse), Y the arrows of the Archer, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
 
-**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F the gadget, Y the arrows. In both ways I (or B) opens the bag, K the skills, U the companions, M the map, L the notice board, O the gadgets, N the story, V the village (in the camp) and P playing together; the same key closes the window. **Own keys** (`src/core/keys.ts`): every key can be changed in the window "Keys", separately for both ways to walk. A key does one thing only: when it is the main key of another action, the two change places, and no action is ever without a key. Escape and the arrow keys stay as they are. Only changed keys are in the save. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
+**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F the gadget, Y the arrows. In both ways I (or B) opens the bag, K the skills, U the companions, M the map, L the notice board, O the gadgets, N the story, V the village and C the oasis (in the camp) and P playing together; the same key closes the window. **Own keys** (`src/core/keys.ts`): every key can be changed in the window "Keys", separately for both ways to walk. A key does one thing only: when it is the main key of another action, the two change places, and no action is ever without a key. Escape and the arrow keys stay as they are. Only changed keys are in the save. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
 
 ## Windows
 One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, or on the right on a phone held sideways, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
@@ -268,6 +268,22 @@ Travelers who were freed come to live in the camp. After the first map with capt
 **Price of a level:** 150, 1,500, 5,000, 14,000 and 30,000 gold with 3, 10, 25, 50 and 90 scrap.
 
 **Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
+
+### The dry oasis
+South of the camp (`src/content/oasis.ts`). Six buildings with three levels each, paid with **wood** (piles on every map, at least three, walked into like jars; most lie off the main way), **seeds** (a raider drops one in 7.5% of cases) and **water** (wells, and 30% of the jars). In a party everyone gets the full amount, and everyone sees their own oasis. The places can be built one after the other, with the number of different maps that were beaten; each further level needs eight maps more.
+
+| Building | From map | What it gives, level 1 to 3 | Price of the levels: wood, seeds, water |
+|---|---|---|---|
+| Well | 1 | 1, 2, 3 water after every beaten map | 4 2 2, 16 6 12, 34 14 30 |
+| Orchard | 2 | Dates of strength after every 3, 2, 1 beaten maps | 4 10 6, 8 24 18, 16 50 34 |
+| Bakery | 4 | With the first beaten map of a day 5%, 8%, 12% of a level | 10 8 5, 24 18 14, 46 38 28 |
+| Guest house | 6 | 5, 10, 16 gold for each level of the hero, after every beaten map | 16 5 6, 36 12 14, 70 24 28 |
+| Shop | 8 | Swaps 3, 2, 1 of one kind for 1 of another | 12 6 6, 26 16 16, 50 32 32 |
+| Library | 10 | 1, 2, 3 more scrap for each right word at the cook | 14 4 4, 32 10 10, 62 22 22 |
+
+**Words come first.** To build a level its three words are learned like in the school: shown once, then asked in two ways. A mistake only brings the word back. The picture of the building rises with every right answer. Only when all are right the price is paid and it stands; "Later" costs nothing. 41 of the 54 words are taught nowhere else, so the gate and the signs do not bring them first; afterwards they come back like every other word.
+
+**It gets green again** with all levels together: the pool in five steps, the dry ground fades, palms replace stumps, then flowers, bushes, reeds and lamps. The gifts are small on purpose: they never replace playing older maps.
 
 ## Raiders
 Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window when its face is tapped):
@@ -646,7 +662,7 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-271 words, 53 words of the story and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
+271 words, 53 words of the story, 41 words of the oasis and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/oasis.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
 
 - **Road signs:** eight on every map, with up to four new words and, once twelve words are known, a phrase. For every eight words that are due today there is one new word less and an old one instead, and no phrase; one new word always stays. Walking past shows it with its picture and says it, without stopping the game.
 - **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A new word is asked twice: what it means, and after the other words the other way round. Here and in the school a mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.

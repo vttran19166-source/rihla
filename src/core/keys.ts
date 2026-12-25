@@ -12,7 +12,7 @@ export const ACTIONS = [
   { id: "unit0", name: "Companion 1", group: "fight", ...both("Digit7") }, { id: "unit1", name: "Companion 2", group: "fight", ...both("Digit8") }, { id: "unit2", name: "Companion 3", group: "fight", ...both("Digit9") }, { id: "call", name: "Call companions", group: "fight", ...both("KeyH") },
   { id: "use", name: "Use, open", group: "fight", click: ["KeyF"], keys: ["KeyE"] }, { id: "stop", name: "Stand still", group: "fight", click: ["KeyS"], keys: [] },
   { id: "bag", name: "Bag", group: "window", ...both("KeyI", "KeyB") }, { id: "skills", name: "Skills", group: "window", ...both("KeyK") }, { id: "units", name: "Companions", group: "window", ...both("KeyU") }, { id: "area", name: "Map", group: "window", ...both("KeyM") },
-  { id: "tasks", name: "Notice board", group: "window", ...both("KeyL") }, { id: "gadgets", name: "Gadgets", group: "window", ...both("KeyO") }, { id: "story", name: "Story", group: "window", ...both("KeyN") }, { id: "village", name: "Village (in camp)", group: "window", ...both("KeyV") }, { id: "party", name: "Play together", group: "window", ...both("KeyP") },
+  { id: "tasks", name: "Notice board", group: "window", ...both("KeyL") }, { id: "gadgets", name: "Gadgets", group: "window", ...both("KeyO") }, { id: "story", name: "Story", group: "window", ...both("KeyN") }, { id: "village", name: "Village (in camp)", group: "window", ...both("KeyV") }, { id: "oasis", name: "Oasis (in camp)", group: "window", ...both("KeyC") }, { id: "party", name: "Play together", group: "window", ...both("KeyP") },
 ] as const satisfies readonly Act[];
 export type ActionId = (typeof ACTIONS)[number]["id"];
 /** Only the keys that a player changed. */

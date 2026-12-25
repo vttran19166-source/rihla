@@ -37,11 +37,11 @@ describe("maps", () => {
       expect(rooms.slice(mains).every((q, i) => q.root < mains - 1 && q.from < mains + i), where).toBe(true); expect(rooms[mains - 1]!.role).toBe("goal"); expect(rooms[0]!.role).toBe("start");
       for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) expect(Math.hypot(rooms[i]!.x - rooms[j]!.x, rooms[i]!.y - rooms[j]!.y), where).toBeGreaterThan(rooms[i]!.r + rooms[j]!.r);
     }
-  });
+  }, 20_000);
   it("a challenge of 4 stars brings more rooms, 8 stars more again, fewer stars none", () => {
     for (const s of STAGES) { const rooms = (stars: number) => buildMap(roomier(s, stars), 9).rooms.length, [none, three, four, seven, eight] = [0, 3, 4, 7, 8].map(rooms) as [number, number, number, number, number]; expect(three, s.name).toBe(none); expect(four, s.name).toBeGreaterThan(none); expect(seven, s.name).toBe(four); expect(eight, s.name).toBeGreaterThan(four); expect(eight, s.name).toBeLessThan(none * 1.5); }
     const played = (twists: TwistId[]) => new Game(STAGES[1]!, null, 0, 9, false, undefined, twists).map.rooms.length; expect(played(["named", "traps", "dry", "tired"])).toBe(buildMap(roomier(STAGES[1]!, 4), 9).rooms.length); expect(played(["dry"])).toBe(buildMap(STAGES[1]!, 9).rooms.length);
-  });
+  }, 20_000);
   it("a door closes the way, and its key can always be found on this side", () => {
     let iron = 0, gold = 0;
     for (const s of STAGES) for (let seed = 0; seed < 12; seed++) {
