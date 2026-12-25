@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0
+Drawn pictures in place of emoji.
+- **On the stairs of the endless dungeon** bread, strength, patience and the other seven things to take along are clear drawings on a dark ground, like the abilities. What works like a talent or a gadget has the same picture. What you carry looks the same.
+- **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
+- They look the same on every phone and computer. Before, each device showed its own emoji.
+
 ## 0.52.0
 Each region has its own scenery.
 - **Trees, rocks, bushes, pillars, lamps and flowers are drawn anew for each region.** Until now most maps had the same ones in other colors.

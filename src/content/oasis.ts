@@ -51,10 +51,10 @@ export const isBuilding = (x: string): x is BuildId => BUILDINGS.some(b => b.id 
 export const OASIS_FULL = BUILDINGS.length * BUILD_LEVELS;
 /** Words that only the oasis teaches; then they come back everywhere like the others. [Arabic, English, picture]. Never change the Arabic of a word: saves count by it. */
 export const OASIS_LIST: readonly (readonly [ar: string, en: string, pic: string])[] = [
-  ["بِئْر", "well", "#well"], ["عَمِيق", "deep", "#deep"], ["نَظِيف", "clean", "✨"], ["قَنَاة", "canal", "#canal"], ["قَطْرَة", "drop", "#drop"],
-  ["بُسْتَان", "orchard", "#orchard"], ["بُذُور", "seeds", "#seeds"], ["غُصْن", "branch", "#branch"], ["عُشْب", "grass", "🌿"], ["مِجْرَفَة", "shovel", "#shovel"],
-  ["مَخْبَز", "bakery", "🥐"], ["فُرْن", "oven", "#oven"], ["طَحِين", "flour", "#flour"], ["عَجِين", "dough", "#dough"], ["رَغِيف", "loaf", "🍞"], ["لَذِيذ", "delicious", "👌"],
-  ["غُرْفَة", "room", "#room"], ["سَقْف", "roof", "#roof"], ["ضَيْف", "guest", "🧳"], ["سَجَّادَة", "carpet", "#carpet"], ["وِسَادَة", "pillow", "#pillow"], ["طَاوِلَة", "table", "#table"], ["مَطْبَخ", "kitchen", "🍳"], ["بَطَّانِيَّة", "blanket", "#blanket"], ["أَهْلًا", "welcome!", "👋🏠"],
-  ["مَتْجَر", "shop", "🏬"], ["ثَمَن", "price", "🏷️"], ["رَخِيص", "cheap", "📉"], ["غَالٍ", "expensive", "📈"], ["بَضَائِع", "goods", "#goods"], ["عَرَبَة", "cart", "#cart"], ["فَاتُورَة", "bill", "🧾"],
-  ["مَكْتَبَة", "library", "📚"], ["رَفّ", "shelf", "#shelf"], ["صَفْحَة", "page", "📄"], ["حِبْر", "ink", "#ink"], ["قِصَّة", "story", "📜"], ["جُمْلَة", "sentence", "📝"], ["دَرْس", "lesson", "🎓"], ["مُعْجَم", "dictionary", "📕"], ["عِلْم", "knowledge, science", "🧪"],
+  ["بِئْر", "well", "#well"], ["عَمِيق", "deep", "#deep"], ["نَظِيف", "clean", "=✨"], ["قَنَاة", "canal", "#canal"], ["قَطْرَة", "drop", "#drop"],
+  ["بُسْتَان", "orchard", "#orchard"], ["بُذُور", "seeds", "#seeds"], ["غُصْن", "branch", "#branch"], ["عُشْب", "grass", "=🌿"], ["مِجْرَفَة", "shovel", "#shovel"],
+  ["مَخْبَز", "bakery", "=🥐"], ["فُرْن", "oven", "#oven"], ["طَحِين", "flour", "#flour"], ["عَجِين", "dough", "#dough"], ["رَغِيف", "loaf", "=🍞"], ["لَذِيذ", "delicious", "=👌"],
+  ["غُرْفَة", "room", "#room"], ["سَقْف", "roof", "#roof"], ["ضَيْف", "guest", "=🧳"], ["سَجَّادَة", "carpet", "#carpet"], ["وِسَادَة", "pillow", "#pillow"], ["طَاوِلَة", "table", "#table"], ["مَطْبَخ", "kitchen", "=🍳"], ["بَطَّانِيَّة", "blanket", "#blanket"], ["أَهْلًا", "welcome!", "=👋🏠"],
+  ["مَتْجَر", "shop", "=🏬"], ["ثَمَن", "price", "=🏷️"], ["رَخِيص", "cheap", "=📉"], ["غَالٍ", "expensive", "=📈"], ["بَضَائِع", "goods", "#goods"], ["عَرَبَة", "cart", "#cart"], ["فَاتُورَة", "bill", "=🧾"],
+  ["مَكْتَبَة", "library", "=📚"], ["رَفّ", "shelf", "#shelf"], ["صَفْحَة", "page", "=📄"], ["حِبْر", "ink", "#ink"], ["قِصَّة", "story", "=📜"], ["جُمْلَة", "sentence", "=📝"], ["دَرْس", "lesson", "=🎓"], ["مُعْجَم", "dictionary", "=📕"], ["عِلْم", "knowledge, science", "=🧪"],
 ];

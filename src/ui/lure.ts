@@ -1,5 +1,6 @@
 import type { Game } from "../core/game";
 import { FALLS } from "../content/lure";
+import { sign } from "../content/signs";
 import { wordOf } from "../core/words";
 import { meaningOf, questionOf, taskOf, whyNot, type Lure } from "../core/lure";
 import { saidWhich } from "../core/said";
@@ -33,7 +34,7 @@ export class LureBox {
   }
   private html(l: Lure): string {
     // what he points at may be off the screen, so its picture stands next to the question
-    const g = this.game, ask = questionOf(l), pic = l.kind === "crash" || l.kind === "gate" ? `<b class="pic">${wordOf(l.pits[l.item]!.ar)?.pic ?? ""}</b>` : "", easy = !l.round || !!this.why, why = this.why ? `<p class="why">${this.why}</p>` : "";
+    const g = this.game, ask = questionOf(l), pic = l.kind === "crash" || l.kind === "gate" ? `<b class="pic">${sign(wordOf(l.pits[l.item]!.ar)?.pic ?? "")}</b>` : "", easy = !l.round || !!this.why, why = this.why ? `<p class="why">${this.why}</p>` : "";
     if (l.phase === "stuck") return `<p class="now">${FALLS[l.kind].now}</p>`;
     if (l.phase === "follow" && l.kind === "crash") return `<p class="now">He charges! Out of the way!</p>`;
     if (l.phase === "follow" && l.kind === "camel") return `<p class="now">${l.by === g.me.id ? "The camel follows you! Lead it to him" : `The camel follows ${esc(g.playerOf(l.by)?.name ?? "a friend")}`}</p>`;
