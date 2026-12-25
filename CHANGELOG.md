@@ -7,6 +7,9 @@ Friends, and invitations with one tap.
 - Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
 - The list is up to date sooner, and closing the game takes a player off at once.
 
+## 0.55.1
+- **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
 ## 0.55.0
 Raiders that you beat together.
 - **Eight new raiders** join the groups from map 4 on, a few when you play alone and more of them in a party. The **Lime Sneak** leaps over everyone to the Archer or the Support, and one hit from a friend stops it. The **Cherry Twins** hang on one rope and help each other up. The **Garlic Helper** bandages the others, and the **Turnip Bodyguard** takes the hits for them.
