@@ -138,6 +138,23 @@ export const drawPit = (state: "set" | "open" | "shut") => drawing(170, 60, 60, 
 });
 /** The board next to a pit. The picture of what lies in the pit comes on top. */
 export const drawBoard = () => world(100, 130, 12, g => { shape(g, "M-6 6 L-6 -50 L6 -50 L6 6 Q0 9 -6 6 Z", "#8f5f3a", 7); shape(g, "M-38 -112 Q0 -118 38 -112 L38 -44 Q0 -40 -38 -44 Z", "#fff0cd", 9); });
+/** Something for the Citrus Bandit King to run into. */
+export function drawCrash(ar: string): Drawing {
+  if (ar === "بَاب") return drawGate("#b8703a", false, false); 
+  if (ar === "خَيْمَة") return world(210, 170, 26, g => { shape(g, "M-86 6 L-4 -128 L4 -128 L86 6 Q0 26 -86 6 Z", "#e9d3a4", 9); shape(g, "M4 -128 L86 6 Q60 14 40 15 Z", "#c4a56d", 0); shape(g, "M-20 -100 L-54 12 L-30 14 L-8 -122 Z M20 -100 L56 11 L34 15 L8 -122 Z", "#c8452f", 0); shape(g, "M0 -84 L-28 15 Q0 18 28 15 Z", "#4b2f1e", 6); mark(g, "M0 -128 L0 -152", INK, 12); mark(g, "M0 -128 L0 -152", "#8f5f3a", 5); mark(g, "M-86 6 L-100 14 M86 6 L100 14", "#8f5f3a", 7); });
+  if (ar === "حَجَر") return world(150, 130, 24, g => { const d = "M-58 8 Q-68 -30 -42 -66 Q-10 -98 28 -78 Q62 -54 58 6 Q0 26 -58 8 Z"; shape(g, d, "#b3a690", 9); g.save(); g.clip(new Path2D(d)); shape(g, "M70 -104 L30 -84 Q14 -30 -18 -6 L-70 2 L-70 30 L70 30 Z", "#8b7e69", 0); g.restore(); mark(g, "M-34 -48 Q-24 -64 -8 -68", "rgba(255,255,255,.6)", 7); mark(g, "M10 -50 L20 -34 L14 -20", "#6b5f4d", 5); });
+  return world(190, 190, 20, g => { shape(g, "M-15 6 L-11 -66 L13 -66 L17 6 Q0 14 -15 6 Z", "#8f5f3a", 9); mark(g, "M-3 -8 L-2 -56", "#6d4426", 4); shape(g, "M-20 -56 Q-78 -52 -74 -98 Q-78 -138 -36 -142 Q-14 -176 22 -154 Q66 -158 68 -112 Q84 -66 30 -58 Q4 -42 -20 -56 Z", "#6fae3a", 9); shape(g, "M30 -58 Q84 -66 68 -112 Q62 -84 24 -80 Q-14 -72 -48 -66 Q-34 -52 -20 -56 Q4 -42 30 -58 Z", "#4f8a2c", 0); mark(g, "M-50 -110 Q-46 -124 -30 -124 M0 -138 Q12 -144 24 -136", "rgba(255,255,255,.5)", 6); });
+}
+/** A painted way for water: a single door with a round top, or a wide gate with two leaves. Open, the water comes out below. */
+export const drawGate = (paint: string, wide: boolean, open: boolean) => world(210, 190, 24, g => {
+  const w = wide ? 62 : 38, top = wide ? -104 : -98, leaf = wide ? `M${-w} 4 L${-w} ${top} L${w} ${top} L${w} 4 Z` : `M${-w} 4 L${-w} ${top + 16} Q0 ${top - 38} ${w} ${top + 16} L${w} 4 Z`;
+  shape(g, wide ? `M${-w - 20} 8 L${-w - 20} -134 L${w + 20} -134 L${w + 20} 8 Z` : `M${-w - 20} 8 L${-w - 20} -92 Q0 -168 ${w + 20} -92 L${w + 20} 8 Z`, "#cbb894", 9); mark(g, `M${-w - 18} -40 L${-w - 3} -40 M${w + 3} -40 L${w + 18} -40 M${-w - 18} -76 L${-w - 3} -76 M${w + 3} -76 L${w + 18} -76`, "#94825f", 4);
+  if (wide) for (const x of [-w - 10, w + 10]) shape(g, `M${x - 14} -132 L${x - 14} -150 L${x + 14} -150 L${x + 14} -132 Z`, "#e4d6ba", 6);
+  shape(g, leaf, open ? "#1f86ad" : paint, 7); if (open) { mark(g, `M${-w * 0.5} ${top + 24} L${-w * 0.5} 0 M0 ${top + 14} L0 2 M${w * 0.5} ${top + 24} L${w * 0.5} 0`, "#8fe0ff", 8); return; }
+  mark(g, wide ? `M0 2 L0 ${top + 2} M${-w} -22 L${w} -22 M${-w} -82 L${w} -82` : `M-13 2 L-13 ${top - 2} M13 2 L13 ${top - 2}`, "rgba(42,26,18,.45)", 4); for (const x of wide ? [-10, 10] : [24]) { g.beginPath(); g.arc(x, -50, 6, 0, 7); g.fillStyle = "#ffd35c"; g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fill(); }
+});
+/** The water on the back of the camel. */
+export const drawJug = () => world(70, 70, 10, g => { shape(g, "M-12 -46 L12 -46 L10 -36 Q28 -26 24 -6 Q18 6 0 6 Q-18 6 -24 -6 Q-28 -26 -10 -36 Z", "#4aa8d8", 7); mark(g, "M-14 -20 Q-14 -28 -6 -32", "rgba(255,255,255,.8)", 5); shape(g, "M-14 -52 L14 -52 L14 -44 L-14 -44 Z", "#d9ae6a", 5); });
 export const drawExit = (open: boolean) => world(190, 190, 18, g => {
   if (open) { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#ffe9a6", 6); shape(g, "M-26 4 L-26 -82 Q0 -112 26 -82 L26 4 Q0 9 -26 4 Z", "#fffbe6", 0); }
   else { shape(g, "M-44 2 L-44 -92 Q0 -142 44 -92 L44 2 Q0 12 -44 2 Z", "#7d5130", 6); mark(g, "M-22 4 L-22 -112 M0 6 L0 -120 M22 4 L22 -112 M-42 -60 L42 -60 M-42 -24 L42 -24", "#4f301b", 5); }

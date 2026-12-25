@@ -14,5 +14,21 @@ export const ELSEWHERE = [
   [{ ar: "فَوْقَ الْحُفْرَة", en: "above the pit" }, { ar: "قُرْبَ الْحُفْرَة", en: "near the pit" }],
 ] as const;
 export const HE = "هُوَ", SHE = "هِيَ";
-/** What the leader says. */
-export const SAYS = { wrong: "لَا! أَنَا قَوِيّ!", follow: "أَيْنَ؟ أَيْنَ؟", fall: "آه! حُفْرَة!", notHe: "لَيْسَ هُنَا!", notShe: "لَيْسَتْ هُنَا!", again: "أَنَا غَاضِب!" } as const;
+/** What stands around the Citrus Bandit King: true for a "she". Two of each, so that both kinds are always there. */
+export const CRASH: Record<string, { en: string; she: boolean }> = { "شَجَرَة": { en: "a tree", she: true }, "بَاب": { en: "a door", she: false }, "خَيْمَة": { en: "a tent", she: true }, "حَجَر": { en: "a stone", she: false } };
+export const THIS = { he: "هَذَا", she: "هَذِهِ" } as const;
+/** Orders for the camel of the Pepper General: to a he and to a she. The first of each list is the right one. */
+export const CAMEL = { he: "جَمَل", she: "نَاقَة" } as const;
+export const ORDERS: readonly (readonly { he: string; she: string; en: string }[])[] = [
+  [{ he: "تَعَالَ!", she: "تَعَالَيْ!", en: "Come!" }, { he: "قِفْ!", she: "قِفِي!", en: "Stop!" }, { he: "اِذْهَبْ!", she: "اِذْهَبِي!", en: "Go away!" }, { he: "نَمْ!", she: "نَامِي!", en: "Sleep!" }],
+  [{ he: "صُبَّ الْمَاء!", she: "صُبِّي الْمَاء!", en: "Pour the water!" }, { he: "اِشْرَبِ الْمَاء!", she: "اِشْرَبِي الْمَاء!", en: "Drink the water!" }, { he: "خُذِ الْمَاء!", she: "خُذِي الْمَاء!", en: "Take the water!" }],
+];
+/** The painted gates of the Eggplant Overlord, by the colour as it is taught, and the same for a "she". */
+export const COLOURS: Record<string, { she: string; en: string; paint: string }> = { "أَحْمَر": { she: "حَمْرَاء", en: "red", paint: "#d8372c" }, "أَزْرَق": { she: "زَرْقَاء", en: "blue", paint: "#2f7fd6" }, "أَصْفَر": { she: "صَفْرَاء", en: "yellow", paint: "#f6c52c" }, "أَبْيَض": { she: "بَيْضَاء", en: "white", paint: "#fbf6ea" }, "أَخْضَر": { she: "خَضْرَاء", en: "green", paint: "#4f9e3f" }, "أَسْوَد": { she: "سَوْدَاء", en: "black", paint: "#2c2430" } };
+export const DOOR = { he: "الْبَابَ", she: "الْبَوَّابَةَ" } as const;
+/** Who fights in which way. */
+export type LureKind = "crash" | "pit" | "camel" | "gate";
+export const LURES: Record<string, LureKind> = { boss1: "crash", boss2: "pit", boss3: "camel", boss4: "gate" };
+/** What the leader says, and what is shown while he can be hurt. */
+export const SAYS = { wrong: "لَا! أَنَا قَوِيّ!", follow: "أَيْنَ؟ أَيْنَ؟", mine: "لِي!", hot: "أَنَا حَارّ!", notHe: "لَيْسَ هُنَا!", notShe: "لَيْسَتْ هُنَا!", again: "أَنَا غَاضِب!" } as const;
+export const FALLS: Record<LureKind, { ar: string; now: string }> = { crash: { ar: "آه! رَأْسِي!", now: "He is dizzy! Hit him now!" }, pit: { ar: "آه! حُفْرَة!", now: "He is stuck! Hit him now!" }, camel: { ar: "آه! بَارِد!", now: "He is cold! Hit him now!" }, gate: { ar: "آه! مَاء!", now: "He slipped! Hit him now!" } };

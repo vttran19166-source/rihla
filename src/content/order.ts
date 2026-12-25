@@ -13,8 +13,8 @@ export const ORDER: readonly string[] = [
   "مَنْ", "مَدِينَة", "مِفْتَاح", "الْآن", // who?, city, key, now
   "اِثْنَان", "يَد", "جَدِيد", "هُنَاكَ", // two, hand, new, there
   "شَجَرَة", "أُحِبُّ", "بَارِد", "سَيَّارَة", // tree, I like, I love, cold, car
-  "ثَلَاثَة", "الْيَوْم", "جَبَل", "قَرِيب", // three, today, mountain, near
-  "حَارّ", "لِمَاذَا", "بَحْر", "لَيْل", // hot, why?, sea, night
+  "ثَلَاثَة", "الْيَوْم", "جَبَل", "قَرِيب", "حَجَر", // three, today, mountain, near, stone
+  "حَارّ", "لِمَاذَا", "بَحْر", "لَيْل", "خَيْمَة", // hot, why?, sea, night, tent
   "أَحْمَر", "مَدْرَسَة", "كَثِير", "نَار", // red, school, much, many, fire
   "نَحْنُ", "يَمِين", "قَمَر", "قَوِيّ", // we, right, moon, strong
   "سُوق", "أَرْبَعَة", "أَعْرِف", "مَفْتُوح", // market, four, I know, open
@@ -23,18 +23,18 @@ export const ORDER: readonly string[] = [
   "الصُّنْدُوق", "قِفْ", "قَهْوَة", "مُغْلَق", // box, stop! stand!, coffee, closed
   "نَهْر", "تَعَالَ", "أَوَّل", "مَال", // river, come!, first, money
   "فَوْق", "اِسْمَعْ", "أَسْوَد", "سَرِير", // above, listen!, black, bed
-  "خَمْسَة", "صَوْت", "تَحْت", "سُؤَال", // five, voice, sound, below, question
-  "كُلّ", "اللَّبَن", "مَطَر", "سَرِيع", // all, every, milk, rain, fast
-  "سَاعَة", "شَيْء", "هَاتِف", "فَقَطْ", // clock, thing, phone, only
+  "خَمْسَة", "صَوْت", "تَحْت", "سُؤَال", "جَمَل", // five, voice, sound, below, question, camel
+  "كُلّ", "اللَّبَن", "مَطَر", "سَرِيع", "صُبَّ", // all, every, milk, rain, fast, pour!
+  "أَصْفَر", "سَاعَة", "شَيْء", "هَاتِف", // yellow, clock, thing, phone
   "اللَّحْم", "سِتَّة", "أَرْض", "جِدًّا", // meat, six, earth, very
   "صُورَة", "كُرْسِيّ", "أَخْضَر", "أَيْضًا", // picture, chair, green, too, also
-  "سَبْعَة", "ذَهَب", "تُفَّاحَة", "حَجَر", // seven, gold, apple, stone
+  "سَبْعَة", "ذَهَب", "تُفَّاحَة", // seven, gold, apple
   "زَعِيم", "أَزْرَق", "عَطْشَان", "نَافِذَة", // boss, blue, thirsty, window
   "أَسْمَع", "فَاكِهَة", "ثَمَانِيَة", "كِيس", // I hear, fruit, eight, bag, sack
   "مَفَاتِيح", "النَّجْم", "هَادِئ", "تِسْعَة", // keys, star, quiet, nine
   "مِلْح", "سَفِينَة", "قَلَم", "عَشَرَة", // salt, ship, pen, ten
   "قَدَم", "هَدِيَّة", "لُصُوص", "صَحْرَاء", // foot, gift, raiders, desert
-  "أَرُزّ", "وَرَقَة", "خَرِيطَة", "أَصْفَر", // rice, leaf, map, yellow
+  "أَرُزّ", "وَرَقَة", "خَرِيطَة", "فَقَطْ", // rice, leaf, map, only
   "فَم", "جِسْر", "مَسْجِد", "قِطَّة", // mouth, bridge, mosque, cat
   "رِسَالَة", "كُرَة", "الطَّائِرَة", "جَزِيرَة", // message, ball, airplane, island
   "مَطَار", "خَطَأ", "تَمْر", "جَرِيدَة", // airport, mistake, dates, newspaper
@@ -53,7 +53,7 @@ export const ORDER: readonly string[] = [
   "كَأْس", "ذِرَاع", "مِرْآة", "خَشَب", // trophy, arm, mirror, wood
   "حِذَاء", "سِلْسِلَة", "اللَّيْمُون", "قُفْل", // shoe, chain, lemons, lock
   "بَيْضَة", "بُنِّيّ", "مِظَلَّة", "دَفْتَر", // egg, brown, umbrella, notebook
-  "خَيْمَة", "مِصْبَاح", "صَخْرَة", "ظِلّ", // tent, lamp, rock, shade
+  "مِصْبَاح", "صَخْرَة", "ظِلّ", // lamp, rock, shade
   "ثَلْج", "قُبَّعَة", "شَمْعَة", "بُرْكَان", // ice / snow, hat, candle, volcano
   "مُثَلَّث", "تِلْفَاز", "لُغْز", "دَرَج", // triangle, television, puzzle, stairs
   "أَنْف", "مِلْعَقَة", "رِيح", "طَائِرَة وَرَقِيَّة", // nose, spoon, wind, kite

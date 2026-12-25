@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.49.0
+Three more leaders can only be beaten with Arabic.
+- **The Citrus Bandit King wants everything.** He points at a tree, a tent, a door or a stone and asks "What is this?". Say هَذِهِ شَجَرَة ("this is a tree") and he charges at it, head first, and is dizzy for some seconds. Stay out of his way.
+- **The Pepper General is too hot to touch.** Call the camel with the water, lead it to him, and tell it to pour: تَعَالَ! and صُبَّ الْمَاء! Sometimes it is a she, and then the order changes.
+- **The Eggplant Overlord fears water.** Open the right gate by its colour, and lead him into the stream.
+- As with the Carrot Chieftain, weapons do almost nothing before that. The first question is easy, later ones also want the right form. A wrong sentence makes him stronger for a while, and the game tells you why it was wrong. Tapping always works, speaking is extra.
+- Four short lines in the stories show how it is said. Stone, tent, camel, yellow and "pour!" are taught earlier.
+- The Melon Warlord is as before.
+
 ## 0.48.0
 A dungeon of the day.
 - **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.

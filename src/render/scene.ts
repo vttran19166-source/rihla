@@ -15,7 +15,8 @@ import { FOES } from "../content/foes";
 import { RARITIES } from "../content/items";
 import type { Area, Drop, FoeState, Game, GameEvent, Shot } from "../core/game";
 import { layersOf, swarm } from "../core/game";
-import { LURED } from "../core/lure";
+import { isSoft, streamOf } from "../core/lure";
+import { COLOURS } from "../content/lure";
 import { wordOf } from "../core/words";
 import { tileAt, type Prop, type Thing } from "../core/map";
 import { nameOf } from "../core/items";
@@ -281,7 +282,7 @@ export class Scene {
     }
     for (const [t, o] of this.objects) { o.box.visible = seen(t.x, t.y); if (t.type === "exit") o.box.alpha = Math.abs(o.box.x - hx) < 95 && o.box.y - hy > 30 && o.box.y - hy < 215 ? 0.5 : 1; }
 
-    this.paintPits(); for (const p of g.players) this.paintMate(p, dt);
+    this.paintPits(dt); for (const p of g.players) this.paintMate(p, dt);
     for (const [id, v] of this.heroes) if (!g.players.some(p => p.id === id)) { v.figure.box.destroy({ children: true }); this.heroes.delete(id); }
 
     for (const f of g.foes) {
@@ -292,7 +293,7 @@ export class Scene {
         v = this.figure(art, f.size); this.figures.set(f.id, v);
       }
       v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0 || (!!g.lure && f.boss?.id === LURED && f.bare), blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0 || isSoft(g, f), blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : isSoft(g, f) && g.lure!.kind === "camel" ? 0xb8dcff : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
@@ -316,10 +317,26 @@ export class Scene {
     const mine = this.lights.children.find(l => l.label === "hero") as (Sprite & { at: [number, number] }) | undefined; if (mine) mine.at = [h.x, h.y];
     this.app.render();
   }
-  /** The pits of the leader who asks, each with a board and the picture of what lies in it. */
-  private pits: { hole: Sprite; board: Container; key: string }[] = [];
-  private paintPits() {
+  /** What belongs to the trick of a leader: the pits with their boards, the things he runs into, the painted gates with their channels. */
+  private pits: { hole: Container; board: Container; key: string }[] = [];
+  /** Shows which thing or gate the question is about. */
+  private pointer?: Graphics;
+  private camel?: { box: Container; body: Sprite; at: { x: number; y: number }; pour: Graphics };
+  private paintPits(dt: number) {
     const l = this.game.lure, h = this.game.hero; if (!l) return; const hx = sx(h.x, h.y), hy = sy(h.x, h.y);
+    if (l.pal) this.paintCamel(l.pal, dt); if (l.kind !== "pit") {
+      const it = l.pits[l.item]; if (it) {
+        const a = (this.pointer ??= this.things.addChild(new Graphics().poly([-24, -34, 24, -34, 24, -30, 0, 4, -24, -30]).fill("#ffd35c").stroke({ width: 6, color: "#2a1a12", join: "round" })));
+        a.position.set(sx(it.x, it.y), sy(it.x, it.y) - 176 - Math.abs(Math.sin(this.time * 4)) * 16); a.zIndex = sy(it.x, it.y) + 400; a.visible = l.phase === "talk";
+      }
+      l.pits.forEach((p, i) => {
+        const wet = l.kind === "gate" && l.item === i && l.phase !== "talk", key = `${p.ar}${l.she}${wet}`, was = this.pits[i], dy = (was?.board.y ?? 0) - hy;
+        if (was) was.board.alpha = Math.abs(was.board.x - hx) < 60 && dy > 0 && dy < 130 ? 0.55 : 1;
+        if (was?.key === key) return; if (was) { was.hole.destroy({ children: true }); was.board.destroy({ children: true }); if (wet) this.fx.sparks(p.x, p.y, "#8fe0ff", 24); }
+        const hole = l.kind === "gate" ? this.channel(p, wet) : new Container(), board = new Container(); this.world.addChildAt(hole, this.world.getChildIndex(this.shadows)); board.position.set(sx(p.x, p.y), sy(p.x, p.y)); board.zIndex = board.y;
+        board.addChild(l.kind === "gate" ? this.draw(`gate${p.ar}${l.she}${wet}`, () => S.drawGate(COLOURS[p.ar]!.paint, l.she, wet)) : this.draw(`crash${p.ar}`, () => S.drawCrash(p.ar))); this.things.addChild(board); this.pits[i] = { hole, board, key };
+      }); return;
+    }
     l.pits.forEach((p, i) => {
       const state = l.phase === "stuck" && l.item === i ? "open" : p.shut ? "shut" : "set", key = `${state}${p.ar}`, was = this.pits[i], dy = (was?.board.y ?? 0) - hy;
       // whoever stands behind a board is still seen
@@ -330,11 +347,30 @@ export class Scene {
       const pic = new Text({ text: wordOf(p.ar)?.pic ?? "", style: { fontSize: 88, fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", padding: 12 } }); pic.anchor.set(0.5); pic.scale.set(0.5); pic.position.set(0, -78); board.addChild(pic); this.things.addChild(board); this.pits[i] = { hole, board, key };
     });
   }
+  /** The bed from a gate to the middle of the room, dry or with water. */
+  private channel(p: { x: number; y: number }, wet: boolean) {
+    const e = streamOf(this.game, p), g = new Graphics(), line = (w: number, color: string, alpha = 1) => g.moveTo(sx(p.x, p.y), sy(p.x, p.y)).lineTo(sx(e.x, e.y), sy(e.x, e.y)).stroke({ width: w, color, alpha, cap: "round" });
+    line(84, "#2a1a12"); line(74, "#b9a88c"); line(56, wet ? "#1f86ad" : "#7a5f45"); line(wet ? 44 : 40, wet ? "#46b8d6" : "#8f7355"); if (wet) line(10, "#d6f6ff", 0.7); return g;
+  }
+  /** The camel with the water: it bobs while it walks, and pours over a leader who is too hot. */
+  private paintCamel(p: { x: number; y: number }, dt: number) {
+    const l = this.game.lure!; if (!this.camel) {
+      const a = sheet("camel"), box = new Container(), body = new Sprite(a.frames[0]), pour = new Graphics(); body.anchor.set(a.ax, a.ay); body.scale.set((1.2 * TALL) / a.tall); const jar = this.draw("camel jar", () => S.drawJug()); jar.position.set(0, -0.84 * TALL);
+      box.addChild(body, jar); this.things.addChild(box, pour); this.camel = { box, body, at: { ...p }, pour };
+    }
+    const c = this.camel, dx = p.x - c.at.x, dy = p.y - c.at.y, d = Math.hypot(dx, dy), k = d > 5 ? 1 : Math.min(1, dt * 14), walks = d > 0.02; c.at.x += dx * k; c.at.y += dy * k; if (Math.abs(dx - dy) > 0.02) c.body.scale.x = Math.abs(c.body.scale.x) * (dx - dy > 0 ? 1 : -1);
+    c.body.y = walks ? -Math.abs(Math.sin(this.time * 11)) * 9 : 0; c.body.rotation = walks ? Math.sin(this.time * 11) * 0.05 : 0; c.box.position.set(sx(c.at.x, c.at.y), sy(c.at.x, c.at.y)); c.box.zIndex = c.box.y;
+    const boss = this.game.foes.find(f => f.boss && !f.gone), wet = l.phase === "stuck" && !!boss; c.pour.clear(); if (wet && this.poured < 1.2) {
+      this.poured += dt; const x = c.box.x, y = c.box.y - 0.95 * TALL, bx = sx(boss.x, boss.y), by = sy(boss.x, boss.y) - boss.size * TALL * 0.8, top = Math.min(y, by) - 60;
+      for (const [w, color] of [[22, "#1f86ad"], [14, "#46b8d6"], [5, "#d6f6ff"]] as const) c.pour.moveTo(x, y).quadraticCurveTo((x + bx) / 2, top, bx, by).stroke({ width: w, color, cap: "round" }); c.pour.zIndex = Math.max(c.box.y, sy(boss.x, boss.y)) + 1; if (Math.random() < dt * 30) this.fx.dust(boss.x, boss.y, 1, "#ffffff", 1.6);
+    } else if (!wet) this.poured = 0;
+  }
+  private poured = 0;
   /** What shows the trick of a raider: a rolling body, skins that fall off, a sack of stolen gold, a shining skin. */
   private trick(v: Figure, f: FoeState, dt: number) {
     const all = [v.body, v.flash];
     // in the pit only the upper half looks out
-    const stuck = !!this.game.lure && f.boss?.id === LURED && f.bare; if (stuck) { if (!v.mask) { v.mask = new Graphics().rect(-260, -600, 520, 606).ellipse(0, 4, 58, 26).fill("#fff"); v.box.addChild(v.mask); for (const s of all) s.mask = v.mask; } for (const s of all) s.position.y += f.size * TALL * 0.42; if (Math.random() < dt * 5) this.fx.dust(f.x, f.y, 1, "#f3e2bd", 1); }
+    const stuck = this.game.lure?.kind === "pit" && isSoft(this.game, f); if (stuck) { if (!v.mask) { v.mask = new Graphics().rect(-260, -600, 520, 606).ellipse(0, 4, 58, 26).fill("#fff"); v.box.addChild(v.mask); for (const s of all) s.mask = v.mask; } for (const s of all) s.position.y += f.size * TALL * 0.42; if (Math.random() < dt * 5) this.fx.dust(f.x, f.y, 1, "#f3e2bd", 1); }
     else if (v.mask) { for (const s of all) s.mask = null; v.mask.destroy(); v.mask = undefined; }
     if (f.state === "dash" && f.act === "roll") { v.spin = (v.spin ?? 0) + dt * 15; const up = f.size * TALL * 0.46; for (const s of all) { s.anchor.set(v.art.ax, v.art.ay - 0.46); s.rotation = v.spin * f.face; s.position.set(0, -up); } if (Math.random() < 0.4) this.fx.dust(f.x, f.y, 1, "#f3e2bd", f.size); }
     else if (v.spin) { v.spin = 0; for (const s of all) s.anchor.set(v.art.ax, v.art.ay); }

@@ -49,11 +49,10 @@ export function takeCover(g: Game, f: FoeState, dt: number, h: Spot, pace: numbe
 }
 /** Every step of an awake raider. True: it is busy with its trick. */
 export function stepTrick(g: Game, f: FoeState, dt: number, h: Spot, far: number, pace: number): boolean {
-  const trick = f.def.trick; if (f.cool > 0) f.cool -= dt;
+  const trick = f.def.trick; if (f.cool > 0 && !f.boss) f.cool -= dt;
   if (trick === "shield" && f.state !== "wind") { const to = toward(f, h), gap = ((to - f.look + Math.PI) % TAU + TAU) % TAU - Math.PI, most = 2.1 * dt * pace; f.look += Math.max(-most, Math.min(most, gap)); }
   if (trick === "pop" && !f.bare && f.health < f.max / 2) { f.bare = true; text(g, f, "Pop!"); for (let i = 0; i < 10; i++) g.shoot(f.x, f.y, (i / 10) * TAU + f.id, 4.4, 5, 0.2, f.damage * 0.45, "foe", "corn"); }
   if (trick === "wild" && !f.bare && f.health < f.max / 2) { f.bare = f.angry = true; f.stun = 0.7; g.emit({ k: "guard", x: f.x, y: f.y, text: "Armor off!" }); return true; }
-  if (f.boss?.id === "boss4" && f.bare && f.cool <= 0) f.bare = false;
   // under the ground: follows, then shows where it comes up
   if (f.hidden && f.state === "walk") {
     if ((f.n -= dt) > 0 && far > 0.5) { g.chase(f, dt, f.boss ? 2.6 : 2.9, far, h); return true; }
