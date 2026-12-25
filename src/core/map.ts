@@ -27,7 +27,7 @@ export interface GameMap { width: number; height: number; tiles: Uint8Array; sta
 /** Road signs on a map: one for every word of a lesson. */
 export const SIGNS = 8;
 /** Rooms lie on a coarse grid. No room reaches into the next cell, so there is always a wall, a drop or a corridor between two rooms. */
-const CELL = 18, EDGE = 5;
+const CELL = 20, EDGE = 5;
 export const tileAt = (m: Pick<GameMap, "width" | "height" | "tiles">, x: number, y: number): Tile => (x < 0 || y < 0 || x >= m.width || y >= m.height ? 0 : (m.tiles[Math.floor(y) * m.width + Math.floor(x)] as Tile));
 export const walkable = (t: Tile) => t !== 0 && t !== 3 && t !== 4;
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -92,8 +92,8 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   const minC = Math.min(...all.map(c => c[0])), minR = Math.min(...all.map(c => c[1]));
   const width = (Math.max(...all.map(c => c[0])) - minC + 1) * CELL + EDGE * 2, height = (Math.max(...all.map(c => c[1])) - minR + 1) * CELL + EDGE * 2;
   const tiles = new Uint8Array(width * height), last = main.length - 1;
-  /** Small places at the ends, larger ones on the way. */
-  const wide = (i: number) => { const k = role[i]!; return k === "goal" && (stage.goal === "boss" || stage.goal === "waves") ? 7.6 : k === "start" ? 5 : k === "way" ? (rng() < 0.35 ? between(6.2, 7.1, rng) : between(4.6, 6, rng)) : k === "store" || k === "trap" ? between(3.9, 4.7, rng) : k === "vault" ? 5.2 : between(4.6, 5.7, rng); };
+  /** Small places at the ends, and every now and then a hall that is much larger than the rest. */
+  const wide = (i: number) => { const k = role[i]!; return k === "goal" && (stage.goal === "boss" || stage.goal === "waves") ? 7.6 : k === "start" ? 5 : k === "store" || k === "trap" ? between(3.9, 4.7, rng) : k === "vault" ? 5.2 : rng() < (k === "way" ? 0.35 : 0.25) ? between(7.4, 8.4, rng) : between(4.6, 6, rng); };
   const rooms = all.map(([c, r], i): Room => { const big = wide(i), off = big > 7 ? 0.5 : 1, s = side[i - main.length]; return { x: EDGE + (c - minC + 0.5) * CELL + between(-off, off, rng), y: EDGE + (r - minR + 0.5) * CELL + between(-off, off, rng), r: big, role: role[i]!, from: s ? s.from : i - 1, root: s ? s.root : i }; });
   const set = (x: number, y: number, t: Tile) => { if (x >= 1 && y >= 1 && x < width - 1 && y < height - 1) tiles[y * width + x] = t; };
   const { mood } = stage, straight = mood.around === "walls", kinds = rooms.map((_, i): RoomKind => (i === 0 ? "blob" : i === last && stage.goal === "boss" ? "octagon" : i === last && stage.goal === "waves" ? mood.rooms[0]! : role[i] === "vault" ? "court" : pick(mood.rooms, rng)));
@@ -102,13 +102,13 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     const inside = (dx: number, dy: number): boolean => {
       const ax = Math.abs(dx), ay = Math.abs(dy), r = q.r;
       if (kind === "court") return Math.max(ax, ay) < r * 0.88;
-      if (kind === "hall") return wide ? ax < Math.min(7.3, r * 1.25) && ay < r * 0.66 : ay < Math.min(7.3, r * 1.25) && ax < r * 0.66;
+      if (kind === "hall") return wide ? ax < Math.min(8.9, r * 1.25) && ay < r * 0.66 : ay < Math.min(8.9, r * 1.25) && ax < r * 0.66;
       if (kind === "octagon") return Math.max(ax, ay) < r * 0.95 && ax + ay < r * 1.32;
       if (kind === "cross") return Math.max(ax, ay) < r * 1.08 && Math.min(ax, ay) < r * 0.5;
       if (kind === "quad") return Math.max(ax, ay) < r * 0.98;
       const a = ((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * 8, i = Math.min(7, Math.floor(a)), f = a - i; return Math.hypot(dx, dy) < r * (wobble[i]! * (1 - f) + wobble[i + 1]! * f);
     };
-    for (let y = Math.floor(q.y - 9); y <= q.y + 9; y++) for (let x = Math.floor(q.x - 9); x <= q.x + 9; x++) if (inside(x + 0.5 - q.x, y + 0.5 - q.y)) set(x, y, kind === "court" && n !== last && Math.max(Math.abs(x + 0.5 - q.x), Math.abs(y + 0.5 - q.y)) < q.r * 0.88 - 1 ? 6 : 1);
+    for (let y = Math.floor(q.y - 10); y <= q.y + 10; y++) for (let x = Math.floor(q.x - 10); x <= q.x + 10; x++) if (inside(x + 0.5 - q.x, y + 0.5 - q.y)) set(x, y, kind === "court" && n !== last && Math.max(Math.abs(x + 0.5 - q.x), Math.abs(y + 0.5 - q.y)) < q.r * 0.88 - 1 ? 6 : 1);
   });
   /** Tiles that belong to a way and not to a room, for each way: they can become a bridge. */
   const way = (a: Spot, b: Spot, half: number, isRoad: boolean, door = false) => {
@@ -151,15 +151,21 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
     const s = { x: x + 0.5, y: y + 0.5 }, edge = NEXT.some(([dx, dy]) => tiles[(y + dy) * width + x + dx] === 0);
     // tall things stand at the back, where they hide nobody
     const front = tiles[(y + 1) * width + x] === 0 || tiles[i + 1] === 0;
-    const chance = edge ? 0.3 : 0.022;
+    const chance = edge ? 0.24 : 0.022, inRoom = rooms.some(q => Math.hypot(s.x - q.x, s.y - q.y) < q.r * 1.1);
     if (rng() > chance || near(s, 3)) { if (rng() < 0.035) map.props.push({ ...s, type: "bush", size: between(0.7, 1.05, rng), look: 0, solid: false }); continue; }
     const type = weighted(["tree", "rock", "bush", "stump", "flowers"] as const, t => ({ tree: front ? 0.4 : straight ? 1 : 6, rock: 4, bush: 3, stump: 1.2, flowers: 2 })[t], rng), solid = type !== "bush" && type !== "flowers";
+    // solid things only stand along the edge of a room: the ways and the middle stay free to walk
+    if (solid && (!edge || !inRoom || squeezes(map, x, y))) { if (rng() < 0.4) map.props.push({ ...s, type: rng() < 0.6 ? "bush" : "flowers", size: between(0.75, 1.05, rng), look: Math.floor(rng() * 3), solid: false }); continue; }
     if (solid) { tiles[i] = 4; if (!everything(x, y)) { tiles[i] = 1; continue; } }
     map.props.push({ ...s, type, size: between(0.85, 1.2, rng), look: Math.floor(rng() * 3), solid });
   }
   fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
   for (const d of doors) lockUp(map, rooms[rooms[d.behind]!.from]!, rooms[d.behind]!, rooms[d.key]!, d.lock);
   placeKeepers(map, stage, seed); if (!stage.floor) placeWood(map, seed); return map;
+}
+/** True when something solid here would leave a gap of only one tile to the next solid thing or to the edge: too narrow to walk through in a hurry. */
+function squeezes(m: GameMap, x: number, y: number): boolean {
+  const open = (i: number, j: number) => walkable(tileAt(m, x + i, y + j)); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && open(i, j) && !open(i * 2, j * 2)) return true; return false;
 }
 /** True when the walkable tiles around a small box are joined to each other close by. */
 function ringed(m: GameMap, x1: number, y1: number, x2: number, y2: number): boolean {
@@ -195,6 +201,8 @@ function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng
   /** r: how far around the middle it is solid; 0 for things one can walk through. */
   const put = (type: Prop["type"], x: number, y: number, r = 0.45, size = 1, look = Math.floor(rng() * 3)): boolean => {
     if (!ground(at(x, y))) return false;
+    // one thing alone never makes a narrow gap; what is larger brings its own room
+    if (r && r < 0.5 && squeezes(map, Math.floor(x), Math.floor(y))) return false;
     if (r) {
       const was: [number, number][] = [];
       for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) <= Math.max(r, 0.71)) { const i = ty * width + tx; if (!ground(i)) { for (const [j, t] of was) tiles[j] = t; return false; } was.push([i, tiles[i]!]); tiles[i] = 4; }
@@ -208,18 +216,18 @@ function setPiece(map: GameMap, q: Room, kind: RoomKind, set: SetPiece, rng: Rng
   const r = q.r * (kind === "hall" ? 0.6 : 0.78), back = [tile(q.x - r * 0.62), tile(q.y - r * 0.62)] as const;
   if (kind === "quad") for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) put(rng() < 0.5 ? "pillar" : "wall", tile(q.x + i * r * 0.55), tile(q.y + j * r * 0.55), 0.45, 1);
   switch (set) {
-    case "ruin": pave(r * 0.72, 6); line("wall", q.x - r * 0.8, q.y - r * 0.8, q.x + r * 0.7, q.y - r * 0.8, 1, 0.35, 0); line("wall", q.x - r * 0.8, q.y, q.x - r * 0.8, q.y + r * 0.7, 1, 0.45, 1); some(4, r * 0.55, r * 0.75, (x, y) => put("pillar", x, y)); break;
-    case "grove": some(7, r * 0.5, r * 0.98, (x, y) => put("tree", x, y, 0.45, between(0.9, 1.25, rng))); some(5, 1, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "ruin": pave(r * 0.72, 6); line("wall", q.x - r * 0.8, q.y - r * 0.8, q.x + r * 0.7, q.y - r * 0.8, 1, 0.35, 0); line("wall", q.x - r * 0.8, q.y, q.x - r * 0.8, q.y + r * 0.7, 1, 0.45, 1); some(3, r * 0.65, r * 0.85, (x, y) => put("pillar", x, y)); break;
+    case "grove": some(6, r * 0.75, r * 0.98, (x, y) => put("tree", x, y, 0.45, between(0.9, 1.25, rng))); some(5, 1, r, (x, y) => put("flowers", x, y, 0)); break;
     case "garden": for (const s of [-1, 1]) { line("hedge", q.x - r * 0.8, q.y + s * r * 0.5, q.x + r * 0.8, q.y + s * r * 0.5, 1, 0.3); } some(9, 1.2, r, (x, y) => put("flowers", x, y, 0)); break;
-    case "camp": put("tent", ...back, 1.45, 0.62); put("fire", tile(q.x + 1.6), tile(q.y - 1.6), 0.45); some(4, r * 0.6, r, (x, y) => put(pick(["crate", "barrel", "banner", "log"] as const, rng), x, y)); line("fence", q.x + r * 0.9, q.y - r * 0.8, q.x + r * 0.9, q.y + r * 0.4, 1, 0.35, 1); break;
-    case "village": put("hut", ...back, 1.2, between(0.9, 1.1, rng)); put("hut", tile(q.x + r * 0.65), tile(q.y - r * 0.5), 1.2, 0.9); some(3, r * 0.6, r, (x, y) => put(pick(["barrel", "hay", "cart"] as const, rng), x, y)); line("fence", q.x - r * 0.8, q.y + r * 0.85, q.x + r * 0.2, q.y + r * 0.85, 1, 0.3, 0); break;
+    case "camp": put("tent", ...back, 1.45, 0.62); put("fire", tile(q.x + 1.6), tile(q.y - 1.6), 0.45); some(3, r * 0.75, r, (x, y) => put(pick(["crate", "barrel", "banner", "log"] as const, rng), x, y)); line("fence", q.x + r * 0.9, q.y - r * 0.8, q.x + r * 0.9, q.y + r * 0.4, 1, 0.35, 1); break;
+    case "village": put("hut", ...back, 1.2, between(0.9, 1.1, rng)); put("hut", tile(q.x + r * 0.65), tile(q.y - r * 0.5), 1.2, 0.9); some(2, r * 0.75, r, (x, y) => put(pick(["barrel", "hay", "cart"] as const, rng), x, y)); line("fence", q.x - r * 0.8, q.y + r * 0.85, q.x + r * 0.2, q.y + r * 0.85, 1, 0.3, 0); break;
     case "fields": for (let y = Math.floor(q.y - r); y <= q.y + r; y++) for (let x = Math.floor(q.x - r); x <= q.x + r; x++) if (tiles[y * width + x] === 1 && Math.abs(y + 0.5 - q.y) > 1.1 && Math.abs(x + 0.5 - q.x) < r * 0.85) { tiles[y * width + x] = 7; if ((y & 1) === 0 && rng() < 0.7) props.push({ x: x + 0.5, y: y + 0.5, type: "crop", size: between(0.85, 1.1, rng), look: q.r > 5.9 ? 1 : 0, solid: false }); } some(3, r * 0.7, r, (x, y) => put("hay", x, y)); put("cart", tile(q.x + r * 0.7), tile(q.y - r * 0.6), 0.45); break;
-    case "market": pave(r * 0.8, 6); put("stall", ...back, 0.95); put("stall", tile(q.x + r * 0.62), tile(q.y - r * 0.55), 0.95); some(5, r * 0.5, r * 0.95, (x, y) => put(pick(["crate", "barrel", "cart", "crate"] as const, rng), x, y)); break;
-    case "quarry": some(7, r * 0.45, r, (x, y) => put(rng() < 0.75 ? "rock" : "crate", x, y, 0.45, between(0.9, 1.4, rng))); put("cart", tile(q.x + r * 0.5), tile(q.y - r * 0.4), 0.45); break;
-    case "towers": pave(r * 0.55, 6); put("tower", ...back, 1.1); line("wall", q.x - r * 0.1, q.y - r * 0.85, q.x + r * 0.8, q.y - r * 0.85, 1, 0.25, 0); some(3, r * 0.6, r, (x, y) => put(pick(["banner", "crate", "wall"] as const, rng), x, y)); break;
-    case "fountain": pave(r * 0.85, 6); put("fountain", tile(q.x - r * 0.45), tile(q.y - r * 0.45), 1.1); some(4, r * 0.6, r * 0.9, (x, y) => put("lamp", x, y)); some(6, r * 0.6, r, (x, y) => put("flowers", x, y, 0)); break;
+    case "market": pave(r * 0.8, 6); put("stall", ...back, 0.95); put("stall", tile(q.x + r * 0.62), tile(q.y - r * 0.55), 0.95); some(3, r * 0.75, r, (x, y) => put(pick(["crate", "barrel", "cart", "crate"] as const, rng), x, y)); break;
+    case "quarry": some(5, r * 0.72, r, (x, y) => put(rng() < 0.75 ? "rock" : "crate", x, y, 0.45, between(0.9, 1.4, rng))); put("cart", tile(q.x + r * 0.5), tile(q.y - r * 0.4), 0.45); break;
+    case "towers": pave(r * 0.55, 6); put("tower", ...back, 1.1); line("wall", q.x - r * 0.1, q.y - r * 0.85, q.x + r * 0.8, q.y - r * 0.85, 1, 0.25, 0); some(2, r * 0.75, r, (x, y) => put(pick(["banner", "crate", "wall"] as const, rng), x, y)); break;
+    case "fountain": pave(r * 0.85, 6); put("fountain", tile(q.x - r * 0.45), tile(q.y - r * 0.45), 1.1); some(4, r * 0.75, r * 0.95, (x, y) => put("lamp", x, y)); some(6, r * 0.6, r, (x, y) => put("flowers", x, y, 0)); break;
     case "vault": pave(r * 1.2, 6); for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) put("lamp", tile(q.x + i * r * 0.8), tile(q.y + j * r * 0.8)); some(4, r * 0.75, r * 0.9, (x, y) => put(rng() < 0.6 ? "banner" : "crate", x, y)); break;
-    case "store": pave(r * 0.8, 6); some(9, r * 0.6, r, (x, y) => put(pick(["crate", "barrel", "crate", "barrel", "hay"] as const, rng), x, y)); break;
+    case "store": pave(r * 0.8, 6); some(6, r * 0.8, r, (x, y) => put(pick(["crate", "barrel", "crate", "barrel", "hay"] as const, rng), x, y)); break;
     case "reeds": some(16, r * 0.4, r * 1.05, (x, y) => put("reeds", x + between(-0.3, 0.3, rng), y + between(-0.3, 0.3, rng), 0, between(0.8, 1.2, rng))); some(2, r * 0.6, r, (x, y) => put("log", x, y)); break;
   }
 }
