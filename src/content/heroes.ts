@@ -28,7 +28,7 @@ export const HEROES: HeroClass[] = [
       S({ id: "pierce", name: "Piercing Shot", ar: "سَهْم ثَاقِب", info: "One heavy arrow through everything; pushes back", shape: "shots", mult: 3.4, cost: 26, cooldown: 4, unlock: 3, count: 1, pierce: true, range: 11, width: 0.65, push: 1.4, wind: 0.32, color: "#fff6b0" }),
       S({ id: "rain", name: "Arrow Rain", ar: "مَطَر السِّهَام", info: "Arrows fall on one place for 3 seconds and slow raiders", shape: "rain", mult: 0.75, cost: 38, cooldown: 8, unlock: 6, range: 2.5, time: 3, slow: 0.5, color: "#ffe14a" }),
       S({ id: "bolt", name: "Storm Arrow", ar: "سَهْم الْعَاصِفَة", info: "Lightning jumps between up to 8 raiders and stuns them", shape: "flurry", mult: 2.9, cost: 50, cooldown: 15, unlock: 10, range: 8, count: 8, stun: 1.2, color: "#9fe7ff" })] },
-  { id: "breaker", name: "Heavy Swordsman", about: "Slow and tough. Every blow with his huge sword stuns.", passive: "Sturdy: takes 12% less damage and breaks guards twice as fast", weapon: "greatsword", health: 148, damage: 1.04, speed: 4.1, size: 1.2,
+  { id: "breaker", name: "Heavy Swordsman", about: "Slow and tough. Every blow with his huge sword stuns.", passive: "Sturdy: takes 12% less damage and breaks guards twice as fast. With friends, raiders he hits go for him", weapon: "greatsword", health: 148, damage: 1.04, speed: 4.1, size: 1.2,
     basic: S({ id: "smash", name: "Greatsword", info: "A wide, heavy swing", shape: "arc", mult: 1.5, range: 1.85, angle: 1.3, wind: 0.38, rest: 0.42, push: 0.35, stun: 0.35 }),
     skills: [
       S({ id: "slam", name: "Ground Slam", ar: "رَجَّة الْأَرْض", info: "Shakes the ground around you and stuns", shape: "ring", mult: 1.5, cost: 25, cooldown: 4, range: 2.8, stun: 1.6, wind: 0.32, color: "#ff9d3c" }),
@@ -38,7 +38,7 @@ export const HEROES: HeroClass[] = [
   { id: "guide", name: "Support", about: "Keeps the caravan alive and makes companions fierce.", passive: "Leader of the caravan: companions hit 45% harder and have 45% more health", weapon: "spear", health: 135, damage: 0.95, speed: 4.5, size: 1.1,
     basic: S({ id: "thrust", name: "Spear", info: "A long thrust through everything in front of you", shape: "arc", mult: 0.95, range: 2.5, angle: 0.5, wind: 0.15, rest: 0.22 }),
     skills: [
-      S({ id: "aid", name: "Bandages", ar: "ضِمَادَات", info: "Heals you and all companions, and drives raiders back", shape: "aid", mult: 1.2, cost: 28, cooldown: 7, range: 2.8, heal: 0.16, push: 0.6, color: "#8fd66f" }),
+      S({ id: "aid", name: "Bandages", ar: "ضِمَادَات", info: "Heals you and all companions, cures you and friends close by, and drives raiders back", shape: "aid", mult: 1.2, cost: 28, cooldown: 7, range: 2.8, heal: 0.16, push: 0.6, color: "#8fd66f" }),
       S({ id: "charge", name: "Pushing Charge", ar: "هُجُوم", info: "Runs forward with the spear and stuns everyone in the way", shape: "dash", mult: 2, cost: 22, cooldown: 5, unlock: 3, range: 4, width: 1, stun: 0.8, wind: 0.06, rest: 0.12, color: "#d9f0b0" }),
       S({ id: "banner", name: "Rally Banner", ar: "رَايَة", info: "For 8 seconds everyone near the banner hits 35% harder and heals", shape: "banner", mult: 0, cost: 36, cooldown: 14, unlock: 6, range: 3.6, time: 8, heal: 0.02, color: "#8fd66f" }),
       S({ id: "herd", name: "Caravan Charge", ar: "قَافِلَة", info: "Five camels run through the raiders", shape: "shots", mult: 2.6, cost: 50, cooldown: 16, unlock: 10, count: 5, spread: 0.5, pierce: true, range: 11, width: 1.2, push: 1.2, shot: "camel", flight: 9, wind: 0.3, color: "#f2c777" })] },

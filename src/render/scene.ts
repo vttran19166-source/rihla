@@ -12,6 +12,8 @@ import type { AllyState } from "../core/allies";
 import { ACTS, themeOf, type Theme } from "../content/acts";
 import { EDGES } from "../content/weapons";
 import { FOES } from "../content/foes";
+import { AILS, ailsOf } from "../content/ails";
+import { TEAM } from "../content/balance";
 import { RARITIES } from "../content/items";
 import type { Area, Drop, FoeState, Game, GameEvent, Shot } from "../core/game";
 import { layersOf, swarm } from "../core/game";
@@ -70,8 +72,8 @@ const signOf = (text: string, ar: string, color: string, size: number, y: number
   t.scale.set(0.5); t.anchor.set(0.5, 1); t.y = size * 0.34 * letters; name.y = -lift(size); both.position.set(x, y); both.addChild(t, name); return both;
 };
 /** Colours of the bits that fly off when something breaks. */
-export const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_3b: "#e8433f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
-const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"], juice: ["#f08a2e", "#ffd98a"], fruit: ["#e8412e", "#ffd0a8"], sprout: ["#e8412e", "#ffd0a8"], kettle: ["#7fbf5a", "#e2f5c0"], flag: ["#c8372f", "#ffb0a0"], catapult: ["#3f7f86", "#c4e6e6"], bees: ["#e0a21e", "#fff0b0"], light: ["#ffc83f", "#fff6cf"] };
+export const JUICE: Record<string, string> = { foe_t0_0a: "#e8332e", foe_t0_0b: "#4a54b8", foe_t0_1a: "#ff8a2b", foe_t0_1b: "#7a3a9a", foe_t0_2a: "#ff8a2b", foe_t0_2b: "#d8b05c", foe_t0_3a: "#ffcf3f", foe_t0_3b: "#e8433f", foe_t0_stone: "#dcc08a", foe_t1_0a: "#ffe24a", foe_t1_1a: "#ff9a2b", foe_t2_0a: "#ff5fa8", foe_t2_1a: "#e3b45a", foe_t2_2a: "#9a2756", foe_t2_3a: "#b85a48", foe_t2_stone: "#c99a6a", foe_t3_0a: "#ea2f3c", foe_t3_1a: "#35a845", foe_t3_2a: "#ffcf3f", foe_t3_3a: "#3f9a4a", foe_t3_stone: "#8f9db0", foe_t4_0a: "#8a5a3c", foe_t4_1a: "#5f7f4a", foe_t4_2a: "#b0b45a", foe_t4_3a: "#ff8a2b", foe_t4_stone: "#77737f", foe_x_lime: "#a6e05a", foe_x_cherry: "#c8234a", foe_x_greentomato: "#a5cf4a", foe_x_garlic: "#efe9da", foe_x_zucchini: "#3f8f45", foe_x_turnip: "#d9a3d6", foe_x_redonion: "#9a2f7a", foe_x_date: "#6b3214", boss0: "#3fae4a", boss1: "#ff9a2b", boss2: "#ff8a2b", boss3: "#ea2f3c", boss4: "#7a3a9a" };
+const LOOK: Record<Area["look"], [string, string]> = { warn: ["#e8412e", "#ffd0a8"], sand: ["#e9b95a", "#fff0c4"], oil: ["#ff7a2c", "#ffd35c"], rain: ["#ffe14a", "#ffffff"], fire: ["#ff7a2c", "#ffd35c"], stones: ["#a08a70", "#e6d8bd"], smoke: ["#8b8494", "#d8d2de"], banner: ["#5c9e42", "#d9f0b0"], rock: ["#e8412e", "#ffd0a8"], bolt: ["#e8412e", "#ffe14a"], keg: ["#e8412e", "#ffe14a"], net: ["#4d9bb8", "#dff4ff"], juice: ["#f08a2e", "#ffd98a"], fruit: ["#e8412e", "#ffd0a8"], sprout: ["#e8412e", "#ffd0a8"], kettle: ["#7fbf5a", "#e2f5c0"], flag: ["#c8372f", "#ffb0a0"], catapult: ["#3f7f86", "#c4e6e6"], bees: ["#e0a21e", "#fff0b0"], light: ["#ffc83f", "#fff6cf"], tears: ["#b04a9a", "#ffd0f0"], venom: ["#5f9e2a", "#c9f27a"], syrup: ["#8a5426", "#e0a765"] };
 /** Juice of the leaders and of the beet, by region: melon, orange, beet. */
 const PUDDLE: [string, string][] = [["#e2404a", "#ffb0a8"], ["#e0651a", "#ffb03a"], ["#9a2756", "#e58ab0"]];
 
@@ -81,7 +83,7 @@ const lamp = () => { const g = new Graphics(); g.moveTo(0, 0).lineTo(0, -34).str
 const over = (part: number, high: number) => 4 * part * (1 - part) * high;
 export class Scene {
   readonly app = new Application(); private world = new Container(); private floor = new Container(); private marks = new Graphics(); private air = new Graphics(); /** Your own health at your feet, above everybody who stands in front. */ private own = new Graphics(); private friends = new Map<string, Figure & { stars: number; tag: Graphics }>(); private banners = new Map<Area, Container>(); /** Where the mouse is, in the window. */ mouse: { x: number; y: number } | null = null; /** The mouse is over a raider. */ overFoe = false; private things = new Container(); private lights = new Container(); private shade = new Sprite(Texture.WHITE); private lamp!: Texture;
-  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null; /** Its rind, in plates behind and in front of it. */ rind?: [Pile, Pile] }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
+  fx!: Effects; private game!: Game; private ground!: Land; private chunks = new Map<string, Sprite>(); private figures = new Map<number, Figure>(); private heroes = new Map<number, { figure: HeroFigure; tag: Graphics; /** How full the big moment is. */ load?: Graphics; full?: number; name: BitmapText | Text | null; shown: string; look: unknown; bush?: Sprite | null; /** Signs of what raiders did to it. */ ails?: Pile; /** Its rind, in plates behind and in front of it. */ rind?: [Pile, Pile] }>(); private hoops = new Container(); private hoopsUsed = 0; private inked = false; private ahead = 0; private drops = new Map<Drop, { box: Container; beam: Sprite | null }>(); private shots = new Map<Shot, Container>(); private objects = new Map<Thing, { box: Container; paint: () => void }>();
   private shake = 0; private camX = 0; private camY = 0; private time = 0; private swing = 1; private act = 0; private textures = new Map<string, { t: Texture; d: S.Drawing }>(); private propViews: { s: Sprite; x: number; y: number; dark: Sprite[]; sway: number; tall: boolean }[] = [];
   readonly mood = new Mood(); private theme!: Theme; private shadows = new Container(); private shadowTex!: Texture; private sunk = 0.2; private fires: Prop[] = []; private streak = 0; private streakEnd = 0;
   zoom = 1; shaking = true; private icons = new Map<string, Texture>();
@@ -141,6 +143,7 @@ export class Scene {
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
     // below the ring of the big moment, when the weapon has one
     if (mine) { this.paintLoad(v, p); this.own.position.set(box.x, box.y + (p.arm.big ? 32 : 12)); }
+    this.paintAils(v, p, dt);
     // friends have a name and a bar; whoever is down shows how far the help is
     const part = h.health / p.sheet.health, key = `${mine ? "" : p.name}|${Math.round(part * 40)}|${h.dead ? Math.ceil(h.down) : ""}|${Math.round(h.help * 20)}`; if (v.shown === key) return; v.shown = key; const t = v.tag; t.clear();
     // once health matters it is shown where you look in a fight
@@ -149,6 +152,21 @@ export class Scene {
     if (text) { v.name = nameLabel(text, h.dead ? "#ff8a70" : Scene.colorOf(p.id), 17); v.name.y = v.tag.y - 8; box.addChild(v.name); }
     if (h.dead && h.down > 0) { t.roundRect(-33, -2, 66, 13, 6).fill("#2a1a12"); t.roundRect(-30, 1, 60, 7, 3).fill("#6b4a38"); if (h.help > 0) t.roundRect(-30, 1, Math.max(5, 60 * Math.min(1, h.help)), 7, 3).fill("#ffd35c"); }
     else if (!mine) { t.roundRect(-30, -2, 60, 12, 5).fill("#2a1a12"); t.roundRect(-27, 1, 54, 6, 3).fill("#6b4a38"); if (part > 0) t.roundRect(-27, 1, Math.max(4, 54 * Math.min(1, part)), 6, 3).fill("#7fd257"); }
+  }
+  /** What raiders did to a hero stands above the head, large enough to see it in a crowd: friends should notice it at once. */
+  private paintAils(v: { figure: HeroFigure; tag: Graphics; ails?: Pile }, p: Player, dt: number) {
+    const h = p.hero, list = h.dead ? [] : ailsOf(h); if (!list.length) { if (v.ails?.visible) v.ails.done(); return; }
+    const mine = p === this.game.me, size = (mine ? 0.8 : 1.15) * letters; if (!v.ails) { v.ails = new Pile(this.fx.marks.all); v.figure.box.addChild(v.ails); }
+    list.forEach((a, i) => v.ails!.put(`ail${a.id}`, (i - (list.length - 1) / 2) * 42 * size, v.tag.y - (mine ? 14 : 30) - 24 * size + (this.calm ? 0 : Math.sin(this.time * 6 + i) * 4), size));
+    if (h.held > 0) for (const y of [-26, -46]) v.ails.put("rope", 0, y, 0.72);
+    v.ails.done(); if (h.poison > 0 && !this.calm && !this.bitsOff && Math.random() < dt * 5) this.fx.spray("drop", h.x, h.y, "#8fd23f", 1, 50);
+  }
+  /** While there are tears in the eyes only what is close can be seen well. */
+  private veil: Sprite | null = null;
+  private paintVeil(dt: number, z: number) {
+    const h = this.game.hero, to = h.dark > 0 && !h.dead ? 0.93 : 0; if (!to && !this.veil?.visible) return;
+    if (!this.veil) { const n = 400, c = document.createElement("canvas"); c.width = c.height = n * 2; const g = c.getContext("2d")!, r = g.createRadialGradient(n, n, 0, n, n, n); r.addColorStop(0.075, "#1a223800"); r.addColorStop(0.12, "#1a2238"); r.addColorStop(1, "#1a2238"); g.fillStyle = r; g.fillRect(0, 0, n * 2, n * 2); this.veil = new Sprite(Texture.from(c)); this.veil.anchor.set(0.5); this.veil.alpha = 0; this.app.stage.addChild(this.veil); }
+    const s = this.veil, wide = (TEAM.darkSee * TX * 1.414 * z) / 0.1; s.alpha += (to - s.alpha) * Math.min(1, dt * 6); s.visible = s.alpha > 0.02; s.width = wide * 2; s.height = wide * 1.35; s.position.set(this.world.x + sx(h.x, h.y) * z, this.world.y + (sy(h.x, h.y) - 30) * z);
   }
   private night() { return !!ACTS[this.act]!.theme.night && !!this.game.stage; }
   private clear() {
@@ -305,8 +323,8 @@ export class Scene {
         const key = pictureOfFoe(f), art = sheet(key); if (!art) { loadSheet(key).catch(() => {}); continue; }
         v = this.figure(art, f.size); this.figures.set(f.id, v);
       }
-      v.box.visible = seen(f.x, f.y) && !f.hidden; if (f.hidden && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
-      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: f.stun > 0 || isSoft(g, f), blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : isSoft(g, f) && g.lure!.kind === "camel" ? 0xb8dcff : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
+      const down = f.act === "down"; v.box.visible = seen(f.x, f.y) && (!f.hidden || down); if (f.hidden && !down && seen(f.x, f.y) && Math.random() < dt * 34) { this.fx.dust(f.x + (Math.random() - 0.5) * 0.5, f.y + (Math.random() - 0.5) * 0.5, 2, this.theme.floor2, f.size * 0.9); this.fx.chips(f.x, f.y, this.theme.cliff, 1, 0.8, 4); } if (!v.box.visible) continue;
+      this.pose(v, f.x, f.y, f.face, f.moving, f.state === "wind" ? 2 : f.state === "dash" || (f.state === "rest" && f.t > f.def.rest - 0.22 && f.def.ai !== "shoot") ? 3 : 0, dt, { speed: (f.speed / 2.8) * (1 - f.slow * 0.7), flash: f.flash > 0, dizzy: down || f.stun > 0 || isSoft(g, f), blue: f.slow > 0, tint: f.burnTime > 0 ? 0xffd8b0 : f.angry ? 0xffc8b4 : isSoft(g, f) && g.lure!.kind === "camel" ? 0xb8dcff : f.boss?.id === "boss4" && f.bare ? 0xe8d8ff : 0xffffff });
       this.trick(v, f, dt);
       if (f.sack && !v.sack) { v.sack = this.draw("sack", S.drawSack, 0.95); v.box.addChild(v.sack); }
       if (v.sack) { v.sack.position.set(-24 * f.face, -f.size * TALL * 0.28 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
@@ -328,6 +346,7 @@ export class Scene {
     for (const l of this.lights.children) { const [x, y] = (l as unknown as { at: [number, number] }).at; l.position.set(this.world.x + sx(x, y) * z, this.world.y + (sy(x, y) - 50) * z); }
     if (this.shade.visible && !this.lights.children.some(l => l.label === "hero")) this.light(h.x, h.y, 1.7).label = "hero";
     const mine = this.lights.children.find(l => l.label === "hero") as (Sprite & { at: [number, number] }) | undefined; if (mine) mine.at = [h.x, h.y];
+    this.paintVeil(dt, z);
     this.app.render();
   }
   /** What belongs to the trick of a leader: the pits with their boards, the things he runs into, the painted gates with their channels. */
@@ -394,7 +413,7 @@ export class Scene {
     if (f.state === "dash" && f.act === "roll") { v.spin = (v.spin ?? 0) + dt * 15; const up = f.size * TALL * 0.46; for (const s of all) { s.anchor.set(v.art.ax, v.art.ay - 0.46); s.rotation = v.spin * f.face; s.position.set(0, -up); } if (Math.random() < 0.4) this.fx.dust(f.x, f.y, 1, "#f3e2bd", f.size); }
     else if (v.spin) { v.spin = 0; for (const s of all) s.anchor.set(v.art.ax, v.art.ay); }
     // a hop: up and down again in the time it is in the air
-    if (f.def.trick === "hop" && f.state === "dash") { v.air = (v.air ?? 0) + dt; const up = Math.sin(Math.min(1, v.air / 0.32) * Math.PI) * 78; for (const s of all) s.position.y -= up; v.cast.position.x += up * SUN.x; v.cast.position.y -= up * SUN.y; } else if (v.air) { v.air = 0; this.fx.dust(f.x, f.y, 5, "#f3e2bd", f.size); }
+    if ((f.def.trick === "hop" || f.def.trick === "hunt") && f.state === "dash") { v.air = (v.air ?? 0) + dt; const up = Math.sin(Math.min(1, v.air / 0.32) * Math.PI) * 78; for (const s of all) s.position.y -= up; v.cast.position.x += up * SUN.x; v.cast.position.y -= up * SUN.y; } else if (v.air) { v.air = 0; this.fx.dust(f.x, f.y, 5, "#f3e2bd", f.size); }
     if (f.def.trick === "layers") { const n = layersOf(f); if (v.skins && n < v.skins) { this.fx.chips(f.x, f.y, "#e3b45a", 12, 1.2, 24); this.fx.number(f.x, f.y, "Lost a layer!", "#ffe0a0", 19); } v.skins = n; const k = 0.7 + n * 0.075; for (const s of all) { s.scale.x *= k; s.scale.y *= k; } }
     if (f.loot && !f.sack) { if (!v.sack) { v.sack = this.draw("sack", S.drawSack, 0.6); v.box.addChild(v.sack); } v.sack.position.set(-20 * f.face, -f.size * TALL * 0.3 - v.hop); if (f.moving && Math.random() < 0.12) this.fx.sparks(f.x, f.y, "#ffd35c", 1, 60); }
     if (f.boss?.id === "boss4" && f.bare && Math.random() < dt * 22) this.fx.sparks(f.x + (Math.random() - 0.5) * 1.2, f.y + (Math.random() - 0.5) * 1.2, "#f4eaff", 1, 90);
@@ -411,8 +430,14 @@ export class Scene {
   /** Ropes between raiders that are tied together, each to the next one. */
   private ropes: Pile | null = null;
   private paintRopes() {
-    const tied = this.game.foes.filter(f => f.tied > 0 && !f.gone && !f.hidden); if (tied.length < 2 && !this.ropes) return; this.ropes ??= new Pile(this.fx.marks.all); if (!this.ropes.parent) this.world.addChildAt(this.ropes, this.world.getChildIndex(this.things));
+    const g = this.game, tied = g.foes.filter(f => f.tied > 0 && !f.gone && !f.hidden), links = g.foes.filter(f => f.state !== "sleep" && (f.twin > f.id || f.act === "hold" || (f.def.trick === "hunt" && (!g.shared || f.mark)))); if (tied.length < 2 && !links.length && !this.ropes) return; this.ropes ??= new Pile(this.fx.marks.all); if (!this.ropes.parent) this.world.addChildAt(this.ropes, this.world.getChildIndex(this.things));
     for (let i = 0; i < Math.min(tied.length, 9) - 1; i++) { const a = tied[i]!, b = tied[i + 1]!, ax = sx(a.x, a.y), ay = sy(a.x, a.y) - a.size * TALL * 0.4, dx = sx(b.x, b.y) - ax, dy = sy(b.x, b.y) - b.size * TALL * 0.4 - ay; if (Math.hypot(a.x - b.x, a.y - b.y) < 7) this.ropes.put("cord", ax + dx / 2, ay + dy / 2, 0.9, Math.atan2(dy, dx), 1, Math.hypot(dx, dy) / 60); }
+    for (const f of links) {
+      // the rope of a pair and of a catcher, and a red line from a hunter to the one it is after
+      const o = f.twin ? g.foes.find(o => o.id === f.twin) : g.shared ? g.playerOf(f.mark)?.hero : f.act === "hold" ? g.hero : g.prey(f); if (!o) continue;
+      const hunts = f.def.trick === "hunt", ax = sx(f.x, f.y), ay = sy(f.x, f.y) - f.size * TALL * 0.4, dx = sx(o.x, o.y) - ax, dy = sy(o.x, o.y) - ("def" in o ? o.size * TALL * 0.4 : 34) - ay, long = Math.hypot(dx, dy); if (long > 1100) continue;
+      const s = this.ropes.put(hunts ? "streak" : "cord", ax + dx / 2, ay + dy / 2, hunts ? 0.75 : 1.15, Math.atan2(dy, dx), hunts ? 0.55 : 1, long / 60); if (hunts) s.tint = "#ff4a32";
+    }
     this.ropes.done();
   }
   /** What the weapon of a player can do: bits in its own shape and colour leave it in a fight, and it shines when the next attack is a special one. */
@@ -503,7 +528,9 @@ export class Scene {
     // the side a shield covers
     for (const f of this.game.foes) if (f.def.trick === "shield" && f.guard > 0 && f.state !== "sleep") { const p: number[] = [], r = f.r + 0.38; for (let i = 0; i <= 12; i++) { const a = f.look - 1.2 + (2.4 * i) / 12; p.push(sx(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r), sy(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r)); } m.poly(p, false).stroke({ color: "#2a1a12", width: 11, cap: "round", join: "round" }); m.poly(p, false).stroke({ color: "#cfdbe4", width: 6, cap: "round", join: "round" }); }
     const h = this.game.hero, told = this.game.order?.foe, aim = (told && this.game.foes.find(f => f.id === told)) || this.game.target(this.game.basic.range! + 1), at = this.mouse && this.pointAt(this.mouse.x, this.mouse.y), over = at && orderAt(this.game, at.x, at.y, true); this.overFoe = !!over;
-    if (over && over.foe !== told) this.hoop(over.x, over.y, 40, "#ff6a4a", 4, 0.9); for (const p of this.game.players) if (p !== this.game.me && !p.away) this.hoop(p.hero.x, p.hero.y, 28, Scene.colorOf(p.id), p.hero.ward > 0 ? 6 : 3, 0.7); this.hoop(h.x, h.y, 30, h.ward > 0 ? "#fff0c4" : "#ffffff", h.ward > 0 ? 6 : 2.5, 0.65);
+    if (over && over.foe !== told) this.hoop(over.x, over.y, 40, "#ff6a4a", 4, 0.9); for (const p of this.game.players) if (p !== this.game.me && !p.away) this.hoop(p.hero.x, p.hero.y, 28, Scene.colorOf(p.id), p.hero.ward > 0 ? 6 : 3, 0.7);
+    const beat = this.calm ? 0.9 : 0.7 + Math.sin(this.time * 9) * 0.3; for (const p of this.game.players) { const a = !p.away && !p.hero.dead && ailsOf(p.hero)[0]; if (a) this.hoop(p.hero.x, p.hero.y, 46, a.color, 6, beat); }
+    for (const f of this.game.foes) { if (f.state === "sleep" || f.hidden) continue; if (f.def.trick === "keep" && f.guard > 0) this.hoop(f.x, f.y, TEAM.keepFar * TX * 1.414, "#cfe3ef", 5, 0.55); else if (f.def.trick === "mend" && f.state === "wind") this.hoop(f.x, f.y, 50, "#8fe07a", 6, beat); } this.hoop(h.x, h.y, 30, h.ward > 0 ? "#fff0c4" : "#ffffff", h.ward > 0 ? 6 : 2.5, 0.65);
     if (h.safe > 0.5 && !h.dead) this.hoop(h.x, h.y, 42, "#dff4ff", 5, 0.6 + Math.sin(this.time * 10) * 0.25);
     if (h.plated > 0 && !h.dead) { this.hoop(h.x, h.y, 38, "#2a1a12", 11, 0.7); this.hoop(h.x, h.y, 38, "#b9c6cf", 6, 1); }
     if (aim) this.hoop(aim.x, aim.y, aim.r * 72, told === aim.id ? "#ff5a3c" : "#ffd35c", told === aim.id ? 5 : 3, 0.9);
@@ -636,6 +663,8 @@ export class Scene {
         if (e.text) this.fx.word(e.x, e.y, `${e.text}\u200f`, e.what === "wrong" || e.what === "not" ? "#ff9d86" : "#ffe08a", 34, 1.8 * TALL + 40);
         if (e.what === "wrong" || e.what === "not") { this.fx.pillar(e.x, e.y, "#ff5a3c"); this.fx.slam(e.x, e.y, 2.2, "#ff7a5a", "#8c2f1a"); this.jolt(12); } else if (e.what === "fall") { this.fx.dust(e.x, e.y, 22, "#f3e2bd", 2); this.fx.chips(e.x, e.y, "#c79a5f", 18, 1.4, 20); this.jolt(22); return 0.08; } else if (e.what === "out") { this.fx.dust(e.x, e.y, 14, "#f3e2bd", 1.6); this.jolt(14); } return 0;
       }
+      case "ail": { const a = AILS.find(a => a.id === e.what)!; this.fx.word(e.x, e.y, a.ar, a.color, 34, 150); this.fx.number(e.x, e.y, a.name, a.color, 24); this.fx.burst(e.x, e.y, a.color, 2); return 0; }
+      case "cured": this.fx.number(e.x, e.y, e.what === "held" ? "Free!" : "Better!", "#a8f08a", 26); for (let i = 0; i < 5; i++) this.fx.bit("plus", sx(e.x, e.y) + (Math.random() - 0.5) * 60, sy(e.x, e.y) - 30 - Math.random() * 40, "#8fe07a", 0, -60, 0, 0.7, 0.55); return 0;
       case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;
       case "up": this.fx.pillar(h.x, h.y, "#8fe07a"); return 0;
       case "down": this.fx.dust(h.x, h.y, 9, "#fff3da", 1.2); return 0;

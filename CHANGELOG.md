@@ -1,7 +1,15 @@
 # Changelog
 
-## 0.54.1
+## 0.55.1
 - **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
+## 0.55.0
+Raiders that you beat together.
+- **Eight new raiders** join the groups from map 4 on, a few when you play alone and more of them in a party. The **Lime Sneak** leaps over everyone to the Archer or the Support, and one hit from a friend stops it. The **Cherry Twins** hang on one rope and help each other up. The **Garlic Helper** bandages the others, and the **Turnip Bodyguard** takes the hits for them.
+- **Some make you sick or stop your moves.** The **Green Tomato** poisons you. The **Red Onion** brings tears to your eyes, so you see only what is close. The **Sticky Date** glues your skills and your gadget. The **Zucchini Catcher** throws a rope and holds you. All of it is shown on the ground first.
+- **Friends help.** Stand close to a sick friend and it passes three times faster. A hit on the catcher sets a friend free. Bandages, tea and the camel's water cure everyone close by, and a potion stops poison. With friends, raiders hit by the Heavy Swordsman go for him.
+- **You see and hear it.** A big sign stands over a sick hero, and the sign and its name beside the friend's name. A voice says it in Arabic: أَنَا مَرِيض when it is you, and صَدِيقُكَ مَرِيض! عَالِجْهُ! when a friend needs you. It also works on devices without an Arabic voice.
+- **Who is good against whom?** Tap a raider under "Who waits here" in the travel window to see the two classes that beat it most easily.
 
 ## 0.54.0
 Rihla explains itself in seven languages.

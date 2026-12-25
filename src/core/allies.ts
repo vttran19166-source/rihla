@@ -8,6 +8,7 @@ import type { Spot } from "./map";
 import { teamOf } from "./merge";
 import { clear, stepDown } from "./orders";
 import { pick } from "./rng";
+import { cure } from "./team";
 
 /** A companion on the map. It never dies: knocked out, it rests a while and comes back. */
 export interface AllyState { kind: UnitKind; star: number; x: number; y: number; face: 1 | -1; angle: number; health: number; max: number; down: number; state: "walk" | "wind" | "rest"; t: number; foe: number; wait: number; ready: number; flash: number; moving: boolean; rally: number; act: number; rush: { angle: number; t: number; hits: Set<number> } | null; /** Came for a whistle and leaves after so many seconds; the own team has none of this. */ guest?: number }
@@ -100,7 +101,7 @@ export function useAbility(g: Game, i: number): boolean {
   g.emit({ k: "ability", x: a.x, y: a.y, name: a.kind.abilityName });
   switch (a.kind.ability) {
     case "stones": g.field(f!.x, f!.y, 2.2, 3, power * 0.42, 0.4, "stones"); break;
-    case "water": { const part = 0.22 * abilityTimes(a.star); g.heal(g.sheet.health * part); for (const o of g.allies) if (o.down <= 0) o.health = Math.min(o.max, o.health + o.max * part); break; }
+    case "water": { const part = 0.22 * abilityTimes(a.star); cure(g); g.heal(g.sheet.health * part); for (const o of g.allies) if (o.down <= 0) o.health = Math.min(o.max, o.health + o.max * part); break; }
     case "whirl": ring(2.4, 1.5, { push: 0.3 }); break;
     case "cannon": g.addArea({ shape: "circle", x: f!.x, y: f!.y, angle: 0, r: 2.3, width: 0, t: 0, wait: 0.5, damage: power * 3, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0, stun: 1.1 }); break;
     case "swoop": { let last: Spot = a; for (const o of near.slice(0, 6)) { g.emit({ k: "chain", from: { x: last.x, y: last.y }, to: { x: o.x, y: o.y }, color: "#d9b06a" }); last = o; g.hitFoe(o, power * 1.35, null, true, false, true); } break; }
