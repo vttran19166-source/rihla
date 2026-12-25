@@ -15,7 +15,7 @@ const TAG = /<\/?[a-zA-Z][^<>]*>/g, SAID = /(?:aria-label|title|placeholder|alt|
 const LEAVE = [/^src\/lang\//, /^src\/content\/(words|phrases)\.json$/, /^src\/content\/(storywords|order)\.ts$/, /^src\/ui\/(test|icons)\.ts$/, /^src\/core\/testing\.ts$/];
 /** Drawings have no texts, apart from these. */
 const DRAWN = /^src\/render\/(?!atlas|scene)|^src\/platform\/(?!account|voice|device)/;
-export const LANGS = ["fr", "es", "nl", "zh"] as const;
+export const LANGS = ["fr", "es", "nl", "zh", "tr", "ur"] as const;
 /** What is never shown, by the name of its field. */
 const HIDDEN = new Set(["tr", "ar", "id", "art", "color", "cast", "props", "pic", "paint", "wood", "shade", "the", "heard", "type", "className", "font", "kind", "code", "href"]);
 /** A single small word is only a text in one of these fields: elsewhere it is most often an id. Otherwise write T("word"). */

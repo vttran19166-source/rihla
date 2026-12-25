@@ -1,10 +1,11 @@
 # Changelog
 
 ## 0.54.0
-Rihla explains itself in five languages.
-- **French, Spanish, Dutch and Chinese, next to English.** Everything that was English can now be read in these: windows, stories, conversations, rules, the meaning of every word, item names. The Arabic stays the same.
+Rihla explains itself in seven languages.
+- **French, Spanish, Dutch, Chinese, Turkish and Urdu, next to English.** Everything that was English can now be read in these: windows, stories, conversations, rules, the meaning of every word, item names. The Arabic stays the same.
 - **Choose it at the top of the sign-in screen, or in the menu under "Language".** The first time, the game takes the language of your browser.
 - Your journey stays as it is, and friends can each play in their own language.
+- **In Urdu the windows go from right to left.** The buttons for walking and fighting stay where they are.
 - Long names no longer run under the small map or out of their button on narrow phones.
 
 ## 0.53.0

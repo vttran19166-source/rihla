@@ -5,10 +5,10 @@
  * T is only written by hand for single small words, and for texts that are put together: T("time"), T("{0} {1}", style, base).
  * Nothing here knows the browser: which language it is comes from platform/language.ts, before the game is loaded. On the server and in the tests it is always English.
  */
-export const LANGS = ["en", "fr", "es", "nl", "zh"] as const;
+export const LANGS = ["en", "fr", "es", "nl", "zh", "tr", "ur"] as const;
 export type Lang = (typeof LANGS)[number];
-/** name: as it calls itself. short: for the button that shows the meaning of the Arabic. */
-export const LANGUAGES: Record<Lang, { name: string; short: string; tag: string }> = { en: { name: "English", short: "EN", tag: "en" }, fr: { name: "Français", short: "FR", tag: "fr" }, es: { name: "Español", short: "ES", tag: "es" }, nl: { name: "Nederlands", short: "NL", tag: "nl" }, zh: { name: "中文", short: "中", tag: "zh-Hans" } };
+/** name: as it calls itself. short: for the button that shows the meaning of the Arabic. rtl: written from right to left. */
+export const LANGUAGES: Record<Lang, { name: string; short: string; tag: string; rtl?: true }> = { en: { name: "English", short: "EN", tag: "en" }, fr: { name: "Français", short: "FR", tag: "fr" }, es: { name: "Español", short: "ES", tag: "es" }, nl: { name: "Nederlands", short: "NL", tag: "nl" }, zh: { name: "中文", short: "中", tag: "zh-Hans" }, tr: { name: "Türkçe", short: "TR", tag: "tr" }, ur: { name: "اردو", short: "اردو", tag: "ur", rtl: true } };
 export interface Book { /** English to this language. */ texts: Record<string, string>; /** The words to learn, by their Arabic. */ words: Record<string, string> }
 
 let now: Lang = "en", book: Book | null = null;
@@ -17,6 +17,8 @@ export const lang = () => now;
 export const locale = () => LANGUAGES[now].tag;
 /** French has a space before ? ! : ; that does not end a line. */
 const tied = (b: Book): Book => ({ words: b.words, texts: Object.fromEntries(Object.entries(b.texts).map(([k, v]) => [k, v.replace(/ (?=[?!:;»])|(?<=«) /g, "\u00a0")])) });
+/** Between letters from right to left "+3" would be shown as "3+": a mark that cannot be seen keeps the sign in front. */
+const signed = (s: string) => s.replace(/(^|[^\w\u200e])([+−×])(?=\d)/g, "$1\u200e$2");
 export function useBook(l: Lang, b: Book | null) { now = l; book = l === "fr" && b ? tied(b) : b; made.clear(); patterns = null; }
 
 type Part = string | number | { of: number; forms: string[] };
@@ -32,8 +34,8 @@ const joined = (s: string) => (now === "fr" ? s.replace(/\b([Dd])e le (?=\p{L})/
 /** What comes after "//" only tells two equal texts apart. */
 const bare = (key: string) => { const i = key.indexOf("//"); return i < 0 ? key : key.slice(0, i); };
 export function T(key: string, ...put: unknown[]): string {
-  const text = (book && Object.hasOwn(book.texts, key) ? book.texts[key] : undefined) ?? bare(key); if (!put.length) return text;
-  const out = partsOf(text).map(p => (typeof p === "string" ? p : typeof p === "number" ? String(put[p] ?? "") : (p.forms[single(put[p.of]) ? 0 : 1] ?? p.forms[0]!))).join(""); return joined(out);
+  const text = (book && Object.hasOwn(book.texts, key) ? book.texts[key] : undefined) ?? bare(key); if (!put.length) return now === "ur" ? signed(text) : text;
+  const out = partsOf(text).map(p => (typeof p === "string" ? p : typeof p === "number" ? String(put[p] ?? "") : (p.forms[single(put[p.of]) ? 0 : 1] ?? p.forms[0]!))).join(""); return now === "ur" ? signed(out) : joined(out);
 }
 /** What a word to learn means. */
 export const meaning = (ar: string, en: string) => book?.words[ar] ?? en;

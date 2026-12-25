@@ -1,3 +1,4 @@
+import { T } from "../lang";
 import type { HeroId } from "./heroes";
 import type { WeaponId } from "./weapons";
 
@@ -5,7 +6,7 @@ export type Slot = "weapon" | "helmet" | "shoulders" | "armor" | "gloves" | "bel
 export type Rarity = 0 | 1 | 2 | 3 | 4;
 export type StatId = "damage" | "health" | "armor" | "power" | "crit" | "critPower" | "haste" | "speed" | "vigor" | "regen" | "skill" | "fortune";
 export const SLOTS: Slot[] = ["helmet", "shoulders", "armor", "gloves", "belt", "legs", "boots", "cloak", "weapon"];
-export const SLOT_NAMES: Record<Slot, string> = { helmet: "Helmet", shoulders: "Shoulders", armor: "Chest", gloves: "Gloves", belt: "Belt", legs: "Legs", boots: "Boots", cloak: "Cloak", weapon: "Weapon" };
+export const SLOT_NAMES: Record<Slot, string> = { helmet: "Helmet", shoulders: "Shoulders", armor: T("Chest//slot"), gloves: "Gloves", belt: "Belt", legs: "Legs", boots: "Boots", cloak: "Cloak", weapon: "Weapon" };
 
 /** Ordinary names, one for each style in styles.ts; the Arabic word is shown with every item, so it is learned along the way.
  *  Never reorder: saved items point to a base by number. */

@@ -20,7 +20,7 @@ describe("the languages that explain the game", () => {
     const { words } = bookOf(l), all = [...WORDS, ...PHRASES].map(w => w.ar); expect(all.length).toBeGreaterThan(300); expect(all.filter(ar => !words[ar])).toEqual([]);
   });
   test("the first language of the browser that the game has, unless one was chosen", () => {
-    expect(pickLanguage("", ["nl-BE", "en"])).toBe("nl"); expect(pickLanguage("", ["de-DE", "fr-CA", "en"])).toBe("fr"); expect(pickLanguage("", ["zh-Hant-TW"])).toBe("zh"); expect(pickLanguage("", ["de"])).toBe("en"); expect(pickLanguage("es", ["fr"])).toBe("es"); expect(pickLanguage("xx", ["fr"])).toBe("fr");
+    expect(pickLanguage("", ["nl-BE", "en"])).toBe("nl"); expect(pickLanguage("", ["de-DE", "fr-CA", "en"])).toBe("fr"); expect(pickLanguage("", ["zh-Hant-TW"])).toBe("zh"); expect(pickLanguage("", ["tr-TR"])).toBe("tr"); expect(pickLanguage("", ["ur-PK"])).toBe("ur"); expect(pickLanguage("", ["de"])).toBe("en"); expect(pickLanguage("es", ["fr"])).toBe("es"); expect(pickLanguage("xx", ["fr"])).toBe("fr");
   });
 });
 
@@ -38,7 +38,10 @@ describe("texts that are put together", () => {
   test("nouns with their small words", () => {
     speak("fr"); expect(theThing("شَجَرَة", "tree")).toBe("l'arbre"); expect(aThing("بَيْت", "house")).toBe("une maison"); expect(isLike("بَيْت", "house", "big")).toBe("La maison est grande"); expect(ofOne("بَاب", "door", "his")).toContain("à lui");
     speak("nl"); expect(theThing("بَيْت", "house")).toBe("het huis"); expect(twoThings("بَيْت", "house")).toBe("twee huizen"); speak("es"); expect(twoThings("شَجَرَة", "tree")).toBe("dos árboles"); speak("zh"); expect(aThing("كِتَاب", "book")).toBe("一本书");
+    speak("tr"); expect(["بَيْت", "كِتَاب", "شَجَرَة", "قَمِيص", "سَيَّارَة", "سَاعَة"].map(w => ofOne(w, "", "my"))).toEqual(["benim evim", "benim kitabım", "benim ağacım", "benim gömleğim", "benim arabam", "benim saatim"]); expect(ofOne("بَاب", "door", "her")).toBe("onun kapısı (kadın)"); expect(isLike("بَيْت", "house", "big")).toBe("Ev büyük");
+    speak("ur"); expect(["بَاب", "كِتَاب", "مِفْتَاح", "بَيْت"].map(w => twoThings(w, ""))).toEqual(["دو دروازے", "دو کتابیں", "دو چابیاں", "دو گھر"]); expect(ofOne("كِتَاب", "book", "my")).toBe("میری کتاب"); expect(isLike("سَيَّارَة", "car", "new")).toBe("گاڑی نئی ہے");
   });
+  test("a sign stays in front of its number between letters from right to left", () => { useBook("ur", { words: {}, texts: { "+{0} XP": "+{0} XP" } }); expect(T("+{0} XP", 3)).toBe("\u200e+3 XP"); });
 });
 
 describe("finding the texts in the code", () => {
