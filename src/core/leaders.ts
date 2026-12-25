@@ -13,7 +13,7 @@ export function bossMove(g: Game, f: FoeState, angle: number, far: number, only?
   const h = g.hero; let move = only ?? f.boss!.moves[f.step++ % f.boss!.moves.length]!;
   if (move === "cone" && far > 4.2) move = "charge";
   if (move === "summon" && g.foes.filter(o => o.state !== "sleep").length > 12) move = "slam";
-  const own = MOVES[move]; f.move = move; f.state = "wind"; f.angle = angle; f.n = 0; f.act = ""; f.t = own?.wait ?? WAIT[move]!; if (own) g.emit({ k: "ability", x: f.x, y: f.y, name: own.name });
+  const own = MOVES[move]; f.move = move; f.state = "wind"; f.angle = angle; f.n = 0; f.act = ""; f.t = own?.wait ?? WAIT[move]!; if (own) g.emit({ k: "ability", x: f.x, y: f.y, name: own.name, foe: f.id });
   const spot = (x: number, y: number, r: number, wait: number, k: number, look: "warn" | "rock" | "fruit" | "sprout" = "warn") => g.addArea({ ...calm, shape: "circle", x, y, r, wait, damage: f.damage * k, look });
   const line = (x: number, y: number, a: number, r: number, width: number, wait: number, k: number) => g.warn(f, { shape: "line", x, y, angle: a, r, width, wait, damage: f.damage * k });
   switch (move) {

@@ -42,11 +42,11 @@ export class Hud {
   constructor(private root: HTMLElement, private controls: Controls) {}
   /** again: the same journey in a new copy. What was seen of the map stays. */
   show(game: Game, again = false) {
-    if (!again && game !== this.game) this.seen = new Uint8Array(game.map.tiles.length); this.game = game; this.notices.clear(); this.offered = null; this.waiting = []; this.fighting = this.goalAge = 0; this.goalWas = ""; this.unpack(0); this.root.classList.remove("fight", "speaking"); this.tools = game.save.tools.join(); this.shown = ""; const k = game.kind, key = (id: ActionId) => `<kbd>${this.controls.name(id)}</kbd>`;
+    if (!again && game !== this.game) this.seen = new Uint8Array(game.map.tiles.length); this.game = game; this.actLeft = this.covered = this.coverWait = 0; this.notices.clear(); this.offered = null; this.waiting = []; this.fighting = this.goalAge = 0; this.goalWas = ""; this.unpack(0); this.root.classList.remove("fight", "speaking"); this.tools = game.save.tools.join(); this.shown = ""; const k = game.kind, key = (id: ActionId) => `<kbd>${this.controls.name(id)}</kbd>`;
     this.root.innerHTML = `
       <div class="top"><button class="face" data-open="menu" aria-label="Menu">${heroView(dressed(game.save), 50, 50, "face")}</button><div class="who"><span id="lv"></span><i class="bar xp"><u id="xp"></u></i></div>
         <div class="goal" id="aim"><span id="goal"></span><i class="bar" id="goalBar" hidden><u></u></i><i id="goalAr" lang="ar" dir="rtl"></i>${game.stage?.daily ? '<b id="clock" aria-label="Your time"></b>' : ""}</div><button id="mini" data-open="area" aria-label="Open the map"><canvas width="300" height="220"></canvas>${icon("larger")}${key("area")}</button></div>
-      <div class="boss" id="boss" hidden><b></b><i class="bar"><u></u></i><em id="might" hidden></em></div><div id="lure" hidden></div>
+      <div class="boss" id="boss" hidden><b id="bossName"></b><i class="bar"><u></u></i><em id="might" hidden></em></div><div id="lure" hidden></div>
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div id="told" class="told" hidden></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
@@ -106,6 +106,14 @@ export class Hud {
   private low = false;
   /** Companions that joined on this map. */
   joined = 0;
+  private actText = ""; private actLeft = 0;
+  /** What the leader is about to do, for a moment in the place of his name. */
+  act(name: string) { this.actText = name; this.actLeft = 1.6; }
+  /** How far down from the top the name of the leader, his question and the messages reach, in pixels. */ covered = 0; private coverWait = 0;
+  private cover(dt: number) {
+    if ((this.coverWait -= dt) > 0) return; this.coverWait = 0.2; const from = this.root.getBoundingClientRect().top; this.covered = 0;
+    if (!$("#boss", this.root).hidden) for (const id of ["boss", "lure", "banner"]) { const e = $(`#${id}`, this.root); if (!e.hidden) this.covered = Math.max(this.covered, e.getBoundingClientRect().bottom - from); }
+  }
   private badge(id: string, n: number | string) { const e = $(`#${id}`, this.root); if (!e) return; e.hidden = !n; this.set(id, String(n)); }
   private tools = "";
   /** A hero has been close to this place. */ private knows(p: { x: number; y: number }) { return !!this.seen[Math.floor(p.y) * this.game.map.width + Math.floor(p.x)]; }
@@ -123,13 +131,13 @@ export class Hud {
       this.root.querySelectorAll<HTMLElement>("[data-supply]").forEach((b, i) => { const n = h.belt[i] ?? 0, left = [h.fresh / BALANCE.staminaTime, h.strong / BALANCE.foodTime, h.sturdy / BALANCE.foodTime][i]!; b.classList.toggle("none", !n && left <= 0); b.classList.toggle("on", left > 0); (b.querySelector("i") as HTMLElement).style.transform = `scaleY(${left})`; const e = b.querySelector("em")!, t = String(n); if (e.textContent !== t) e.textContent = t; });
       s.tools.forEach((id, i) => { const b = this.root.querySelector<HTMLElement>(`.t${i}`), wait = h.toolWaits[i]!; if (!b) return; (b.querySelector("i") as HTMLElement).style.setProperty("--left", String(Math.min(1, wait / GADGET[id].wait))); b.classList.toggle("wait", wait > 0.05); b.classList.toggle("on", (id === "oil" ? h.oily : id === "plates" ? h.plated : id === "coffee" ? h.quick : id === "boots" ? h.swift : id === "bush" ? h.unseen : 0) > 0); b.classList.toggle("poor", h.vigor < GADGET[id].cost); const t = wait > 0.05 ? String(Math.ceil(wait)) : "", e = b.querySelector("span")!; if (e.textContent !== t) e.textContent = t; });
       this.paintArrows(); if (g.stage.daily) this.set("clock", clock(g.time * 1000));
-      const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { box.firstElementChild!.textContent = `${boss.boss!.name} · ${boss.boss!.ar}`; (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; } this.lure.step(dt); const might = g.lure?.might ?? 0, m = $("#might", this.root); m.hidden = !might; this.set("might", `Stronger ${"▲".repeat(might)}`);
+      const boss = g.foes.find(f => f.boss && f.state !== "sleep"), box = $("#boss", this.root); box.hidden = !boss; if (boss) { const act = (this.actLeft -= dt) > 0 ? this.actText : ""; box.classList.toggle("doing", !!act); this.set("bossName", act || `${boss.boss!.name} · ${boss.boss!.ar}`); (box.querySelector("u") as HTMLElement).style.width = `${(100 * boss.health) / boss.max}%`; } this.lure.step(dt); const might = g.lure?.might ?? 0, m = $("#might", this.root); m.hidden = !might; this.set("might", `Stronger ${"▲".repeat(might)}`);
     } else this.set("goal", "Camp");
     const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", keeper: "Talk to the gatekeeper", gatekeep: "Talk to the gatekeeper", teller: g.told ? "Ask again" : "Talk to the treasure keeper", pick: "Open this chest", merchant: "Talk to the merchant", guide: g.asked.guide ? "Ask again" : "Talk to the road guide", fork: "Take this way", lost: g.held ? "Give this to him" : g.asked.lost ? "Ask again" : "Talk to the lost traveler", ware: "Take this", door: near.lock && g.hasKey(near.lock) ? "Open the door" : "Door (locked)", key: "", jar: "", pile: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", keeper: "السَّلَامُ عَلَيْكُمْ", gatekeep: "السَّلَامُ عَلَيْكُمْ", teller: "أَيْنَ الْكَنْز؟", pick: "اِفْتَحْ", merchant: "بِكَمْ هَذَا؟", guide: "أَيْنَ الطَّرِيق؟", fork: "هُنَا؟", lost: g.held ? "تَفَضَّلْ" : "مَاذَا تُرِيد؟", ware: "خُذْ", door: near.lock && g.hasKey(near.lock) ? "اِفْتَحْ" : "مُغْلَق", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", spring: "الْبِئْر", orchard: "الْبُسْتَان", bakery: "الْمَخْبَز", guests: "دَار الضُّيُوف", shop: "الْمَتْجَر", library: "الْمَكْتَبَة", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
     if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
-    this.calm(dt); this.stepOffer(dt); this.speak(dt);
+    this.calm(dt); this.stepOffer(dt); this.speak(dt); this.cover(dt);
   }
   private notices = new Notices(); private waiting: { html: string; color: string }[] = []; private fighting = 0; private goalAge = 0; private goalWas = ""; private open3 = 0; private warned = 0;
   /** A small line about something found or done. On a phone it shares its place with the large messages and waits for them. */

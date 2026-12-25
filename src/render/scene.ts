@@ -257,18 +257,21 @@ export class Scene {
     if (s.was && mean > s.was * 0.9) { set(s.sharp); s.done = true; return; }
     if (mean > 1 / 42 && now > 1.05) { s.was = mean; s.sharp = now; set(Math.max(1, now * 0.75)); } else { s.was = 0; if (now <= 1.05) s.done = true; }
   }
-  /** From 0 to 1: a leader asks something. The question stands at the top of a phone, so the hero moves down a little. */ private asked = 0;
+  /** The leader of this fight, while he is awake. Then every text in the world gets its own place, and what matters less is left out. */
+  private get leader() { return this.game.foes.find(f => f.boss && !f.gone && f.state !== "sleep"); }
+  /** How far the name of the leader, his question and the messages reach down from the top, in pixels of the screen. */ covered = 0;
+  /** 1: a leader asks something, 0.5: he fights. His name and the question stand at the top, so the hero moves down a little. */ private asked = 0;
   /** The part of the world on the screen, in pixels of the drawings. */
   private view() {
     const { width, height } = this.app.screen; this.lookFrom(width, height); const z = this.zoom;
-    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 + this.asked * 0.09 : 0.47 + (height < 480 ? this.asked * 0.15 : 0);
+    /** On an upright phone the hero stands higher: thumbs and buttons cover the lower part. */ const mid = height > width * 1.3 ? 0.42 + this.asked * 0.09 : 0.47 + this.asked * (height < 480 ? 0.15 : 0.06);
     return { width, height, mid, left: this.camX - width / 2 / z, right: this.camX + width / 2 / z, top: this.camY - (height * mid) / z, bottom: this.camY + (height * (1 - mid)) / z };
   }
   /** Draws the state of the game. alpha time dt is real time, so effects go on during a pause. */
   render(dt: number) {
-    const g = this.game, h = g.hero; this.time += dt; this.keepUp(dt); this.asked += (Number(!!g.lure?.open) - this.asked) * Math.min(1, dt * 6);
+    const g = this.game, h = g.hero; this.time += dt; this.keepUp(dt); this.asked += ((g.lure?.open ? 1 : this.leader ? 0.5 : 0) - this.asked) * Math.min(1, dt * 6);
     const hx = sx(h.x, h.y), hy = sy(h.x, h.y) - 30, follow = Math.min(1, dt * 9); this.camX += (hx - this.camX) * follow; this.camY += (hy - this.camY) * follow;
-    const v = this.view(), { width, height, mid } = v, z = this.zoom;
+    const v = this.view(), { width, height, mid } = v, z = this.zoom, leader = this.leader; this.fx.ceiling = leader ? v.top + (this.covered + 4) / z : null;
     this.shake = Math.max(0, this.shake - dt * 28); const sh = this.shaking ? this.shake : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
     this.world.scale.set(z); this.world.position.set(Math.round(width / 2 - this.camX * z + ox), Math.round(height * mid - this.camY * z + oy));
     this.shade.width = width; this.shade.height = height;
@@ -430,6 +433,7 @@ export class Scene {
   private friend(a: AllyState, id: string, dt: number) {
     let v = this.friends.get(id);
     if (!v) { const tag = new Graphics(); v = Object.assign(this.figure(sheet(a.kind.art), a.kind.size), { stars: 0, tag }); v.box.addChild(tag); tag.y = -a.kind.size * TALL - 20; this.friends.set(id, v); }
+    /** The stars are on the buttons too: in the fight with a leader they would only be in the way. */ v.tag.visible = !this.leader;
     if (v.stars !== a.star) { v.stars = a.star; const s = v.tag; s.clear(); for (let i = 0; i < a.star; i++) { const x = (i - (a.star - 1) / 2) * 19; s.star(x, 0, 5, 13, 7).fill("#2a1a12"); s.star(x, 0, 5, 9, 4.6).fill("#ffd35c"); } }
     v.box.visible = a.down <= 0; if (a.down > 0) return;
     this.pose(v, a.x, a.y, a.face, a.moving, a.act > 0 || a.rush ? 3 : a.state === "wind" ? 2 : 0, dt, { speed: a.kind.speed / 3.4, flash: a.flash > 0, tint: a.rally > 0 ? 0xe6ffd0 : 0xffffff });
@@ -573,20 +577,23 @@ export class Scene {
   react(e: GameEvent): number {
     const who = this.game.playerOf(e.p ?? 0) ?? this.game.me, mine = who === this.game.me;
     // what friends do is shown smaller, and never shakes this screen
-    if (!mine) { const was = this.shake; if (e.k === "hit" && !e.crit) { this.fx.number(e.x, e.y, String(e.n), "#d8cdb8", 16); return 0; } if (e.k === "hurt" || e.k === "heal" || e.k === "potion") return 0; this.show1(e, who); if (e.k !== "defeat" || !e.big) this.shake = was; return 0; }
+    if (!mine) { const was = this.shake; if (e.k === "hit" && this.leader) { if (e.crit) this.fx.burst(e.x, e.y, "#ffd23f", 1); return 0; } if (e.k === "hit" && !e.crit) { this.fx.number(e.x, e.y, String(e.n), "#d8cdb8", 16); return 0; } if (e.k === "hurt" || e.k === "heal" || e.k === "potion") return 0; this.show1(e, who); if (e.k !== "defeat" || !e.big) this.shake = was; return 0; }
     return this.show1(e, who);
   }
   private show1(e: GameEvent, who: Player): number {
     const h = who.hero, mineOrNear = who === this.game.me;
     switch (e.k) {
-      case "hit": { this.fx.number(e.x, e.y, String(e.n), e.crit ? "#ffd23f" : "#ffffff", e.crit ? 38 : 24); this.fx.burst(e.x, e.y, e.crit ? "#ffd23f" : "#ffffff", e.crit ? 1.5 : 0.9); const f = this.game.foes.find(o => o.id === e.foe); if (f) this.fx.chips(e.x, e.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", e.crit ? 5 : 2, 0.8); if (f && !this.bitsOff) for (const g of giftsOf(who, mineOrNear)) if (counts(g, who, f)) this.fx.spray(GIFTS[g]!.bit, e.x, e.y, GIFTS[g]!.color, 2, 50); if (e.crit) this.jolt(5); return e.crit ? 0.045 : 0.018; }
+      case "hit": { const f = this.game.foes.find(o => o.id === e.foe), color = e.crit ? "#ffd23f" : "#ffffff", size = e.crit ? 38 : 24;
+        // many hits on a leader are one number that grows; hits on his raiders are small beside it
+        if (f?.boss && this.leader) this.fx.tally(`f${f.id}`, () => ({ x: sx(f.x, f.y), y: sy(f.x, f.y) - f.size * TALL - 26 }), e.n, "", color, size); else this.fx.number(e.x, e.y, String(e.n), color, size, true);
+        this.fx.burst(e.x, e.y, color, e.crit ? 1.5 : 0.9); if (f) this.fx.chips(e.x, e.y, JUICE[f.boss ? f.boss.id : f.def.art] ?? "#ffffff", e.crit ? 5 : 2, 0.8); if (f && !this.bitsOff) for (const g of giftsOf(who, mineOrNear)) if (counts(g, who, f)) this.fx.spray(GIFTS[g]!.bit, e.x, e.y, GIFTS[g]!.color, 2, 50); if (e.crit) this.jolt(5); return e.crit ? 0.045 : 0.018; }
       case "hurt": this.jolt(11); this.fx.number(h.x, h.y, `-${e.n}`, "#ff6a5a", 28); return 0.04;
       case "gain": this.gain(e, who); return 0;
-      case "heal": this.fx.number(h.x, h.y, `+${e.n}`, "#7fe07a", 26); return 0;
+      case "heal": if (this.leader) this.fx.tally("heal", () => ({ x: sx(h.x, h.y) + 58, y: sy(h.x, h.y) - 60 }), e.n, "+", "#7fe07a", 20); else this.fx.number(h.x, h.y, `+${e.n}`, "#7fe07a", 26); return 0;
       case "cast": {
         const k = e.skill; this.swing = this.heroes.get(who.id)?.figure.rising ? -1 : 1;
         if (!k.cost) { this.attack(e, who); return 0; }
-        if (mineOrNear && k.ar) this.fx.word(h.x, h.y, k.ar, k.color, 27);
+        if (mineOrNear && k.ar) this.fx.word(h.x, h.y, k.ar, k.color, 27, 120, true);
         if (k.shape === "arc") this.fx.cut(e.x, e.y, e.angle, k.range! * 1.05, Math.min(2.9, k.angle!), k.color, this.swing);
         if (k.shape === "dash") this.fx.trail(e.x, e.y, h.x, h.y, k.color); if (k.shape === "leap") this.fx.dust(e.x, e.y, 6); if (k.shape === "ward") this.fx.pillar(h.x, h.y, k.color); if (k.shape === "crack") this.jolt(16); if (k.shape === "aid") { this.fx.sparks(h.x, h.y, k.color, 16); for (const a of who.allies) this.fx.sparks(a.x, a.y, k.color, 8); } if (k.shape === "banner") this.fx.dust(e.x, e.y, 9); if (k.shape === "smoke") { this.fx.dust(e.x, e.y, 16, "#c9bfd2", 1.8); this.fx.dust(e.x, e.y, 10, "#8b8494", 1.1); } if (k.shape === "flurry") this.jolt(8);
         return k.cost > 40 ? 0.08 : 0;
@@ -599,12 +606,13 @@ export class Scene {
       case "held": this.repaint("ware"); this.fx.sparks(who.hero.x, who.hero.y, "#ffd35c", 12); return 0;
       case "shout": this.fx.word(who.hero.x, who.hero.y, `${callText(e.n)}\u200f`, Scene.colorOf(who.id), 32, 130); return 0;
       case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
-      case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
+      // what a leader does stands beside his name (see Hud.act), and the buttons of the companions show what they did
+      case "ability": { if (this.leader) { if (e.foe === undefined) this.fx.dust(e.x, e.y, 6); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
       case "ready": this.fx.sparks(e.x, e.y, "#ffd23f", 12, 120); this.fx.glow(e.x, e.y, "#ffd23f", 1.5, 0, 0.4); return 0;
       case "big": {
         const b = who.arm.big, m = who.edge; if (!b) return 0; const aimed = (["needle", "spear", "greatbow", "longknife", "crossbow"] as string[]).includes(who.arm.id), end = { x: e.x + Math.cos(e.angle) * e.r, y: e.y + Math.sin(e.angle) * e.r };
-        if (mineOrNear) this.fx.word(e.x, e.y, b.ar, "#ffd23f", 34, 140);
+        if (mineOrNear) this.fx.word(e.x, e.y, b.ar, "#ffd23f", 34, 140, true);
         if (aimed) { this.fx.trail(e.x, e.y, end.x, end.y, "#ffd23f"); this.fx.thrust(e.x, e.y, e.angle, e.r, 1.8, "#ffd23f", m.dark); this.fx.slam(e.x, e.y, 1, "#ffd23f", m.dark); this.fx.dust(e.x, e.y, 8); }
         else { this.fx.slam(e.x, e.y, Math.max(1.6, Math.min(3, e.r)), "#ffd23f", m.dark); this.fx.cut(e.x, e.y, e.angle, Math.max(1.8, Math.min(3, e.r)), 2.95, "#ffd23f", 1, 0.5, 0.36); }
         if (who.arm.id === "pick") this.fx.chips(e.x, e.y, "#d9b48a", 24, 1.7, 40); if (who.arm.id === "knives") this.fx.burst(e.x, e.y, "#ffd23f", 2.4);
@@ -614,22 +622,23 @@ export class Scene {
       case "chain": this.fx.chain(e.from, e.to, e.color); return 0;
       case "told": this.fx.word(e.x, e.y, `${e.text}\u200f`, e.right ? "#d9f0b0" : "#ffb0a0", 30, 130); return 0;
       case "lure": {
-        if (e.text) this.fx.word(e.x, e.y, `${e.text}\u200f`, e.what === "wrong" || e.what === "not" ? "#ff9d86" : "#ffe08a", 34, 1.8 * TALL + 40);
+        // his question stands at the top already
+        if (e.text && e.what !== "ask") this.fx.word(e.x, e.y, `${e.text}\u200f`, e.what === "wrong" || e.what === "not" ? "#ff9d86" : "#ffe08a", 34, 1.8 * TALL + 40);
         if (e.what === "wrong" || e.what === "not") { this.fx.pillar(e.x, e.y, "#ff5a3c"); this.fx.slam(e.x, e.y, 2.2, "#ff7a5a", "#8c2f1a"); this.jolt(12); } else if (e.what === "fall") { this.fx.dust(e.x, e.y, 22, "#f3e2bd", 2); this.fx.chips(e.x, e.y, "#c79a5f", 18, 1.4, 20); this.jolt(22); return 0.08; } else if (e.what === "out") { this.fx.dust(e.x, e.y, 14, "#f3e2bd", 1.6); this.jolt(14); } return 0;
       }
       case "guard": this.fx.number(e.x, e.y, e.text ?? "Guard broken!", "#cfe3ef", e.text ? 27 : 22); this.fx.chips(e.x, e.y, "#b9c6cf", 12, 1.3); return 0.06;
       case "up": this.fx.pillar(h.x, h.y, "#8fe07a"); return 0;
       case "down": this.fx.dust(h.x, h.y, 9, "#fff3da", 1.2); return 0;
       case "level": this.fx.pillar(h.x, h.y, "#ffd35c"); return 0;
-      case "tool": { const c = GADGET[e.id].color; this.fx.word(e.x, e.y, GADGET[e.id].ar, "#fff3cf", 27); if (e.id === "wind" || e.id === "rope") { this.fx.slam(e.x, e.y, e.id === "wind" ? 4.5 : 3, c, "#5a3421"); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.6); } else if (e.id === "skin" || e.id === "shield" || e.id === "whetstone") { this.fx.sparks(e.x, e.y, c, 22); this.fx.slam(e.x, e.y, 1.6, c, "#5a3421"); } else if (e.id === "firework") this.fx.firework(e.x, e.y, e.to.x, e.to.y); else if (e.id === "oil" || e.id === "plates" || e.id === "coffee" || e.id === "boots" || e.id === "hive") { this.fx.pillar(e.x, e.y, c); if (e.id === "plates") this.fx.chips(e.x, e.y, "#b9c6cf", 12, 0.9, 60); } else if (e.id !== "kettle") this.fx.dust(e.to.x, e.to.y, 8, c, 1.2); return 0; }
+      case "tool": { const c = GADGET[e.id].color; this.fx.word(e.x, e.y, GADGET[e.id].ar, "#fff3cf", 27, 120, true); if (e.id === "wind" || e.id === "rope") { this.fx.slam(e.x, e.y, e.id === "wind" ? 4.5 : 3, c, "#5a3421"); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.6); } else if (e.id === "skin" || e.id === "shield" || e.id === "whetstone") { this.fx.sparks(e.x, e.y, c, 22); this.fx.slam(e.x, e.y, 1.6, c, "#5a3421"); } else if (e.id === "firework") this.fx.firework(e.x, e.y, e.to.x, e.to.y); else if (e.id === "oil" || e.id === "plates" || e.id === "coffee" || e.id === "boots" || e.id === "hive") { this.fx.pillar(e.x, e.y, c); if (e.id === "plates") this.fx.chips(e.x, e.y, "#b9c6cf", 12, 0.9, 60); } else if (e.id !== "kettle") this.fx.dust(e.to.x, e.to.y, 8, c, 1.2); return 0; }
       case "gadget": this.fx.pillar(h.x, h.y, GADGET[e.id].color); return 0;
       case "open": if (e.type === "keg") { const t = this.game.map.things.find(t => t.type === "keg" && Math.hypot(t.x - e.x, t.y - e.y) < 0.1); if (t) { this.lit.add(t); setTimeout(() => { if (this.lit.delete(t) && this.objects.has(t)) { this.objects.get(t)!.paint(); this.fx.chips(e.x, e.y, "#c2452f", 18, 1.6, 30); this.fx.sparks(e.x, e.y, "#ffb04a", 26, 160); } }, 900); } this.repaint("keg"); this.fx.sparks(e.x, e.y, "#ffd35c", 12); return 0; }
       this.repaint(); if (e.type === "jar" || e.type === "pile") this.fx.chips(e.x, e.y, e.type === "jar" ? "#d67a43" : "#a5713f", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
       case "goal": this.repaint("exit"); { const { x, y } = this.game.map.exit; this.fx.pillar(x, y, "#ffd35c"); } return 0;
       case "drop": if (e.rarity >= 3) { this.fx.sparks(e.x, e.y, RARITIES[e.rarity]!.color, 30); this.fx.slam(e.x, e.y, 2.4, RARITIES[e.rarity]!.color, "#5a3421"); this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
-      case "potion": { const s = SUPPLY[e.id]; this.fx.sparks(h.x, h.y, s.color, 16); this.fx.word(h.x, h.y, s.ar, "#fff3cf", 25); return 0; }
-      case "good": this.fx.number(h.x, h.y, `+${e.n} ${GOOD[e.id].name.toLowerCase()}`, GOOD[e.id].color, 18); return 0;
-      case "herb": this.fx.number(h.x, h.y, `+${e.n} ${e.n > 1 ? "herbs" : "herb"}`, "#b9ef7e", 18); return 0;
+      case "potion": { const s = SUPPLY[e.id]; this.fx.sparks(h.x, h.y, s.color, 16); this.fx.word(h.x, h.y, s.ar, "#fff3cf", 25, 120, true); return 0; }
+      case "good": this.fx.number(h.x, h.y, `+${e.n} ${GOOD[e.id].name.toLowerCase()}`, GOOD[e.id].color, 18, true); return 0;
+      case "herb": this.fx.number(h.x, h.y, `+${e.n} ${e.n > 1 ? "herbs" : "herb"}`, "#b9ef7e", 18, true); return 0;
       case "tired": this.fx.number(h.x, h.y, "Out of stamina", "#8fe6dd", 22); return 0;
       case "ambush": this.fx.word(e.x, e.y, "كَمِين", "#ff8a5c", 40, 130); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.4); this.jolt(12); return 0;
       default: return 0;
@@ -638,8 +647,8 @@ export class Scene {
   /** Defeats close together are counted out loud, in Arabic; now and then a raider's own name is shown. */
   private count(e: Extract<GameEvent, { k: "defeat" }>) {
     this.streak = this.time < this.streakEnd ? this.streak + 1 : 1; this.streakEnd = this.time + 2.2; const h = this.game.hero;
-    if (this.streak >= 2 && this.streak <= 10) this.fx.word(h.x, h.y, NUMBERS[this.streak - 1]!, this.streak > 6 ? "#ff9d2e" : this.streak > 3 ? "#ffd35c" : "#fff3cf", 26 + this.streak * 2, 150);
-    else if (this.streak === 1) { const f = Object.values(FOES).find(f => f.art === e.art); if (f && Math.random() < 0.5) this.fx.word(e.x, e.y, f.ar, "#fff3cf", 24, 96); }
+    if (this.streak >= 2 && this.streak <= 10) this.fx.word(h.x, h.y, NUMBERS[this.streak - 1]!, this.streak > 6 ? "#ff9d2e" : this.streak > 3 ? "#ffd35c" : "#fff3cf", 26 + this.streak * 2, 150, true);
+    else if (this.streak === 1) { const f = Object.values(FOES).find(f => f.art === e.art); if (f && Math.random() < 0.5) this.fx.word(e.x, e.y, f.ar, "#fff3cf", 24, 96, true); }
   }
   /** A basic attack. Every kind of weapon draws its own lines, in the colour of its metal. */
   private attack(e: Extract<GameEvent, { k: "cast" }>, who: Player) {

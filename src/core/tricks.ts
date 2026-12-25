@@ -11,7 +11,7 @@ export const calm = { angle: 0, width: 0, t: 0, by: "foe", from: 0, life: 0, tic
 export const puddle = (g: Game, x: number, y: number, r = 1.1, life = 4.5) => { if (g.areas.filter(a => a.look === "juice").length < 24) g.addArea({ ...calm, shape: "circle", x, y, r, wait: 0.15, life, damage: 0, look: "juice" }); };
 /** A place that burns for a while. */
 export const hotSpot = (g: Game, f: { x: number; y: number }, damage: number, r = 0.8, life = 2.6, wait = 0.35) => g.addArea({ ...calm, shape: "circle", x: f.x, y: f.y, r, wait, life, damage, look: "oil" });
-const text = (g: Game, f: FoeState, name: string) => g.emit({ k: "ability", x: f.x, y: f.y, name });
+const text = (g: Game, f: FoeState, name: string) => g.emit({ k: "ability", x: f.x, y: f.y, name, foe: f.id });
 /** How far something can run before a wall stops it. */
 export function wayAhead(g: Game, f: Spot, angle: number, most: number) { const at = { x: f.x, y: f.y }; let r = 0; while (r < most) { const x = at.x, y = at.y; g.go(at, Math.cos(angle) * 0.25, Math.sin(angle) * 0.25, BODY); if (Math.hypot(at.x - x, at.y - y) < 0.1) break; r += 0.25; } return Math.max(1.2, r); }
 /** The next group that still sleeps, for a raider that calls. */
