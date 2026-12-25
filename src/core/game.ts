@@ -24,12 +24,13 @@ import { baseOfType, keepUp, makeItem, type Item, type LootLuck } from "./items"
 import { receive } from "./village";
 import { buildCamp, buildMap, flood, tileAt, unlock, walkable, type FoeSpot, type GameMap, type Lock, type Spot, type Thing } from "./map";
 import { callAllies } from "./calls";
-import { callFriend, gather, hurtAlly, stepAllies, useAbility, type AllyState } from "./allies";
+import { callFriend, gather, hurtAlly, joinTraveler, stepAllies, useAbility, type AllyState } from "./allies";
 import { addUnit } from "./merge";
 import { follow, wayOut } from "./orders";
 import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
-import { openGate, picksOf } from "./keepers";
+import { gotIt, openFork, openGate, picksOf } from "./keepers";
+import { callText, type Side, type WareId } from "../content/wayfarers";
 import { noteAnswer, pickWord, TAUGHT } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { castOf, group, heftOf } from "./packs";
@@ -61,7 +62,7 @@ export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | /** A hit gave the hero something back, from a raider at this place: health, stamina, or health for the companions. */ { k: "gain"; what: "life" | "breath" | "allies"; x: number; y: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
   | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
-  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | /** The gatekeeper has a lesson for this player. */ { k: "lesson" } | /** The gate is open. */ { k: "passed" } | /** The treasure keeper speaks; first: for the first time. */ { k: "tell"; first: boolean } | /** One of his three chests was opened. */ { k: "picked"; right: boolean } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | /** A player answered the leader who asks. n: number of the answer. */ { k: "told"; x: number; y: number; n: number; text: string; right: boolean } | /** What he does then. */ { k: "lure"; what: "ask" | "wrong" | "follow" | "fall" | "not" | "lost" | "out"; x: number; y: number; text: string } | /** The player showed that this word is known. */ { k: "learn"; ar: string }
+  | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | /** The gatekeeper has a lesson for this player. */ { k: "lesson" } | /** The gate is open. */ { k: "passed" } | /** The treasure keeper speaks; first: for the first time. */ { k: "tell"; first: boolean; /** With friends: this player is number … of … who hear him. Each one hears another part. */ part?: [number, number] } | /** The road guide speaks. */ { k: "way"; first: boolean } | /** A door at his fork was opened. again: the right one was open already. */ { k: "turned"; right: boolean; side: Side; again: boolean } | /** The lost traveler speaks. */ { k: "want"; first: boolean } | /** Someone carries one of the three things for him. */ { k: "held"; ware: WareId } | /** He was given something. */ { k: "helped"; right: boolean; ware: WareId; by: number } | /** A word that a player calls to the friends, see CALLS. */ { k: "shout"; n: number } | /** One of his three chests was opened. */ { k: "picked"; right: boolean } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | /** A player answered the leader who asks. n: number of the answer. */ { k: "told"; x: number; y: number; n: number; text: string; right: boolean } | /** What he does then. */ { k: "lure"; what: "ask" | "wrong" | "follow" | "fall" | "not" | "lost" | "out"; x: number; y: number; text: string } | /** The player showed that this word is known. */ { k: "learn"; ar: string }
   | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
   | /** The big moment of a weapon is ready, or happens. */ { k: "ready"; x: number; y: number } | { k: "big"; x: number; y: number; angle: number; r: number } | /** A map without the weapon that is hard to get: how often now. */ { k: "hunt"; id: string; n: number }
   | /** So many javelins are stuck in a raider now. */ { k: "stuck"; foe: number; n: number } | { k: "begin"; index: number; angle: number; wind: number; total: number } | { k: "xp"; n: number } | { k: "down" } | { k: "up" } | { k: "gate"; left: number } | { k: "sign"; n: number } | { k: "found"; rarity: number } | /** What the last attack of a chain adds: number in EDGES; -1 a cut all around. */ { k: "edge"; e: number; x: number; y: number; angle: number });
@@ -104,7 +105,7 @@ export class Game {
   /** What a plain raider of this map does with one hit: traps, kegs and the weather are measured by it. */
   private get blow() { return BALANCE.foeDamage * growth(this.level) * (1 + (this.level - 1) * BALANCE.foeDamageMore) * this.land.damage; }
   twist(id: TwistId) { return this.twists.includes(id); }
-  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** The treasure keeper has spoken. */ told = false; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** At the gatekeeper: who has finished the lesson. */ passed?: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
+  goal = { text: "", have: 0, need: 1, done: false }; wave = 0; waveWait = 0; /** Road signs read. */ signs = 0; /** The treasure keeper has spoken. */ told = false; /** The road guide has spoken, and the lost traveler. */ asked = { guide: false, lost: false }; /** What someone carries for the lost traveler. */ held: WareId | null = null; /** With friends: seconds until everyone goes through the gate. */ leaving = 0; /** With friends: the chest that waits until everyone answered right, who made a mistake, and who did not answer. */ asking: { /** Without one the words are for standing up again. */ thing: Thing | null; slips: Set<number>; silent: Set<number>; /** At the gatekeeper: who has finished the lesson. */ passed?: Set<number>; /** Standing up again: right answers each player still needs, and the words that were asked. */ back?: { left: Map<number, number>; asked: Set<string> } } | null = null; nextId = 1; private hazardWait = 6; crowd = 1;
   /** A leader who can only be beaten with a trick in Arabic. */ lure: Lure | null = null;
   /** The player whose turn it is answers him. */ sayTo(n: number): boolean { return !this.finished && reply(this, n); }
   /** Shows moves of the own hero at once, while the real game runs somewhere else: nothing gets hurt here. */ ghost = false;
@@ -955,7 +956,7 @@ export class Game {
   /** The thing the hero can use now. */
   nearby(): Thing | null {
     let best: Thing | null = null, d = 1.5;
-    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const w = this.map.width, far = Math.min(Math.hypot(t.x - this.hero.x, t.y - this.hero.y), ...(t.shuts ?? []).map(i => Math.hypot((i % w) + 0.5 - this.hero.x, Math.floor(i / w) + 0.5 - this.hero.y))); if (far < d) { d = far; best = t; } }
+    for (const t of this.map.things) if (!t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && !(t.type === "ware" && t.ware === this.held) && !this.players.some(p => p !== this.me && p.word?.thing === t)) { const w = this.map.width, far = Math.min(Math.hypot(t.x - this.hero.x, t.y - this.hero.y), ...(t.shuts ?? []).map(i => Math.hypot((i % w) + 0.5 - this.hero.x, Math.floor(i / w) + 0.5 - this.hero.y))); if (far < d) { d = far; best = t; } }
     return best;
   }
   use() {
@@ -969,6 +970,10 @@ export class Game {
       case "teller": this.tellClue(); break;
       case "merchant": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } this.emit({ k: "place", type: t.type }); break;
       case "pick": this.openPick(t); break;
+      case "guide": this.hears("guide"); break;
+      case "fork": this.takeFork(t); break;
+      case "lost": if (this.held) this.handOver(t); else this.hears("lost"); break;
+      case "ware": if (!this.asked.lost) { this.emit({ k: "say", text: "Who may have lost this?" }); break; } this.held = t.ware!; this.emit({ k: "held", ware: t.ware! }); break;
       case "door": if (!this.hasKey(t.lock!)) { this.emit({ k: "say", text: LOCKS[t.lock!].shut }); break; } t.used = true; unlock(this.map, t); this.freshWays(); this.emit({ k: "open", x: t.x, y: t.y, type: "door" }); break;
       case "well": t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "well" }); this.each(({ hero: h }) => { h.health = this.sheet.health; h.vigor = BALANCE.vigorMax; const more = Math.max(0, SUPPLY.health.free + 1 - h.potions); h.potions += more; h.free[0]! += more; if (!h.belt[0]) { h.belt[0] = 1; h.free[1]!++; } this.emit({ k: "say", text: "Fresh water: health, stamina and flasks refilled" }); }); break;
       case "cage": if (guards) { this.emit({ k: "say", text: "Defeat the raiders nearby first" }); break; } t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: "cage" }); this.share(() => { this.join(); this.giveXp((BALANCE.xpBase + BALANCE.xpPerLevel * this.level) * 6); this.dropItem(t.x, t.y, { least: 1 }); }); this.progress(); break;
@@ -1014,7 +1019,23 @@ export class Game {
   /** A way was opened: everyone who walks looks for it anew. */
   private freshWays() { for (const p of this.players) { p.flowWait = 0; if (p.order) p.order.wait = 0; } }
   /** What the treasure keeper says is for everyone; each player hears it as hard as fits their own Arabic. */
-  private tellClue() { const first = !this.told; this.told = true; this.each(() => this.emit({ k: "tell", first }), first ? this.players.filter(p => !p.away) : [this.me]); }
+  private tellClue() { const first = !this.told; this.told = true; const here = this.players.filter(p => !p.away), n = here.length; this.each(p => this.emit({ k: "tell", first, ...(n > 1 && { part: [here.indexOf(p), n] as [number, number] }) }), first ? here : [this.me]); }
+  /** The road guide or the lost traveler speaks: the first time to everyone, later to whoever asks again. */
+  private hears(who: "guide" | "lost") { const first = !this.asked[who]; this.asked[who] = true; this.each(() => this.emit({ k: who === "guide" ? "way" : "want", first }), first ? this.players.filter(p => !p.away) : [this.me]); }
+  /** One of the two doors at the fork. The wrong one costs nothing but the way back and a fight. */
+  private takeFork(t: Thing) {
+    if (!this.asked.guide) { this.emit({ k: "say", text: "Ask the road guide first" }); return; }
+    const again = this.map.things.some(o => o.type === "fork" && o.right && o.used); openFork(this.map, t); this.freshWays(); this.emit({ k: "open", x: t.x, y: t.y, type: "fork" });
+    this.share(() => { this.emit({ k: "turned", right: !!t.right, side: t.side!, again }); if (t.right) { this.dropItem(this.hero.x, this.hero.y, { least: 1 }); for (let i = 0; i < 3; i++) this.dropGold(this.hero.x, this.hero.y, 2); } });
+  }
+  /** The lost traveler gets what someone carries. With the wrong thing he says what it is, and asks again. */
+  private handOver(t: Thing) {
+    const ware = this.held!, right = ware === t.ware, by = this.me.id;
+    if (right) { gotIt(this.map); this.held = null; joinTraveler(this); this.emit({ k: "open", x: t.x, y: t.y, type: "lost" }); }
+    this.share(() => { this.emit({ k: "helped", right, ware, by }); if (right) this.dropItem(t.x, t.y, { least: 1 }); });
+  }
+  /** Calls a word to the friends. */
+  shout(n: number) { if (!this.shared || !callText(n) || this.time - this.me.shouted < 0.7) return; this.me.shouted = this.time; this.emit({ k: "shout", n }); }
   /** One of three chests. The first one that is opened counts. With friends more than half of those who stand have to be there, so that nobody decides alone. */
   private openPick(t: Thing) {
     if (!this.told) { this.emit({ k: "say", text: "Ask the treasure keeper first" }); return; }

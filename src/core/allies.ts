@@ -1,5 +1,6 @@
 import { CALL } from "../content/calls";
 import { LEADER } from "../content/heroes";
+import { WAYFARERS } from "../content/wayfarers";
 import { abilityTimes, starStrength, UNITS, waitTimes, type UnitKind } from "../content/units";
 import { armCover } from "./arms";
 import type { FoeState, Game } from "./game";
@@ -17,7 +18,7 @@ const healthOf = (g: Game, kind: UnitKind, star: number) => Math.round(g.sheet.h
 export function gather(g: Game) {
   if (g.ghost) return; const was = g.allies;
   g.allies = teamOf(g.profile).slice(0, g.room).map(({ kind, star }, i): AllyState => {
-    const old = was.find(a => a.kind === kind), max = healthOf(g, kind, star); if (old) { old.health = Math.round((old.health / old.max) * max); old.max = max; old.star = star; return old; }
+    const old = was.find(a => a.kind === kind && !a.guest), max = healthOf(g, kind, star); if (old) { old.health = Math.round((old.health / old.max) * max); old.max = max; old.star = star; return old; }
     const at = { x: g.hero.x, y: g.hero.y }, a = 2.4 + i * 1.5; g.go(at, Math.cos(a) * 1.1, Math.sin(a) * 1.1, 0.25);
     return { kind, star, ...at, face: 1, angle: 0, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 3, ready: 0, flash: 0, moving: false, rally: 0, act: 0, rush: null };
   }).concat(was.filter(a => a.guest && !teamOf(g.profile).some(t => t.kind === a.kind)));
@@ -25,9 +26,13 @@ export function gather(g: Game) {
 /** The whistle: someone who is not in the team comes running, uses the ability soon and leaves again. Always behind the own team, so their numbers stay. */
 export function callFriend(g: Game, star: number, time: number) {
   const mine = new Set(g.allies.map(a => a.kind.id)), act = g.stage?.act ?? 0, all = UNITS.filter(u => !mine.has(u.id)), kind = pick(all.filter(u => u.region <= act + 1), g.rng) ?? pick(all, g.rng); if (!kind) return;
+  addGuest(g, kind, star, time, time); g.emit({ k: "say", text: `${kind.name} comes to help!` });
+}
+/** The lost traveler goes along with the player whose turn it is. Better companions come with later maps. */
+export function joinTraveler(g: Game) { const kind = UNITS.find(u => u.id === WAYFARERS.lost.unit)!; addGuest(g, kind, Math.min(5, 2 + Math.floor((g.stage?.index ?? 0) / 8)), WAYFARERS.lost.stays, 0); }
+function addGuest(g: Game, kind: UnitKind, star: number, time: number, rally: number) {
   const at = { x: g.hero.x, y: g.hero.y }, max = healthOf(g, kind, star); g.go(at, -Math.cos(g.hero.angle) * 1.4, -Math.sin(g.hero.angle) * 1.4, 0.25);
-  g.allies = [...g.allies.filter(a => !a.guest), { kind, star, ...at, face: g.hero.face, angle: g.hero.angle, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 0, ready: 4, flash: 0, moving: false, rally: time, act: 0, rush: null, guest: time }];
-  g.emit({ k: "say", text: `${kind.name} comes to help!` });
+  g.allies = [...g.allies.filter(a => !a.guest), { kind, star, ...at, face: g.hero.face, angle: g.hero.angle, health: max, max, down: 0, state: "walk", t: 0, foe: 0, wait: 0, ready: 4, flash: 0, moving: false, rally, act: 0, rush: null, guest: time }];
 }
 export const powerOfAlly = (g: Game, a: AllyState) => g.sheet.damage * starStrength(a.star) * leads(g) * (a.rally > 0 ? 1.35 : 1);
 export function hurtAlly(g: Game, a: AllyState, n: number) {

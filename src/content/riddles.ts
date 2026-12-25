@@ -11,6 +11,21 @@ export const hueById = (id: string) => HUES.find(h => h.id === id)!, markById = 
 /** One of the three chests. */
 export interface Pick { hue: string; mark: MarkId; big: boolean; right: boolean }
 export interface Clue { ar: string; en: string }
+/** With friends each of them hears another part. Every part rules out one of the two wrong chests, and two parts that follow each other rule out both. There are easy ones and harder ones. */
+export const PARTS: ((right: Pick, odd: Pick, twin: Pick) => Clue)[][] = [
+  [
+    r => ({ ar: `الْكَنْزُ فِي صُنْدُوقٍ ${r.big ? "كَبِير" : "صَغِير"}.`, en: `The treasure is in a ${r.big ? "big" : "small"} chest.` }),
+    (r, odd) => either(r, odd, p => hueById(p.hue).the, p => hueById(p.hue).en, "فِي الصُّنْدُوقِ", ["in the", " chest"]),
+    (r, _, twin) => either(r, twin, p => markById(p.mark).the, p => markById(p.mark).en, "بِجَانِبِ", ["next to", ""]),
+  ],
+  [
+    (_, odd) => ({ ar: `الْكَنْزُ لَيْسَ بِجَانِبِ ${markById(odd.mark).the}.`, en: `The treasure is not next to ${markById(odd.mark).en}.` }),
+    (_, __, twin) => ({ ar: `الْكَنْزُ لَيْسَ فِي الصُّنْدُوقِ ${hueById(twin.hue).the}.`, en: `The treasure is not in the ${hueById(twin.hue).en} chest.` }),
+    r => ({ ar: `الْكَنْزُ فِي صُنْدُوقٍ ${r.big ? "كَبِير" : "صَغِير"}.`, en: `The treasure is in a ${r.big ? "big" : "small"} chest.` }),
+  ],
+];
+/** This one or that one, always in the same order, so that the order does not tell. */
+function either(a: Pick, b: Pick, ar: (p: Pick) => string, en: (p: Pick) => string, where: string, around: [string, string]): Clue { const [x, y] = [a, b].sort((p, q) => (p.hue < q.hue ? -1 : 1)) as [Pick, Pick]; return { ar: `الْكَنْزُ ${where} ${ar(x)}ِ أَوِ ${ar(y)}.`, en: `The treasure is ${around[0]} ${en(x)} or ${en(y)}${around[1]}.` }; }
 /** The ways to say it, the easiest first. Each one fits exactly one of the three chests. */
 export const CLUES: ((right: Pick, others: Pick[]) => Clue)[] = [
   r => ({ ar: `الْكَنْزُ فِي الصُّنْدُوقِ ${hueById(r.hue).the}.`, en: `The treasure is in the ${hueById(r.hue).en} chest.` }),

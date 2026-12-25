@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.45.0
+## 0.46.0
 A dungeon of the day.
 - **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.
 - **Two rules make each day different,** such as faster raiders or heavy legs, and raiders from all regions meet there.
@@ -8,6 +8,13 @@ A dungeon of the day.
 - **A list of the best times** shows the first 20 players, your own place, and who was fastest yesterday. The clock is at the top of the screen, and stands still while you answer questions.
 - **The first win of a day** brings one epic find and gold. After that you can try to be faster, five tries a day.
 - You play it alone, and you find no weapons there, because they belong to their own maps.
+
+## 0.45.0
+More people on the way who need your Arabic.
+- **The road guide.** On some maps the way splits: one door on the right, one on the left. He tells you in Arabic which one leads on, with يَمِين (right) and يَسَار (left). The wrong door leads into a dead end with raiders in hiding. You lose nothing but the way back.
+- **The lost traveler.** He is thirsty, hungry, or misses his key. Listen to what he says, find the right one of three things in a dead end nearby, and bring it. He then fights beside you for a minute and a half.
+- **Split messages with friends.** The treasure keeper now tells each of you another part. Only together do you know which chest is right.
+- **Call a word to your friends.** Under his message are buttons with the Arabic words for the chests, and one for "not". Everyone hears the word and sees it above you.
 
 ## 0.44.0
 Ten more weapons: every class has ten now.

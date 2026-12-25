@@ -79,6 +79,7 @@ export class Room {
       case "tell": this.game.me = p; if (!p.away) this.game.sayTo(m.n); break;
       case "word": this.game.me = p; if (!this.game.finished) this.game.answer(m.a); break;
       case "learn": this.game.me = p; if (!this.game.finished) this.game.learn(m.n); break;
+      case "shout": this.game.me = p; if (!p.away) this.game.shout(m.n); break;
       case "gear": this.dress(seat, m.me); this.party(); break;
       case "go": {
         const s = m.stage === null ? null : STAGES[m.stage]; if (s === undefined || (s === null && !this.game.stage) || (s && !isOpen(seat.profile, s.index, m.tier))) break;
@@ -160,7 +161,7 @@ export class Room {
     this.tell(s, { k: "map", stage: g.stage?.index ?? null, tier: g.tier, tw: g.twists, map: packMap(g.map), s: { t: r2(g.time), nf: g.foes.map(newFoe), f: g.foes.map(foeRow), p: g.players.filter(p => !p.away).map(playerRow), al: allies(g), ar: g.areas.map(areaRow), sh: g.shots.map(shotRow), u: g.map.things.flatMap((t, i) => (t.used ? [i] : [])), g: this.goalNow(), n: g.defeated, ...(g.lure && { lu: g.lure }) }, o: this.own(s, []), over: g.lost ? "dead" : g.finished ? "finish" : null, run: this.run, back, again: this.again });
   }
   private lured = "";
-  private goalNow() { const g = this.game; return { ...g.goal, wave: g.wave, leaving: g.leaving > 0 ? 1 : 0 }; }
+  private goalNow() { const g = this.game; return { ...g.goal, wave: g.wave, leaving: g.leaving > 0 ? 1 : 0, held: g.held }; }
   private changed(map: Map<number, string>, rows: Row[]): { rows?: Row[]; gone?: number[] } {
     const out: Row[] = [], here = new Set<number>(); for (const r of rows) { const id = r[0] as number, text = r.join(); here.add(id); if (map.get(id) !== text) { map.set(id, text); out.push(r); } }
     const gone = [...map.keys()].filter(id => !here.has(id)); for (const id of gone) map.delete(id); return { ...(out.length && { rows: out }), ...(gone.length && { gone }) };

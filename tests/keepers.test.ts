@@ -4,7 +4,7 @@ import { NOUNS, RULES, the } from "../src/content/grammar";
 import { CLUES, HUES, MARKS, type Pick } from "../src/content/riddles";
 import { Game, noInput, type GameEvent } from "../src/core/game";
 import { askAgain, askRule, GATE_ANSWERS, gateQuestions, knownFrom, learned, nextRule } from "../src/core/grammar";
-import { clueOf, picksOf } from "../src/core/keepers";
+import { clueOf, openFork, picksOf } from "../src/core/keepers";
 import { buildMap, flood, type Spot } from "../src/core/map";
 import { newProfile, readProfile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
@@ -41,7 +41,7 @@ describe("the places of the keepers", () => {
     let gates = 0, maps = 0;
     for (const s of STAGES) for (let k = 0; k < 4; k++) {
       const m = buildMap(s, k * 77 + 5), gate = m.things.find(t => t.type === "gatekeep"), keeper = m.things.find(t => t.type === "keeper"); if (!s.index || s.goal === "waves") { expect(gate).toBeUndefined(); continue; }
-      maps++; expect(!!gate).toBe(!!keeper); if (!gate) continue; gates++; const seen = flood(m, m.start), at = (p: Spot) => seen[Math.floor(p.y) * m.width + Math.floor(p.x)]!; expect(at(keeper!)).toBeGreaterThanOrEqual(0); expect(at(m.exit)).toBe(-1);
+      maps++; expect(!!gate).toBe(!!keeper); if (!gate) continue; gates++; for (const f of m.things) if (f.type === "fork") openFork(m, f); const seen = flood(m, m.start), at = (p: Spot) => seen[Math.floor(p.y) * m.width + Math.floor(p.x)]!; expect(at(keeper!)).toBeGreaterThanOrEqual(0); expect(at(m.exit)).toBe(-1);
     }
     expect(gates / maps).toBeGreaterThan(0.9);
   }, 20_000);
