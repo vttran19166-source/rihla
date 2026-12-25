@@ -10,7 +10,7 @@ const line = (g: G, d: string, color: string, width: number) => { g.strokeStyle 
 const shape = (g: G, d: string, fill: string, width = 5) => { if (width) line(g, d, INK, width); g.fillStyle = fill; g.fill(new Path2D(d)); };
 const round = (g: G, x: number, y: number, rx: number, ry: number, fill: string, width = 4) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (width) { g.strokeStyle = INK; g.lineWidth = width; g.stroke(); } g.fillStyle = fill; g.fill(); };
 const star = (r: number, inner: number, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, q = i % 2 ? inner : r; return `${i ? "L" : "M"}${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join(" ") + " Z";
-export type Mark = Bit | "dizzy" | "orbit" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "soft" | "plate";
+export type Mark = Bit | "dizzy" | "orbit" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "prick" | "soft" | "plate";
 /** Width, height, and the picture around its middle. The bits are white, so each ability gives them its own colour. */
 type Shape = [number, number, (g: G) => void];
 const SHAPES: Record<Mark, Shape> = {
@@ -24,6 +24,7 @@ const SHAPES: Record<Mark, Shape> = {
   sand: [112, 42, g => { shape(g, "M-48 10 Q-44 -8 -26 -4 Q-14 -18 2 -8 Q18 -20 28 -5 Q46 -8 48 10 Q0 22 -48 10 Z", "#e9b95a", 6); line(g, "M-36 6 Q-22 -4 -8 5 M4 4 Q18 -6 34 6", "#fff0c4", 4); }],
   pin: [30, 52, g => { shape(g, "M-5 -4 L5 -4 L1 23 L-1 23 Z", "#dfe6ea", 5); shape(g, "M-9 -8 L9 -8 L9 -3 L-9 -3 Z", "#8a5a3c", 4); shape(g, "M-4 -22 L4 -22 L4 -8 L-4 -8 Z", "#c8372f", 4); }],
   slash: [46, 22, g => { shape(g, "M-19 6 Q-2 -9 19 -6 Q2 2 -19 6 Z", "#fff3cf", 5); }],
+  prick: [40, 20, g => { line(g, "M-14 0 L8 0", INK, 6); line(g, "M-14 0 L8 0", "#c9a06a", 2.5); shape(g, "M4 -7 L15 -5 L11 0 L15 5 L4 7 Z", "#7fc46a", 4); }],
   soft: [52, 52, g => { round(g, 0, 0, 20, 20, "#ff8fc0", 5); round(g, 0, 0, 12, 12, "#fff3f8", 0); round(g, 0, 0, 6, 6, "#e2407f", 0); }],
   plate: [46, 66, g => { const d = "M-14 -24 Q0 -32 14 -24 Q20 0 11 24 Q0 31 -11 24 Q-20 0 -14 -24 Z"; shape(g, d, "#3f9a4a", 6); g.save(); g.clip(new Path2D(d)); line(g, "M-9 -30 Q-3 -10 -9 4 Q-13 18 -8 30 M7 -30 Q2 -12 8 2 Q11 16 6 30", "#1f6a34", 5); line(g, "M-13 -20 Q-16 -4 -13 10", "#a8e08a", 4); g.restore(); }],
   drop: [26, 32, g => { shape(g, "M0 -12 Q10 0 9 5 Q7 13 0 13 Q-7 13 -9 5 Q-10 0 0 -12 Z", "#ffffff", 5); }],
@@ -74,6 +75,8 @@ export function paintMarks(m: MarkState, f: FoeState, tall: number, time: number
   if (f.nailed > 0) for (const s of [-1, 0, 1]) p.put("pin", s * 24 * k, -(s ? 14 : 6) * k, k, s * 0.45);
   if (f.tied > 0) { p.put("rope", 0, -tall * 0.4, k * 0.8); if (!m.tied) fx.spray("knot", f.x, f.y, "#ffffff", 3, tall * 0.4); }
   for (let i = 0; i < Math.min(5, f.pins); i++) { const [x, y, r] = PINS[i]!; p.put("pin", x * k, -tall * y, k * 0.6, r + Math.PI * 0.5 * Math.sign(-r)); }
+  // darts in it, and it hangs its shoulders
+  if (f.weakTime > 0) for (let i = 0; i < Math.min(5, f.weak); i++) { const [x, y, r] = PINS[i]!; p.put("prick", -x * 1.2 * k, -tall * (y + 0.08), k * 0.8, -r); }
   if (f.cutTime > 0) { for (let i = 0; i < Math.min(5, f.cuts); i++) { const [x, y, r] = CUTS[i]!; p.put("slash", x * k, -tall * y, k * 0.8, r); } if (bits && Math.random() < dt * 0.5 * f.cuts) fx.spray("drop", f.x, f.y, juice, 1, tall * 0.35); }
   if (f.soft > 0) p.put("soft", 0, -tall * 0.42, k * (0.72 + Math.sin(t * 8) * 0.08));
   if (fire) {
@@ -88,4 +91,4 @@ export function paintMarks(m: MarkState, f: FoeState, tall: number, time: number
   }
   m.stun = f.stun; m.fire = fire; m.tied = f.tied > 0; p.done();
 }
-export const isMarked = (f: FoeState) => f.stun > 0 || f.slow > 0 || f.burnTime > 0 || f.cutTime > 0 || f.tied > 0 || f.soft > 0 || f.nailed > 0 || f.pins > 0;
+export const isMarked = (f: FoeState) => f.stun > 0 || f.slow > 0 || f.burnTime > 0 || f.cutTime > 0 || f.tied > 0 || f.soft > 0 || f.nailed > 0 || f.pins > 0 || f.weakTime > 0;

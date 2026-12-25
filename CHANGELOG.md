@@ -1,11 +1,21 @@
 # Changelog
 
-## 0.44.0
+## 0.45.0
 More people on the way who need your Arabic.
 - **The road guide.** On some maps the way splits: one door on the right, one on the left. He tells you in Arabic which one leads on, with يَمِين (right) and يَسَار (left). The wrong door leads into a dead end with raiders in hiding. You lose nothing but the way back.
 - **The lost traveler.** He is thirsty, hungry, or misses his key. Listen to what he says, find the right one of three things in a dead end nearby, and bring it. He then fights beside you for a minute and a half.
 - **Split messages with friends.** The treasure keeper now tells each of you another part. Only together do you know which chest is right.
 - **Call a word to your friends.** Under his message are buttons with the Arabic words for the chests, and one for "not". Everyone hears the word and sees it above you.
+
+## 0.44.0
+Ten more weapons: every class has ten now.
+- **Swordsman: Sword and cape.** After a dodge the next two cuts hit much harder and stun, and bring the next dodge closer. **Wind fan:** gusts go through everyone, blow away what raiders shoot, and grow into a storm.
+- **Heavy Swordsman: Forge hammer.** It sets raiders on fire, and turns red hot when you keep hitting. **Stone pillar:** every blow sends a crack through the ground, six steps far.
+- **Support: Lantern pole.** Sets a light on the ground; everyone hits the raiders in it harder. **Flying shield:** jumps from raider to raider, and comes back with a shield for you.
+- **Archer: Blowpipe.** Very quick darts that make raiders strike softer. **Sky bow:** arrows fall from above, over the front row, and hit harder the further away.
+- **Assassin: Grappling hook.** Pulls raiders to you, or you to a leader. **Snap traps:** up to six wait on the ground and hold whoever steps in.
+- **Where to find them:** each is on three maps from Sea of Dunes on, and drops for certain the first time you beat its home map. Every map of Red Canyon and Storm Plains now has a rare weapon for every class.
+- Ten new Legendary weapons, one for each, such as The Harbor Light and The Clever Fox.
 
 ## 0.42.0
 See who is online.

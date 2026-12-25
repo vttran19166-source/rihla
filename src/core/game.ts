@@ -8,7 +8,7 @@ import { GOAL_TEXT, roomier, landAt, type Stage } from "../content/acts";
 import { BALANCE, COMEBACK, growth, HUNT, PARTY } from "../content/balance";
 import { bossMove, bossStrike } from "./leaders";
 import { countMove, followed, reply, startLure, stepLure, throughSkin, type Lure } from "./lure";
-import { armChain, armDefeat, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes } from "./arms";
+import { armCatch, armChain, armDefeat, armFly, armFoe, armGuard, armHit, armPassed, armReach, armShare, armShot, armStep, armSwing, armTimes, homing } from "./arms";
 import { afterDash, dashStep, harden, inJuice, onHeroHit, shotEnds, softened, stepTrick, strikeTrick, takeCover, tricky, windTrick } from "./tricks";
 import { BOSSES, FOES, TRAITS, type Boss, type BossMove, type Foe, type Trait } from "../content/foes";
 import type { Skill } from "../content/heroes";
@@ -50,11 +50,11 @@ export interface FoeState {
   state: "sleep" | "walk" | "wind" | "dash" | "rest"; t: number; angle: number; guard: number; trait: Trait | null; captain: boolean; pack: number;
   stun: number; slow: number; slowTime: number; /** What slows it, for the picture. */ slowBy: SlowBy; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number; /** Where a leader lands. */ leapX: number; leapY: number; /** Runs away with loot: seconds until it is gone; 0 for all others. */ sack: number;
   /** For its trick: a count, seconds until the next time, what it is doing now, under the ground, armor or shell gone, which way its shield points, and stolen gold with the seconds it still runs. */ n: number; cool: number; act: string; hidden: boolean; bare: boolean; look: number; loot: { gold: number; owner: number } | null; run: number; /** Javelins that are stuck in it. */ stuck: number;
-  /** Marks of the weapons in arms.ts: cracks, how much each adds in percent and how long; cuts, damage of each in a second, how long and by whom; seconds that it is tied to others or has a soft spot. */ crack: number; crackPart: number; crackTime: number; cracked: boolean; cuts: number; cut: number; cutTime: number; cutBy: number; tied: number; soft: number; /** Throwing knives in it, and seconds that it is nailed to the ground. */ pins: number; nailed: number;
+  /** Marks of the weapons in arms.ts: cracks, how much each adds in percent and how long; cuts, damage of each in a second, how long and by whom; seconds that it is tied to others or has a soft spot. */ crack: number; crackPart: number; crackTime: number; cracked: boolean; cuts: number; cut: number; cutTime: number; cutBy: number; tied: number; soft: number; /** Throwing knives in it, and seconds that it is nailed to the ground. */ pins: number; nailed: number; /** Darts of the blowpipe, how much softer each makes it strike, and how long. */ weak: number; weakPart: number; weakTime: number; /** Seconds since the hook pulled it in still count. */ reeled: number;
 }
 /** An attack that can be seen coming, or a place that keeps hurting. */
-export interface Area { shape: "circle" | "cone" | "line" | /** Safe in the middle: width is how thick it is. */ "ring"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt" | "keg" | "net" | "juice" | "fruit" | "sprout" | "kettle" | "flag" | "catapult" | "bees"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
-export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring" | "barrel" | "corn" | "peel" | "juice" | "javelin" | "mill" | "jar"; /** A special arrow: what happens at the first raider it hits, or where it ends. */ tip?: ArrowId; /** What it leaves where it ends. */ end?: "juice" | "hot"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Breaks in the first raider. */ breaks?: boolean; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
+export interface Area { shape: "circle" | "cone" | "line" | /** Safe in the middle: width is how thick it is. */ "ring"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt" | "keg" | "net" | "juice" | "fruit" | "sprout" | "kettle" | "flag" | "catapult" | "bees" | "light"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
+export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring" | "barrel" | "corn" | "peel" | "juice" | "javelin" | "mill" | "jar" | "prick" | "gust" | "sky" | "trap" | "disc"; /** A special arrow: what happens at the first raider it hits, or where it ends. */ tip?: ArrowId; /** What it leaves where it ends. */ end?: "juice" | "hot"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Breaks in the first raider. */ breaks?: boolean; /** Flying shield: raiders it has met. */ met?: number; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
 export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item"; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot; 0: put down by a player, for anyone. */ owner: number; id: number; /** Who put it down, and whether that player has walked away from it since. */ by?: number; off?: boolean }
 /** p: the player it is about. own: comes straight from a move of that player, who has already seen it. */
 export type GameEvent = { p?: number; own?: boolean } & (
@@ -168,7 +168,7 @@ export class Game {
     const f: FoeState = {
       id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * this.land.damage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
       speed: s.sack ? BALANCE.sackSpeed : def.speed * (s.trait === "swift" ? 1.35 : 1) * (this.twist("fast") ? 1.2 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : def.trick === "shell" ? health * 0.3 : boss?.id === "boss0" ? health * 0.16 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
-      stun: 0, slow: 0, slowTime: 0, slowBy: "", burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, pins: 0, nailed: 0,
+      stun: 0, slow: 0, slowTime: 0, slowBy: "", burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: 1.5 + this.rng() * 2, act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, pins: 0, nailed: 0, weak: 0, weakPart: 0, weakTime: 0, reeled: 0,
     };
     if (this.crowd > 1) { const m = 1 + (boss ? PARTY.bossHealth : PARTY.foeHealth) * (this.crowd - 1); f.health = f.max = Math.round(health * m); f.guard *= m; f.damage *= 1 + PARTY.foeDamage * (this.crowd - 1); }
     this.foes.push(f); return f;
@@ -416,7 +416,7 @@ export class Game {
     const left = --h.quiver[n]!; this.me.tipWait = TIP.every; this.profile.arrows[id] = Math.max(0, this.profile.arrows[id] - 1); this.emit({ k: "arrow", id, left }); return id;
   }
   /** What the tip of a special arrow does at a place. on: the raider it hit. */
-  private tipHits(s: Shot, on: FoeState | null) {
+  tipHits(s: Shot, on: FoeState | null) {
     const id = s.tip, damage = this.sheet.damage; delete s.tip;
     if (id === "pepper") {
       const at = { x: s.x, y: s.y, r: TIP.burstWide }; this.emit({ k: "burst", ...at }); this.lightIn({ ...at, shape: "circle", angle: 0, width: 0 });
@@ -464,7 +464,7 @@ export class Game {
   }
   /** Standing friends of this player that are close by. */
   private eachFriend(range: number, run: (p: Player) => void) { const me = this.me, h = this.hero; if (this.players.length > 1) this.each(run, this.standing().filter(p => p !== me && Math.hypot(p.hero.x - h.x, p.hero.y - h.y) < range)); }
-  private gainVigor() { this.hero.vigor = Math.min(BALANCE.vigorMax, this.hero.vigor + BALANCE.vigorPerHit); }
+  gainVigor() { this.hero.vigor = Math.min(BALANCE.vigorMax, this.hero.vigor + BALANCE.vigorPerHit); }
   /** Health that comes out of a raider: seen on its way, without a number. */
   drain(f: Spot, n: number) { const was = this.hero.health; this.heal(n, false); if (this.hero.health > was) this.emit({ k: "gain", what: "life", x: f.x, y: f.y }); }
   heal(n: number, show = true) { if (this.ghost) return; const h = this.hero, gain = Math.min(this.sheet.health - h.health, n); h.health += gain; if (show && gain >= 1) this.emit({ k: "heal", n: Math.round(gain) }); }
@@ -866,10 +866,11 @@ export class Game {
     for (const s of this.shots) {
       this.me = (s.by === "hero" && this.playerOf(s.owner)) || me; const h = this.hero;
       s.x += s.vx * dt; s.y += s.vy * dt; s.left -= dt;
+      if (s.by === "hero" && armFly(this, s)) continue;
       if (s.left <= 0 && s.back && s.by === "foe") { s.back = false; s.left = 1.3; s.vx = -s.vx; s.vy = -s.vy; }
-      if (s.left <= 0 && s.back && s.look !== "ring") { s.back = false; s.left = Math.hypot(h.x - s.x, h.y - s.y) / Math.hypot(s.vx, s.vy) + 0.1; s.vx = -s.vx; s.vy = -s.vy; s.damage *= 0.6; s.hits.clear(); }
+      if (s.left <= 0 && s.back && !homing(s)) { s.back = false; s.left = Math.hypot(h.x - s.x, h.y - s.y) / Math.hypot(s.vx, s.vy) + 0.1; s.vx = -s.vx; s.vy = -s.vy; s.damage *= 0.6; s.hits.clear(); }
       if (s.left <= 0 && s.back) { s.back = false; s.left = 1.2; s.damage *= 1 + this.armPower / 100; s.hits.clear(); }
-      if (s.look === "ring" && !s.back) { const a = Math.atan2(h.y - s.y, h.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; if (Math.hypot(h.x - s.x, h.y - s.y) < 0.4) { s.done = true; continue; } }
+      if (homing(s) && !s.back) { const a = Math.atan2(h.y - s.y, h.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; if (Math.hypot(h.x - s.x, h.y - s.y) < 0.4) { s.done = true; if (s.look === "disc") armCatch(this, s); continue; } }
       if (s.left <= 0) { s.done = true; if (s.tip) this.tipHits(s, null); continue; }
       if (s.by === "hero") { const t = this.map.things.find(t => t.type === "keg" && !t.used && Math.hypot(t.x - s.x, t.y - s.y) < s.r + 0.35); if (t) this.light(t); }
       if (s.by === "foe") { this.each(({ hero: h }) => { if (!s.done && Math.hypot(h.x - s.x, h.y - s.y) < s.r + 0.26 && h.safe <= 0) { s.done = true; if (this.arm.id === "double" && h.cast && h.cast.index < 0 && this.rng() * 100 < this.armPower) this.emit({ k: "blocked", x: h.x, y: h.y }); else this.hurtHero(s.damage, null); } for (const a of this.allies) if (!s.done && a.down <= 0 && Math.hypot(a.x - s.x, a.y - s.y) < s.r + 0.3) { s.done = true; hurtAlly(this, a, s.damage); } }); continue; }
@@ -877,7 +878,7 @@ export class Game {
         if (f.gone || f.hidden || s.hits.has(f.id) || Math.hypot(f.x - s.x, f.y - s.y) > s.r + f.r + (f.def.trick === "cover" && f.guard > 0 ? 0.35 : 0)) continue;
         s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4") { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
         if (s.tip) this.tipHits(s, f);
-        if (s.basic) armPassed(this, s);
+        if (s.basic) armPassed(this, s, f);
         if (s.basic && this.arm.id === "sling" && this.allies.some(a => a.down <= 0 && a.health < a.max)) this.emit({ k: "gain", what: "allies", x: f.x, y: f.y });
         if (s.basic && this.arm.id === "sling") for (const a of this.allies) if (a.down <= 0) a.health = Math.min(a.max, a.health + (a.max * this.armPower) / 100);
         if (s.basic && s.look === "javelin" && !f.gone) this.stick(f);

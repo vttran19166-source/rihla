@@ -54,6 +54,11 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
     const rest = { x: -25 + (walk ? -c * 9 : 0), y: -60 + breath, a: 0.75 + (walk ? c * 0.1 : 0) }, back = { x: -40, y: -118, a: 1.35 }, hit = { x: 34, y: -92, a: 1.9 };
     const at = m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
     near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; far = acting ? { x: farShoulder.x + lerp(38, 8, m.strike > 0 ? k : 1 - w), y: farShoulder.y + lerp(6, 30, m.strike > 0 ? k : 1 - w) } : { x: farShoulder.x + 6 + (walk ? c * 16 : 0), y: farShoulder.y + 41 };
+  } else if (hold0 === "pipe") {
+    // both hands hold the pipe at the mouth; a puff throws the head of it up a little
+    const rest = { x: 2 + (walk ? -c * 4 : 0), y: -62 + breath, a: 0.75 + (walk ? c * 0.06 : 0) }, back = { x: 14, y: -104, a: Math.PI / 2 }, hit = { x: 10, y: -106, a: Math.PI / 2 - 0.1 };
+    const at = m.strike > 0 ? { x: lerp(hit.x, back.x, k), y: lerp(hit.y, back.y, k), a: lerp(hit.a, back.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
+    near = joint(nearShoulder, { x: at.x + hip.x, y: at.y }, UPPER, FORE, 1).end; turn = at.a; far = { x: near.x + Math.sin(turn) * 24, y: near.y - Math.cos(turn) * 24 };
   } else if (hold0 === "chain") {
     const rest = { x: -26 + (walk ? -c * 8 : 0), y: -62 + breath, a: 0.55 }, back = { x: -18, y: -118, a: -0.7 }, hit = { x: 28, y: -72, a: 1.75 };
     const at = m.spin ? { x: 24, y: -84, a: 1.4 } : m.strike > 0 ? { x: lerp(back.x, hit.x, k), y: lerp(back.y, hit.y, k), a: lerp(back.a, hit.a, k) } : { x: lerp(rest.x, back.x, w), y: lerp(rest.y, back.y, w), a: lerp(rest.a, back.a, w) };
@@ -72,7 +77,7 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
   const arm = (side: "far" | "near", from: P, to: P, way: number) => { const j = joint(from, to, UPPER, FORE, way); put(`${side}Upper`, from, hang(from, j.mid)); put(`${side}Fore`, j.mid, hang(j.mid, j.end)); };
   const leg = (side: "far" | "near", x: number, p: number) => { const h = on(x, -1), f = stride(p, x), j = joint(h, f.p, THIGH, SHIN, -1); put(`${side}Thigh`, h, hang(h, j.mid)); put(`${side}Shin`, j.mid, hang(j.mid, j.end)); put(`${side}Foot`, j.end, f.r); };
   put("cloak", on(-5, -47), 0.13 + (walk ? 0.34 + s * 0.07 : breath * 0.02) + 0.22 * w - (m.strike > 0 ? 0.1 * (1 - k) - 0.3 * k : 0));
-  const farInFront = hold0 !== "sword" && hold0 !== "chain" && acting; if (hold0 === "throw") put("spare", on(-8, -34), -0.45 + lean); if (arm0 === "sheath") put("spare", on(-6, -8), 1 + lean); if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace" || arm0 === "buckler" || arm0 === "tower") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farShoulder, hang(farShoulder, far) * 0.35); }
+  const farInFront = hold0 !== "sword" && hold0 !== "chain" && acting; if (hold0 === "throw" && arm0 !== "disc") put("spare", on(-8, -34), -0.45 + lean); if (arm0 === "sheath") put("spare", on(-6, -8), 1 + lean); if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace" || arm0 === "buckler" || arm0 === "tower" || arm0 === "cape") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farShoulder, hang(farShoulder, far) * 0.35); }
   const bowId = drawn ? "weaponDrawn" : "weapon"; if (shooting && !farInFront) put(bowId, far, turn);
   leg("far", 10 * b.wide, m.phase + Math.PI); leg("near", -9 * b.wide, m.phase); put("skirt", on(0, 0), lean * 0.3 + (walk ? c * 0.05 : 0)); put("torso", on(0, 0), lean); put("belt", on(0, -1), lean);
   if (farInFront) put("farPad", farShoulder, 0);
@@ -80,6 +85,7 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
   if (farInFront) { if (shooting) put(bowId, far, turn); if (second) out.push(second); arm("far", farShoulder, far, -1); } arm("near", nearShoulder, near, 1); put("nearPad", nearShoulder, hang(nearShoulder, near) * 0.3);
   // a raised weapon passes in front of the head, a resting one behind it
   const front = (id: PartId, x: number, y: number, r: number) => out.splice(out.findIndex(p => p.id === "nearUpper"), 0, { id, x, y, r });
+  if (hold0 === "pipe") front("weapon", near.x, near.y, turn);
   if (hold0 === "double") front("weapon", near.x + 6, near.y - 2, turn);
   // the javelin has left the hand for the rest of the throw
   if (hold0 === "throw" && !(m.strike > 0.12 && m.strike < 0.95)) front("weapon", near.x, near.y, turn);
