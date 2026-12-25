@@ -1,15 +1,7 @@
 /** Pictures for the abilities, the talents, the buttons of a fight and the menu: one clear thing each, big and bright on a dark slot, flat colours in two shades (docs/ART_GUIDE.md).
  *  Each fills a box of 64 by 64 and has to be clear at 34 px: no speed lines, no sparks, no small parts. No eyes, no horns, and guards of blades slope down. */
-const INK = "#17100c", WHITE = "#fffaf0", STEEL = "#dfe9ee", STEEL2 = "#9db3c1", GOLD = "#ffd04a", GOLD2 = "#e2952a", WOOD = "#c67c3e", WOOD2 = "#96562a", RED = "#e8503c", RED2 = "#b8322a", STONE = "#cfc4ae", STONE2 = "#a09280", SAND = "#f7d592", SAND2 = "#dda553", LEAF = "#86c95a", LEAF2 = "#559a3a", TEAL = "#43c1b6", TEAL2 = "#238b8c", FIRE = "#ff8b34";
-/** A shape with the outline, a shape without it, a line. */
-const o = (d: string, fill: string, w = 3.4) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}"/>`;
-const f = (d: string, fill: string) => `<path d="${d}" fill="${fill}" stroke="none"/>`;
-const l = (d: string, color: string, w = 3) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
-/** A line with the outline around it, for ropes, straps and streaks. */
-const b = (d: string, color: string, w = 4) => l(d, INK, w + 5) + l(d, color, w);
-const c = (x: number, y: number, r: number, fill: string, w = 3.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${w ? INK : "none"}" stroke-width="${w}"/>`;
-/** Moves, turns and sizes a part. */
-const at = (x: number, y: number, turn: number, size: number, s: string) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${s}</g>`;
+import { INK, WHITE, STEEL, STEEL2, GOLD, GOLD2, WOOD, WOOD2, RED, RED2, STONE, STONE2, SAND, SAND2, LEAF, LEAF2, TEAL, TEAL2, FIRE, o, f, l, b, c, at } from "../content/brush";
+import { LOAF, TARGE } from "../content/signs";
 
 /* parts that point up, around their middle */
 const arrow = (head = STEEL, shade = STEEL2, feather = RED) => o("M-3.600 -10V20H3.600V-10z", WOOD) + o("M0 9L-8 16V28L0 21 8 28V16z", feather) + o("M0 -29L10 -8 0 -13 -10 -8z", head) + f("M0 -25L7 -11 0 -15z", shade);
@@ -87,6 +79,12 @@ export const PICTURES: Record<string, string> = {
   arrowplain: at(32, 32, 45, 1.12, arrow()),
   arrowpepper: at(29, 35, 45, 1.12, o("M-3.600 -6V20H3.600V-6z", WOOD) + o("M0 9L-8 16V28L0 21 8 28V16z", RED)) + o("M52 4C52 12 63 17 60 29 58 37 51 41 44 40 35 39 30 32 32 24 34 18 39 17 40 10 44 12 45 15 45 18 50 14 51 10 52 4z", FIRE) + f("M50 20C54 24 56 28 54 32 52 36 48 37 45 36 40 36 37 32 38 28 40 25 47 25 50 20z", GOLD),
   arrowlightning: at(26, 38, 45, 1, o("M-3.600 -10V20H3.600V-10z", WOOD) + o("M0 9L-8 16V28L0 21 8 28V16z", "#5cc4f2")) + o("M50 2L29 28H41L35 47 60 20H47L56 2z", GOLD) + f("M55 3.500L46 21.500H57L38 42 44 27z", GOLD2),
+  /* what lies on the stairs of the endless dungeon; the others there are borrowed from above */
+  loaf: LOAF,
+  weight: at(32, 32, -38, 1, o("M-20 -4H20V4H-20z", STEEL2) + o("M-22 -17H-13V17H-22zM13 -17H22V17H13z", STEEL) + f("M-17 -15H-15V15H-17zM18 -15H20V15H18z", STEEL2) + o("M-30 -11H-22V11H-30zM22 -11H30V11H22z", RED)),
+  targe: TARGE,
+  heart: o("M32 58C12 43 5 33 5 22 5 6 25 3 32 17 39 3 59 6 59 22 59 33 52 43 32 58z", RED) + f("M48 9C62 14 58 32 47 41L32 55C44 41 52 26 48 9z", RED2) + l("M13 23C13 17 16 14 20 14", WHITE, 4),
+  hourglass: o("M14 8H50C50 24 38 26 38 32 38 38 50 40 50 56H14C14 40 26 38 26 32 26 26 14 24 14 8z", "#eaf6f7") + f("M19 18H45C42 25 35 27 33.500 31H30.500C29 27 22 25 19 18z", GOLD) + f("M17.500 54C19 46 27 43 32 41 37 43 45 46 46.500 54z", GOLD) + f("M40 45C44 47 46 50 46.500 54H36z", GOLD2) + l("M32 31V42", GOLD, 3) + o("M9 3H55V12H9zM9 52H55V61H9z", WOOD) + f("M42 5H53V10H42zM42 54H53V59H42z", WOOD2),
   /* menu */
   bag: b("M22 19C20 4 44 4 42 19", WOOD2, 4) + o("M14 20H50C58 32 59 47 55 57H9C5 47 6 32 14 20z", WOOD) + f("M43 22H49C56 33 57 46 53.500 55H38C46 46 47 33 43 22z", WOOD2) + o("M11 17H53L55 33C46 42 18 42 9 33z", "#d98a45") + o("M26 34H38V47H26z", GOLD, 3) + l("M32 39V42", INK, 3),
   skills: o("M32 4L40 22 60 24 45 37 50 57 32 46 14 57 19 37 4 24 24 22z", GOLD) + f("M32 8L38.500 24 55 26 43 36.500 47 53 32 43.500z", GOLD2) + l("M29 17L26 24.500 17 26", WHITE, 3),
