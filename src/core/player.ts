@@ -9,6 +9,8 @@ import type { Spot, Thing } from "./map";
 import { teamBonus } from "./merge";
 import type { Order } from "./orders";
 import { heroOf, packed, type Profile } from "./profile";
+import type { BoonId } from "../content/deep";
+import { strengthen } from "./deep";
 import { ARROWS } from "../content/arrows";
 import { usesArrows } from "./arrows";
 import { SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
@@ -28,11 +30,13 @@ export class Player {
   press = 1; stoneWait = 4; eaten = 0; taken = 0; breath = true; trailWait = 0;
   /** Seconds the companions still stay close after a call, and seconds until the next call. */
   call = 0; callWait = 0;
+  /** When this player last called a word to the friends. */ shouted = -9;
   allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing | null; left: number; /** It is a lesson of the gatekeeper: the page asks the questions and tells how many are left. */ lesson?: boolean } | null = null;
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;
   /** Lost the connection: the hero is not on the map until the player is back. */
   away = false;
+  /** The endless dungeon: lasting things from the stairs, and what was chosen on these ones. */ boons: BoonId[] = []; pick: BoonId | null = null;
   /** Chain ball: attacks without a pause. Double blade: turns that still come, and seconds until the next. Crook: the raider the companions go for, and how long. */
   swing = 0; turns = 0; turnWait = 0; flock = 0; flockTime = 0;
   /** Hits since the last bit of rind. */ rind = 0; /** Seconds until the next special arrow. */ tipWait = 0;
@@ -42,6 +46,7 @@ export class Player {
   /** The big moment (moments.ts): how full it is, and seconds until that is lost; the raider the thrusting sword is at; the last attack that filled it; when the last one was; the next shot carries it; seconds of the twin swords and the axe. plain: without it, for measuring. */
   load = 0; loadLeft = 0; needled = 0; filled = -1; lastBig = -9; loaded = false; frenzy = 0; whirl = 0; whirlWait = 0; plain = false;
   /** Running boots: when each raider was run over. Bush: where the hero was last seen. */ trod = new Map<number, number>(); lost: Spot = { x: 0, y: 0 };
+  /** Sword and cape: attacks that are still stronger after a dodge, whether this dodge has counted, and whom it cut. */ aside = 0; asideBlow = -1; rolling = false; brushed = new Set<number>();
   blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */
@@ -58,5 +63,6 @@ export class Player {
   measure(liftTo = 0) {
     this.sheet = sheetOf(this.save, teamBonus(this.profile));
     if (liftTo > this.save.level) { const k = strength(liftTo) / strength(this.save.level); this.sheet.health = Math.round(this.sheet.health * k); this.sheet.damage *= k; }
+    strengthen(this.sheet, this.boons);
   }
 }

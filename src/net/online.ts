@@ -1,4 +1,4 @@
-import { STAGES } from "../content/acts";
+import { stageAt } from "../content/deep";
 import { BALANCE } from "../content/balance";
 import { HEROES, type HeroId } from "../content/heroes";
 import { FRIENDS_MAX } from "../core/friends";
@@ -13,7 +13,9 @@ export const AGAIN = 30_000, MUTE = 15 * 60_000;
 /** Most names in one answer; most open pages of one account; how many others a page remembers for AGAIN and MUTE. */
 export const SHOWN = 50, PAGES = 4, NOTES = 20;
 
-/** What a page tells about its player. stage: the map, or null in the camp. */
+/** The stage of a player on a map outside the story, like the dungeon of the day. */
+export const ASIDE = -1;
+/** What a page tells about its player. stage: the map, ASIDE, or null in the camp. */
 export interface Presence { hero: HeroId; level: number; stage: number | null; /** Plays with friends. */ party: boolean }
 export interface Other extends Presence { name: string }
 /** All the others who are online: how many, and the first of them, friends before the rest. */
@@ -29,7 +31,7 @@ export function readLobby(raw: unknown): ToLobby | null {
     case "hidden": return { k: "hidden" };
     case "here": {
       const me = m.me as Record<string, unknown> | null, whole = (x: unknown): x is number => Number.isInteger(x); if (!me || typeof me !== "object") return null;
-      const hero = HEROES.find(h => h.id === me.hero)?.id; if (!hero || !whole(me.level) || (me.stage !== null && !(whole(me.stage) && STAGES[me.stage]))) return null;
+      const hero = HEROES.find(h => h.id === me.hero)?.id; if (!hero || !whole(me.level) || (me.stage !== null && me.stage !== ASIDE && !(whole(me.stage) && stageAt(me.stage)))) return null;
       return { k: "here", me: { hero, level: Math.max(1, Math.min(BALANCE.levelMax, me.level)), stage: me.stage as number | null, party: me.party === true } };
     }
     case "list": return { k: "list", friends: (Array.isArray(m.friends) ? m.friends : []).slice(0, FRIENDS_MAX).map(text).filter(Boolean) };

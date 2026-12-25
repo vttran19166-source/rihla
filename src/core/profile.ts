@@ -1,9 +1,10 @@
 import { readFriends } from "./friends";
 import { noBinds, readBinds, type Binds, type WalkMode } from "./keys";
 import { needLevel, STAGES } from "../content/acts";
+import { DEEP, DEEP_ID } from "../content/deep";
 import { STOCK_MAX, SUPPLIES, SUPPLY, supplyGold, type SupplyId } from "../content/supplies";
 import { BOUNTIES, BOUNTY_KINDS, type Bounty } from "./bounties";
-import { BALANCE } from "../content/balance";
+import { BALANCE, DAILY } from "../content/balance";
 import { HEROES, RANK_MAX, TALENTS, type HeroId } from "../content/heroes";
 import WORDS from "../content/words.json";
 import PHRASES from "../content/phrases.json";
@@ -12,6 +13,7 @@ import { DYES, STYLES } from "../content/styles";
 import { sceneById } from "../content/story";
 import { ARABIC } from "../content/arabic";
 import { STORY_LIST } from "../content/storywords";
+import { OASIS_LIST, type Goods } from "../content/oasis";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
 import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../content/gadgets";
@@ -20,8 +22,10 @@ import { readCrafts } from "./crafts";
 import { PLAYS } from "./plays";
 import { ARROW, ARROWS, ARROWS_MAX, type ArrowId } from "../content/arrows";
 import { readGrammar } from "./grammar";
+import { noDaily, type DailySave } from "./daily";
 import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
+import { newOasis, noGoods, readOasis, type Oasis } from "./oasis";
 import { WEAPONS } from "../content/weapons";
 import { baseFor, fits, keepUp, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
@@ -54,6 +58,8 @@ export interface Profile {
   gadgets: Partial<Record<GadgetId, number>>; stars: Record<string, number>; plays: { day: number; n: Record<string, number> };
   /** Who lives in the camp, and what the store there keeps. */
   village: Village; store: Item[];
+  /** Wood, seeds and water for the oasis next to the camp, and what was built there. */
+  goods: Goods; oasis: Oasis;
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number;
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
@@ -69,6 +75,8 @@ export interface Profile {
   /** Grammar of the gatekeeper: right answers for each of his rules. */
   grammar: Record<string, number>;
   /** For each weapon that is hard to get: how often its maps were beaten without it. */ hunts: Record<string, number>;
+  /** The dungeon of the day that was played last. */ daily: DailySave;
+  /** The endless dungeon: the deepest floor that each class has beaten. */ deep: Partial<Record<HeroId, number>>;
 }
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
 export const TREASURES_MAX = 300;
@@ -78,12 +86,12 @@ export const BAG_MAX = 48;
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, friends: [], story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {} });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], goods: noGoods(), oasis: newOasis(), autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, friends: [], story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {}, daily: noDaily(), deep: {} });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
 
-const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0])].map(ar => [ar, true]));
+const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0]), ...OASIS_LIST.map(w => w[0])].map(ar => [ar, true]));
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);
@@ -135,13 +143,15 @@ export function readProfile(raw: unknown): Profile {
   for (const { id } of ARROWS) p.arrows[id] = num(obj(r.arrows)[id], 0, ARROWS_MAX); p.nock = typeof r.nock === "string" && Object.hasOwn(ARROW, r.nock) ? (r.nock as ArrowId) : null;
   p.bounties = (Array.isArray(r.bounties) ? r.bounties : []).map(obj).filter(b => typeof b.kind === "string" && b.kind in BOUNTY_KINDS && num(b.need, 0) > 0 && (b.kind !== "again" || STAGES.some(s => s.id === b.stage))).slice(0, BOUNTIES).map(b => ({ kind: b.kind as Bounty["kind"], have: num(b.have, 0, num(b.need, 1, 999)), need: num(b.need, 1, 999), level: Math.max(1, num(b.level, 1, BALANCE.levelMax)), ...(b.kind === "again" ? { stage: b.stage as string } : {}) }));
   for (const g of GADGETS) { const n = num(obj(r.gadgets)[g.id], 0, GADGET_STEPS.at(-1)!); if (n) p.gadgets[g.id] = n; } for (const { id } of HEROES) p.heroes[id].tools = p.heroes[id].tools.filter(t => p.gadgets[t]).slice(0, TOOL_PLACES.filter(n => p.heroes[id].level >= n).length);
-  const plays = obj(r.plays), known = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v && STAGES.some(s => s.id === k))); p.stars = known(nums(r.stars, MOST_STARS)); p.plays = { day: num(plays.day, 0), n: known(nums(plays.n, PLAYS)) };
+  const plays = obj(r.plays), known = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v && (k === DEEP_ID || STAGES.some(s => s.id === k)))); p.stars = known(nums(r.stars, MOST_STARS)); p.plays = { day: num(plays.day, 0), n: known(nums(plays.n, PLAYS)) };
   for (const i of p.bag) delete i.craft;
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) if (i.wear !== undefined) i.wear = num(i.wear, 0, 100);
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
-  readVillage(p, r.village, r.store); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
+  readVillage(p, r.village, r.store); readOasis(p, r.oasis, r.goods); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
+  const daily = obj(r.daily); p.daily = { day: num(daily.day, 0), best: num(daily.best, 0), n: num(daily.n, 0, DAILY.tries) };
+  for (const { id } of HEROES) { const n = num(obj(r.deep)[id], 0, DEEP.most); if (n) p.deep[id] = n; }
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);
   for (const { id } of HEROES) for (const s of SLOTS) if ((p.heroes[id].look[s] ?? -1) >= 0 && !hasLook(p, id, s, p.heroes[id].look[s]!)) delete p.heroes[id].look[s];
@@ -204,7 +214,7 @@ export const canTwist = (p: Profile, index: number, tier = p.tier) => (p.cleared
 export const bagPrice = (p: Profile) => Math.round(BALANCE.bagGold * 1.9 ** ((p.bagSize - BALANCE.bagStart) / BALANCE.bagStep));
 export function biggerBag(p: Profile): boolean { const cost = bagPrice(p); if (p.bagSize >= BAG_MAX || p.gold < cost) return false; p.gold -= cost; p.bagSize = Math.min(BAG_MAX, p.bagSize + BALANCE.bagStep); return true; }
 /** After a map the equipment that was worn is a bit older, after a lost one a lot. */
-export function tire(p: Profile, won: boolean) { for (const i of Object.values(heroOf(p).worn)) i.wear = Math.min(100, (i.wear ?? 0) + (won ? BALANCE.wearWon : BALANCE.wearLost)); }
+export function tire(p: Profile, won: boolean, part = 1) { for (const i of Object.values(heroOf(p).worn)) i.wear = Math.min(100, (i.wear ?? 0) + ((won ? BALANCE.wearWon : BALANCE.wearLost) * part)); }
 const wornOf = (p: Profile) => Object.values(heroOf(p).worn);
 export const repairAllCost = (p: Profile) => wornOf(p).reduce((n, i) => n + repairCost(i), 0);
 /** Repairs what can be paid, the most worn first. Gives how many pieces. */

@@ -10,7 +10,15 @@ export const BIG = {
   /** Until a filled one is lost, and between two of those that need no filling. */ stays: 8, again: 2.5,
   frenzy: 3.5, twin: 0.5, needle: 0.7, great: 1.2, whirl: 2, axe: 0.5, pick: 1.5, pickAround: 1.3, ram: 0.7,
   spear: 0.9, shieldTime: 8, mace: 1.6, tower: 1, towerShell: 0.12,
-  crossbow: 0.4, splinter: 0.22, greatbow: 2, daggers: 0.7, knives: 3, buckler: 1.2, longknife: 1.1,
+  crossbow: 0.4, splinter: 0.22, greatbow: 2, daggers: 0.7, knives: 3, buckler: 1.2, longknife: 1.1, hot: 4, hotGround: 0.12, hotSpark: 0.35, storm: 1.1,
+} as const;
+/** The types of weapon that leave something behind or fly a way of their own. Seconds, steps, and parts of the damage. */
+export const ARM = {
+  /** How long a high arrow and a thrown trap are in the air. */ skyTime: 0.55, trapTime: 0.3, trapLife: 12, traps: 6, trapHold: 0.9,
+  /** Light of the lantern. */ light: 2.2, lightTime: 4, lightBurn: 0.07, harbor: 0.02,
+  /** Jumps of the shield, how far, and the most rind it gives. */ jumps: 3, longJumps: 6, jumpFar: 4.5, catch: 0.15,
+  /** Darts: how many count, and for how long. */ darts: 5, dartTime: 5,
+  /** The crack of the pillar: places, and steps between them. */ cracks: 4, crackStep: 1.5,
 } as const;
 export const BALANCE = {
   /** Foes and gear grow by this factor per level. */
@@ -75,6 +83,10 @@ export interface Land { /** Health and damage of raiders, not of leaders. */ hea
 const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
 const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 } };
 export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
+/** The dungeon of the day. rooms: how many; tries: on one day; after: so many maps of the story have to be beaten first; level: that of the raiders for a hero of this level, about as far behind as in the story, and further for a hero with few skills; gold: for every level, the first time on a day. */
+export const DAILY = { rooms: 20, tries: 5, after: 3, level: (hero: number) => Math.max(2, Math.round(Math.min(hero * 0.75, hero * 0.95 - 3.5))), gold: 30 } as const;
+/** The endless dungeon: the same for everyone, so how hard a floor is follows from its number alone. xp: part of the experience of an ordinary map. Everything else about it is in content/deep.ts. */
+export const DEEP_LAND: Land = { health: 1, damage: 1, xp: 0.22 };
 /** Playing together. */
 export const PARTY = {
   max: 6,
@@ -99,5 +111,7 @@ export const LURE = {
   /** How long he waits for an answer, and how many attacks come before he asks again: normally, and after a mistake. */ ask: 9, moves: 3, soon: 1,
   /** He runs after whoever answered: for so long, this fast, and stomps when he is this close. */ follow: 14, speed: 3.6, near: 1.9,
   /** A wrong sentence: so much more damage and speed each time, at most so many times, and each fades after so long. */ might: 0.12, haste: 0.06, most: 3, fades: 20,
-  /** How close he has to come to the middle of a pit. */ pit: 0.95,
+  /** How close he has to come to the middle of a pit, and to the middle of running water. */ pit: 0.95, stream: 0.85,
+  /** The Citrus Bandit King: seconds of warning before he charges at the thing, steps a second, and the part of his damage for whoever stands in the way. */ aim: 1.3, rush: 14, crash: 1.3,
+  /** The camel: steps a second, and how close it has to be to pour. */ walk: 4.6, pour: 4,
 } as const;

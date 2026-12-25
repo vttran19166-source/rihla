@@ -3,7 +3,7 @@ import { isFriend, toggleFriend } from "../core/friends";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
 import { heroById } from "../content/heroes";
-import { STAGES } from "../content/acts";
+import { placeName } from "../content/deep";
 import { AGAIN, BEAT, INVITE, LIVE, LOOK, PING, type FromLobby, type OnlineList, type Other, type Presence, type ToLobby } from "../net/online";
 import { ALONE } from "../platform/account";
 import { play } from "../platform/sound";
@@ -72,7 +72,7 @@ export class Online {
   private row(name: string, o: Other | null, mates: { names: string[]; full: boolean }) {
     const friend = isFriend(this.profile().friends, name), n = esc(name), waits = performance.now() - (this.sent.get(name) ?? -AGAIN) < AGAIN;
     const act = !o ? "" : mates.names.includes(name) ? "<em>In your party</em>" : `<button data-invite="${n}" ${waits || mates.full ? "disabled" : ""} aria-label="Invite ${n}">${waits ? "Invited" : "Invite"}</button>`;
-    return `<li class="${o ? "" : "off"}">${o ? heroView(dressed(newHero(o.hero)), 48, 48, "face") : `<i>${icon("party")}</i>`}<div><b>${n}</b><span>${o ? `${heroById(o.hero).name}, level ${o.level}` : "Not online"}</span>${o ? `<span>${o.stage === null ? "In the camp" : STAGES[o.stage]?.name ?? "On a map"}${o.party && !mates.names.includes(name) ? " · party" : ""}</span>` : ""}</div>${act}<button class="star" data-friend="${n}" aria-pressed="${friend}" aria-label="${n} is a friend">${icon("star")}</button></li>`;
+    return `<li class="${o ? "" : "off"}">${o ? heroView(dressed(newHero(o.hero)), 48, 48, "face") : `<i>${icon("party")}</i>`}<div><b>${n}</b><span>${o ? `${heroById(o.hero).name}, level ${o.level}` : "Not online"}</span>${o ? `<span>${o.stage === null ? "In the camp" : placeName(o.stage)}${o.party && !mates.names.includes(name) ? " · party" : ""}</span>` : ""}</div>${act}<button class="star" data-friend="${n}" aria-pressed="${friend}" aria-label="${n} is a friend">${icon("star")}</button></li>`;
   }
   /** The part that changes while the window is open. */
   list(): string {

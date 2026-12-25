@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { FRIENDS_MAX, isFriend, readFriends, toggleFriend } from "../src/core/friends";
 import { newProfile, readProfile } from "../src/core/profile";
-import { AGAIN, inviteTo, LIVE, MUTE, newGuest, NOTES, othersOf, readLobby, sayNo, SHOWN, type Guest, type Presence } from "../src/net/online";
+import { AGAIN, ASIDE, inviteTo, LIVE, MUTE, newGuest, NOTES, othersOf, readLobby, sayNo, SHOWN, type Guest, type Presence } from "../src/net/online";
 
 const me = (x: Partial<Presence> = {}): Presence => ({ hero: "archer", level: 3, stage: null, party: false, ...x });
 const guest = (name: string, t = 0, x: Partial<Presence> | null = {}): Guest => ({ ...newGuest(name, t), me: x && me(x) });
@@ -20,8 +20,8 @@ describe("who is online", () => {
   });
   it("trusts nothing that comes in", () => {
     const say = (x: object) => readLobby(JSON.stringify({ k: "here", me: { ...me(), ...x } }));
-    expect(say({ name: "Someone else" })).toEqual({ k: "here", me: me() }); expect(say({ stage: STAGES.length - 1 })).toBeTruthy(); expect(say({ level: 1e9 })).not.toEqual({ k: "here", me: me({ level: 1e9 }) });
-    for (const bad of [{ hero: "<b>" }, { level: "9" }, { level: 1.5 }, { stage: STAGES.length }, { stage: -1 }, { stage: "0" }]) expect(say(bad)).toBeNull();
+    expect(say({ name: "Someone else" })).toEqual({ k: "here", me: me() }); expect(say({ stage: STAGES.length - 1 })).toBeTruthy(); expect(say({ stage: ASIDE })).toBeTruthy(); expect(say({ level: 1e9 })).not.toEqual({ k: "here", me: me({ level: 1e9 }) });
+    for (const bad of [{ hero: "<b>" }, { level: "9" }, { level: 1.5 }, { stage: STAGES.length }, { stage: -2 }, { stage: "0" }]) expect(say(bad)).toBeNull();
     for (const t of ["", "null", "5", "[]", '{"k":"here"}', '{"k":"x"}', '{"k":"invite","to":"Ali"}', '{"k":"invite","to":"","code":"BCDFG"}', '{"k":"no"}', 5, `{"k":"hidden","x":"${"x".repeat(5000)}"}`]) expect(readLobby(t)).toBeNull();
     expect(readLobby('{"k":"invite","to":"<Ali>","code":"bcdfg"}')).toEqual({ k: "invite", to: "Ali", code: "BCDFG" }); expect(readLobby('{"k":"list","friends":[5,"Ali",null]}')).toEqual({ k: "list", friends: ["Ali"] }); expect(readLobby('{"k":"list"}')).toEqual({ k: "list", friends: [] });
   });

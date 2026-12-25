@@ -26,7 +26,7 @@ function sweep(g: Game, at: Spot, r: number, damage: number, k: Partial<Skill>, 
 /** Whether this attack is the one that lets it out. */
 export function lets(p: Player, k: Skill): boolean {
   if (p.load < 1 || p.plain) return false; const last = k === p.steps.at(-1);
-  switch (p.arm.id) { case "needle": case "great": case "spear": case "crossbow": case "buckler": case "longknife": case "tower": return last; case "greatbow": return true; default: return false; }
+  switch (p.arm.id) { case "gust": case "needle": case "great": case "spear": case "crossbow": case "buckler": case "longknife": case "tower": return last; case "greatbow": return true; default: return false; }
 }
 const REACH: Partial<Record<string, number>> = { needle: 1.7, spear: 1.7, longknife: 1.9, tower: 1.7, greatbow: 1.2 };
 export const bigReach = (p: Player, k: Skill) => (lets(p, k) ? REACH[p.arm.id] ?? 1 : 1);
@@ -35,6 +35,8 @@ export const bigReach = (p: Player, k: Skill) => (lets(p, k) ? REACH[p.arm.id] ?
 export function bigSwing(g: Game, k: Skill, damage: number, angle: number, range: number): { power: number; extra: Partial<Skill>; wide: number } {
   const p = g.me, h = g.hero, s = strength(g), none = { power: 0, extra: {}, wide: 1 }; if (p.plain) return none;
   if (p.arm.id === "twin" && p.frenzy > 0) g.addArea({ ...calm, shape: "cone", x: h.x, y: h.y, angle, r: Math.max(1.7, range), width: Math.max(0.95, k.angle ?? 0), wait: 0.09, damage: damage * BIG.twin * s, look: "sand" });
+  // red hot: burning ground, and sparks for the nearest
+  if (p.arm.id === "forge" && p.frenzy > 0) { const d = range * 0.75, at = { x: h.x + Math.cos(angle) * d, y: h.y + Math.sin(angle) * d }; g.field(at.x, at.y, 1.5, 2, damage * BIG.hotGround * s, 0, "fire"); for (const f of around(g, h, 6).sort((a, b) => far(a, h) - far(b, h)).slice(0, 3)) g.shoot(h.x, h.y, Math.atan2(f.y - h.y, f.x - h.x), 13, 6.5, 0.3, damage * BIG.hotSpark * s, "hero", "seed", false, 0, true); }
   if (p.arm.id === "daggers" && p.switched && g.time - p.lastBig > BIG.again) {
     p.lastBig = g.time; show(g, h, angle, 1.8);
     if (p.nearSteps.includes(k)) { sweep(g, h, 2.1, damage * BIG.daggers * s, { stun: 0.6 }); h.safe = Math.max(h.safe, 0.35); }
@@ -44,6 +46,7 @@ export function bigSwing(g: Game, k: Skill, damage: number, angle: number, range
   if (!lets(p, k)) return none;
   spend(p); p.lastBig = g.time; show(g, h, angle, range);
   switch (p.arm.id) {
+    case "gust": for (let i = 0; i < 12; i++) { g.shoot(h.x, h.y, angle + (i / 12) * TAU, 10, 5.5, 0.7, damage * BIG.storm * 0.5 * s, "hero", "gust", true, 1.3, true); } return none;
     case "needle": return { power: BIG.needle * s, extra: { stun: 0.9 }, wide: 1.6 };
     case "great": return { power: BIG.great * s, extra: { stun: 1.6, push: 0.9 }, wide: 1.5 };
     case "spear": for (const a of g.allies) if (a.down <= 0) a.rally = Math.max(a.rally, 3); return { power: BIG.spear * s, extra: { stun: 0.8 }, wide: 1.7 };
@@ -80,6 +83,8 @@ export function bigHit(g: Game, f: FoeState, amount: number, breaks: boolean) {
   switch (p.arm.id) {
     // what one attack hits counts once, so a crowd does not fill it at a stroke
     case "twin": if (once && p.frenzy <= 0) { fill(g, 1 / 14); if (p.load >= 1) { p.frenzy = BIG.frenzy; p.lastBig = g.time; show(g, h, angle, 2); } } break;
+    case "gust": if (once) fill(g, 1 / 9); break;
+    case "forge": if (once && p.frenzy <= 0) { fill(g, 1 / 7); if (p.load >= 1) { p.frenzy = BIG.hot; p.lastBig = g.time; show(g, h, angle, 2); } } break;
     case "needle": if (p.spot === f.id && p.needled !== f.id) { p.needled = f.id; p.load = 0; } if (p.needled === f.id) fill(g, 1 / 10); break;
     case "great": if (once) fill(g, 1 / 9); break;
     case "axe": if (once) fill(g, 1 / 11); break;
@@ -120,13 +125,13 @@ export function bigHurt(g: Game, part: number) { const id = g.arm.id; if (id ===
 /** The buckler has caught a hit. */
 export const bigCaught = (g: Game) => { if (g.arm.id === "buckler") fill(g, 0.5); };
 /** How fast the hero walks during its own attacks, if faster than usual. */
-export const bigPace = (p: Player) => (p.frenzy > 0 || p.whirl > 0 ? 0.95 : 0);
+export const bigPace = (p: Player) => ((p.frenzy > 0 && p.arm.id === "twin") || p.whirl > 0 ? 0.95 : 0);
 
 /** Every step, for the hero. */
 export function bigStep(g: Game, dt: number) {
   const p = g.me, h = g.hero; if (!p.arm.big || h.dead || g.ghost) { if (!p.arm.big || h.dead) { p.load = 0; p.frenzy = p.whirl = 0; } return; }
   if (p.arm.id === "mace") { fill(g, dt / BIG.shieldTime); return; }
-  if (p.frenzy > 0) { p.frenzy = Math.max(0, p.frenzy - dt); p.load = p.frenzy / BIG.frenzy; return; }
+  if (p.frenzy > 0) { p.frenzy = Math.max(0, p.frenzy - dt); p.load = p.frenzy / (p.arm.id === "forge" ? BIG.hot : BIG.frenzy); return; }
   if (p.arm.id === "axe") {
     if (p.load >= 1 && p.whirl <= 0 && g.target(3)) { p.whirl = BIG.whirl; p.whirlWait = 0; p.lastBig = g.time; show(g, h, h.angle, 2.6); }
     if (p.whirl > 0) {

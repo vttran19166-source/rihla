@@ -23,9 +23,9 @@ Playable from start to finish: 3 heroes, 5 regions, 30 maps, 5 leaders, 26 kinds
 Ten ideas were chosen; map challenges came first (0.8). The others follow in this order, a few per version:
 1. ~~A camp that grows, with companion missions~~ (0.9). On request also: a slower Heavy Swordsman who stuns, and dropping items for friends.
    Also on request (0.9.1): saying words aloud, and calling the companions. **Open:** how well real phones and accents are understood.
-   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis; and (0.30) big moments for fifteen types and five weapons that are hard to get; and (0.39) rare weapons of later maps on earlier ones, for harder play. **Open:** pictures from the Art Lab for them.
+   Also on request (0.11): five rare types of weapon, every type tied to certain maps, abilities that any weapon can have, and eleven more named weapons; and (0.23) twenty more types, 26 named weapons and seven abilities for the regions after Green Oasis; and (0.30) big moments for fifteen types and five weapons that are hard to get; and (0.39) rare weapons of later maps on earlier ones, for harder play; and (0.44) ten more types, so that every class has ten. **Open:** pictures from the Art Lab for them.
 2. **Team attacks (0.10).** The skills of two classes work together, for example a group stunned by the Heavy Swordsman is hit by one arrow of the Archer. With it **roles on a map:** two hold a gate while the others free the travelers.
-3. **Raider book, daily map, endless road (0.12).** Learn the Arabic name of a raider by defeating enough of them, for a small bonus; one map a day that is the same for everyone, with a fixed reward; waves without an end, with a record and those of friends.
+3. **Raider book, ~~daily map~~ (0.48), endless road.** The endless road is the endless dungeon (0.47). **Open:** how deep real players get, and whether the choices on the stairs feel different. Learn the Arabic name of a raider by defeating enough of them, for a small bonus; waves without an end, with a record and those of friends.
 4. **Camel to ride (0.13).** The camel has its own saddle and bags. Giving items away works since 0.9. **Open:** saves are kept by the players, so the server cannot see whether an item was really found; it only refuses impossible values. A market with strangers would need the server to guard items first.
 
 ## M3: Places with a character
@@ -37,7 +37,7 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - *Done when:* a map can be recognised from a screenshot, without its name.
 
 ## M4: Depth of loot
-- ~~60 named items~~ (0.23), ~~a stash~~ (0.9), comparing builds, choosing one extra value again at the smith.
+- ~~70 named items~~ (0.23, 0.44), ~~a stash~~ (0.9), comparing builds, choosing one extra value again at the smith.
 - Skill variants: each skill gets two different forms.
 - *Done when:* three clearly different ways to play exist for each hero.
 
@@ -46,8 +46,10 @@ Ten ideas were chosen; map challenges came first (0.8). The others follow in thi
 - ~~Talking with the people in the camp in Arabic~~ (0.16). **Open:** the Arabic read by a native speaker.
 - Characters in camp with their own story, rescued travelers who come to live in the camp and add something.
 - Regions 6 to 10 (sea coast, snowy mountains, old mines, great market city, the garden itself): 60 maps.
+- ~~A dry oasis next to the camp that is rebuilt with wood, seeds and water, each building with its own words~~ (0.46). **Open:** people who live in the buildings and talk.
 
 ## M6: Endless play
+- ~~An endless dungeon with a record for each class and a list of the deepest players~~ (0.47).
 - Endless Caravan: maps with changing conditions that go on as long as you can. Weekly goals without pressure to log in.
 
 ## M7: App and release

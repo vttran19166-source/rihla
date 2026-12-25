@@ -1,11 +1,67 @@
 # Changelog
 
-## 0.43.0
+## 0.50.0
 Friends, and invitations with one tap.
 - **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
 - **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
 - Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
 - The list is up to date sooner, and closing the game takes a player off at once.
+
+## 0.49.0
+Three more leaders can only be beaten with Arabic.
+- **The Citrus Bandit King wants everything.** He points at a tree, a tent, a door or a stone and asks "What is this?". Say هَذِهِ شَجَرَة ("this is a tree") and he charges at it, head first, and is dizzy for some seconds. Stay out of his way.
+- **The Pepper General is too hot to touch.** Call the camel with the water, lead it to him, and tell it to pour: تَعَالَ! and صُبَّ الْمَاء! Sometimes it is a she, and then the order changes.
+- **The Eggplant Overlord fears water.** Open the right gate by its colour, and lead him into the stream.
+- As with the Carrot Chieftain, weapons do almost nothing before that. The first question is easy, later ones also want the right form. A wrong sentence makes him stronger for a while, and the game tells you why it was wrong. Tapping always works, speaking is extra.
+- Four short lines in the stories show how it is said. Stone, tent, camel, yellow and "pour!" are taught earlier.
+- The Melon Warlord is as before.
+
+## 0.48.0
+A dungeon of the day.
+- **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.
+- **Two rules make each day different,** such as faster raiders or heavy legs, and raiders from all regions meet there.
+- **You can join with any level:** its raiders keep up with your hero.
+- **A list of the best times** shows the first 20 players, your own place, and who was fastest yesterday. The clock is at the top of the screen, and stands still while you answer questions.
+- **The first win of a day** brings one epic find and gold. After that you can try to be faster, five tries a day.
+- You play it alone, and you find no weapons there, because they belong to their own maps.
+
+## 0.47.0
+An endless dungeon. How deep can you get?
+- **Endless dungeon** is a new way in the travel window. It opens when you have beaten the third map. Every floor is harder than the last: floor 12 has raiders of level 12, for everyone.
+- **On the stairs you take one thing along:** bread or potions that help now, or something that lasts, such as strength or armor. There is a second lasting thing for whoever answers one Arabic word. You carry six at most.
+- Health and potions only come back a little between floors. When you are knocked out, the way down ends, and you keep everything you found.
+- **Every fifth floor has a leader.** Beat him, there or on the journey, and next time you can start below him.
+- The game keeps the deepest floor of each class, and a list shows the deepest players.
+- It works with friends too: everyone chooses their own thing, then the party goes down together.
+- You can go down five times a day.
+
+## 0.46.0
+Rebuild the oasis.
+- **South of the camp lies a dry oasis,** with an empty pool, stumps and six places to build: a well, an orchard, a bakery, a guest house, a shop and a library. Each has three levels.
+- **You bring back wood, seeds and water.** Walk into piles of wood on every map, most of them off the main way. Raiders drop seeds. Water comes from wells and jars. Later regions give more.
+- **Each level teaches three words that belong to it,** such as دَلْو (bucket) at the well and فُرْن (oven) at the bakery. While you answer you see the building rise. "Later" costs nothing: you pay only when it stands.
+- **With every level the oasis comes back to life:** the pool fills, the cracked ground turns green, palms and flowers grow.
+- **Every building helps you.** The well gives water after every map, the orchard dates of strength, the bakery some experience with the first map of the day, the guest house gold, the library more scrap for right words at the cook. The shop swaps wood, seeds and water.
+- The first place can be built after one map, the last after ten. The whole oasis takes most of the journey.
+- 41 new words that only the oasis teaches. Afterwards they come back like all others.
+- After a map you see what you found for the oasis, and what it gave you. New window "Oasis", next to the village (C on a keyboard).
+
+## 0.45.0
+More people on the way who need your Arabic.
+- **The road guide.** On some maps the way splits: one door on the right, one on the left. He tells you in Arabic which one leads on, with يَمِين (right) and يَسَار (left). The wrong door leads into a dead end with raiders in hiding. You lose nothing but the way back.
+- **The lost traveler.** He is thirsty, hungry, or misses his key. Listen to what he says, find the right one of three things in a dead end nearby, and bring it. He then fights beside you for a minute and a half.
+- **Split messages with friends.** The treasure keeper now tells each of you another part. Only together do you know which chest is right.
+- **Call a word to your friends.** Under his message are buttons with the Arabic words for the chests, and one for "not". Everyone hears the word and sees it above you.
+
+## 0.44.0
+Ten more weapons: every class has ten now.
+- **Swordsman: Sword and cape.** After a dodge the next two cuts hit much harder and stun, and bring the next dodge closer. **Wind fan:** gusts go through everyone, blow away what raiders shoot, and grow into a storm.
+- **Heavy Swordsman: Forge hammer.** It sets raiders on fire, and turns red hot when you keep hitting. **Stone pillar:** every blow sends a crack through the ground, six steps far.
+- **Support: Lantern pole.** Sets a light on the ground; everyone hits the raiders in it harder. **Flying shield:** jumps from raider to raider, and comes back with a shield for you.
+- **Archer: Blowpipe.** Very quick darts that make raiders strike softer. **Sky bow:** arrows fall from above, over the front row, and hit harder the further away.
+- **Assassin: Grappling hook.** Pulls raiders to you, or you to a leader. **Snap traps:** up to six wait on the ground and hold whoever steps in.
+- **Where to find them:** each is on three maps from Sea of Dunes on, and drops for certain the first time you beat its home map. Every map of Red Canyon and Storm Plains now has a rare weapon for every class.
+- Ten new Legendary weapons, one for each, such as The Harbor Light and The Clever Fox.
 
 ## 0.42.0
 See who is online.

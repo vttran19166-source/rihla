@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { HEROES } from "../src/content/heroes";
+import { OASIS } from "../src/content/oasis";
 import { PARTY } from "../src/content/balance";
 import { Game, noInput, type Input } from "../src/core/game";
 import { baseOfType, makeItem } from "../src/core/items";
@@ -36,6 +37,12 @@ describe("several players in one game", () => {
     for (let i = 0; i < 40 && !b.mirror!.lure?.open; i++) safe(0.5); const l = b.mirror!.lure!; expect(l.open).toBe(true); expect(l.pits).toEqual(g.lure!.pits); b.mirror!.sayTo(l.options.findIndex((_, n) => isRight(l, n))); safe(0.3); expect(g.lure!.by).toBe(b.id); expect(a.mirror!.lure!.by).toBe(b.id);
     const pit = g.lure!.pits[g.lure!.item]!, p = g.playerOf(b.id)!; f.state = "walk"; f.x = pit.x + 1.5; f.y = pit.y; p.hero.x = pit.x - 2; p.hero.y = pit.y; for (let i = 0; i < 12 && a.mirror!.lure!.phase !== "stuck"; i++) safe(0.5); expect(a.mirror!.lure!.phase).toBe("stuck"); expect(a.mirror!.foes.find(f => f.boss)!.bare).toBe(true);
     expect(readMessage(JSON.stringify({ k: "tell", n: 99 }))).toEqual({ k: "tell", n: 7 }); expect(g.sayTo(7)).toBe(false);
+  });
+  it("the camel of the Pepper General walks to the friend who called it, on every screen", () => {
+    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.profile.cleared = b.profile.cleared = Object.fromEntries(STAGES.map(s => [s.id, 1])); for (const h of [a, b]) { h.profile.heroes[h.profile.hero!].level = 30; h.send({ k: "gear", me: slim(h.profile) }); } pass(w, 0.2); a.send({ k: "go", stage: 23, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5);
+    const g = w.room.game, f = g.foes.find(f => f.boss)!; g.foes = [f]; f.health = f.max = 1e7; f.state = "walk"; const safe = (n: number) => { for (const p of g.players) p.hero.safe = 99; pass(w, n); }; for (const p of g.players) { p.hero.x = f.x - 2; p.hero.y = f.y; } safe(0.2);
+    for (let part = 0; part < 2; part++) { for (let i = 0; i < 40 && !(b.mirror!.lure?.open && b.mirror!.lure.part === part); i++) { if (g.lure!.phase === "follow") { const h = g.playerOf(b.id)!.hero; h.x = f.x - 1.5; h.y = f.y; } safe(0.25); } const l = b.mirror!.lure!; expect(l.part).toBe(part); b.mirror!.sayTo(l.options.findIndex((_, n) => isRight(l, n))); safe(0.3); }
+    expect(a.mirror!.lure!.phase).toBe("stuck"); for (const h of [a, b]) { expect(Math.abs(h.mirror!.lure!.pal!.x - g.lure!.pal!.x)).toBeLessThan(0.8); expect(Math.abs(h.mirror!.lure!.pal!.y - g.lure!.pal!.y)).toBeLessThan(0.8); }
   });
   it("everyone gets their own loot and experience", () => {
     const g = party(3), f = g.addFoe({ x: g.hero.x + 1, y: g.hero.y, foe: "tomato", pack: 1000, trait: "swift" }, true); g.me = g.players[1]!; g.hitFoe(f, 1e6, null, false);
@@ -84,6 +91,10 @@ describe("a party over a connection", () => {
     const rng = seeded(3); let dir = 0; pass(w, 6, x => { if (rng() < 0.01) dir = rng() * 6; return x.mirror!.players.length ? { ...noInput(), x: Math.cos(dir + x.id), y: Math.sin(dir + x.id) } : noInput(); }); pass(w, 1);
     for (const h of w.homes) for (const p of w.room.game.players) { const q = h.mirror!.playerOf(p.id)!; expect(Math.hypot(q.hero.x - p.hero.x, q.hero.y - p.hero.y), `${h.id} sees ${p.id}`).toBeLessThan(0.25); }
     expect(h.mirror!.map.things.length).toBe(w.room.game.map.things.length);
+  });
+  it("a pile of wood gives everyone the same, and it is saved at home", () => {
+    const w = world(2, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game, pile = g.map.things.find(t => t.type === "pile")!; g.foes = []; for (const p of g.players) Object.assign(p.hero, { x: pile.x, y: pile.y });
+    pass(w, 3); expect(pile.used).toBe(true); for (const h of w.homes) expect(h.profile.goods.wood).toBe(OASIS.pile[0]);
   });
   it("fighting, loot and experience arrive in the own save", () => {
     const w = world(3, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; g.foes = []; const p = g.players[0]!; for (let i = 0; i < 5; i++) { const f = g.addFoe({ x: p.hero.x + 1, y: p.hero.y + i * 0.2, foe: "tomato", pack: 1, trait: "swift" }, true); f.health = 2; }

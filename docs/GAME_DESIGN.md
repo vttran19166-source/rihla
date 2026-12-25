@@ -15,7 +15,7 @@ A player with a mouse is asked once how the hero should walk; the menu shows bot
 
 **Click to walk (standard).** Right-click the ground to walk there around everything; hold the button to keep following the mouse. Click a raider to walk up and attack it until it is defeated; the hero then takes the next raider that is close. Click a chest, cage or well to use it. Q W E R (or 1 2 3 4) are the skills, aimed with the mouse; D or 5 health potion, G stamina potion, Z dates, X soup, T the gadget (aimed with the mouse), Y the arrows of the Archer, Space or 6 dodge, 7 8 9 the abilities of the companions, A attacks the nearest raider, S stops, F uses. The left button does the same as the right one.
 
-**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F the gadget, Y the arrows. In both ways I (or B) opens the bag, K the skills, U the companions, M the map, L the notice board, O the gadgets, N the story, V the village (in the camp) and P playing together; the same key closes the window. **Own keys** (`src/core/keys.ts`): every key can be changed in the window "Keys", separately for both ways to walk. A key does one thing only: when it is the main key of another action, the two change places, and no action is ever without a key. Escape and the arrow keys stay as they are. Only changed keys are in the save. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
+**WASD to walk:** the mouse aims and attacks, 1 2 3 4 are the skills, F the gadget, Y the arrows. In both ways I (or B) opens the bag, K the skills, U the companions, M the map, L the notice board, O the gadgets, N the story, V the village and C the oasis (in the camp) and P playing together; the same key closes the window. **Own keys** (`src/core/keys.ts`): every key can be changed in the window "Keys", separately for both ways to walk. A key does one thing only: when it is the main key of another action, the two change places, and no action is ever without a key. Escape and the arrow keys stay as they are. Only changed keys are in the save. **Touch:** a stick under the left thumb and buttons on the right, or a tap on the ground or on a raider. Dodge lies beside attack, and the thumb that attacks can slide onto it. A touch up to 20 px beside a button counts for it. For 4 seconds after walking a tap only counts on raiders and things, not on the ground. Nothing that can be pressed lies where the left thumb walks. On a phone the camera stands a quarter further back than the size of the screen asks for (`Scene.lookFrom`), with letters that much larger. The rules for orders are in `src/core/orders.ts`.
 
 ## Windows
 One quiet surface, few words, and one orange button for what the player most likely wants. Explanations are behind "?", details under a line that opens. What is tapped (item, companion, gadget) shows at the lower edge of the window, or on the right on a phone held sideways, so the list stays in place and the buttons stay under the thumb. A window shows only the money it can spend.
@@ -74,7 +74,7 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 The start screen shows bars for health, armor, strength (one basic attack, on average), speed (walking), range, stamina and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
 
 ## Weapon types
-Each class has eight types of weapon: three ordinary ones, one rare type on a map of each of the last three regions, and one that belongs to each region after Green Oasis. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+Each class has ten types of weapon: three ordinary ones, and seven rare ones that are found only on certain maps after Green Oasis. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
 | Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
@@ -118,8 +118,18 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Heavy Swordsman | Millstones (rare) | Stone, stone, two stones | **Rolling:** 18% harder for every raider the stone has already rolled over, up to five |
 | Swordsman | Sheathed sword (rare) | Draw and cut through, full turn | **First cut:** After a second without attacking the first cut is 40% harder, after two seconds twice as much |
 | Support | Tower shield (rare) | Shove, shove, run with the shield | **Cover:** Companions and friends within 5 steps take 15% less damage, and you half as much less |
+| Support | Lantern pole (rare) | Stroke, stroke, set down the light | **Bright circle:** The last stroke sets a light on the ground for 4 seconds: raiders in it burn a little, and everyone hits them 12% harder |
+| Swordsman | Sword and cape (rare) | Cut, cut, turn with the cape | **Side step:** After a dodge your next two attacks hit 60% harder and stun, and each that hits brings the next dodge a second closer |
+| Archer | Blowpipe (rare) | Three quick darts, then three at once | **Heavy limbs:** Every dart in a raider makes it strike 6% softer for 5 seconds, up to five darts |
+| Assassin | Grappling hook (rare) | Hook; cut, cut, hard cut | **Reeled in:** The hook pulls raiders to you, or you to captains and leaders; the first cut after that is 80% harder |
+| Heavy Swordsman | Forge hammer (rare) | Blow, blow, blow, heavy blow | **Glowing iron:** Every blow sets raiders on fire for 30% of its damage |
+| Heavy Swordsman | Stone pillar (rare) | Pound, pound, let it fall | **Fault line:** From every blow a crack runs 6 steps on through the ground, for 45% damage |
+| Swordsman | Wind fan (rare) | Gust, gust, three gusts | **Head wind:** Gusts blow away what raiders shoot, and make raiders 20% slower |
+| Archer | Sky bow (rare) | High arrow, high arrow, four at once | **Long fall:** Flies over everyone in front and hits a whole group; 6% harder for every step of distance, up to eight |
+| Assassin | Snap traps (rare) | Trap, trap, three traps; stab, stab, full turn | **Patience:** Up to six traps wait for raiders and hold whoever steps in. One that has waited for a second hits 80% harder |
+| Support | Flying shield (rare) | Throw, throw, hard throw; up close bash, bash, hard bash | **Good catch:** Jumps to up to three more raiders. Back in your hand, every raider it met gives you a rind that absorbs 1.5% of your health, up to 15% |
 
-**The big moment.** Fifteen types have one: the player does something that fills a ring on the ground around the hero, and then one attack does far more than usual, with its Arabic word above it. What fills it is different for each type, so each asks for its own way to fight. Rules in `src/core/moments.ts`, numbers in `BIG` in `src/content/balance.ts`. A ring that nothing fills is lost after 8 seconds. Rarer weapons have a stronger moment, as with the passive. The other types have none, because their attack or passive already changes how one plays.
+**The big moment.** Seventeen types have one: the player does something that fills a ring on the ground around the hero, and then one attack does far more than usual, with its Arabic word above it. What fills it is different for each type, so each asks for its own way to fight. Rules in `src/core/moments.ts`, numbers in `BIG` in `src/content/balance.ts`. A ring that nothing fills is lost after 8 seconds. Rarer weapons have a stronger moment, as with the passive. The other types have none, because their attack or passive already changes how one plays.
 
 | Class | Weapon | Big moment |
 |---|---|---|
@@ -138,10 +148,12 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Swordsman | Sword and buckler (hard to get) | **Answer back** (جَوَاب): Hits you catch fill it: the next bash strikes everyone around you, and nothing can hurt you for a moment |
 | Assassin | Long knife (hard to get) | **Run through** (سِكِّين): Every defeat makes it ready: the next run goes twice as far through everyone, and nothing can hurt you on the way |
 | Support | Tower shield (hard to get) | **Wall** (جِدَار): Hits you give and take fill it: the next run carries everyone off, and covers you and your friends with a shield |
+| Heavy Swordsman | Forge hammer | **Red hot** (جَمْر): Hit with 7 attacks without a long pause: for 4 seconds every blow leaves burning ground and throws sparks at three raiders |
+| Swordsman | Wind fan | **Storm** (عَاصِفَة): Hit with 9 attacks: the next three gusts become a storm that blows everyone around you away |
 
 **Hard to get.** Five types, one for each class, are never an ordinary find: Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. Only whoever beats one of their three maps with the class it belongs to can find it. The chance is 3% the first time and grows by 1.5 points every time without it, so it takes about nine maps on average; every challenge star adds a seventh to the chance. The travel window shows the chance. Such a weapon is at least Epic, and it grows with the hero who wears it: its level is never below that of the hero. Rules in `src/core/hunt.ts`, numbers in `HUNT`. Whoever found one before 0.30.0 keeps it.
 
-**Where weapons are found.** Every type is tied to certain maps; only harder play brings some of them earlier, see below. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
+**Where weapons are found.** Every type is tied to certain maps; only harder play brings some of them earlier, see below. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types. A leader has all five that belong to the region; an ordinary map has three in Sea of Dunes, four in Night Citadel, and in Red Canyon and Storm Plains one for every class. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
 
 **Earlier, when playing harder.** More difficulty brings rare types of later maps to earlier ones. One step looks one region ahead, at the map in the same place there (The Broken Bridge gets what Shifting Sands has); two steps also look two regions ahead.
 
@@ -199,6 +211,16 @@ The travel window shows these weapons once a map was beaten. The numbers are `EA
 | Heavy Swordsman | Millstones (rare) | 27, 29, 30 |
 | Swordsman | Sheathed sword (rare) | 25, 28, 30 |
 | Support | Tower shield (rare) | 26, 29, 30 |
+| Support | Lantern pole (rare) | 9, 15, 19 |
+| Swordsman | Sword and cape (rare) | 10, 14, 19 |
+| Archer | Blowpipe (rare) | 11, 13, 20 |
+| Assassin | Grappling hook (rare) | 7, 15, 21 |
+| Heavy Swordsman | Forge hammer (rare) | 8, 13, 20 |
+| Heavy Swordsman | Stone pillar (rare) | 14, 22, 25 |
+| Swordsman | Wind fan (rare) | 16, 21, 26 |
+| Archer | Sky bow (rare) | 17, 23, 29 |
+| Assassin | Snap traps (rare) | 16, 23, 27 |
+| Support | Flying shield (rare) | 17, 22, 28 |
 
 **Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
 
@@ -246,6 +268,22 @@ Travelers who were freed come to live in the camp. After the first map with capt
 **Price of a level:** 150, 1,500, 5,000, 14,000 and 30,000 gold with 3, 10, 25, 50 and 90 scrap.
 
 **Missions:** herbs or scrap (two beaten maps) or a find that is at least fine, or rare with three stars (four maps). More stars bring more. A companion that walks along stays, unless there is a second one of the same kind; one that is away cannot be merged.
+
+### The dry oasis
+South of the camp (`src/content/oasis.ts`). Six buildings with three levels each, paid with **wood** (piles on every map, at least three, walked into like jars; most lie off the main way), **seeds** (a raider drops one in 7.5% of cases) and **water** (wells, and 30% of the jars). In a party everyone gets the full amount, and everyone sees their own oasis. The places can be built one after the other, with the number of different maps that were beaten; each further level needs eight maps more.
+
+| Building | From map | What it gives, level 1 to 3 | Price of the levels: wood, seeds, water |
+|---|---|---|---|
+| Well | 1 | 1, 2, 3 water after every beaten map | 4 2 2, 16 6 12, 34 14 30 |
+| Orchard | 2 | Dates of strength after every 3, 2, 1 beaten maps | 4 10 6, 8 24 18, 16 50 34 |
+| Bakery | 4 | With the first beaten map of a day 5%, 8%, 12% of a level | 10 8 5, 24 18 14, 46 38 28 |
+| Guest house | 6 | 5, 10, 16 gold for each level of the hero, after every beaten map | 16 5 6, 36 12 14, 70 24 28 |
+| Shop | 8 | Swaps 3, 2, 1 of one kind for 1 of another | 12 6 6, 26 16 16, 50 32 32 |
+| Library | 10 | 1, 2, 3 more scrap for each right word at the cook | 14 4 4, 32 10 10, 62 22 22 |
+
+**Words come first.** To build a level its three words are learned like in the school: shown once, then asked in two ways. A mistake only brings the word back. The picture of the building rises with every right answer. Only when all are right the price is paid and it stands; "Later" costs nothing. 41 of the 54 words are taught nowhere else, so the gate and the signs do not bring them first; afterwards they come back like every other word.
+
+**It gets green again** with all levels together: the pool in five steps, the dry ground fades, palms replace stumps, then flowers, bushes, reeds and lamps. The gifts are small on purpose: they never replace playing older maps.
 
 ## Raiders
 Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until broken) and burst. On top of that every raider has one trick (rules in `src/core/tricks.ts`; the line for the player is `about` in `src/content/foes.ts`, shown in the travel window when its face is tapped):
@@ -330,12 +368,14 @@ A group is worth the same whatever it is made of: heavy ones are few, light ones
 | Leader | Own moves |
 |---|---|
 | Melon Warlord | Rind (half damage until cracked, then dizzy for 1.5 seconds and in a pool of juice; a second one grows at half health), seeds from side to side, rolling, juice where he lands |
-| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row |
+| Citrus Bandit King | Orange slices (every second one first), squirts of juice, peel that comes back, two charges in a row. Weapons hardly hurt him: see below |
 | Carrot Chieftain | Into the earth and up under the hero with a ring after it, rows of growing carrots. Weapons hardly hurt him: see below |
-| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge |
-| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds |
+| Pepper General | Hot breath and hot rain that stay on the ground, burning trail behind the charge. Weapons hardly hurt him: see below |
+| Eggplant Overlord | Vines crossways, falling fruit, swelling (circle, then ring), skin that arrows bounce off for about four seconds. Weapons hardly hurt him: see below |
 
-**The Carrot Chieftain asks in Arabic** (`src/core/lure.ts`, words in `content/lure.ts`, numbers in `LURE`). Only 12% of every hit, burn and cut gets through his skin.
+**Every leader but the Melon Warlord can only be beaten with Arabic** (`src/core/lure.ts`, words in `content/lure.ts`, numbers in `LURE`). Only 12% of every hit, burn and cut gets through. After the trick every hit does 260% for 7 seconds, then he gets up with a circle that is shown first, and a new question follows.
+
+**The Carrot Chieftain** asks where something is:
 
 1. Around him lie up to four pits, covered with sticks that hold a hero but not him. A board at each shows the picture of what lies in it: things whose words the players have met.
 2. After three attacks he waits for 9 seconds and asks: أَيْنَ الْمِفْتَاح؟ (Where is the key?) The answers are buttons below his health; with a microphone they can also be said aloud. The fight never stops for it.
@@ -343,9 +383,17 @@ A group is worth the same whatever it is made of: heavy ones are few, light ones
 4. He runs after whoever answered, for at most 14 seconds, and stomps when he is close. The others can hit raiders meanwhile. Over the pit with that thing he falls in and sits there for 7 seconds: every hit does 260%.
 5. He climbs out with a circle that is shown first. That pit is closed for one question, and all things change. So he falls again and again, about three to seven times.
 
-**A wrong sentence, or the wrong pit, makes him stronger:** 12% more damage and 6% faster when he follows. At most three times, each fades after 20 seconds, and a fall takes all of it away. The answer is crossed out, the game says what it means or why it is he or she, and he asks the same again after one attack. No answer costs nothing. Mistakes never cost loot, and a player who only guesses still wins. A word counts as known when he was led to its pit without a mistake.
+**The Citrus Bandit King** wants everything. A tree, a tent, a door and a stone stand around him, and an arrow shows the one he means: مَا هَذَا؟ (What is this?) The first time only the word has to be right, with هَذَا or هَذِهِ already fitting: هَذِهِ شَجَرَة. From the second time on also هَذَا or هَذِهِ. When it is right he shouts لِي! (Mine!), his way is shown on the ground for 1.3 seconds, and he runs into it head first. Whoever stands in the way is hit. He never charges at the same thing twice in a row.
 
-Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 5.5), and a fight takes one and a half to three minutes.
+**The Pepper General** is too hot to touch. A camel with water waits at the edge, and it takes orders, in two parts: first تَعَالَ! (come!), then it follows whoever called it, and when it is close to him صُبَّ الْمَاء! (pour the water!). From the second time on it may be a جَمَل (he) or a نَاقَة (she), and the order has to fit: تَعَالَيْ, صُبِّي. He fights on meanwhile. The camel cannot be hurt.
+
+**The Eggplant Overlord** has four painted gates around him, each with a dry channel. An arrow shows the one that holds back the water: أَيَّ بَابٍ أَفْتَح؟ (Which door do I open?) The first time the colour is enough: الْأَحْمَر. After that it is a بَاب (he) or a بَوَّابَة (she), and the colour has to fit: الْبَابَ الْأَحْمَر, الْبَوَّابَةَ الْحَمْرَاء. The water runs, he follows whoever said it, and slips in the stream.
+
+**For all four:**
+
+**A wrong sentence, or the wrong pit, makes him stronger:** 12% more damage and 6% faster when he follows. At most three times, each fades after 20 seconds, and a fall takes all of it away. The answer is crossed out, the game says what it means or why it is he or she, and he asks the same again after one attack. No answer costs nothing. Mistakes never cost loot, and a player who only guesses still wins. A word counts as known when the trick worked without a mistake. All words are taught, in lessons or in the scene before the fight, before the leader is met.
+
+Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Guarded, Calling or Bursting. Raiders come from the sides, and throwers aim where you are going. Leaders get faster below half health. No hit can stun them: several players with stunning weapons kept a leader still for a third of the fight. Their hits have to be dodged: a plain one takes about two fifths of the health of a hero of the right level, a stomp more. `hp` and `dmg` in `content/foes.ts` set this for each leader. Heroes outgrow health, so that number rises from region to region (2.5 to 6.2), and a fight takes one and a half to three minutes.
 
 **Ten words to stand up again** (`COMEBACK` in `content/balance.ts`). When the hero, or everyone in a party, is knocked out while the leader is awake, the fight stands still and every player gets words until ten are right. A mistake does not count and brings another word. Then all stand up with full health, at least one health potion and rested skills, companions too, and nothing can hurt them for 3 seconds. The leader does not heal. It works any number of times and costs no try and no condition. Whoever gives up loses the map as before; in a party the button takes everyone to camp. A player who does not answer for 60 seconds is not waited for and stays on the ground until a friend helps or 20 seconds are over; when nobody answers, the map is lost.
 
@@ -380,6 +428,23 @@ Captured travelers and captains wait off the main way where there is room.
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses or suggested the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
+## Endless dungeon
+الْقَبْو الْعَمِيق. It opens after the third map of Green Oasis (`src/content/deep.ts`, `src/core/deep.ts`).
+
+**Floors.** Floor n has raiders of level n, whoever plays and whatever the difficulty, so depths can be compared. Five floors look like one region: drive the raiders off, three captains, waves, a maze, and its leader. After the fifth region it begins again. Floors are short (5 to 10 rooms), with walls all around and little light. There are no signs and no gatekeeper, road guide, lost traveler or merchant; a treasure keeper can stand on floors from the third on. Nothing for the oasis is found here. From floor 7 some floors have a rule that makes them harder, the same for everyone; more of them after floor 25, and two at once after floor 40. Floors of leaders have none.
+
+**The stairs.** After a floor 30% of the health and one health potion come back; everything else stays as it was, also what was used. Everyone chooses one of three things: one that helps now (bread for 60% health, or two potions) and two that last until the way down ends. The third is for whoever answers one word right; a mistake costs nothing, another try is free. Six lasting things are carried, a new one takes the place of the oldest. The same thing can be taken more than once.
+
+**Start and end.** One can start at floor 1 and below every leader who was beaten, in the dungeon with this class or on the journey (those of Hard and Master count as the second and third round). Being knocked out ends the way down. Everything found is kept, and the record is written after every floor. Leaving or loading the page again ends it too. In front of a leader ten words bring the hero back, as on every map.
+
+**Rewards.** Raiders drop as on the map of the same level, weapons are those of that map, and nothing hard to get or promised by a map falls here. Experience is 22%, about what a map gives in the same time, so the dungeon does not replace the journey. The first time a class beats a leader's floor there is an epic find and a gadget. A floor wears equipment a quarter as much as a map. Beating floors opens no maps and counts for no difficulty.
+
+**Tries.** Five ways down a day; the floors on one way cost nothing more.
+
+**With friends.** The host leads the way down. The party waits up to 45 seconds for whoever has not chosen. A floor counts for the record of everyone who is at most five levels below it.
+
+**The deepest players.** The list shows the 20 deepest players and the own place, one line for each player with their best class. The record itself is in the save; the server takes what the page says and only refuses impossible values.
+
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
 
@@ -403,6 +468,18 @@ The story is told in 36 short scenes (`src/content/story.ts`): one before the fi
 **The player decides.** A line stays until the player taps. "Skip" ends the scenes that wait, and they count as seen. Each scene plays once by itself: not on a second try, and not when "Play new scenes by themselves" is off. The Story window shows all scenes the road has led to. A save from before the story has every scene of its maps there.
 
 **Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most three minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
+
+## Dungeon of the day
+One special map each day, the same for everyone, and a list of the best times. The way in is at the top of the travel window, once three maps of the story were beaten. Rules in `src/core/daily.ts`, numbers in `DAILY`.
+
+- **The day is that of UTC,** so it changes for everyone at the same moment. Everything follows from the number of the day: region and goal go round (never the same two days in a row; no waves and no leaders), the shape of the map, the weather, and its raiders: two of that region and three from anywhere. It is named after its weekday, in English and in Arabic.
+- **Two twists of the challenges** make each day different, together always three stars. "No free potions" and "Known raiders" are left out.
+- **Raiders keep up with the hero,** so everyone can take part: about three quarters of the level of the hero, and less for a hero with few skills. Map, raiders, doors, keys and people are the same for all; finds and hits are not, so nobody can learn them by heart.
+- **The clock** is the time of the game. It stands still while a window is open and while questions are answered, so Arabic never costs time. The best win of the day counts. Five tries a day, apart from those of the story.
+- **Reward:** the first win of a day brings one epic find for the own class and gold (30 for each level). There is no reward for the place in the list, and none for many days in a row: nobody should have to come.
+- **No weapons are found here,** because every type belongs to its own maps, and there is no merchant, road guide or lost traveler. Companions come from regions the hero has reached. XP, and the wood, seeds and water for the oasis, are those of the region for that level. It does not count as a map of the story, brings no gadgets for stars, and no extra potions after a loss.
+- **Everyone plays it alone;** whoever is in a party has to leave it first.
+- **The list** shows the first 20 with name, class and level, the own place, and also the list of yesterday. Whoever set out before midnight UTC has two more hours. A time that cannot be sent waits on the device. The server refuses times under 45 seconds, but it trusts the page like it does for saves: someone who changes the code can lie.
 
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:
@@ -479,7 +556,7 @@ Only for the Archer, with every weapon of the class. The smith makes them from w
 Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 40 abilities, 60 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself. When the bag is full, Common, Fine and Rare finds become scrap; Epic and Legendary ones are always kept, above the number of places.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 40 abilities, 70 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself. When the bag is full, Common, Fine and Rare finds become scrap; Epic and Legendary ones are always kept, above the number of places.
 
 **Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
@@ -570,6 +647,16 @@ The rind is shown as a pale edge over the life globe. It takes damage before hea
 | The Heavy Cloud | Bow (after Green Oasis) | The last shot of a chain makes arrows rain on that place |
 | The Quick Goodbye | Bow and daggers (after Green Oasis) | The last stab throws you back out of a cloud of smoke that stuns |
 | The Pendulum | Chain ball (after Green Oasis) | Every far crash strikes the same place once more, for 60% damage |
+| The Harbor Light | Lantern pole | The light is twice as wide, and heals you, your companions and friends in it by 2% a second |
+| The Passing Shadow | Sword and cape | While you dodge you cut everyone you pass |
+| The Noon Nap | Blowpipe | The fifth dart in a raider makes it sleep for 2 seconds, and everyone within 2 steps of it |
+| The Fishing Boat | Grappling hook | Everyone within 2.5 steps of the raider you hook is pulled along |
+| Sparks in the Straw | Forge hammer | Burning raiders that fall set everyone within 3 steps on fire |
+| The Broken Ridge | Stone pillar | The crack runs in three directions |
+| The Khamsin | Wind fan | The last gusts leave a whirl of sand for 2.5 seconds that pulls raiders in |
+| The First Rain | Sky bow | Where an arrow lands, three more fall around it |
+| The Clever Fox | Snap traps | A trap that snaps shut throws two new ones beside it |
+| The Long Round | Flying shield | Jumps to up to six more raiders, and hits 10% harder with each |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 
@@ -614,7 +701,7 @@ Items above level 31 come in all styles. Steps add up, and two sets can be worn 
 Every item that is picked up or bought adds its look to the wardrobe, also when it becomes scrap. A look can be shown in its place whatever is worn there; each piece can have one of 15 colours; helmet, shoulders and cloak can be hidden. All of this is free, belongs to one hero, and never changes power.
 
 ## Arabic
-271 words, 53 words of the story and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
+271 words, 53 words of the story, 41 words of the oasis and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/oasis.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
 
 - **Road signs:** eight on every map, with up to four new words and, once twelve words are known, a phrase. For every eight words that are due today there is one new word less and an old one instead, and no phrase; one new word always stays. Walking past shows it with its picture and says it, without stopping the game.
 - **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A new word is asked twice: what it means, and after the other words the other way round. Here and in the school a mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
@@ -635,6 +722,12 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 **The treasure keeper** stands in a side room from the third map on, with three chests around him. He says in Arabic which one holds the treasure: by its colour, by what stands next to it, by what it is not, or by its size (`content/riddles.ts`; harder forms come on later maps). What he said stays at the top as "What he said" and can be opened and read again at any time, with the sound and, after a press on EN, the English. Only one chest can be opened. The right one holds three items and gold, a wrong one still one item and a little gold. In a party more than half of the players have to stand at the chest, so nobody chooses for the others by accident; everyone finds their own loot.
 
 **The merchant** stands at a stall on about 45% of the maps from the fourth on, never where waves come, and no raider waits near him. He has a weapon that the map allows, a piece of armor and one more thing, all rare or (on three visits in ten) all epic, for the class of the player and shown exactly. Prices are counted in sacks of gold, because the numbers up to nine are road-sign words: he starts at nine sacks, one and a half times the price of the camp, and his secret last price is five or six. To make it cheaper the player talks: غَالٍ ("too expensive"), مِنْ فَضْلِكَ ("please") and walking away take off one sack each, once; a lower number brings him towards it. He never goes up again, never takes more than he asked for, and only a press on "Pay" costs gold. The player speaks (the large button), writes, or taps a line. Written Arabic counts with or without vowel marks, in daily speech, in Latin letters ("ghali", "sab3a") or as a digit; for an English word he shows the Arabic one. Speaking is easier to reach but not cheaper, because not every browser understands Arabic. In a party everyone finds goods of their own. Numbers are in `content/market.ts`.
+
+**The road guide** stands at a fork of the main way on about half of the maps from the third on, never where waves come. There are two closed doors, one on the right of the screen and one on the left. He says in Arabic which way leads on, with يَمِين ("right") and يَسَار ("left"): first the plain word, on later maps "do not go to the left" or "whoever went to the left came back to me". Both doors open only after he has spoken. Behind the right one the way goes on, and an item and gold lie at the door. The wrong one leads into a dead end with four or more raiders in hiding and nothing to find; the player walks back, he keeps the words with their meaning, and the right door gives the same reward as before. The road and the signs do not show the way there, and the room behind the wrong door is always an extra one, so nothing is missed.
+
+**The lost traveler** stands beside the way on about half of the maps from the fourth on. He misses one of three things: water (مَاء), his key (مِفْتَاح) or bread (خُبْز). First he names it, later he only says that he is thirsty, hungry, or cannot open his door. All three lie together in a dead end nearby, with raiders where that room has some, and only as pictures without names. One can be carried at a time, and taking another one puts the first back. With the wrong one he says what it is and asks again in the easiest way. With the right one everyone finds an item, and he fights for 90 seconds beside the player who handed it over, with 2 to 5 stars by the number of the map, on top of the own companions.
+
+**In a party the message of the treasure keeper is split.** Each player hears another part, and no part is enough alone: one hears that the chest is small, another that it is the red or the blue one. Any two parts that follow each other give the answer, so with three to six players some parts say the same in other words. For telling each other there are buttons with the words of the three chests, and لَيْسَ ("not") to put before them: the word is heard aloud by all, stands above the hero, and is listed with the own part. Only these words can be sent. Who asks again gets a part for those who are there now, and the whole message when nobody else is left. The road guide and the lost traveler say the same to everyone, and anyone can open a door or bring the thing. Numbers are in `content/wayfarers.ts`.
 
 ### Conversations in the camp
 Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 18 conversations (`src/content/talks.ts`) of two or three turns. The person says a line in easy Arabic, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.

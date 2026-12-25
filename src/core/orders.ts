@@ -37,7 +37,7 @@ export function orderAt(g: Game, x: number, y: number, only = false): Order | nu
   const make = (s: Spot, foe = 0, thing: Thing | null = null): Order => ({ x: s.x, y: s.y, foe, thing, way: null, wayX: NaN, wayY: NaN, wait: 0 });
   if (foe) return make(foe, foe.id);
   if (only) return null;
-  const thing = g.map.things.find(t => !t.used && t.type !== "jar" && t.type !== "sign" && t.type !== "key" && Math.min(Math.hypot(t.x - x, t.y - y), Math.hypot(t.x - 0.6 - x, t.y - 0.6 - y)) < 0.95);
+  const thing = g.map.things.find(t => !t.used && t.type !== "jar" && t.type !== "pile" && t.type !== "sign" && t.type !== "key" && Math.min(Math.hypot(t.x - x, t.y - y), Math.hypot(t.x - 0.6 - x, t.y - 0.6 - y)) < 0.95);
   if (thing) return make(thing, 0, thing);
   const s = reachable(g, x, y); return s && make(s);
 }
