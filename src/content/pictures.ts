@@ -1,3 +1,5 @@
+import { sign } from "./signs";
+
 /** Small drawn pictures for words without a fitting sign. Animals have no faces. In words.json: "#name". */
 const svg = (body: string) => `<svg class="drawn" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#2a1a12" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
 export const PICTURES: Record<string, string> = {
@@ -30,5 +32,5 @@ export const PICTURES: Record<string, string> = {
   shelf: svg('<path d="M6 6h52v52H6z" fill="#a5713f"/><path d="M11 11h42v18H11zM11 34h42v18H11z" fill="#4a2d1c"/><g stroke-width="1.800"><path d="M14 14h6v15h-6zM36 38h7v14h-7z" fill="#c4402f"/><path d="M20 17h6v12h-6zM16 36h6v16h-6z" fill="#2c9a94"/><path d="M26 13h7v16h-7zM43 36h6v16h-6z" fill="#ffd35c"/><path d="M42 15h7v14h-7zM22 40h7v12h-7z" fill="#5f73c2"/></g>'),
   ink: svg('<path d="M14 58V38c0-6 8-6 8-10h20c0 4 8 4 8 10v20z" fill="#8fb4c4"/><path d="M14 44h36v14H14z" fill="#22304f"/><path d="M20 20h24v8H20z" fill="#5a3421"/><path d="M38 20C40 10 48 4 60 2c-2 8-8 14-18 18z" fill="#fff6dc"/>'),
 };
-/** What a word looks like: a sign, or a drawn picture. */
-export const picture = (pic: string) => (pic[0] === "#" ? PICTURES[pic.slice(1)] ?? "" : pic);
+/** What a word looks like: a sign, "#name" for a drawn picture from here, or "=" and a sign for the drawing from signs.ts. */
+export const picture = (pic: string) => (pic[0] === "#" ? PICTURES[pic.slice(1)] ?? "" : pic[0] === "=" ? sign(pic.slice(1)) : pic);
