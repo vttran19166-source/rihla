@@ -9,6 +9,13 @@ Fights with leaders are easier to read.
 - In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
 - The hero stands a little lower on the screen, so there is more room for the leader above.
 
+## 0.52.0
+Each region has its own scenery.
+- **Trees, rocks, bushes, pillars, lamps and flowers are drawn anew for each region.** Until now most maps had the same ones in other colors.
+- **Green Oasis:** round trees, mossy stones, fan palms, white columns with vines. **Sea of Dunes:** flat acacias, prickly pears, stone arches and mushroom rocks, columns half under sand. **Red Canyon:** layered rocks, thorn bushes, pillars of rough blocks. **Storm Plains:** pines bent by the wind, slate, ferns and heather, six-sided stone columns. **Night Citadel:** cypresses, clipped bushes, fallen walls, cut pillars with blue tiles.
+- **Many maps have something of their own:** willows in the Reed Marsh, orange trees in the Orchard Maze, cut stone in the quarry.
+- The scenes of the story show the same scenery. Nothing changed in how maps are built, and the game is as fast as before.
+
 ## 0.50.1
 - **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
 
