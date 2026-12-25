@@ -15,13 +15,16 @@ export interface BoardAnswer { of: number; top: Line[]; me: Line | null; now: nu
 export interface BoardKind { /** The lowest or the highest number is the best. */ best: "low" | "high"; /** Numbers outside of these are refused. */ least: number; most: number; /** New records still count. */ open: boolean; /** When the list is thrown away, in milliseconds; 0: never. */ until: number }
 /** Milliseconds. Nobody gets through a dungeon of the day faster than this; what takes longer than the most is not a race. */
 const DAILY_LEAST = 45_000, DAILY_MOST = 3 * 3_600_000, /** So long after midnight a dungeon of the day before still counts. */ DAY_LATE = 2 * 3_600_000;
+/** The deepest floor of every player in the endless dungeon. Nobody gets below the most: a hero of the highest level is lost long before. */
+export const ENDLESS = "endless"; const ENDLESS_MOST = 300;
 /** day-20811: the times of one day. The one of yesterday can still be read, and whoever set out before midnight still counts. */
 export function boardKind(id: string, now: number): BoardKind | null {
+  if (id === ENDLESS) return { best: "high", least: 1, most: ENDLESS_MOST, open: true, until: 0 };
   const day = Number(/^day-(\d{5})$/.exec(id)?.[1] ?? NaN), today = dayAt(now); if (day !== today && day !== today - 1) return null;
   return { best: "low", least: DAILY_LEAST, most: DAILY_MOST, open: day === today || now - today * DAY_MS < DAY_LATE, until: (day + 3) * DAY_MS };
 }
 /** All lists an account can be in now: it leaves them when it is deleted. */
-export const boardsNow = (now: number) => [dayAt(now), dayAt(now) - 1].map(d => `day-${d}`);
+export const boardsNow = (now: number) => [ENDLESS, ...[dayAt(now), dayAt(now) - 1].map(d => `day-${d}`)];
 
 /** Nothing that comes in is trusted: anything odd becomes null. */
 export function readDeed(text: string, kind: BoardKind): Deed | null {

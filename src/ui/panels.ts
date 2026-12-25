@@ -22,6 +22,10 @@ import { anyToRaise, builtLevel, canRaise, canSwap, mapsBeaten, mapsFor, mayRais
 import { buildingUrl } from "../render/oasis";
 import { build, canBuild, canSend, greet, harvest, lessonPay, lives, plotCost, plotLevel, plotMost, putAway, rescues, send, storeSize, takeOut, tripBrings, tripSlots, waits } from "../core/village";
 import { canHire, canMerge, canMergeUnit, countOf, hire, hireCost, mergeAllUnits, mergeNeed, mergeCost, mergeGroups, mergeItems, mergeUnit, mergeWith, starOf, teamBonus, teamSize, toggleTeam } from "../core/merge";
+import { deepest, deepOpen, startsOf } from "../core/deep";
+import { DEEP, DEEP_ID, floorStage } from "../content/deep";
+import { Deepest } from "./deepest";
+import { floorAhead } from "./stairs";
 import { huntChance } from "../core/hunt";
 import { earlyMapsOf, earlyOn, EDGES, levelsUp, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
 import { armOf, pointsFree, pointsSpent, powerOf, practiceOf, raiseSkill, raiseTalent, setsOf, skillPower, skillWait, xpNeeded } from "../core/hero";
@@ -65,12 +69,12 @@ const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]
 const armPic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
 /** Where harder play brings it earlier than that, in words. */
 const earlyOf = (id: WeaponId) => { const at = (step: number) => earlyMapsOf(id, step).map(l => STAGES[l - 1]!.name), one = at(1), two = at(2); return one.length ? `<p>Earlier with a challenge of ${EARLY.stars[0]} ★ or on Hard: ${one.join(", ")}.${two.length ? ` With ${EARLY.stars[1]} ★ or on Master: ${two.join(", ")}.` : ""}</p>` : ""; };
-export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys" | "market" | "oasis" | "daily";
+export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys" | "market" | "oasis" | "daily" | "deep";
 /** What a window can spend, shown at its top. */
 const MONEY: Partial<Record<PanelId, Money[]>> = { bag: ["gold", "scrap"], smith: ["gold", "scrap"], trader: ["gold"], market: ["gold"], cook: ["gold", "herbs"], units: ["gold"], village: ["gold", "scrap", "herbs"], tasks: ["gold", "herbs"], oasis: ["wood", "seeds", "water"] };
 const TIERS = ["Story", "Hard", "Master"];
 /** Titles of the windows, and short names of the classes for small places. */
-const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة", area: "الْخَرِيطَة", keys: "الْمَفَاتِيح", market: "السُّوق", oasis: "الْوَاحَة", daily: "الْيَوْم" };
+const ARABIC: Record<PanelId, string> = { bag: "الْحَقِيبَة", skills: "الْمَهَارَات", menu: "الْقَائِمَة", smith: "الْحَدَّاد", trader: "التَّاجِر", travel: "السَّفَر", hero: "الْخَيْمَة", cook: "الطَّبَّاخ", looks: "الْمَلَابِس", units: "الرِّفَاق", party: "اللَّعِب مَعًا", hall: "الْكُنُوز", tasks: "لَوْحَة الْأَعْمَال", gadgets: "الْأَدَوَات", challenge: "التَّحَدِّي", village: "الْقَرْيَة", story: "الْقِصَّة", area: "الْخَرِيطَة", keys: "الْمَفَاتِيح", market: "السُّوق", oasis: "الْوَاحَة", daily: "الْيَوْم", deep: DEEP.ar };
 const SHORT: Record<HeroId, string> = { wanderer: "Sword", archer: "Archer", breaker: "Heavy", guide: "Support", assassin: "Assassin" };
 /** An item in a list. Its level always shows; a weapon of another class says whose it is. */
 const cell = (i: Item | undefined, attrs: string, better = false, empty = "", hero?: HeroId, low = 99) => i ? `<button class="cell r${i.rarity}" ${attrs} style="--c:${rarityColor(i.rarity)}" aria-label="${esc(nameOf(i))}, level ${i.level}"><img src="${itemUrl(i)}" alt=""><b class="lv ${low < levelFor(i) ? "high" : ""}">${i.level}</b>${(i.wear ?? 0) > BALANCE.wearFree ? `<small class="torn" aria-label="worn ${i.wear}%"><q style="width:${100 - i.wear!}%"></q></small>` : ""}${hero && !fits(i, hero) ? `<small class="for">${SHORT[baseOf(i).hero!]}</small>` : ""}${i.up ? `<em>+${i.up}</em>` : ""}${i.sealed ? `<s>${icon("lock")}</s>` : ""}${better ? '<u aria-label="stronger">▲</u>' : ""}</button>` : `<button class="cell none" ${attrs} disabled>${empty}</button>`;
@@ -89,7 +93,7 @@ export class Panels {
   onChange = () => {}; onClose = () => {}; onTravel: (stage: number, twists?: TwistId[]) => void = () => {}; onHero: (id: HeroId) => void = () => {}; onCamp = () => {}; inMap = () => false; onSound = () => {}; onReset = () => {}; onAccount = () => {};
   /** What is open inside a window: lines, the explanation, the tapped companion, gadget, hero or raider, the place on the map, and the words of the cook. */
   private folds = new Set<string>(); private help = false; private who = ""; private spot = -1; private words = false; private foot = "";
-  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party, private today: Daily) { today.onChange = () => { if (this.open === "daily") this.paint(); }; addEventListener("keydown", e => this.heard(e), true); }
+  constructor(private root: HTMLElement, private profile: () => Profile, private friends: Party, private today: Daily) { today.onChange = () => { if (this.open === "daily") this.paint(); }; this.deeps.onChange = () => { const box = this.root.querySelector("[data-deepest]"); if (box) box.innerHTML = this.deeps.view(); }; addEventListener("keydown", e => this.heard(e), true); }
   private party() { return this.friends.view(); }
   private daily() { return this.today.view(!this.friends.link); }
   /** Sets out for the dungeon of the day. */ onDaily: () => void = () => {};
@@ -103,7 +107,7 @@ export class Panels {
   private changed(ok: boolean, sound: "pick" | "level" | "open" = "pick") { play(ok ? sound : "no"); if (ok) this.onChange(); this.paint(); }
   paint() {
     if (!this.open) return;
-    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story", area: "Map", keys: "Keys", market: "Merchant", oasis: "Oasis", daily: "Daily dungeon" }[this.open], p = this.profile();
+    const scroll = this.root.querySelector(".body")?.scrollTop ?? 0, title = { bag: "Bag", skills: "Skills", menu: "Menu", smith: "Smithy", trader: "Trader", travel: "Travel", hero: "Hero tent", cook: "Cook", looks: "Looks", units: "Companions", party: "Play together", hall: "Treasures", tasks: "Notice board", gadgets: "Gadgets", challenge: "Challenge", village: "Village", story: "Story", area: "Map", keys: "Keys", market: "Merchant", oasis: "Oasis", daily: "Daily dungeon", deep: DEEP.name }[this.open], p = this.profile();
     this.foot = ""; const body = this[this.open](), about = this.about(), money = this.open === "smith" && this.mode === "arrows" ? (["gold", "scrap", "herbs"] as const) : MONEY[this.open] ?? [];
     this.root.innerHTML = `<section class="panel ${this.open}" role="dialog" aria-label="${title}"><header><h2>${title} <span lang="ar">${ARABIC[this.open]}</span></h2>${about ? `<button class="ask1" data-help aria-expanded="${this.help}" aria-label="Explain this window">?</button>` : ""}<button class="x" data-close aria-label="Close">${icon("close")}</button></header>${money.length ? `<p class="money">${money.map(k => coins(k, isGood(k) ? p.goods[k] : p[k])).join("")}</p>` : ""}<div class="body">${this.help && about ? `<div class="help">${about}</div>` : ""}${body}</div>${this.foot}</section>`;
     $(".body", this.root).scrollTop = scroll; const tab = this.root.querySelector<HTMLElement>('.tabs:not(.even) [aria-current]'); if (tab) tab.parentElement!.scrollLeft = tab.offsetLeft - 60; this.on("[data-close]", () => this.close()); this.wire();
@@ -131,6 +135,7 @@ export class Panels {
       case "hero": return "<p>Each hero has their own level and equipment. Gold, scrap and the bag are shared.</p>";
       case "cook": return this.words ? `<p>Each right answer pays ${wordPay(p)} scrap. The better you know a word, the harder the question. A word comes back just before you would forget it: after a day, then 3 days, a week, and later still. A mistake brings it back sooner. Words on the road signs are collected here.</p>` : `<p>Every map starts with ${SUPPLY.health.free} health potions and ${SUPPLY.stamina.free} stamina potion for free. The rest comes from here, and what you do not use you keep. Raiders and jars drop herbs.</p>`;
       case "units": { const size = teamSize(p); return `<p>Companions fight at your side. Two equal ones merge into one with a star more, with a stronger passive and ability.</p>${size < 3 ? `<p>One more can walk along after ${size === 1 ? 4 : 12} maps.</p>` : ""}`; }
+      case "deep": return `<p>Every floor is harder than the last. Floor 12 has raiders of level 12, for everyone.</p><p>On the stairs you choose one thing to take along. Health and potions only come back a little. When you are knocked out, the way down ends and you keep everything you found.</p><p>Every ${DEEP.part}th floor has a leader. Beat him, here or on the journey, and you can start below him. You have ${PLAYS} tries a day, and each class has its own record.</p>`;
       case "tasks": return "<p>Work for travelers. It counts on every map, also on old ones.</p>";
       case "village": return `<p>${plotById(this.plot).about}</p><p>Free captured travelers to bring more people here.</p>`;
       case "oasis": return `<p>South of the camp lies a dry oasis. Every building teaches three words with each level, and with every level more water and green come back.</p>${GOODS.map(g => `<p><b>${g.name} <bdi lang="ar">${g.ar}</bdi>:</b> ${g.from.toLowerCase()} on every map. Later regions give more.</p>`).join("")}<p>With friends everyone sees their own oasis.</p>`;
@@ -321,6 +326,20 @@ export class Panels {
   }
   /** The large map of the land around the hero. The HUD draws it, because it knows what was seen. */
   private area() { return `<button class="land1" data-close aria-label="Map of the area. Close"><canvas></canvas></button><ul class="signs"></ul>`; }
+  /** The endless dungeon: where to start, and how deep every class has been. */
+  readonly deeps = new Deepest(() => this.profile()); private from = 0;
+  private deep(): string {
+    const p = this.profile(), h = heroOf(p), starts = startsOf(p), left = playsLeft(p, DEEP_ID, dayNow()), most = Math.max(1, ...HEROES.map(k => deepest(p, k.id))); if (!starts.length) return "<p>The stairs are still closed.</p>";
+    // at first the deepest start that this hero can well manage
+    if (!starts.includes(this.from)) this.from = [...starts].reverse().find(n => n <= Math.max(1, h.level)) ?? 1;
+    const shown = starts.slice(-7), shut = starts.length < 30 ? starts.at(-1)! + DEEP.part : 0, boss = (n: number) => faceOf(ACTS[floorStage(n + DEEP.part - 1).act]!.boss, 40);
+    return `${this.friends.wishView()}${this.friends.hosting ? "" : `<p class="small lead">${esc(this.friends.host)} is the host and chooses where to go. You can suggest it.</p>`}
+      <div class="abyss"><bdi lang="ar">${DEEP.ar}</bdi><p>Your record</p><b>${deepest(p) || "–"}</b><p>${deepest(p) ? "floors deep" : "Nobody knows how deep it is"}</p></div>
+      <h3>Start at</h3><div class="floors">${shown.map(n => `<button data-from="${n}" ${n === this.from ? 'aria-current="true"' : ""} aria-label="Floor ${n}">${boss(n)}<b>${n}</b></button>`).join("")}${shut ? `<button disabled aria-label="Floor ${shut}, still closed">${icon("lock")}<b>${shut}</b></button>` : ""}</div>${shut ? `<p class="small">Beat the leader on floor ${shut - 1} to start at floor ${shut}.</p>` : ""}
+      ${floorAhead(this.from)}<p class="tries">${pips(left, PLAYS, "tries left today: ")}<span>${left ? `${left} ${left === 1 ? "try" : "tries"} left today` : "Tomorrow you can go again"}</span></p><div class="row wide"><button data-totravel>Back</button><button class="main" data-go="${DEEP.at + this.from}" ${left ? "" : "disabled"}>${this.goes}</button></div>
+      <h3>Your classes</h3><div class="kinds">${HEROES.map(k => { const n = deepest(p, k.id); return `<div>${heroView(dressed(p.heroes[k.id]), 44, 44, "face")}<div>${bars([{ name: k.name, text: n ? `Floor ${n}` : "–", part: n / most }])}</div></div>`; }).join("")}</div>
+      <h3>Deepest players</h3><div data-deepest>${this.deeps.view()}</div>`;
+  }
   /** The map of a region. A tap on a place shows it below; the next one is chosen at the start. */
   private travel(): string {
     const p = this.profile(), a = ACTS[this.act]!, next = nextStage(p), done = (id: string) => (p.cleared[id] ?? 0) > p.tier, left = (id: string) => playsLeft(p, id, dayNow());
@@ -333,6 +352,7 @@ export class Panels {
         ${low ? `<p class="need">Needs a hero of level ${low}. Yours is level ${heroOf(p).level}.</p>` : open ? "" : '<p class="need">Beat the map before it first.</p>'}${isReached(p, s.index) ? this.weapons(s.level, !p.cleared[s.id]) : ""}${canTwist(p, s.index) || (p.tier && isReached(p, s.index)) ? this.early(s.level) : ""}
         ${open ? `<p class="tries">${pips(left(s.id), PLAYS, "tries left today: ")}<span>${left(s.id) ? `${left(s.id)} ${left(s.id) === 1 ? "try" : "tries"} left today` : "Tomorrow you can go again"}</span>${p.stars[s.id] ? `<span class="starline">Best ${p.stars[s.id]} ★</span>` : ""}</p><div class="row wide">${canTwist(p, s.index) ? `<button data-dared="${s.index}">★&nbsp;Challenge</button>` : ""}<button class="main" data-go="${s.index}" ${left(s.id) ? "" : "disabled"}>${this.goes}</button></div>` : ""}</div>
       <div class="row wide"><button data-tasks>${icon("tasks")} Notice board${this.ready()}</button><button data-story>${icon("play")} Story</button></div>
+      ${deepOpen(p) ? `<button class="deepway" data-deep><span><b>${DEEP.name}</b> <bdi lang="ar">${DEEP.ar}</bdi></span><span>${deepest(p) ? `Your record: floor ${deepest(p)}` : "How deep can you get?"}</span></button>` : ""}
       <h3>Who waits here</h3><div class="faces">${foes.map(f => `<button data-who="${f.id}" ${f === foe ? 'aria-current="true"' : ""} aria-label="${f.name}">${faceOf(f.art, 46)}</button>`).join("")}</div>${foe ? `<p class="foe"><b>${foe.name} <bdi lang="ar">${foe.ar}</bdi></b><br>${foe.about}</p>` : ""}
       ${tierOpen(p, 1) ? `<h3>Difficulty</h3><div class="tabs even">${TIERS.map((t, i) => `<button data-tier="${i}" ${p.tier === i ? 'aria-current="true"' : ""} ${tierOpen(p, i) ? "" : "disabled"}>${t}</button>`).join("")}</div>` : ""}`;
   }
@@ -436,7 +456,7 @@ export class Panels {
     this.on("[data-mergeall]", () => { let n = 0, last: Item | null = null; for (let k = 0; k < 60; k++) { const g = mergeGroups(p).filter(g => g[0]!.rarity < 3).map(g => g.filter(x => !this.better(x))).find(g => g.length && g.length >= mergeNeed(g[0]!) && p.gold >= mergeCost(g[0]!)); if (!g) break; last = mergeItems(p, g.slice(0, mergeNeed(g[0]!)), Math.random); n++; } this.note = n ? `Merged ${n} ${n === 1 ? "time" : "times"}. Last made: ${esc(nameOf(last!))}` : "Nothing to merge now: you need 3 to 6 of the same kind and rarity, and gold"; this.chosen = null; this.changed(n > 0, "level"); });
     this.on("[data-repair]", () => { const n = repairAll(p); this.changed(n > 0, "level"); }); this.on("[data-bagmore]", () => this.changed(biggerBag(p), "level")); this.on("[data-make]", e => this.changed(cookOne(p, e.dataset.make as SupplyId)));
     this.on("[data-arrow]", e => this.changed(makeArrows(p, e.dataset.arrow as ArrowId))); this.on("[data-nock]", e => { const id = e.dataset.nock; loadArrow(p, id && id in ARROW ? (id as ArrowId) : null); this.changed(true); });
-    this.on("[data-tasks]", () => this.show("tasks")); this.on("[data-totravel]", () => { if (this.inMap()) return this.close(); this.show("travel"); }); this.on("[data-claim]", e => this.onQuest(Number(e.dataset.claim)));
+    this.on("[data-tasks]", () => this.show("tasks")); this.on("[data-deep]", () => { this.from = 0; this.show("deep"); void this.deeps.load(); }); this.on("[data-from]", e => { this.from = Number(e.dataset.from); play("click"); this.paint(); }); this.on("[data-totravel]", () => { if (this.inMap()) return this.close(); this.show("travel"); }); this.on("[data-claim]", e => this.onQuest(Number(e.dataset.claim)));
     this.on("[data-daily]", () => this.show("daily")); this.on("[data-old]", e => { play("click"); this.today.turn(!!e.dataset.old); this.paint(); }); this.on("[data-race]", () => { play("open"); this.onDaily(); });
     this.on("[data-hall]", () => this.show("hall")); this.on("[data-unseal]", () => this.onOpen(i!)); this.on("[data-learn]", () => this.onLearn());
     this.on("[data-mode]", e => { this.mode = e.dataset.mode as ""; this.chosen = null; this.note = ""; play("click"); this.paint(); });

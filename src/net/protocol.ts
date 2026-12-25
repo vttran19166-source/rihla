@@ -1,6 +1,7 @@
 import { BALANCE, growth } from "../content/balance";
 import { ARROWS } from "../content/arrows";
 import { FOES, BOSSES } from "../content/foes";
+import type { BoonId } from "../content/deep";
 import { readTwists, type TwistId } from "../content/twists";
 import type { WareId } from "../content/wayfarers";
 import type { Skill } from "../content/heroes";
@@ -15,7 +16,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 25;
+export const PROTOCOL = 26;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -30,7 +31,7 @@ export const cleanName = (x: unknown) => (typeof x === "string" ? x : "").normal
 export interface InputMessage { k: "i"; n: number; x: number; y: number; a: boolean; s: number; d: boolean; p: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ q: number; /** Gadget 0 to 2, or -1. */ g: number; /** Loads special arrows: 0 plain, 1 and up a kind, or -1. */ w: number; u: number; aim: [number, number] | null; foe: number }
 export type ToServer =
   | InputMessage | { k: "hello"; v: number; name: string; key: string; /** Number of the last finds that arrived on this page, or -1 for a page that was just opened. */ got: number; me: unknown } | { k: "gear"; me: unknown } | { k: "use" } | { k: "word"; a: string } | /** Questions of the gatekeeper that are left. */ { k: "learn"; n: number } | /** Calls a word to the friends, by its number. */ { k: "shout"; n: number }
-  | { k: "go"; stage: number | null; tier: number; tw: TwistId[] } | /** Answers the leader who asks. */ { k: "tell"; n: number } | /** The host stops the journey, or says no to a suggestion. */ { k: "wait" } | /** The host takes suggestion n. */ { k: "agree"; n: number } | /** The host makes someone else the host. */ { k: "host"; id: number } | /** Watches a scene of the story, or is back. */ { k: "story"; on: boolean } | /** Words of the gate that this player still has to answer. */ { k: "words"; n: number } | { k: "ping"; c: number; /** Touched or pressed something since the last one. */ a: boolean; got: number } | /** Puts an item on the ground for anyone. */ { k: "give"; item: Item } | { k: "take"; id: number };
+  | { k: "go"; stage: number | null; tier: number; tw: TwistId[] } | /** Answers the leader who asks. */ { k: "tell"; n: number } | /** The host stops the journey, or says no to a suggestion. */ { k: "wait" } | /** The host takes suggestion n. */ { k: "agree"; n: number } | /** The endless dungeon: what this player takes along from the stairs. */ { k: "pick"; id: string } | /** The host makes someone else the host. */ { k: "host"; id: number } | /** Watches a scene of the story, or is back. */ { k: "story"; on: boolean } | /** Words of the gate that this player still has to answer. */ { k: "words"; n: number } | { k: "ping"; c: number; /** Touched or pressed something since the last one. */ a: boolean; got: number } | /** Puts an item on the ground for anyone. */ { k: "give"; item: Item } | { k: "take"; id: number };
 const isNum = (x: unknown, most: number): x is number => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= most;
 const whole = (x: unknown, least: number, most: number, or: number) => (isNum(x, 1e12) && x >= least && x <= most ? Math.floor(x) : or);
 /** Nothing that comes in is trusted: anything odd becomes null. */
@@ -52,7 +53,8 @@ export function readMessage(raw: unknown): ToServer | null {
     case "word": return { k: "word", a: typeof m.a === "string" ? m.a.slice(0, 60) : "" };
     case "learn": return { k: "learn", n: whole(m.n, 0, 9, 9) };
     case "shout": return { k: "shout", n: whole(m.n, 0, 63, 31) };
-    case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 999, 0), tier: whole(m.tier, 0, 2, 0), tw: readTwists(m.tw) };
+    case "go": return { k: "go", stage: m.stage === null ? null : whole(m.stage, 0, 1999, 0), tier: whole(m.tier, 0, 2, 0), tw: readTwists(m.tw) };
+    case "pick": return typeof m.id === "string" ? { k: "pick", id: m.id.slice(0, 12) } : null;
     case "story": return { k: "story", on: m.on === true };
     case "words": return { k: "words", n: whole(m.n, 0, 99, 0) };
     case "give": { const item = fairItem(m.item); return item && { k: "give", item }; }
@@ -64,7 +66,7 @@ export function readMessage(raw: unknown): ToServer | null {
   }
 }
 /** The part of a save that friends need: the hero that plays, its companions, and which maps are open. The bag and the other heroes stay at home. */
-export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, arabic: p.arabic, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, lesson: p.lesson, hunts: p.hunts });
+export const slim = (p: Profile) => ({ hero: p.hero, heroes: p.hero ? { [p.hero]: p.heroes[p.hero] } : {}, units: p.units, team: p.team, cleared: p.cleared, words: p.words, review: p.review, arabic: p.arabic, today: p.today, tier: p.tier, stock: p.stock, arrows: p.arrows, nock: p.nock, bagSize: p.bagSize, gadgets: p.gadgets, stars: p.stars, deep: p.deep, lesson: p.lesson, hunts: p.hunts });
 /** Reads the profile of someone else. Values that no found item could have are cut off, so nobody spoils the game for the others. */
 export function fairProfile(raw: unknown): Profile {
   const p = readProfile(raw), h = heroOf(p), top = BALANCE.levelMax + BALANCE.tierLevels[2]!; p.bag = [];
@@ -93,7 +95,7 @@ export interface Shared { t: number; p?: Row[]; f?: Row[]; nf?: Row[]; fx?: numb
 export interface Own { /** Number of the last finds in e. The page says which number it has; what got lost on the way is sent again. */ n?: number; m?: number[]; e?: WireEvent[]; d?: Row[]; dx?: number[] }
 export interface WireMap { width: number; height: number; tiles: string; start: GameMap["start"]; arena: GameMap["arena"]; exit: GameMap["exit"]; rooms: GameMap["rooms"]; mains: number; props: GameMap["props"]; things: GameMap["things"]; packs: number }
 export type ToClient =
-  | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; tw: TwistId[]; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null; /** Another number for every journey: a page that comes back knows whether it is still the same one. */ run: number; /** This player was here before. */ back: boolean; /** The map had to begin again, which costs no try. */ again: boolean }
+  | { k: "welcome"; id: number; key: string; code: string } | { k: "party"; members: Member[] } | { k: "map"; stage: number | null; tier: number; tw: TwistId[]; map: WireMap; s: Shared; o: Own; over: "finish" | "dead" | null; /** Another number for every journey: a page that comes back knows whether it is still the same one. */ run: number; /** This player was here before. */ back: boolean; /** The map had to begin again, which costs no try. */ again: boolean; /** The endless dungeon: what this player carries from the stairs, and whether the party came down them just now. */ b: BoonId[]; down: boolean }
   | { k: "s"; s: Shared; o: Own } | { k: "travel"; by: number; stage: number | null; stars: number; left: number; /** Who still has words of the gate to answer; until then nobody leaves. */ wait: number[] } | { k: "stay"; by: number } | /** A friend would like to go there; the host decides. */ { k: "wish"; n: number; by: number; stage: number | null; stars: number } | { k: "pong"; c: number } | { k: "no"; why: "full" | "none" | "old" | "idle" | "busy" | "moved" };
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });

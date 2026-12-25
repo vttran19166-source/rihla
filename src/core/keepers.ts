@@ -9,6 +9,8 @@ import { seeded, shuffle, type Rng } from "./rng";
 export function placeKeepers(map: GameMap, stage: Stage, seed: number) {
   // the first map teaches the game, and where waves come nobody should be held up
   if (!stage.index || stage.goal === "waves") return;
+  // the endless dungeon asks its words on the stairs; only the treasure keeper is there too
+  if (stage.floor) { if (stage.floor > 2) placeTreasure(map, seeded(seed * 53 + 11)); return; }
   placeGate(map); if (stage.index > 1) placeTreasure(map, seeded(seed * 53 + 11));
   const luck = seeded(seed * 71 + 29); if (!stage.daily && stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
   if (stage.daily) return;
