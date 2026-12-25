@@ -1,3 +1,4 @@
+import type { WareId } from "../content/wayfarers";
 import type { Theme } from "../content/acts";
 import { RARITIES } from "../content/items";
 
@@ -86,6 +87,15 @@ export const drawPick = (wood: string, shade: string, open: boolean) => world(11
   if (open) shape(g, "M-35 -36 Q0 -50 35 -36 Q0 -28 -35 -36 Z", "#4b3222", 5); else { shape(g, "M-42 -34 Q-42 -66 0 -68 Q42 -66 42 -34 Z", wood, 9); mark(g, "M-28 -40 Q-28 -58 -8 -60", "rgba(255,255,255,.55)", 5); }
   mark(g, "M-26 6 L-27 -34 M26 6 L27 -34", "#f2c14b", 7); if (!open) shape(g, "M-9 -42 L9 -42 L9 -24 L0 -16 L-9 -24 Z", "#ffd34f", 5);
 });
+/** What a lost traveler can ask for: a skin with water, the key of a house, or a loaf of bread. */
+export const drawWare = (id: WareId) => world(96, 92, 14, g => {
+  g.beginPath(); g.ellipse(0, 0, 38, 13, 0, 0, 7); g.fillStyle = "rgba(255,246,214,.55)"; g.fill();
+  if (id === "water") { shape(g, "M-12 -62 L-14 -50 Q-36 -40 -32 -16 Q-28 4 0 4 Q28 4 32 -16 Q36 -40 14 -50 L12 -62 Z", "#a8703a", 8); shape(g, "M-13 -76 L13 -76 L12 -60 L-12 -60 Z", "#f3e3bd", 6); shape(g, "M0 -40 Q15 -22 13 -14 Q10 -4 0 -4 Q-10 -4 -13 -14 Q-15 -22 0 -40 Z", "#46b8d6", 5); mark(g, "M-6 -16 Q-6 -10 -1 -9", "#d6f6ff", 4); }
+  else if (id === "key") { const ring = (w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(-18, -30, 14, 0, 7); g.stroke(); }; ring(19, INK); mark(g, "M-4 -26 L34 -14 M22 -17 L18 -4 M34 -14 L30 -2", INK, 17); ring(9, "#c98a4a"); mark(g, "M-4 -26 L34 -14 M22 -17 L18 -4 M34 -14 L30 -2", "#c98a4a", 8); shape(g, "M-34 -50 L-20 -64 L-6 -50 L-6 -36 L-34 -36 Z", "#f3e3bd", 5); shape(g, "M-24 -36 L-24 -46 L-16 -46 L-16 -36 Z", "#8a4a26", 0); }
+  else { shape(g, "M-36 -14 Q-38 -44 0 -46 Q38 -44 36 -14 Q34 4 0 4 Q-34 4 -36 -14 Z", "#dc9a4c", 8); mark(g, "M-18 -36 L-10 -22 M-2 -40 L6 -24 M14 -37 L22 -22", "#8f5320", 6); mark(g, "M-28 -20 Q-28 -34 -20 -36", "rgba(255,240,200,.7)", 4); }
+});
+/** The same as a small picture in a line of text. */
+export const wareUrl = (() => { const made = new Map<WareId, string>(); return (id: WareId) => { if (!made.has(id)) made.set(id, drawWare(id).canvas.toDataURL()); return made.get(id)!; }; })();
 export const drawCage = (front: boolean) => world(130, 150, 14, g => {
   if (!front) { shape(g, "M-52 0 Q0 -26 52 0 Q0 26 -52 0 Z", "#8a5a34", 8); return; }
   for (const x of [-46, -24, 0, 24, 46]) { const y = Math.sqrt(Math.max(0, 1 - (x / 52) ** 2)) * 13; mark(g, `M${x} ${y} L${x} ${y - 118}`, INK, 13); mark(g, `M${x} ${y} L${x} ${y - 118}`, "#c08a4c", 6); }

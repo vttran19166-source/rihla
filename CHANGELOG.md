@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.45.0
+## 0.46.0
 Rebuild the oasis.
 - **South of the camp lies a dry oasis,** with an empty pool, stumps and six places to build: a well, an orchard, a bakery, a guest house, a shop and a library. Each has three levels.
 - **You bring back wood, seeds and water.** Walk into piles of wood on every map, most of them off the main way. Raiders drop seeds. Water comes from wells and jars. Later regions give more.
@@ -10,6 +10,13 @@ Rebuild the oasis.
 - The first place can be built after one map, the last after ten. The whole oasis takes most of the journey.
 - 41 new words that only the oasis teaches. Afterwards they come back like all others.
 - After a map you see what you found for the oasis, and what it gave you. New window "Oasis", next to the village (C on a keyboard).
+
+## 0.45.0
+More people on the way who need your Arabic.
+- **The road guide.** On some maps the way splits: one door on the right, one on the left. He tells you in Arabic which one leads on, with يَمِين (right) and يَسَار (left). The wrong door leads into a dead end with raiders in hiding. You lose nothing but the way back.
+- **The lost traveler.** He is thirsty, hungry, or misses his key. Listen to what he says, find the right one of three things in a dead end nearby, and bring it. He then fights beside you for a minute and a half.
+- **Split messages with friends.** The treasure keeper now tells each of you another part. Only together do you know which chest is right.
+- **Call a word to your friends.** Under his message are buttons with the Arabic words for the chests, and one for "not". Everyone hears the word and sees it above you.
 
 ## 0.44.0
 Ten more weapons: every class has ten now.

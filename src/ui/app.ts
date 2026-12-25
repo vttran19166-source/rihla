@@ -1,3 +1,4 @@
+import { pronounce } from "../core/script";
 import { ARROW, ARROWS } from "../content/arrows";
 import { usesArrows } from "../core/arrows";
 import { CALL, OTHER_CALLS } from "../content/calls";
@@ -56,8 +57,9 @@ import { costOf, openMarket, type Market } from "../core/market";
 import { runMarket } from "./market";
 import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
 import { nextRule } from "../core/grammar";
-import { clueOf, picksOf } from "../core/keepers";
-import { hueById } from "../content/riddles";
+import { clueOf, picksOf, wantOf, wayOf } from "../core/keepers";
+import { CALLS, callText, GUIDE, LOST, notThis, SIDES, THANKS, wareById } from "../content/wayfarers";
+import { hueById, HUES, MARKS } from "../content/riddles";
 import { Online } from "./online";
 import { Party } from "./party";
 import { Film } from "./film";
@@ -332,7 +334,7 @@ export class App {
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const g = this.game;
@@ -363,7 +365,19 @@ export class App {
       case "place": if (isBuilding(e.type)) { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.toOasis(e.type); } break; } if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } if (e.type === "merchant") { this.marketAt(g); break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break;
       case "lesson": this.lessonAt(g); break;
       case "passed": this.hud.banner("The gate is open", "You can read the rule again at the top", "", "تَفَضَّلْ!"); play("win"); break;
-      case "tell": { const c = clueOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: TELLER.name, art: TELLER.art, lines: [[c.ar, c.en]], hide: true }); speak(c.ar); if (e.first && e.p !== undefined) play("open"); break; }
+      case "tell": { const c = clueOf(g.map, g.stage!.index, this.profile.arabic ?? 0, e.part); if (!c) break; const words = picksOf(g.map).flatMap(t => [t.pick.hue, t.pick.mark as string]), calls = [...HUES.map(h => h.id), "big", ...MARKS.map(m => m.id as string), "small"].filter(id => id === "big" || id === "small" || words.includes(id)).map(id => CALLS.findIndex(c => c.id === id)); this.hud.tell({ who: TELLER.name, art: TELLER.art, lines: [[c.ar, c.en]], hide: true, ...(e.part && { calls, note: "<p>Your friends heard another part.</p>" }) }); speak(c.ar); if (e.first && e.p !== undefined) play("open"); break; }
+      case "way": { const c = wayOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: GUIDE.name, art: GUIDE.art, lines: [[c.ar, c.en]], hide: true, note: "<p>One door leads on, the other to a dead end. Right and left are as you see them on the screen.</p>" }); speak(c.ar); break; }
+      case "turned": {
+        const s = SIDES[e.side]; if (e.right) { this.hud.untell(GUIDE.name); this.hud.banner("This is the way!", `${s.en[0]!.toUpperCase()}${s.en.slice(1)}: you understood him`, "", s.ar); play("win"); break; } if (e.again) break;
+        const c = wayOf(g.map, g.stage!.index, this.profile.arabic ?? 0)!, o = SIDES[e.side === "right" ? "left" : "right"]; play("no"); this.hud.toast(`Not this way: a dead end. This was <bdi lang="ar">${s.ar}</bdi>, ${s.en}`, "#ff9d86"); this.hud.tell({ who: GUIDE.name, art: GUIDE.art, lines: [[c.ar, c.en], [o.ar, o.en], [s.ar, s.en]] }, false); break;
+      }
+      case "want": { const c = wantOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: LOST.name, art: LOST.art, lines: [[c.ar, c.en]], hide: true, note: "<p>What he is looking for lies in a dead end near here.</p>" }); speak(c.ar); break; }
+      case "held": this.hud.carries(LOST.name, e.ware); play("pick"); break;
+      case "helped": {
+        if (e.right) { this.hud.untell(LOST.name); this.hud.banner("He is with you now", e.by === g.me.id || !g.shared ? "He fights beside you for a while" : `He fights beside ${g.playerOf(e.by)?.name ?? "a friend"} for a while`, "#ffd35c", THANKS.ar); speak(THANKS.ar); play("win"); break; }
+        const want = g.map.things.find(t => t.type === "lost")!.ware!, c = notThis(wareById(e.ware), wareById(want)); play("no"); speak(c.ar); this.hud.tell({ who: LOST.name, art: LOST.art, lines: [[c.ar, c.en]], hide: true, held: e.ware }); break;
+      }
+      case "shout": { const text = callText(e.n); if (!text) break; speak(text); if (e.p !== g.me.id) this.hud.hears(TELLER.name, `${esc(g.playerOf(e.p!)?.name ?? "A friend")}: <bdi lang="ar" class="arabic">${text}</bdi> ${pronounce(text)}`); break; }
       case "picked": { const r = picksOf(g.map).find(t => t.pick.right)!, h = hueById(r.pick.hue); this.hud.untell(TELLER.name); if (e.right) this.hud.banner("The right chest!", "You understood him", "#ffd35c", "أَحْسَنْتَ!"); else this.hud.toast(`Not this one. It was the ${h.en} chest: <bdi lang="ar">${h.ar}</bdi>`, "#ff9d86"); play(e.right ? "win" : "no"); break; } case "dead": this.end(false, g); break; case "finish": this.end(true, g); break;
     }
   }

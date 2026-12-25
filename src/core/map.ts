@@ -5,6 +5,7 @@ import { BUILD_AT, PALMS, placeWood, POOL } from "./oasis";
 import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
 import { BOSSES, TRAITS, type Trait } from "../content/foes";
 import { placeKeepers } from "./keepers";
+import { WAYFARERS, type Side, type WareId } from "../content/wayfarers";
 import type { Pick as Riddle } from "../content/riddles";
 import { castOf, group, heftOf, runner } from "./packs";
 import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
@@ -15,11 +16,11 @@ export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
 export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent" | /** The oasis next to the camp: dry ground, the pool, and a building with its level as look. */ "dry" | "pool" | BuildId; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable" | BuildId | /** Wood for the oasis. */ "pile" | /** The gatekeeper and his gate. */ "keeper" | "gatekeep" | /** The treasure keeper and his three chests. */ "teller" | "pick" | /** Sells good things, and likes to bargain. */ "merchant"; used: boolean; pick?: Riddle; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable" | BuildId | /** Wood for the oasis. */ "pile" | /** The gatekeeper and his gate. */ "keeper" | "gatekeep" | /** The treasure keeper and his three chests. */ "teller" | "pick" | /** Sells good things, and likes to bargain. */ "merchant" | /** Knows which of two doors is the way on. */ "guide" | "fork" | /** Looks for one of three things that lie in a dead end. */ "lost" | "ware"; used: boolean; pick?: Riddle; /** The side of a door at a fork; for the road guide the side of the right one. */ side?: Side; /** At a fork: the way goes on here. */ right?: boolean; /** One of three things, or the one that the lost traveler misses. */ ware?: WareId; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
 /** iron: a gate across the main way. gold: the door of a treasure room. */
 export type Lock = "iron" | "gold";
-/** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes, riddle the treasure keeper with his three chests (core/keepers.ts). */
-export type Role = "start" | "way" | "rest" | "goal" | "hall" | "treasure" | "vault" | "den" | "store" | "trap" | "riddle";
+/** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes, riddle the treasure keeper with his three chests, dead the wrong way at the road guide (core/keepers.ts). */
+export type Role = "start" | "way" | "rest" | "goal" | "hall" | "treasure" | "vault" | "den" | "store" | "trap" | "riddle" | "dead";
 export interface Room extends Spot { r: number; role: Role; /** The room one comes from, by number; -1 for the start. */ from: number; /** The room of the main way that this one hangs on. */ root: number }
 export interface GameMap { width: number; height: number; tiles: Uint8Array; start: Spot; /** The middle of the last room: the leader and the waves. */ arena: Spot; /** The gate. */ exit: Spot; rooms: Room[]; /** Rooms on the main way; they come first in the list. */ mains: number; props: Prop[]; /** Raiders that wait in hiding until someone comes this close. */ ambush?: (Spot & { r: number; n: number; used: boolean })[]; foes: FoeSpot[]; things: Thing[]; packs: number }
 
@@ -77,8 +78,17 @@ function roles(stage: Stage, mains: number, side: { from: number; root: number }
   return { role, doors, gate };
 }
 
+/** A place on the main way where the road guide can stand: the way goes on to one side of the screen, and on the other side is room for a dead end. */
+function fork(stage: Stage, main: [number, number][], side: { cell: [number, number] }[], gate: number, rng: Rng): { at: number; cell: [number, number] } | null {
+  if (stage.goal === "waves" || stage.index < WAYFARERS.guide.from || rng() >= WAYFARERS.guide.chance) return null; const used = new Set([...main, ...side.map(s => s.cell)].map(c => c.join())), list: { at: number; cell: [number, number] }[] = [];
+  for (let at = 1; at < main.length - 2; at++) if (at !== gate) { const [c, r] = main[at]!, on = main[at + 1]!, right = on[0] - c - (on[1] - r) > 0; for (const [x, y] of NEXT) if (x - y > 0 !== right && !used.has(`${c + x},${r + y}`)) list.push({ at, cell: [c + x, r + y] }); }
+  return list.length ? pick(list, rng) : null;
+}
+
 export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap {
-  const rng = seeded(seed), { main, side } = plan(stage, rng), all = [...main, ...side.map(s => s.cell)], { role, doors, gate } = roles(stage, main.length, side, rng);
+  const rng = seeded(seed), { main, side } = plan(stage, rng), { role, doors, gate } = roles(stage, main.length, side, rng), split = fork(stage, main, side, gate, seeded(seed * 37 + 17));
+  // the wrong way at the road guide is a room of its own, so nothing worth finding is lost behind it
+  if (split) { side.push({ cell: split.cell, from: split.at, root: split.at }); role.push("dead"); } const all = [...main, ...side.map(s => s.cell)];
   const minC = Math.min(...all.map(c => c[0])), minR = Math.min(...all.map(c => c[1]));
   const width = (Math.max(...all.map(c => c[0])) - minC + 1) * CELL + EDGE * 2, height = (Math.max(...all.map(c => c[1])) - minR + 1) * CELL + EDGE * 2;
   const tiles = new Uint8Array(width * height), last = main.length - 1;
@@ -117,7 +127,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   rooms.forEach((q, i) => { if (i) way(rooms[q.from]!, q, i <= last ? (straight ? 1.6 : 1.9) : 1.5, i <= last, shut(i)); });
   // some ways lead round to a place one already knows, but never past a door
   const joins = { road: 0, cross: 1, maze: 2, ring: 4, arena: 0 }[stage.layout], pairs: [number, number][] = [], open = (i: number) => i > 0 && i !== last && !shut(i);
-  for (let i = 0; i < rooms.length; i++) for (let j = i + 2; j < rooms.length; j++) if (open(i) && open(j) && rooms[j]!.from !== i && rooms[i]!.from !== j && (rooms[i]!.root > gate) === (rooms[j]!.root > gate) && Math.abs(all[i]![0] - all[j]![0]) + Math.abs(all[i]![1] - all[j]![1]) === 1) pairs.push([i, j]);
+  for (let i = 0; i < rooms.length; i++) for (let j = i + 2; j < rooms.length; j++) if (open(i) && open(j) && role[i] !== "dead" && role[j] !== "dead" && (!split || rooms[i]!.root > split.at === rooms[j]!.root > split.at) && rooms[j]!.from !== i && rooms[i]!.from !== j && (rooms[i]!.root > gate) === (rooms[j]!.root > gate) && Math.abs(all[i]![0] - all[j]![0]) + Math.abs(all[i]![1] - all[j]![1]) === 1) pairs.push([i, j]);
   for (const [i, j] of shuffle(pairs, rng).slice(0, joins)) way(rooms[i]!, rooms[j]!, 1.5, false);
 
   const map: GameMap = { width, height, tiles, start: { x: rooms[0]!.x, y: rooms[0]!.y }, arena: { x: rooms[last]!.x, y: rooms[last]!.y }, exit: { x: rooms[last]!.x, y: rooms[last]!.y }, rooms, mains: main.length, props: [], foes: [], things: [], packs: 0 };
@@ -254,6 +264,8 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
       case "treasure": pack(q, size() - 1, before(q)); chests.push(q); break;
       case "vault": pack(q, size() - 2, before(q)); for (let k = 0; k < 3; k++) thing(k % 2 ? "wordchest" : "chest", q, 0.55); for (let k = 0; k < 3; k++) thing("jar", q, 0.9); break;
       case "den": pack(q, size(), before(q)); break;
+      // the wrong way: nothing is here but raiders in hiding, see placeGuide
+      case "dead": break;
       case "hall": pack(q, size() - 2, before(q)); break;
       default: pack(q, size(), before(q)); if (q.r > 6.1 && rng() < 0.5) pack(q, size() - 2, before(q));
     }
@@ -264,7 +276,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (!map.things.some(t => t.type === "wordchest") && stage.goal !== "waves") thing("wordchest", rooms[Math.ceil(last / 2)]!);
   for (const q of rooms) for (let k = 0; k < 2; k++) if (q.role !== "vault" && rng() < 0.6) thing("jar", q, 0.9);
   // who has to be found is not on the main way, as long as there are other places
-  const far = shuffle(rooms.slice(2).filter(q => q !== rooms[last] && q.role !== "rest" && q.role !== "vault" && q.role !== "den"), rng).sort((a, b) => Number(b.root !== rooms.indexOf(b)) - Number(a.root !== rooms.indexOf(a))), spread = (n: number) => Array.from({ length: n }, (_, i) => far[i % Math.max(1, far.length)] ?? rooms[last]!);
+  const far = shuffle(rooms.slice(2).filter(q => q !== rooms[last] && q.role !== "rest" && q.role !== "vault" && q.role !== "den" && q.role !== "dead"), rng).sort((a, b) => Number(b.root !== rooms.indexOf(b)) - Number(a.root !== rooms.indexOf(a))), spread = (n: number) => Array.from({ length: n }, (_, i) => far[i % Math.max(1, far.length)] ?? rooms[last]!);
   if (stage.goal === "rescue") for (const q of spread(3)) thing("cage", q, 0.5);
   if (stage.goal === "hunt") for (const q of spread(3)) pack(q, 3 + Math.min(3, stage.act), before(q), true);
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, before(rooms[last]!), true);
