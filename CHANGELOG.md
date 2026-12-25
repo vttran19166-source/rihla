@@ -7,6 +7,9 @@ Rihla explains itself in five languages.
 - Your journey stays as it is, and friends can each play in their own language.
 - Long names no longer run under the small map or out of their button on narrow phones.
 
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
