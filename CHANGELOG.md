@@ -4,7 +4,7 @@
 Arabic that is really hard for whoever speaks it, and sentences that make sense.
 - **"I speak Arabic" asks much more.** 64 harder words and 16 sentences, explained in Arabic and without pictures. You type words, write down what you hear, and read without vowel marks. The gatekeeper starts with five new rules, such as ثَلَاثَةُ أَبْوَاب and لَمْ أَجِدْ. Scenes ask four things, with words too many.
 - **Camp conversations grow with you.** 14 new ones with longer sentences, small sums and riddles. Later you hear the person before you can read them, and say your answer again from memory.
-- **The story reads as a real conversation.** 77 lines are new, so that every line answers the one before.
+- **The story reads as a real conversation.** About 80 lines are new, so that every line answers the one before.
 - **No more silly sentences in the camp.** Nobody says "I am a chair" or "We drink the sea" any more; a wrong answer is now something a person could really say. The gatekeeper no longer talks about new mountains.
 - Beginners start as gently as before, and your journey stays as it is.
 

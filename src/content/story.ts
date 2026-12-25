@@ -43,7 +43,7 @@ export const SCENES: StoryScene[] = [
     ["trader", "قِفْ! الْجِسْرُ مَكْسُور.", "Stop! The bridge is broken.", "walk hero -0.5"],
     ["tomato", "نَحْنُ كَسَرْنَا الْجِسْر! اِذْهَبْ!", "We broke the bridge! Go away!", "hop tomato; hop tomato#2"],
     ["slinger", "سَأُسَاعِدُك. مَعِي حَجَر.", "I will help you. I have a stone.", "walk slinger -0.9; wait 1.4; strike slinger; wait 0.4; burst tomato#2"],
-    ["tomato", "أَيْنَ صَدِيقِي؟", "Where is my friend?", "walk blueberry 1.1; hop tomato"],
+    ["tomato", "آه! أَيْنَ ذَهَبَ صَدِيقِي؟", "Oh! Where did my friend go?", "walk blueberry 1.1; hop tomato"],
     ["hero", "أَصْلِحِ الْجِسْر. سَنَطْرُدُ اللُّصُوص.", "Repair the bridge. We will drive the raiders away."],
   ], "river"),
   before("oasis-2", "Too many dates", "farmer 1.1, carrot -0.4, hero -4, slinger -5", "cage 1.1 0.5, tree -1.9 0.15 1, tree 2.4 0.1 1, crate -1.1 0.2 1", [
@@ -119,11 +119,11 @@ export const SCENES: StoryScene[] = [
     ["tortoise", "وَلَكِنِّي سَمِعْتُك!", "But I heard you!", "strike tortoise; wait 0.35; burst lemon; shake; sound slam"],
     ["hero", "هُمْ كَثِيرُون، وَلَكِنَّنَا لَا نَخَافُ مِنْهُمْ!", "They are many, but we are not afraid of them!", "walk hero 0.2; wait 0.7; strike hero"],
   ]),
-  before("dunes-5", "Someone's bed", "trader -0.9, hero -1.8, sandgolem 1.2", "sign -0.1 0.15, wall 2.1 0.05, pillar 0.6 0.05 1", [
+  before("dunes-5", "Under the sand", "trader -0.9, hero -1.8, sandgolem 1.2", "sign -0.1 0.15, wall 2.1 0.05, pillar 0.6 0.05 1", [
     ["trader", "لَا أَرَى الطَّرِيق. غَطَّاهُ الرَّمْل.", "I do not see the road. The sand has covered it.", "hop trader"],
     ["", "الْأَرْضُ تَتَحَرَّك!", "The ground is moving!", "shake; wait 0.7; show sandgolem; shake; sound slam"],
-    ["sandgolem", "مَنْ يَمْشِي عَلَى سَرِيرِي؟", "Who is walking on my bed?"],
-    ["trader", "آسِف! نَحْنُ نَبْحَثُ عَنِ الطَّرِيق.", "Sorry! We are looking for the road."],
+    ["sandgolem", "كُنْتُ نَائِمًا! مَنْ أَيْقَظَنِي؟", "I was asleep! Who woke me up?"],
+    ["trader", "آسِف! لَمْ نَرَكَ تَحْتَ الرَّمْل.", "Sorry! We did not see you under the sand."],
     ["sandgolem", "هَذَا بَيْتِي! اِذْهَبُوا مِنْ هُنَا!", "This is my home! Go away from here!", "strike sandgolem; wait 0.3; shake; run trader -5; run hero -0.6"],
   ]),
   before("dunes-6", "Everything is mine", "boss1 1.1, lemon 2.1, hero -5, trader -6", "tower 2.4 0, stall -1.7 0.05, banner 0.2 0.05 1", [
