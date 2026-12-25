@@ -75,7 +75,7 @@ export const TALKS: Talk[] = [
     turn("هَلْ هَذِهِ مِطْرَقَة؟", "Is this a hammer?", [
       fit("لَا، هَذِهِ فَأْس.", "No, this is an axe.", ["نَعَم، هَذِهِ فَأْس.", "Yes, this is an axe."], "فَأْس"),
       miss("نَعَم، هَذِهِ مِطْرَقَة.", "Yes, this is a hammer.", ["اُنْظُرْ جَيِّدًا!", "Look closely!"], "مِطْرَقَة"),
-      miss("لَا، هَذَا مِنْشَار.", "No, this is a saw.", ["الْمِنْشَارُ لَهُ أَسْنَان.", "A saw has teeth."], "مِنْشَار"),
+      miss("لَا، هَذَا مِنْشَار.", "No, this is a saw.", ["لِلْمِنْشَارِ أَسْنَان.", "A saw has teeth."], "مِنْشَار"),
     ], "🪓"),
     turn("شُكْرًا! مَاذَا أُصْلِح؟", "Thank you! What shall I repair?", [
       fit("أَصْلِحْ قُفَّازِي.", "Repair my gloves.", ["قُفَّازٌ جَيِّد!", "Good gloves!"], "قُفَّاز", { fix: "gloves" }),
@@ -87,7 +87,7 @@ export const TALKS: Talk[] = [
     turn("كَمْ سَيْفًا تَرَى؟", "How many swords do you see?", [
       fit("أَرَى ثَلَاثَةَ سُيُوف.", "I see three swords.", ["صَحِيح! كُلُّهَا قَدِيمَة.", "Right! They are all old."], "ثَلَاثَة"),
       miss("أَرَى سَبْعَةَ سُيُوف.", "I see seven swords.", ["سَبْعَة؟ هَذَا كَثِير!", "Seven? That is a lot!"], "سَبْعَة"),
-      miss("أَرَى خَمْسَةَ سُيُوف.", "I see five swords.", ["لَا، لَيْسَ خَمْسَة.", "No, not five."], "خَمْسَة"),
+      miss("أَرَى خَمْسَةَ سُيُوف.", "I see five swords.", ["لَا، لَيْسَتْ خَمْسَة.", "No, not five."], "خَمْسَة"),
     ], "🗡️🗡️🗡️"),
     turn("أَيْنَ الْمُشْكِلَة؟", "Where is the problem?", [
       fit("الْمُشْكِلَةُ فِي خُوذَتِي.", "The problem is in my helmet.", ["أَرَاهَا. اِنْتَظِرْ قَلِيلًا.", "I see it. Wait a little."], "خُوذَة", { fix: "helmet" }),
@@ -105,7 +105,7 @@ export const TALKS: Talk[] = [
     ]),
     turn("مَاذَا تُرِيدُ الْيَوْم؟", "What do you want today?", [
       fit("أُرِيدُ خُوذَة.", "I want a helmet.", ["خُوذَة! هَذِهِ لَك.", "A helmet! This one is for you."], "خُوذَة", { item: "helmet" }),
-      fit("أُرِيدُ حِذَاء.", "I want shoes.", ["حِذَاء! هَذَا لَك.", "Shoes! These are for you."], "حِذَاء", { item: "boots" }),
+      fit("أُرِيدُ حِذَاءً.", "I want shoes.", ["حِذَاء! هَذَا لَك.", "Shoes! These are for you."], "حِذَاء", { item: "boots" }),
       miss("أُرِيدُ سَيْفًا.", "I want a sword.", ["لَا أَبِيعُ السُّيُوف. اِبْحَثْ عَلَى الطَّرِيق.", "I do not sell swords. Look for them on the road."], "سَيْف"),
     ]),
   ]),
@@ -113,10 +113,10 @@ export const TALKS: Talk[] = [
     turn("مَا هَذَا؟", "What is this?", [
       fit("هَذَا بِطِّيخ.", "This is a watermelon.", ["نَعَم، وَهُوَ لَذِيذ!", "Yes, and it is delicious!"], "بِطِّيخ"),
       miss("هَذِهِ بُرْتُقَالَة.", "This is an orange.", ["الْبُرْتُقَالَةُ صَغِيرَة!", "An orange is small!"]),
-      miss("هَذِهِ تُفَّاحَة.", "This is an apple.", ["لَا، التُّفَّاحَةُ عَلَى الشَّجَرَة.", "No, apples are on the tree."], "تُفَّاحَة"),
+      miss("هَذِهِ تُفَّاحَة.", "This is an apple.", ["لَا، التُّفَّاحَةُ أَصْغَرُ مِنْ هَذَا.", "No, an apple is smaller than this."], "تُفَّاحَة"),
     ], "🍉"),
     turn("عِنْدِي هَدِيَّةٌ لَك. مَاذَا تَخْتَار؟", "I have a gift for you. What do you choose?", [
-      fit("أَخْتَارُ الْقُفَّاز.", "I choose the gloves.", ["يَدُكَ سَتَشْكُرُك.", "Your hand will thank you."], "قُفَّاز", { item: "gloves" }),
+      fit("أَخْتَارُ الْقُفَّاز.", "I choose the gloves.", ["سَيَحْمِي يَدَيْك.", "They will protect your hands."], "قُفَّاز", { item: "gloves" }),
       fit("أَخْتَارُ السِّرْوَال.", "I choose the trousers.", ["هُوَ جَدِيدٌ وَقَوِيّ.", "They are new and strong."], "سِرْوَال", { item: "legs" }),
       fit("أَخْتَارُ الْعَبَاءَة.", "I choose the cloak.", ["لَوْنُهَا جَمِيل!", "Its colour is beautiful!"], undefined, { item: "cloak" }),
     ]),
@@ -139,12 +139,12 @@ export const TALKS: Talk[] = [
     turn("هَلْ أَنْتَ جَائِع؟", "Are you hungry?", [
       fit("نَعَم، أَنَا جَائِع.", "Yes, I am hungry.", ["جَيِّد! الطَّعَامُ جَاهِز.", "Good! The food is ready."]),
       fit("لَا، أَنَا عَطْشَان.", "No, I am thirsty.", ["حَسَنًا! عِنْدِي شَرَاب.", "All right! I have something to drink."]),
-      miss("نَعَم، أَنَا تَعْبَان.", "Yes, I am tired.", ["أَنَا أَسْأَلُ عَنِ الطَّعَام!", "I am asking about food!"]),
+      miss("نَعَم، أَنَا مُتْعَب.", "Yes, I am tired.", ["أَنَا أَسْأَلُ عَنِ الطَّعَام!", "I am asking about food!"]),
     ]),
     turn("مَاذَا تُرِيد؟", "What do you want?", [
-      fit("أُرِيدُ حَسَاء.", "I want soup.", ["الْحَسَاءُ حَارّ. اِنْتَبِه!", "The soup is hot. Be careful!"], "حَسَاء", { stock: "guard" }),
+      fit("أُرِيدُ حَسَاءً.", "I want soup.", ["الْحَسَاءُ حَارّ. اِنْتَبِه!", "The soup is hot. Be careful!"], "حَسَاء", { stock: "guard" }),
       fit("أُرِيدُ تَمْرًا.", "I want dates.", ["التَّمْرُ حُلْوٌ وَقَوِيّ.", "Dates are sweet and strong."], "تَمْر", { stock: "power" }),
-      fit("أُرِيدُ شَرَابَ الشِّفَاء.", "I want a health potion.", ["اِشْرَبْ وَكُنْ بِخَيْر!", "Drink, and be well!"], undefined, { stock: "health" }),
+      fit("أُرِيدُ شَرَابَ الشِّفَاء.", "I want a health potion.", ["اِشْرَبْهُ بِالشِّفَاء!", "Drink it, and may it heal you!"], undefined, { stock: "health" }),
     ]),
   ]),
   talk("cook", 2, [
@@ -168,7 +168,7 @@ export const TALKS: Talk[] = [
     turn("مَاذَا فِي الْكُوب؟", "What is in the cup?", [
       fit("فِي الْكُوبِ شَاي.", "There is tea in the cup.", ["نَعَم، شَايٌ مَعَ السُّكَّر!", "Yes, tea with sugar!"], "شَاي"),
       miss("فِي الْكُوبِ حَلِيب.", "There is milk in the cup.", ["الْحَلِيبُ أَبْيَض!", "Milk is white!"]),
-      miss("فِي الْكُوبِ مَاء.", "There is water in the cup.", ["لَا، الْمَاءُ لَيْسَ لَهُ لَوْن.", "No, water has no colour."], "مَاء"),
+      miss("فِي الْكُوبِ مَاء.", "There is water in the cup.", ["لَا، الْمَاءُ لَا لَوْنَ لَه.", "No, water has no colour."], "مَاء"),
     ], "🍵"),
     turn("كَمْ بَيْضَةً عِنْدِي؟", "How many eggs do I have?", [
       fit("عِنْدَكَ خَمْسُ بَيْضَات.", "You have five eggs.", ["نَعَم، خَمْس. شُكْرًا!", "Yes, five. Thank you!"], "خَمْسَة"),
@@ -178,7 +178,7 @@ export const TALKS: Talk[] = [
     turn("مَاذَا أَطْبُخُ لَك؟", "What shall I cook for you?", [
       fit("أُرِيدُ حَسَاءَ الْعَدَس.", "I want lentil soup.", ["أَنَا أَيْضًا أُحِبُّه!", "I love it, too!"], "عَدَس", { stock: "guard" }),
       fit("أُرِيدُ تَمْرًا فَقَط.", "I only want dates.", ["هَذَا سَهْل!", "That is easy!"], "تَمْر", { stock: "power" }),
-      fit("أُرِيدُ شَرَابَ الشِّفَاء.", "I want a health potion.", ["خُذْهُ مَعَكَ إِلَى الطَّرِيق.", "Take it with you on the road."], undefined, { stock: "health" }),
+      fit("أُرِيدُ شَرَابَ الشِّفَاء.", "I want a health potion.", ["خُذْهُ مَعَكَ فِي الطَّرِيق.", "Take it with you on the road."], undefined, { stock: "health" }),
     ]),
   ]),
 
@@ -191,7 +191,7 @@ export const TALKS: Talk[] = [
     ], "☀️"),
     turn("مَتَى نَسْقِي النَّبَات؟", "When do we water the plants?", [
       fit("فِي الْمَسَاء.", "In the evening.", ["أَحْسَنْت! خُذْ هَذِهِ الْأَعْشَاب.", "Well done! Take these herbs."], undefined, HERBS),
-      miss("بَعْدَ الْمَطَر.", "After the rain.", ["بَعْدَ الْمَطَرِ عِنْدَهُ مَاءٌ كَثِير.", "After the rain they have plenty of water."], "مَطَر"),
+      miss("بَعْدَ الْمَطَر.", "After the rain.", ["بَعْدَ الْمَطَرِ لَا يَحْتَاجُ إِلَى مَاء.", "After the rain they need no water."], "مَطَر"),
       miss("عِنْدَ الظُّهْر.", "At noon.", ["لَا! الشَّمْسُ حَارَّةٌ جِدًّا!", "No! The sun is very hot!"]),
     ]),
   ]),
@@ -216,7 +216,7 @@ export const TALKS: Talk[] = [
       miss("أَنَا بِخَيْر.", "I am well.", ["جَيِّد! وَلَكِنْ مَنْ أَنْت؟", "Good! But who are you?"]),
     ]),
     turn("مِنْ أَيْنَ أَنْت؟", "Where are you from?", [
-      fit("أَنَا مِنَ الْمَدِينَة.", "I am from the city.", ["طَرِيقُكَ كَانَ طَوِيلًا!", "Your road was long!"], "مَدِينَة", XP),
+      fit("أَنَا مِنَ الْمَدِينَة.", "I am from the city.", ["كَانَ طَرِيقُكَ طَوِيلًا!", "Your road was long!"], "مَدِينَة", XP),
       miss("أَنَا فِي الْمَدْرَسَة.", "I am at school.", ["نَعَم، وَلَكِنْ مِنْ أَيْنَ جِئْت؟", "Yes, but where did you come from?"], "مَدْرَسَة"),
       miss("أَذْهَبُ إِلَى الْجَبَل.", "I am going to the mountain.", ["لَا أَسْأَلُ إِلَى أَيْنَ تَذْهَب.", "I am not asking where you are going."], "جَبَل"),
     ]),
@@ -255,7 +255,7 @@ export const TALKS: Talk[] = [
     ]),
     turn("مَا هَذَا؟", "What is this?", [
       fit("هَذَا مِنْشَار.", "This is a saw.", ["صَحِيح! خُذْ هَذَا الْحَدِيد.", "Right! Take this iron."], "مِنْشَار", SCRAP),
-      miss("هَذِهِ فَأْس.", "This is an axe.", ["الْفَأْسُ لَيْسَ لَهَا أَسْنَان.", "An axe has no teeth."], "فَأْس"),
+      miss("هَذِهِ فَأْس.", "This is an axe.", ["لَيْسَ لِلْفَأْسِ أَسْنَان.", "An axe has no teeth."], "فَأْس"),
       miss("هَذِهِ مِطْرَقَة.", "This is a hammer.", ["الْمِطْرَقَةُ لَا تَقْطَعُ الْخَشَب.", "A hammer does not cut wood."], "مِطْرَقَة"),
     ], "🪚"),
   ]),
@@ -299,7 +299,7 @@ export const TALKS: Talk[] = [
 
   /* ---------- hard: the answer has to be understood, not guessed ---------- */
   hard("smith", 1, [
-    turn("هَذَا السَّيْفُ انْكَسَرَ أَمْسِ فِي الْمَعْرَكَة. مَا السَّبَبُ فِي رَأْيِك؟", "This sword broke in the fight yesterday. What was the reason, do you think?", [
+    turn("اِنْكَسَرَ هَذَا السَّيْفُ أَمْسِ فِي الْمَعْرَكَة. مَا السَّبَبُ فِي رَأْيِك؟", "This sword broke in the fight yesterday. What was the reason, do you think?", [
       fit("لِأَنَّ الْحَدِيدَ كَانَ رَقِيقًا جِدًّا.", "Because the iron was very thin.", ["هَذَا رَأْيِي أَيْضًا. سَأَسْتَعْمِلُ حَدِيدًا أَقْوَى.", "I think so, too. I will use stronger iron."]),
       miss("لِأَنَّ الْحَدِيدَ كَانَ سَمِيكًا جِدًّا.", "Because the iron was very thick.", ["السَّمِيكُ لَا يَنْكَسِرُ بِسُهُولَة.", "What is thick does not break easily."]),
       miss("لِأَنَّهُ بَقِيَ فِي الْبَيْتِ دُونَ اسْتِعْمَال.", "Because it stayed at home, unused.", ["قُلْتُ إِنَّهُ انْكَسَرَ فِي الْمَعْرَكَة!", "I said that it broke in the fight!"]),
@@ -310,7 +310,7 @@ export const TALKS: Talk[] = [
       miss("يَسْخُنُ أَكْثَرَ وَيَحْمَرّ.", "It gets hotter and turns red.", ["هَلِ الْمَاءُ يُسَخِّنُ الْحَدِيد؟ بَلِ الْعَكْس!", "Does water heat iron? The opposite!"]),
     ]),
     turn("لَا أَسْتَطِيعُ إِصْلَاحَ كُلِّ شَيْءٍ الْيَوْم. بِمَاذَا أَبْدَأ؟", "I cannot repair everything today. What do I begin with?", [
-      fit("اِبْدَأْ بِسِلَاحِي، فَلَنْ أُسَافِرَ بِدُونِه.", "Begin with my weapon, I will not travel without it.", ["مَعَكَ حَقّ. اِنْتَظِرْ قَلِيلًا.", "You are right. Wait a little."], undefined, { fix: "weapon" }),
+      fit("اِبْدَأْ بِسِلَاحِي، فَلَنْ أُسَافِرَ بِدُونِه.", "Begin with my weapon, I will not travel without it.", ["أَنْتَ عَلَى حَقّ. اِنْتَظِرْ قَلِيلًا.", "You are right. Wait a little."], undefined, { fix: "weapon" }),
       fit("اِبْدَأْ بِدِرْعِي، فَقَدْ أَصَابَتْهُ ضَرَبَاتٌ كَثِيرَة.", "Begin with my armor, it took many blows.", ["أَرَى ذَلِك! لَنْ يَأْخُذَ وَقْتًا طَوِيلًا.", "I can see that! It will not take long."], undefined, { fix: "armor" }),
       fit("اِبْدَأْ بِخُوذَتِي، لِأَنَّهَا أَهَمُّ شَيْءٍ عِنْدِي.", "Begin with my helmet, because it matters most to me.", ["فِكْرَةٌ حَكِيمَة، فَالرَّأْسُ أَوَّلًا.", "A wise idea: the head comes first."], "خُوذَة", { fix: "helmet" }),
     ]),
@@ -318,7 +318,7 @@ export const TALKS: Talk[] = [
   hard("smith", 2, [
     turn("جَاءَنِي رَجُلٌ يُرِيدُ سَيْفًا لَا يَنْكَسِرُ أَبَدًا. بِمَاذَا أُجِيبُه؟", "A man came to me who wants a sword that never breaks. What do I answer him?", [
       fit("قُلْ لَهُ إِنَّ كُلَّ سَيْفٍ يَنْكَسِرُ يَوْمًا مَا.", "Tell him that every sword breaks one day.", ["هَذِهِ هِيَ الْحَقِيقَة، وَلَوْ لَمْ تُعْجِبْه.", "That is the truth, even if he does not like it."]),
-      miss("قُلْ لَهُ إِنَّ السَّيْفَ الرَّخِيصَ يَعِيشُ طَوِيلًا.", "Tell him that a cheap sword lasts long.", ["الرَّخِيصُ يَنْكَسِرُ أَوَّلًا، وَأَنْتَ تَعْرِفُ ذَلِك.", "The cheap one breaks first, and you know that."]),
+      miss("قُلْ لَهُ إِنَّ السَّيْفَ الرَّخِيصَ يَدُومُ طَوِيلًا.", "Tell him that a cheap sword lasts long.", ["الرَّخِيصُ يَنْكَسِرُ أَوَّلًا، وَأَنْتَ تَعْرِفُ ذَلِك.", "The cheap one breaks first, and you know that."]),
       miss("قُلْ لَهُ إِنَّ هَذَا السَّيْفَ عِنْدَك.", "Tell him that you have such a sword.", ["لَيْسَ عِنْدِي، وَلَا عِنْدَ غَيْرِي!", "I have none, and nobody else does!"]),
     ]),
     turn("كَانَ عِنْدِي سِتَّةُ سُيُوف. بِعْتُ نِصْفَهَا ثُمَّ صَنَعْتُ اثْنَيْن. كَمْ سَيْفًا عِنْدِي الْآن؟", "I had six swords. I sold half of them, then I made two. How many do I have now?", [
@@ -334,18 +334,18 @@ export const TALKS: Talk[] = [
   ]),
   hard("trader", 1, [
     turn("اِشْتَرَيْتُ هَذَا الْقُمَاشَ بِعَشَرَةٍ وَبِعْتُهُ بِسَبْعَة. هَلْ رَبِحْت؟", "I bought this cloth for ten and sold it for seven. Did I make a profit?", [
-      fit("لَا، بَلْ خَسِرْتَ ثَلَاثَة.", "No, you lost three.", ["لِلْأَسَف، هَذَا مَا حَدَثَ فِعْلًا.", "Sadly, that is just what happened."]),
+      fit("لَا، بَلْ خَسِرْتَ ثَلَاثَة.", "No, you lost three.", ["مَعَ الْأَسَف، هَذَا مَا حَدَثَ فِعْلًا.", "Sadly, that is just what happened."]),
       miss("نَعَم، رَبِحْتَ ثَلَاثَة.", "Yes, you gained three.", ["لَوْ رَبِحْتُ لَكُنْتُ سَعِيدًا الْآن!", "If I had gained, I would be happy now!"]),
       miss("لَا، بَلْ خَسِرْتَ سَبْعَة.", "No, you lost seven.", ["لَا، فَقَدْ أَخَذْتُ سَبْعَةً مِنَ الْمُشْتَرِي.", "No, I did take seven from the buyer."]),
     ]),
     turn("صَدِيقِي وَعَدَنِي بِالْمَالِ وَلَمْ يَأْتِ بَعْد. بِمَاذَا تَنْصَحُنِي؟", "My friend promised me the money and has not come yet. What do you advise me?", [
-      fit("اِصْبِرْ عَلَيْهِ، فَرُبَّمَا تَأَخَّرَ فِي الطَّرِيق.", "Be patient with him, perhaps he was held up on the road.", ["مَعَكَ حَقّ. سَأَنْتَظِرُهُ إِلَى الْمَسَاء.", "You are right. I will wait for him until the evening."]),
+      fit("اِصْبِرْ عَلَيْهِ، فَرُبَّمَا تَأَخَّرَ فِي الطَّرِيق.", "Be patient with him, perhaps he was held up on the road.", ["أَنْتَ عَلَى حَقّ. سَأَنْتَظِرُهُ إِلَى الْمَسَاء.", "You are right. I will wait for him until the evening."]),
       miss("اُشْكُرْهُ عَلَى الْمَالِ الَّذِي أَعْطَاك.", "Thank him for the money he gave you.", ["لَمْ يُعْطِنِي شَيْئًا حَتَّى الْآن!", "He has not given me anything so far!"]),
       miss("أَعِدْ إِلَيْهِ الْمَالَ قَبْلَ أَنْ يَغْضَب.", "Give him back the money before he gets angry.", ["كَيْفَ أُعِيدُ مَا لَمْ آخُذْه؟", "How do I give back what I did not take?"]),
     ]),
     turn("اِخْتَرْ هَدِيَّةً وَاحِدَة، وَقُلْ لِي لِمَاذَا تُرِيدُهَا.", "Choose one gift, and tell me why you want it.", [
       fit("أُرِيدُ عَبَاءَة، لِأَنَّ اللَّيْلَ فِي الصَّحْرَاءِ بَارِد.", "I want a cloak, because the night in the desert is cold.", ["هَذِهِ تُدْفِئُكَ حَتَّى الصَّبَاح.", "This one keeps you warm until the morning."], undefined, { item: "cloak" }),
-      fit("أُرِيدُ حِذَاء، لِأَنَّ حِذَائِي الْقَدِيمَ تَمَزَّق.", "I want shoes, because my old ones are torn.", ["لَا أَحَدَ يُسَافِرُ حَافِيًا! خُذْ هَذَا.", "Nobody travels barefoot! Take these."], "حِذَاء", { item: "boots" }),
+      fit("أُرِيدُ حِذَاءً، لِأَنَّ حِذَائِي الْقَدِيمَ تَمَزَّق.", "I want shoes, because my old ones are torn.", ["لَا أَحَدَ يُسَافِرُ حَافِيًا! خُذْ هَذَا.", "Nobody travels barefoot! Take these."], "حِذَاء", { item: "boots" }),
       fit("أُرِيدُ دِرْعًا يَحْمِينِي مِنَ السِّهَام.", "I want armor that protects me from arrows.", ["جَرَّبْتُ هَذَا الدِّرْعَ بِنَفْسِي.", "I tested this armor myself."], undefined, { item: "armor" }),
     ]),
   ]),
@@ -368,7 +368,7 @@ export const TALKS: Talk[] = [
   ]),
   hard("cook", 1, [
     turn("ذُقْتُ الْحَسَاءَ فَوَجَدْتُهُ مَالِحًا جِدًّا. كَيْفَ أُصْلِحُه؟", "I tasted the soup and found it very salty. How do I put it right?", [
-      fit("أَضِفْ إِلَيْهِ قَلِيلًا مِنَ الْمَاء.", "Add a little water to it.", ["جَرَّبْتُ ذَلِك، وَصَارَ طَعْمُهُ أَفْضَل.", "I tried that, and now it tastes better."]),
+      fit("أَضِفْ إِلَيْهِ قَلِيلًا مِنَ الْمَاء.", "Add a little water to it.", ["سَأُجَرِّبُ ذَلِكَ. نَعَم، صَارَ طَعْمُهُ أَطْيَب!", "I will try that. Yes, now it tastes better!"]),
       miss("أَضِفْ إِلَيْهِ مِلْعَقَةَ مِلْحٍ أُخْرَى.", "Add another spoon of salt to it.", ["سَيُصْبِحُ مِثْلَ مَاءِ الْبَحْر!", "It will become like sea water!"]),
       miss("اُتْرُكْهُ عَلَى النَّارِ حَتَّى يَقِلَّ مَاؤُه.", "Leave it on the fire until its water gets less.", ["إِذَا قَلَّ الْمَاءُ زَادَتِ الْمُلُوحَة.", "When there is less water, it gets saltier."]),
     ]),
@@ -386,7 +386,7 @@ export const TALKS: Talk[] = [
   hard("cook", 2, [
     turn("أُرِيدُ أَنْ أَطْبُخَ الْحَسَاء. بِمَاذَا أَبْدَأ؟", "I want to cook the soup. What do I begin with?", [
       fit("سَخِّنِ الزَّيْتَ، ثُمَّ ضَعْ فِيهِ الْبَصَل.", "Heat the oil, then put the onion in it.", ["هَكَذَا كَانَتْ أُمِّي تَطْبُخ!", "That is how my mother cooked!"]),
-      miss("كُلِ الْحَسَاء، ثُمَّ اغْسِلِ الْخُضَار.", "Eat the soup, then wash the vegetables.", ["كَيْفَ نَأْكُلُ مَا لَمْ نَطْبُخْه؟", "How do we eat what we have not cooked?"]),
+      miss("كُلِ الْحَسَاء، ثُمَّ اغْسِلِ الْخَضْرَاوَات.", "Eat the soup, then wash the vegetables.", ["كَيْفَ نَأْكُلُ مَا لَمْ نَطْبُخْه؟", "How do we eat what we have not cooked?"]),
       miss("أَطْفِئِ النَّارَ قَبْلَ أَنْ يَسْخُنَ الْمَاء.", "Put out the fire before the water gets hot.", ["إِذَنْ يَبْقَى كُلُّ شَيْءٍ نِيئًا.", "Then everything stays raw."]),
     ]),
     turn("سَأَلْتُ ابْنِي عَنِ الْخُبْزِ فَقَال: لَمْ يَبْقَ مِنْهُ شَيْء. مَاذَا يَعْنِي؟", "I asked my son about the bread, and he said: nothing is left of it. What does he mean?", [
@@ -412,7 +412,7 @@ export const TALKS: Talk[] = [
       miss("بَعْدَ أَنْ يَسْقُطَ وَيَفْسُد.", "After they have fallen and gone bad.", ["لَا أَحَدَ يَشْتَرِي تَمْرًا فَاسِدًا.", "Nobody buys bad dates."]),
     ]),
     turn("سَاعَدْتَنِي كَثِيرًا. كَيْفَ أَشْكُرُك؟", "You helped me a lot. How can I thank you?", [
-      fit("تَكْفِينِي بَعْضُ الْأَعْشَابِ لِلطَّرِيق.", "Some herbs for the road are enough for me.", ["طَلَبٌ بَسِيط! تَفَضَّل.", "A small wish! Here you are."], undefined, HERBS),
+      fit("يَكْفِينِي بَعْضُ الْأَعْشَابِ لِلطَّرِيق.", "Some herbs for the road are enough for me.", ["طَلَبٌ بَسِيط! تَفَضَّل.", "A small wish! Here you are."], undefined, HERBS),
       fit("لَا شُكْرَ عَلَى وَاجِب.", "There is no need to thank me.", ["بَلْ خُذْ هَذِهِ الْأَعْشَاب، أَرْجُوك!", "Do take these herbs, I beg you!"], undefined, HERBS),
       miss("شُكْرًا عَلَى مُسَاعَدَتِك.", "Thank you for your help.", ["بَلْ أَنْتَ الَّذِي سَاعَدَنِي!", "You are the one who helped me!"]),
     ]),
@@ -420,7 +420,7 @@ export const TALKS: Talk[] = [
   hard("farm", 2, [
     turn("لَوْ نَزَلَ الْمَطَرُ أَمْسِ لَمَا تَعِبْتُ الْيَوْم. هَلْ نَزَلَ الْمَطَر؟", "If it had rained yesterday, I would not be tired today. Did it rain?", [
       fit("لَا، لَمْ يَنْزِل، وَلِذَلِكَ تَعِبْت.", "No, it did not, and that is why you are tired.", ["أَنْتَ تَفْهَمُنِي! سَقَيْتُ الْحَقْلَ كُلَّهُ بِيَدِي.", "You understand me! I watered the whole field by hand."]),
-      miss("نَعَم، نَزَلَ الْمَطَرُ طُولَ اللَّيْل.", "Yes, it rained all night.", ["قُلْت: لَوْ نَزَل. اُنْظُرْ، الْأَرْضُ جَافَّة!", "I said: if it had rained. Look, the ground is dry!"]),
+      miss("نَعَم، نَزَلَ الْمَطَرُ طَوَالَ اللَّيْل.", "Yes, it rained all night.", ["قُلْت: لَوْ نَزَل. اُنْظُرْ، الْأَرْضُ جَافَّة!", "I said: if it had rained. Look, the ground is dry!"]),
       miss("لَا، وَلِذَلِكَ لَمْ تَتْعَب.", "No, and that is why you are not tired.", ["بَلْ أَنَا مُتْعَبٌ جِدًّا الْيَوْم!", "But I am very tired today!"]),
     ]),
     turn("جَارِي يَسْقِي حَقْلَهُ ظُهْرًا، وَأَنَا أَسْقِي لَيْلًا. أَيُّنَا أَذْكَى؟", "My neighbor waters his field at noon, and I do it at night. Which of us is cleverer?", [
@@ -503,7 +503,7 @@ export const TALKS: Talk[] = [
     ]),
   ]),
   hard("stable", 1, [
-    turn("الْجَمَلُ لَمْ يَأْكُلْ مُنْذُ يَوْمَيْن، وَالْحَرُّ شَدِيد. مَاذَا نَفْعَل؟", "The camel has not eaten for two days, and the heat is strong. What do we do?", [
+    turn("لَمْ يَأْكُلِ الْجَمَلُ مُنْذُ يَوْمَيْن، وَالْحَرُّ شَدِيد. مَاذَا نَفْعَل؟", "The camel has not eaten for two days, and the heat is strong. What do we do?", [
       fit("نَنْقُلُهُ إِلَى الظِّلِّ وَنَسْقِيه.", "We move it into the shade and give it water.", ["نَعَم، أَظُنُّ أَنَّ الْحَرَّ أَتْعَبَه.", "Yes, I think the heat made it tired."]),
       miss("نَضَعُ عَلَى ظَهْرِهِ أَكْيَاسًا أُخْرَى.", "We put more sacks on its back.", ["إِنَّهُ مُتْعَب! اِرْحَمْه.", "It is tired! Have mercy on it."]),
       miss("نَنْتَظِرُ يَوْمَيْنِ حَتَّى يَجُوع.", "We wait two days until it is hungry.", ["بَلْ هُوَ جَائِعٌ الْآن!", "It is hungry now!"]),

@@ -12,7 +12,7 @@ import { faceOf } from "../render/art";
 import { $, esc, icon } from "./dom";
 import { voiceReady } from "./quiz";
 
-export const KEEPER = { art: "u_crossbow", name: "Gatekeeper", ar: "حَارِس الْبَاب" }, TELLER = { art: "u_falconer", name: "Treasure keeper", ar: "حَارِس الْكَنْز" };
+export const KEEPER = { art: "u_crossbow", name: "Gatekeeper", ar: "حَارِسُ الْبَاب" }, TELLER = { art: "u_falconer", name: "Treasure keeper", ar: "حَارِسُ الْكَنْز" };
 /** Plain text in which **…** is Arabic. */
 export const mixed = (text: string) => esc(text).replace(/\*\*(.+?)\*\*/g, '<bdi lang="ar">$1</bdi>');
 const say = (ar: string) => (canSpeak() ? `<button class="say" data-say="${ar}" aria-label="Listen">${icon("sound")}</button>` : "");

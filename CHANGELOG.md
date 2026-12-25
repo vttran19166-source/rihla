@@ -6,6 +6,7 @@ Arabic that is really hard for whoever speaks it, and sentences that make sense.
 - **Camp conversations grow with you.** 14 new ones with longer sentences, small sums and riddles. Later you hear the person before you can read them, and say your answer again from memory.
 - **The story reads as a real conversation.** About 80 lines are new, so that every line answers the one before.
 - **No more silly sentences in the camp.** Nobody says "I am a chair" or "We drink the sea" any more; a wrong answer is now something a person could really say. The gatekeeper no longer talks about new mountains.
+- **Good, full fusha everywhere.** All 2,450 different words with vowel marks were checked against a dictionary of written Arabic, and all sentences were read again. Phrases, places, weapons and tools now have their full endings: بَابٌ أَحْمَر, الطَّرِيقُ الْمَدْفُون, سَيْفُ الْبَطَل. Everyday speech made way for written Arabic, such as مُبَارَكٌ عَلَيْك for مبروك. What you learned stays learned.
 - Beginners start as gently as before, and your journey stays as it is.
 
 ## 0.55.1

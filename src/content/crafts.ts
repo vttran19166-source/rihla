@@ -5,8 +5,8 @@ export interface Craft { id: CraftId; name: string; ar: string; kind: "attack" |
 export const CRAFTS: Craft[] = [
   { id: "heat", name: "Hot edge", ar: "حَرَارَة", kind: "attack", step: 10, info: v => `${v}% of your hits burn` },
   { id: "splinter", name: "Splinters", ar: "شَظَايَا", kind: "attack", step: 9, info: v => `${v}% of your hits also strike a raider nearby` },
-  { id: "first", name: "First strike", ar: "الضَّرْبَة الْأُولَى", kind: "attack", step: 18, info: v => `+${v}% damage to raiders without a scratch` },
-  { id: "last", name: "Last strike", ar: "الضَّرْبَة الْأَخِيرَة", kind: "attack", step: 12, info: v => `+${v}% damage to raiders below 40% health` },
+  { id: "first", name: "First strike", ar: "الضَّرْبَةُ الْأُولَى", kind: "attack", step: 18, info: v => `+${v}% damage to raiders without a scratch` },
+  { id: "last", name: "Last strike", ar: "الضَّرْبَةُ الْأَخِيرَة", kind: "attack", step: 12, info: v => `+${v}% damage to raiders below 40% health` },
   { id: "weight", name: "Heavy head", ar: "ثِقَل", kind: "attack", step: 5, info: v => `${v}% of your hits stun for a moment` },
   { id: "aim", name: "True aim", ar: "دِقَّة", kind: "attack", step: 7, info: v => `+${v}% damage to leaders, captains and raiders with a name` },
   { id: "mend", name: "Bandages", ar: "ضِمَاد", kind: "guard", step: 0.6, info: v => `Every raider you defeat gives ${v.toFixed(1)}% health` },

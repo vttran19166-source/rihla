@@ -44,7 +44,7 @@ import { pick, seeded, shuffle, type Rng } from "./rng";
 
 export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ supply: number; /** Uses the gadget: 0, or -1. */ tool: number; /** Loads special arrows: 1 and up for the kinds in ARROWS, 0 for plain ones, or -1. */ load: number; /** Which companion uses its ability, 3 to call all of them, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
 export const noInput = (): Input => ({ x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, tool: -1, load: -1, unit: -1, aim: null });
-export interface Word { ar: string; tr: string; en: string; pic: string }
+export interface Word { ar: string; tr: string; en: string; pic: string; /** How it was written before; saves from then still know it by that. */ was?: string }
 
 export interface HeroState {
   x: number; y: number; face: 1 | -1; angle: number; health: number; vigor: number; potions: number; potionWait: number; /** Seconds until each gadget works again. */ toolWaits: number[]; /** Stamina potions, dates and soup at hand; how many of all four kinds were free; seconds until the next one, and how long each still works. */ belt: number[]; free: number[]; /** Special arrows at hand, for each kind in ARROWS. */ quiver: number[]; drinkWait: number; fresh: number; strong: number; sturdy: number; /** Gadgets: seconds that pepper oil, iron plates, coffee and running boots still work, and how long raiders do not see the hero. */ oily: number; plated: number; quick: number; swift: number; unseen: number; moving: boolean;

@@ -92,6 +92,10 @@ export function newProfile(): Profile {
 }
 
 const WORDS_OF: Record<string, true> = Object.fromEntries([...UPPER_LIST.map(w => w[0]), ...UPPER_LINES.map(w => w[0]), ...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0]), ...OASIS_LIST.map(w => w[0])].map(ar => [ar, true]));
+/** Words that were written in another way before 0.58, and how they are written now. */
+const WRITTEN = new Map([...WORDS, ...PHRASES].flatMap(w => ("was" in w && typeof w.was === "string" ? [[w.was, w.ar] as const] : []))), nowWritten = (ar: string) => WRITTEN.get(ar) ?? ar;
+/** What was learned under the old spelling goes on under the new one; the larger number wins. */
+const respelled = (words: Record<string, number>) => { const out: Record<string, number> = {}; for (const [ar, n] of Object.entries(words)) out[nowWritten(ar)] = Math.max(n, out[nowWritten(ar)] ?? 0); return out; };
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);
@@ -133,11 +137,11 @@ export function readProfile(raw: unknown): Profile {
   }
   const p: Profile = {
     ...base, hero: HEROES.some(h => h.id === r.hero) ? (r.hero as HeroId) : null, gold: num(r.gold, 0), scrap: num(r.scrap, 0), bag: bagOf((Array.isArray(r.bag) ? r.bag : []).filter(validItem)),
-    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: nums(r.words, 9999), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", binds: readBinds(r.binds), asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, seen: r.seen !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
+    cleared: nums(r.cleared, 3), tier: num(r.tier, 0, 2), words: respelled(nums(r.words, 9999)), autoScrap: typeof r.autoScrap === "number" ? Math.max(-1, Math.min(2, Math.floor(r.autoScrap))) : -1, controls: r.controls === "keys" ? "keys" : "click", binds: readBinds(r.binds), asked: r.asked === true, sound: r.sound !== false, shake: r.shake !== false, seen: r.seen !== false, scenes: r.scenes !== false, story: [...new Set((Array.isArray(r.story) ? r.story : []).filter((x): x is string => typeof x === "string" && !!sceneById(x)))],
     looks: [...new Set((Array.isArray(r.looks) ? r.looks : []).filter((x): x is string => typeof x === "string" && ALL_LOOKS.has(x)))],
   };
-  p.arabic = typeof r.arabic === "number" ? num(r.arabic, 0, ARABIC.length - 1) : null; p.today = num(r.today, 0); for (const [ar, x] of Object.entries(obj(r.review))) if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)];
-  p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string" && !!WORDS_OF[x]).slice(-14);
+  p.arabic = typeof r.arabic === "number" ? num(r.arabic, 0, ARABIC.length - 1) : null; p.today = num(r.today, 0); for (const [was, x] of Object.entries(obj(r.review))) { const ar = nowWritten(was); if (WORDS_OF[ar] && Array.isArray(x)) p.review[ar] = [num(x[0], 0), num(x[1], 0, 6)]; }
+  p.lesson = (Array.isArray(r.lesson) ? r.lesson : []).filter((x): x is string => typeof x === "string").map(nowWritten).filter(x => WORDS_OF[x]).slice(-14);
   // whoever played before the bag had a size keeps all its places
   p.bagSize = typeof r.bagSize === "number" ? Math.max(BALANCE.bagStart, num(r.bagSize, BALANCE.bagStart, BAG_MAX)) : r.hero ? BAG_MAX : BALANCE.bagStart; p.herbs = num(r.herbs, base.herbs, 99999); for (const { id } of SUPPLIES) p.stock[id] = num(obj(r.stock)[id], 0, STOCK_MAX);
   for (const { id } of ARROWS) p.arrows[id] = num(obj(r.arrows)[id], 0, ARROWS_MAX); p.nock = typeof r.nock === "string" && Object.hasOwn(ARROW, r.nock) ? (r.nock as ArrowId) : null;
