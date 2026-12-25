@@ -10,7 +10,7 @@ const line = (g: G, d: string, color: string, width: number) => { g.strokeStyle 
 const shape = (g: G, d: string, fill: string, width = 5) => { if (width) line(g, d, INK, width); g.fillStyle = fill; g.fill(new Path2D(d)); };
 const round = (g: G, x: number, y: number, rx: number, ry: number, fill: string, width = 4) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (width) { g.strokeStyle = INK; g.lineWidth = width; g.stroke(); } g.fillStyle = fill; g.fill(); };
 const star = (r: number, inner: number, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, q = i % 2 ? inner : r; return `${i ? "L" : "M"}${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join(" ") + " Z";
-export type Mark = Bit | "dizzy" | "orbit" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "prick" | "soft" | "plate";
+export type Mark = Bit | "dizzy" | "orbit" | "flame" | "flame2" | "rope" | "cord" | "sand" | "pin" | "slash" | "prick" | "soft" | "plate" | "ailpoison" | "aildark" | "ailsticky" | "ailheld";
 /** Width, height, and the picture around its middle. The bits are white, so each ability gives them its own colour. */
 type Shape = [number, number, (g: G) => void];
 const SHAPES: Record<Mark, Shape> = {
@@ -27,6 +27,11 @@ const SHAPES: Record<Mark, Shape> = {
   prick: [40, 20, g => { line(g, "M-14 0 L8 0", INK, 6); line(g, "M-14 0 L8 0", "#c9a06a", 2.5); shape(g, "M4 -7 L15 -5 L11 0 L15 5 L4 7 Z", "#7fc46a", 4); }],
   soft: [52, 52, g => { round(g, 0, 0, 20, 20, "#ff8fc0", 5); round(g, 0, 0, 12, 12, "#fff3f8", 0); round(g, 0, 0, 6, 6, "#e2407f", 0); }],
   plate: [46, 66, g => { const d = "M-14 -24 Q0 -32 14 -24 Q20 0 11 24 Q0 31 -11 24 Q-20 0 -14 -24 Z"; shape(g, d, "#3f9a4a", 6); g.save(); g.clip(new Path2D(d)); line(g, "M-9 -30 Q-3 -10 -9 4 Q-13 18 -8 30 M7 -30 Q2 -12 8 2 Q11 16 6 30", "#1f6a34", 5); line(g, "M-13 -20 Q-16 -4 -13 10", "#a8e08a", 4); g.restore(); }],
+  // signs above a hero: each has its own colour and its own shape
+  ailpoison: [52, 52, g => { round(g, 0, 0, 19, 19, "#8fd23f", 6); shape(g, "M0 -13 Q10 0 9 6 Q7 13 0 13 Q-7 13 -9 6 Q-10 0 0 -13 Z", "#2f5a14", 0); round(g, -3, 5, 2.6, 3.4, "#d8f7a0", 0); }],
+  aildark: [52, 52, g => { round(g, 0, 0, 19, 19, "#8fb4e8", 6); shape(g, "M-12 1 Q-14 -7 -6 -7 Q-3 -13 4 -10 Q12 -10 12 -3 Q14 3 8 3 L-9 3 Q-12 3 -12 1 Z", "#26344f", 0); for (const x of [-6, 1, 8]) shape(g, `M${x} 5 Q${x + 3} 9 ${x} 12 Q${x - 3} 9 ${x} 5 Z`, "#f2f8ff", 0); }],
+  ailsticky: [52, 52, g => { round(g, 0, 0, 19, 19, "#c98a4a", 6); shape(g, "M-13 -8 L13 -8 L13 -2 Q11 0 10 5 Q8 9 6 5 Q5 0 2 1 Q1 3 1 9 Q-2 14 -5 9 Q-5 2 -7 1 Q-9 1 -9 4 Q-11 6 -13 3 Z", "#4a230c", 0); }],
+  ailheld: [52, 52, g => { round(g, 0, 0, 19, 19, "#ffdf9a", 6); for (const [w, c] of [[8, INK], [4, "#b9803a"]] as const) line(g, "M-11 9 Q-14 -10 0 -10 Q13 -10 9 2 Q4 11 -3 4 Q-7 -1 12 11", c, w); }],
   drop: [26, 32, g => { shape(g, "M0 -12 Q10 0 9 5 Q7 13 0 13 Q-7 13 -9 5 Q-10 0 0 -12 Z", "#ffffff", 5); }],
   flake: [32, 32, g => { const d = "M0 -11 L0 11 M-9.5 -5.5 L9.5 5.5 M-9.5 5.5 L9.5 -5.5"; line(g, d, "#2f5f86", 9); line(g, d, "#ffffff", 4.5); }],
   ember: [22, 28, g => { shape(g, "M0 -11 Q8 -2 7 4 Q6 10 0 10 Q-6 10 -7 4 Q-7 0 -3 -3 Q-1 -6 0 -11 Z", "#ffffff", 4); }],
@@ -54,11 +59,15 @@ export function markTextures(): { all: Record<Mark, Texture>; source: Texture } 
   return { all, source };
 }
 
+const urls = new Map<Mark, string>();
+/** One shape as a picture for a window. */
+export function markUrl(name: Mark) { let u = urls.get(name); if (!u) { const [w, h, paint] = SHAPES[name], c = document.createElement("canvas"); c.width = w * SHARP; c.height = h * SHARP; const g = c.getContext("2d")!; g.translate(w, h); g.scale(SHARP, SHARP); g.lineJoin = g.lineCap = "round"; paint(g); urls.set(name, (u = c.toDataURL())); } return u; }
+
 /** Sprites that are used again in every picture: put them in order, then done() hides the rest. */
 export class Pile extends Container {
   private n = 0;
   constructor(private tex: Record<Mark, Texture>) { super(); }
-  put(kind: Mark, x: number, y: number, size = 1, turn = 0, alpha = 1, wide = size) { const s = (this.children[this.n++] as Sprite | undefined) ?? this.addChild(new Sprite()); s.texture = this.tex[kind]; s.anchor.set(0.5); s.position.set(x, y); s.scale.set(wide / SHARP, size / SHARP); s.rotation = turn; s.alpha = alpha; s.visible = true; return s; }
+  put(kind: Mark, x: number, y: number, size = 1, turn = 0, alpha = 1, wide = size) { const s = (this.children[this.n++] as Sprite | undefined) ?? this.addChild(new Sprite()); s.texture = this.tex[kind]; s.anchor.set(0.5); s.position.set(x, y); s.scale.set(wide / SHARP, size / SHARP); s.rotation = turn; s.alpha = alpha; s.tint = 0xffffff; s.visible = true; return s; }
   done() { for (let i = this.n; i < this.children.length; i++) this.children[i]!.visible = false; this.visible = this.n > 0; this.n = 0; }
 }
 

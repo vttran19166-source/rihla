@@ -28,7 +28,7 @@ import { bountyDone, fillBoard, track } from "../core/bounties";
 import { SUPPLY } from "../content/supplies";
 import { account, ALONE } from "../platform/account";
 import { buzz, guardBack, isTouch, speak } from "../platform/device";
-import { play, setSound, wakeSound, type Sound } from "../platform/sound";
+import { play, readyVoices, say as sayLine, setSound, wakeSound, type Sound } from "../platform/sound";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
 import { STRENGTHS, strengthsOf } from "../core/strengths";
@@ -58,6 +58,8 @@ import { costOf, openMarket, type Market } from "../core/market";
 import { runMarket } from "./market";
 import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
 import { nextRule } from "../core/grammar";
+import { guestLevel, guestsOf } from "../core/team";
+import { AILS, VOICES, voiceOf } from "../content/ails";
 import { clueOf, picksOf, wantOf, wayOf } from "../core/keepers";
 import { CALLS, callText, GUIDE, LOST, notThis, SIDES, THANKS, wareById } from "../content/wayfarers";
 import { hueById, HUES, MARKS } from "../content/riddles";
@@ -305,7 +307,7 @@ export class App {
     if (shared && link) { const g = (game = new Mirror(shared, this.party.id, this.profile, m => link.send(m))); g.members(this.party.members); if (was instanceof Mirror) g.giving = was.giving.splice(0); } else { was?.reclaim(); const luck = Math.floor(Math.random() * 1e6); game = day ? new Game(s, this.profile, 0, dailySeed(day), false, undefined, twists, luck) : new Game(s, this.profile, this.profile.tier, s ? luck : 1, false, undefined, twists); if (down) comeAlong(was!, game); }
     // a try counts when the map begins; whoever comes back to a map that goes on does not pay twice
     if (s && (!shared || (shared.s.t < 2 && !shared.again && !shared.down))) { if (day) countDaily(this.profile, day); else if (!down) countPlay(this.profile, s.floor ? DEEP_ID : s.id, dayNow()); store(this.profile); }
-    await this.scene.show(game); this.game = game; this.hud.joined = 0; this.lesson = s && !s.floor ? lessonOf(this.profile) : []; this.slow = 0; this.hud.show(game); this.over = false; this.brought = { ...this.profile.goods }; { const h = heroOf(this.profile); if (!down || !this.dive || this.began.hero !== h.id) { this.loot = []; this.began = { hero: h.id, level: h.level, xp: h.xp }; this.dive = s?.floor ? { start: s.floor, best: deepest(this.profile), time: 0, raiders: 0, gold: 0, found: 0 } : null; } } this.left = 0; this.hold = 0;
+    if (s && guestsOf(guestLevel(s)).some(q => q.id === "greentomato")) readyVoices(Object.keys(VOICES).filter(v => game.shared || v.endsWith("self"))); await this.scene.show(game); this.game = game; this.hud.joined = 0; this.lesson = s && !s.floor ? lessonOf(this.profile) : []; this.slow = 0; this.hud.show(game); this.over = false; this.brought = { ...this.profile.goods }; { const h = heroOf(this.profile); if (!down || !this.dive || this.began.hero !== h.id) { this.loot = []; this.began = { hero: h.id, level: h.level, xp: h.xp }; this.dive = s?.floor ? { start: s.floor, best: deepest(this.profile), time: 0, raiders: 0, gold: 0, found: 0 } : null; } } this.left = 0; this.hold = 0;
     await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - began))));
     if (game instanceof Mirror) { for (const x of this.late) game.take(x.s, x.o); game.members(this.party.members); } if (this.waiting === shared) this.waiting = null; this.late = []; this.hosted = this.party.hosting;
     if (game instanceof Mirror) { this.road(); if (game.over) this.stale = !shared!.back || recall("ended") === String(game.run); if (this.stale === false && game.over) game.settle(game.over); if (shared!.again && shared!.back && shared!.s.t < 30) this.hud.toast("The game was updated. This map begins again and costs no try."); }
@@ -352,7 +354,7 @@ export class App {
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } if (e.k === "ability" && g.foes.some(f => f.boss && f.id === e.foe)) this.hud.act(e.name); const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } if (e.k === "ability" && g.foes.some(f => f.boss && f.id === e.foe)) this.hud.act(e.name); const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout", "ail"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const g = this.game;
@@ -371,6 +373,12 @@ export class App {
       case "unit": { const u = unitById(e.id)!; this.hud.joined++; this.hud.toast(`${pictureOf(u.art, 34)}<span>${u.name} joins you</span>`, "#8fd66f"); buzz(40); break; }
       case "gadget": { const x = GADGET[e.id], lv = gadgetLevel(this.profile, e.id), first = this.profile.gadgets[e.id] === 1; this.hud.banner(first ? `${x.name}!` : `${x.name}, level ${lv}`, first ? (heroOf(this.profile).tools.includes(e.id) ? "A new gadget. It is on the square button now." : "A new gadget. In the camp you can take it along instead of the other one.") : "You found this gadget again", "#ffd35c", x.ar); buzz(90); break; }
       case "fled": this.hud.toast("The runaway got away with the sack", "#ff9d86"); break; case "stars": this.hud.toast(`Challenge beaten with ${e.n} ★`, "#ffd35c"); break;
+      case "ail": {
+        const a = AILS.find(a => a.id === e.what)!, h = g.hero, who = g.playerOf(e.p!); const mine = e.p === undefined || e.p === g.me.id, voice = voiceOf(a.id, mine), ar = VOICES[voice], spoken = `<bdi lang="ar" class="arabic">${ar}</bdi> `;
+        if (mine) { this.hud.toast(`${spoken}${a.means} ${a.self}`, a.color); void sayLine(voice, true); buzz(60); play("no"); }
+        // a friend who is near enough to be helped
+        else if (who && !h.dead && Math.hypot(e.x - h.x, e.y - h.y) < 16) { this.hud.toast(`${spoken}${esc(who.name || "A friend")} ${a.friend}`, a.color); void sayLine(voice, false); } break;
+      }
       case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "arrow": if (!e.left) this.hud.toast(`That was the last of your ${ARROW[e.id].name.toLowerCase()}`, ARROW[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff9d86"); buzz(80); break; case "level": this.hud.great("level", `Level ${e.level}`, usesArrows(g.kind.id) && ARROWS.some(a => a.level === e.level) ? `The smith can make ${ARROWS.find(a => a.level === e.level)!.name.toLowerCase()} for you now` : "You have a point for your skills", "#ffd35c", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
       case "wave": this.hud.banner(`Wave ${e.n} of 5`, "", "", ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة"][e.n - 1]); break; case "boss": this.hud.banner(e.name, g.foes.find(f => f.boss)?.boss?.hint ?? "", "", g.foes.find(f => f.boss)?.def.ar, 1, "leader"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
       case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up", "", "", 3); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff9d86"); break;

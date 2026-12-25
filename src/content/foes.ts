@@ -3,9 +3,9 @@
  * ai: melee = walks up and hits; shoot = keeps its distance; charge = runs in a line; slam = hits a circle;
  * burst = runs in and bursts; guard = blocks half of every hit until its guard is broken.
  */
-export type Trick = "shield" | "crash" | "ring" | "roll" | "lob" | "dig" | "thief" | "twice" | "call" | "layers" | "puddle" | "fling" | "rocks" | "hot" | "cover" | "pop" | "combo" | "storm" | "shell" | "arrows" | "wild" | "crumble" | "hop" | "fan";
+export type Trick = "shield" | "crash" | "ring" | "roll" | "lob" | "dig" | "thief" | "twice" | "call" | "layers" | "puddle" | "fling" | "rocks" | "hot" | "cover" | "pop" | "combo" | "storm" | "shell" | "arrows" | "wild" | "crumble" | "hop" | "fan" | "hunt" | "mend" | "keep" | "grab" | "pair" | "poison" | "tears" | "syrup";
 export interface Foe { id: string; art: string; name: string; /** What it is, in Arabic: the names are learned by meeting them. */ ar: string; hp: number; dmg: number; speed: number; r: number; size: number; ai: "melee" | "shoot" | "charge" | "slam" | "burst" | "guard"; range: number; wind: number; rest: number; weight: number; split?: string; /** How it moves in a fight. flank: comes around the side; dart: hits and jumps back out of reach. */ gait?: "flank" | "dart"; /** What only this raider does: see core/tricks.ts. */ trick?: Trick; /** The same in one line, for the player. */ about?: string }
-const ARABIC: Record<string, string> = { tomato: "طَمَاطِم", blueberry: "تُوت", berrylet: "تُوتَة", carrot: "جَزَر", melon: "بِطِّيخ", eggplant: "بَاذِنْجَان", pumpkin: "يَقْطِين", potato: "بَطَاطِس", pineapple: "أَنَانَاس", sandgolem: "رَمْل", lemon: "لَيْمُون", orange: "بُرْتُقَال", radish: "فِجْل", onion: "بَصَل", beet: "شَمَنْدَر", sweetpotato: "بَطَاطَا", redgolem: "صَخْر", chili: "فُلْفُل حَارّ", pepper: "فُلْفُل", corn: "ذُرَة", broccoli: "بْرُوكُلِي", bluegolem: "حَجَر", coconut: "جَوْز هِنْد", artichoke: "خُرْشُوف", durian: "دُورِيَان", pumpkinknight: "يَقْطِين", darkgolem: "صَخْر أَسْوَد", pebble: "حَصَاة" };
+const ARABIC: Record<string, string> = { tomato: "طَمَاطِم", blueberry: "تُوت", berrylet: "تُوتَة", carrot: "جَزَر", melon: "بِطِّيخ", eggplant: "بَاذِنْجَان", pumpkin: "يَقْطِين", potato: "بَطَاطِس", pineapple: "أَنَانَاس", sandgolem: "رَمْل", lemon: "لَيْمُون", orange: "بُرْتُقَال", radish: "فِجْل", onion: "بَصَل", beet: "شَمَنْدَر", sweetpotato: "بَطَاطَا", redgolem: "صَخْر", chili: "فُلْفُل حَارّ", pepper: "فُلْفُل", corn: "ذُرَة", broccoli: "بْرُوكُلِي", bluegolem: "حَجَر", coconut: "جَوْز هِنْد", artichoke: "خُرْشُوف", durian: "دُورِيَان", pumpkinknight: "يَقْطِين", darkgolem: "صَخْر أَسْوَد", pebble: "حَصَاة", lime: "لَيْمُون أَخْضَر", cherry: "كَرَز", greentomato: "طَمَاطِم خَضْرَاء", garlic: "ثُوم", zucchini: "كُوسَة", turnip: "لِفْت", redonion: "بَصَل أَحْمَر", date: "تَمْر" };
 const F = (id: string, art: string, name: string, ai: Foe["ai"], hp: number, dmg: number, speed: number, size: number, range: number, wind: number, rest: number, weight: number, more: Partial<Foe> = {}): Foe =>
   ({ id, art, name, ar: ARABIC[id] ?? "", ai, hp, dmg, speed, r: 0.3 + size * 0.12, size, range, wind, rest, weight, ...more });
 
@@ -38,7 +38,19 @@ export const FOES: Record<string, Foe> = Object.fromEntries([
   F("pumpkinknight", "foe_t4_3a", "Pumpkin Knight", "charge", 2.1, 1.6, 2.4, 1.05, 5.5, 0.7, 1.6, 5, { trick: "wild", about: "Loses its armor at half health and gets wild." }),
   F("darkgolem", "foe_t4_stone", "Night Golem", "slam", 4.2, 2.2, 1.7, 1.32, 2.1, 1, 1.5, 2, { split: "pebble", trick: "crumble", about: "Breaks into three small stones." }),
   F("pebble", "foe_t4_stone", "Small Stone", "melee", 0.28, 0.42, 3, 0.55, 0.75, 0.34, 0.9, 0),
+  // raiders that a party beats together: see GUESTS and core/team.ts
+  F("lime", "foe_x_lime", "Lime Sneak", "melee", 0.8, 1.15, 4.7, 0.7, 0.95, 0.4, 1.1, 6, { trick: "hunt", gait: "dart", about: "Leaps over everyone to the weakest: an Archer or a Support. One hit from a friend stops it." }),
+  F("cherry", "foe_x_cherry", "Cherry Twin", "melee", 1.25, 1.35, 3, 0.62, 0.9, 0.38, 0.9, 6, { trick: "pair", about: "Two on one rope. The one left standing soon helps the other up, so beat both quickly." }),
+  F("greentomato", "foe_x_greentomato", "Green Tomato", "melee", 1.5, 0.7, 2.7, 0.76, 0.95, 0.45, 1.2, 6, { trick: "poison", about: "Its hit poisons you: your health runs out slowly. Bandages or a potion stop it." }),
+  F("garlic", "foe_x_garlic", "Garlic Helper", "shoot", 0.9, 0.55, 2.4, 0.8, 5.5, 0.6, 1.9, 6, { trick: "mend", about: "Stands at the back and bandages the others. Reach it first, or stun it while it does." }),
+  F("zucchini", "foe_x_zucchini", "Zucchini Catcher", "melee", 1.8, 0.9, 2.2, 0.92, 1, 0.5, 1.2, 5, { trick: "grab", about: "Throws a rope and holds you. A hit from a friend frees you at once, or three of your own." }),
+  F("turnip", "foe_x_turnip", "Turnip Bodyguard", "guard", 1.7, 1, 2, 1, 1.05, 0.55, 1.1, 5, { trick: "keep", about: "While its guard holds, it takes most of every hit on those around it. Break it first." }),
+  F("redonion", "foe_x_redonion", "Red Onion", "shoot", 1.3, 0.75, 2.3, 0.82, 6.5, 0.4, 1.7, 6, { trick: "tears", about: "Brings tears to your eyes: you only see what is close. Stay with a friend and it passes sooner." }),
+  F("date", "foe_x_date", "Sticky Date", "melee", 2, 0.9, 2.2, 0.94, 1, 0.5, 1.1, 5, { trick: "syrup", about: "Its syrup glues your skills and gadget. Every basic hit shakes some of it off." }),
 ].map(f => [f.id, f]));
+
+/** They join groups on every map from this level on, more of them in a party. n: how many come together. The newest ones come most. */
+export const GUESTS: { id: string; from: number; n: number }[] = [{ id: "lime", from: 4, n: 2 }, { id: "cherry", from: 5, n: 2 }, { id: "greentomato", from: 7, n: 1 }, { id: "garlic", from: 9, n: 1 }, { id: "zucchini", from: 11, n: 1 }, { id: "turnip", from: 13, n: 1 }, { id: "redonion", from: 16, n: 1 }, { id: "date", from: 19, n: 1 }];
 
 export type BossMove = "slam" | "cone" | "charge" | "quake" | "summon" | "leap" | "rings" | "lanes" | "spit" | "roll" | "slices" | "squirt" | "peel" | "burrow" | "rows" | "breath" | "embers" | "vines" | "fruit" | "swell" | "gloss";
 /** Moves that belong to one kind of fruit or vegetable: seconds of warning, and the name that is shown. The rules are in core/leaders.ts. */
