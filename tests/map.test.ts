@@ -1,4 +1,4 @@
-import { openGate } from "../src/core/keepers";
+import { openFork, openGate as gateOnly } from "../src/core/keepers";
 import { describe, expect, it } from "vitest";
 import { ACTS, roomier, STAGES } from "../src/content/acts";
 import { FOES } from "../src/content/foes";
@@ -9,6 +9,8 @@ import { empty, opened } from "./helpers";
 import { aimOf, look } from "../src/render/atlas";
 import ART from "../src/content/art.json";
 
+/** The people on the way have let everyone through. */
+const openGate = (m: GameMap) => { gateOnly(m); for (const t of m.things) if (t.type === "fork") openFork(m, t); };
 const reach = (m: GameMap) => { const d = flood(m, m.start); return (x: number, y: number) => d[Math.floor(y) * m.width + Math.floor(x)]! >= 0; };
 /** The maps in turn as they are without stars, with 4 and with 8. */
 const starred = (s: (typeof STAGES)[number], seed: number) => roomier(s, [0, 4, 8][seed % 3]!);
