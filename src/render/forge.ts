@@ -24,6 +24,13 @@ const millstone = (g: G, q: Paint, r: number, y: number) => {
   dot(g, 0, y, r, q.m, 3); g.save(); g.beginPath(); g.arc(0, y, r, 0, 7); g.clip(); flat(g, `M${r * 0.3} ${y - r} Q${r * 0.6} ${y} ${-r * 0.2} ${y + r} L${r} ${y + r} L${r} ${y - r} Z`, q.md);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; line(g, `M${Math.cos(a) * r * 0.42} ${y + Math.sin(a) * r * 0.42} L${Math.cos(a + 0.3) * r * 0.92} ${y + Math.sin(a + 0.3) * r * 0.92}`, mix(q.md, INK, 0.35), 2.4); } g.restore(); dot(g, 0, y, r * 0.27, q.t, 2.4); dot(g, 0, y, r * 0.12, INK, 0);
 };
+/** A trap that stands open: a ring seen from the side, with teeth that point up, and a plate in the middle. */
+const snap = (g: G, q: Paint, r: number, y: number) => {
+  const flatten = 0.5, ring = (from: number, to: number) => { for (const [w, c] of [[11, INK], [5.5, q.m]] as const) { g.beginPath(); g.ellipse(0, y, r, r * flatten, 0, from, to); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } };
+  const teeth = (from: number, to: number) => { for (let i = 0; i <= 4; i++) { const a = from + ((i + 0.5) / 5) * (to - from), x = Math.cos(a) * r, v = y + Math.sin(a) * r * flatten; body(g, `M${x - 4.5} ${v} L${x * 0.9} ${v - 14} L${x + 4.5} ${v} Z`, q.ml, undefined, 3.4); } };
+  teeth(Math.PI, Math.PI * 2); ring(Math.PI, Math.PI * 2); g.beginPath(); g.ellipse(0, y, 7, 4.5, 0, 0, 7); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.fillStyle = q.c; g.fill(); teeth(Math.PI, 0); ring(0, Math.PI);
+  for (const x of [-r, r]) { line(g, `M${x - 4} ${y} L${x + 4} ${y}`, INK, 13); line(g, `M${x - 3} ${y} L${x + 3} ${y}`, q.t, 7); }
+};
 /** Crossbows that lie flat in the hand and point to the right: with a box of bolts on top, or with five bolts side by side. */
 function crossbows(q: Paint, drawn: boolean, fan: boolean): Drawing {
   const x = fan ? 18 : 26, r = fan ? 38 : 27, pull = drawn ? -12 : 12;
@@ -57,6 +64,10 @@ function bows(q: Paint, drawn: boolean, cord: boolean): Drawing {
 export function forged(t: WeaponId, p: Paint | null, n: number, part: ForgePart = "weapon", drawn = false): Drawing | null {
   if (part === "shield") {
     if (t === "buckler") { const q = p ?? STEEL, r = 16 + (n % 3); return drawing(56, 28, 28, g => { dot(g, 0, 0, r, q.t, 3); dot(g, 0, 0, r - 4.5, q.m, 1.5); g.save(); g.beginPath(); g.arc(0, 0, r - 4.5, 0, 7); g.clip(); flat(g, "M4 -30 Q9 0 1 30 L30 30 L30 -30 Z", q.md); g.restore(); dot(g, 0, 0, 6.5, q.c, 2.5); gem(g, q, 0, 0, 3.6); }, 2); }
+    // a cloth over the arm
+    if (t === "cape") { const q = p ?? STEEL; return drawing(80, 22, 66, g => {
+      body(g, "M-17 -10 Q0 -20 18 -9 Q27 14 20 36 Q26 46 17 56 Q9 48 3 58 Q-5 48 -13 55 Q-21 44 -17 32 Q-24 10 -17 -10 Z", q.c, () => { flat(g, "M5 -30 Q14 10 4 70 L50 70 L50 -30 Z", q.cd); line(g, "M-9 -8 Q-14 16 -9 46 M10 -8 Q17 18 11 44", q.cd, 2.6); line(g, "M-22 42 Q-8 36 3 45 Q14 36 26 42", q.t, 3.4); }, 5); line(g, "M-15 -10 Q0 -18 16 -9", INK, 8); line(g, "M-15 -10 Q0 -18 16 -9", q.t, 4); gem(g, q, 0, -13, 3.2);
+    }, 2); }
     if (t !== "tower") return null; const q = p ?? WOOD, w = 23 + (n % 3) * 1.5;
     return drawing(74, 58, 52, g => {
       body(g, `M${-w} -44 Q0 -56 ${w} -44 L${w} 38 Q0 50 ${-w} 38 Z`, q.m, () => { flat(g, "M4 -70 Q14 0 2 70 L60 70 L60 -70 Z", q.md); flat(g, "M-9 -70 L9 -70 L9 70 L-9 70 Z", q.c); flat(g, "M3 -70 L9 -70 L9 70 L3 70 Z", q.cd); line(g, "M-9 -70 L-9 70 M9 -70 L9 70", INK, 2.6); line(g, `M${-w + 6} -36 L${-w + 6} 26`, q.ml, 3); if (q.own) for (const y of [-26, 22]) line(g, `M-40 ${y} L40 ${y} M-16 ${y} L-16 ${y + 14} M18 ${y - 14} L18 ${y}`, mix(q.md, INK, 0.4), 2.6); }, 6);
@@ -64,6 +75,11 @@ export function forged(t: WeaponId, p: Paint | null, n: number, part: ForgePart 
     }, 2);
   }
   if (part === "ball") {
+    // three arms that bend back
+    if (t === "hook") { const q = p ?? STEEL; return drawing(80, 6, 84, g => {
+      const rope = "M0 0 Q9 12 0 24 Q-7 32 0 40"; line(g, rope, INK, 8); line(g, rope, q.own ? "#8fe0d0" : "#f0dcae", 4); dot(g, 0, 40, 4.5, q.t, 2.4);
+      for (const s of [-1, 1]) { const d = `M0 66 Q${s * 6} 78 ${s * 17} 72 Q${s * 24} 66 ${s * 21} 53`; line(g, d, INK, 12); line(g, d, q.m, 6.5); body(g, `M${s * 21} 44 L${s * 28} 57 L${s * 14} 56 Z`, q.m, undefined, 4); } line(g, "M0 42 L0 74", INK, 12); line(g, "M0 42 L0 74", q.m, 6.5); line(g, "M-2 46 L-2 70", q.ml, 1.8);
+    }, 2); }
     if (t !== "dart") return null; const q = p ?? STEEL;
     return drawing(50, 6, 84, g => {
       const rope = "M0 0 Q9 12 0 24 Q-7 34 0 44"; line(g, rope, INK, 7.5); line(g, rope, q.own ? "#ffd35c" : "#f0dcae", 3.6); dot(g, 0, 44, 4.5, q.t, 2.4);
@@ -72,6 +88,7 @@ export function forged(t: WeaponId, p: Paint | null, n: number, part: ForgePart 
   }
   if (part === "spare") {
     if (t === "sheath") { const q = p ?? STEEL; return drawing(60, 50, 60, g => { body(g, "M-6 -36 Q-9 10 6 52 L13 49 Q3 10 7 -36 Z", q.c, () => { flat(g, "M2 -50 L30 -50 L30 60 L8 60 Z", q.cd); }, 5); body(g, "M-8 -40 L8 -40 L7.500 -30 L-8 -30 Z", q.t, undefined, 4); line(g, "M-9 -10 L8 -12", INK, 8); line(g, "M-8 -10 L7 -12", q.t, 3.6); }, 2); }
+    if (t === "traps") { const q = p ?? STEEL; return drawing(70, 40, 40, g => snap(g, q, 20, 6), 2); }
     if (t === "jars") { const q = p ?? CLAY; return drawing(70, 40, 40, g => { jar(g, q, 13, -8); g.translate(10, 14); jar(g, q, 12, 0); }, 2); }
     if (t === "millstone") { const q = p ?? STONE; return drawing(70, 40, 40, g => millstone(g, q, 21, 4), 2); }
     return null;
@@ -124,6 +141,45 @@ export function forged(t: WeaponId, p: Paint | null, n: number, part: ForgePart 
       const rope = q.own ? "#8fe0d0" : "#f0dcae", d = "M0 -58 Q34 -58 36 -30 Q36 -4 20 4 Q14 -20 0 -34 Z"; body(g, d, mix(rope, "#1c0f1e", 0.55), () => { for (let i = -3; i < 8; i++) line(g, `M${i * 9 - 10} -64 L${i * 9 + 24} 10 M${i * 9 + 24} -64 L${i * 9 - 10} 10`, rope, 2); }, 5); for (const [x, y] of [[37, -28], [30, -8], [20, 5]] as const) dot(g, x, y, 3.6, q.m, 2.2); gem(g, q, 0, -76, 3.2);
     }, 2); }
     case "tower": { const q = p ?? WOOD; return drawing(50, 54, 24, g => { body(g, "M-4 -4 L-5.500 -44 Q0 -50 5.500 -44 L4 -4 Z", q.a, () => { line(g, "M4 0 L5 -50", q.cd, 3); line(g, "M-9 -36 L9 -36 M-9 -26 L9 -26", q.t, 4); }, 5); body(g, "M-3.200 -4 L3.200 -4 L3.600 14 L-3.600 14 Z", q.cd, undefined, 5); dot(g, 0, 15, 4, q.t, 2.4); }, 2); }
+    // a lamp of glass and brass that hangs from a bent pole
+    case "lantern": { const q = p ?? WOOD; return drawing(110, 128, 54, g => {
+      const d = "M0 -78 Q0 -112 18 -112 Q30 -111 29 -100"; pole(g, q, -80, 50); line(g, d, INK, 12); line(g, d, q.a, 6.5); body(g, "M-5 -84 L5 -84 L5 -74 L-5 -74 Z", q.t, undefined, 4);
+      g.save(); g.translate(29, -98); body(g, "M-5 0 L5 0 L12 9 L-12 9 Z", q.t, () => flat(g, "M1 -5 L20 -5 L20 12 L3 12 Z", q.td), 4); body(g, "M-10 9 L10 9 L13 33 L-13 33 Z", q.own ? "#8fe6ff" : "#ffd35c", () => { flat(g, "M-3 33 Q-8 24 0 13 Q8 24 3 33 Z", "#ffffff"); line(g, "M-5 7 L-7 35 M5 7 L7 35", q.td, 2.6); }, 4); body(g, "M-14 33 L14 33 L11 40 L-11 40 Z", q.t, undefined, 4); g.restore();
+    }, 2); }
+    case "cape": { const q = p ?? STEEL, w = [7, 8, 7, 8, 10, 7, 8, 10][n]!; return drawing(80, 104, 26, g => {
+      body(g, `M${-w * 0.7} -6 Q${-w - 4} -50 ${w * 1.6} -94 Q${w * 1.9} -50 ${w} -6 Z`, q.m, () => { line(g, `M${w} -4 Q${w * 1.9} -50 ${w * 1.7} -92`, q.md, 6); line(g, `M${-w * 0.3} -12 Q${-w * 0.7} -48 ${w * 0.8} -76`, q.ml, 2.4); }); hilt(g, q, 16, 12);
+    }, 2); }
+    // a long reed with bands and a mouthpiece at the hand
+    case "blowpipe": { const q = p ?? WOOD; return drawing(60, 118, 24, g => {
+      body(g, "M-5 14 L-4.500 -108 L4.500 -108 L5 14 Z", q.own ? q.m : "#d9b06a", () => { flat(g, "M1 -130 L20 -130 L20 30 L1 30 Z", q.own ? q.md : "#a87a3e"); line(g, "M-2.500 -100 L-2.500 4", "#fff0c4", 1.8); }, 5); for (const y of [-92, -58, -24]) { line(g, `M-6 ${y} L6 ${y}`, INK, 9.5); line(g, `M-6 ${y} L6 ${y}`, q.c, 5); }
+      body(g, "M-8 12 L8 12 L10 20 L-10 20 Z", q.t, undefined, 4); body(g, "M-6 -114 L6 -114 L6 -106 L-6 -106 Z", q.t, undefined, 4); body(g, "M5 -60 Q18 -54 14 -38 Q9 -46 4 -48 Z", q.c, undefined, 3.5);
+    }, 2); }
+    case "hook": return forged("dart", p, n, "weapon", drawn);
+    // a block of iron that glows on the side that strikes
+    case "forge": { const q = p ?? STEEL, k = [0, 1, 0, 2, 5, 0, 2, 5][n]!; return drawing(120, 108, 28, g => {
+      pole(g, q, -66, 20, 4); dot(g, 0, 21, 5, q.t, 2.6);
+      body(g, `M-30 ${-94 - k} L26 ${-94 - k} L34 ${-88 - k} L34 ${-58 + k} L26 ${-54 + k} L-30 ${-54 + k} Z`, q.m, () => { flat(g, "M-50 -72 L50 -72 L50 -40 L-50 -40 Z", q.md); line(g, `M-24 ${-88 - k} L8 ${-88 - k}`, q.ml, 3); flat(g, "M14 -120 L60 -120 L60 -30 L14 -30 Z", "#ff7a2c"); flat(g, "M23 -120 L60 -120 L60 -30 L23 -30 Z", "#ffd35c"); }, 6);
+      line(g, `M-18 ${-93 - k} L-18 ${-55 + k}`, INK, 9); line(g, `M-18 ${-92 - k} L-18 ${-56 + k}`, q.t, 4.6); gem(g, q, -2, -74, 4.5);
+    }, 2); }
+    // a column with grooves, held by its narrow foot
+    case "pillar": { const q = p ?? STONE, w = [13, 14, 13, 14, 17, 13, 14, 17][n]!; return drawing(90, 124, 40, g => {
+      body(g, `M-5 34 L-6 2 L6 2 L5 34 Z`, q.a, () => { for (let y = 6; y < 34; y += 7) line(g, `M-8 ${y + 2} L8 ${y - 2}`, q.cd, 2.6); }, 5); body(g, `M${-w} -2 L${-w + 1} -94 L${w - 1} -94 L${w} -2 Z`, q.m, () => { flat(g, "M4 -120 L40 -120 L40 20 L4 20 Z", q.md); for (const x of [-0.45, 0.05, 0.5]) line(g, `M${x * w} -90 L${x * w} -6`, mix(q.md, INK, 0.35), 2.6); if (q.own) line(g, "M-14 -30 L-4 -42 L2 -34 L16 -50", "#ff9a3c", 3); }, 6);
+      for (const [y, h] of [[-108, 15], [-10, 12]] as const) body(g, `M${-w - 7} ${y} L${w + 7} ${y} L${w + 5} ${y + h} L${-w - 5} ${y + h} Z`, q.m, () => { shade(g, q.md); line(g, `M${-w - 3} ${y + 4} L-2 ${y + 4}`, q.ml, 2.6); }, 5); line(g, `M${-w} -50 L${w} -50`, INK, 9); line(g, `M${-w} -50 L${w} -50`, q.t, 4.6); gem(g, q, 0, -50, 4);
+    }, 2); }
+    // folds of cloth between ribs, open like half a wheel
+    case "gust": { const q = p ?? STEEL, r = 74, at = (a: number, d: number) => `${Math.sin(a) * d} ${-Math.cos(a) * d}`; return drawing(170, 92, 28, g => {
+      const N = 8, A = 1.05; body(g, `M${at(-A, 20)} ${Array.from({ length: N * 2 + 1 }, (_, i) => `L${at(-A + (i / (N * 2)) * A * 2, i % 2 ? r + 4 : r - 3)}`).join(" ")} L${at(A, 20)} Q0 -26 ${at(-A, 20)} Z`, q.c, () => { for (let i = 0; i < N; i++) { const a = -A + ((i + 0.5) / N) * A * 2, b = a + A / N; flat(g, `M${at(a, 10)} L${at(a, r + 12)} L${at(b, r + 12)} L${at(b, 10)} Z`, q.cd); } for (const [w, c] of [[9, q.t]] as const) { g.beginPath(); g.arc(0, 0, r - 14, -Math.PI / 2 - A, -Math.PI / 2 + A); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } }, 5);
+      for (let i = 0; i <= 4; i++) { const a = -A + (i / 4) * A * 2; line(g, `M0 4 L${at(a, r - 2)}`, INK, i % 4 ? 5.5 : 10); line(g, `M0 4 L${at(a, r - 2)}`, i % 4 ? q.a : q.m, i % 4 ? 2.4 : 5.5); } body(g, "M-5 0 L5 0 L4 22 L-4 22 Z", q.a, () => line(g, "M-8 8 L8 6 M-8 15 L8 13", q.cd, 2.4), 5); dot(g, 0, 0, 6.5, q.t, 2.6); gem(g, q, 0, 0, 3);
+    }, 2); }
+    // tips that bend far back, for shooting straight up
+    case "skybow": { const q = p ?? WOOD; return drawing(120, 84, 84, g => {
+      const y = drawn ? 58 : 64, e = drawn ? -18 : -10, s = `M${e} ${-y} L${drawn ? -BOW_PULL : e} 0 L${e} ${y}`, d = `M${e + 20} ${-y - 13} Q${e + 2} ${-y - 14} ${e} ${-y} Q${e - 2} ${-y * 0.72} ${14} ${-y * 0.45} Q19 -20 4 -8 L4 8 Q19 20 ${14} ${y * 0.45} Q${e - 2} ${y * 0.72} ${e} ${y} Q${e + 2} ${y + 14} ${e + 20} ${y + 13}`;
+      line(g, s, INK, 4); line(g, s, "#fff6dc", 1.8); line(g, d, INK, 14); line(g, d, q.m, 8.5); g.save(); g.translate(-2, 0); line(g, d, q.ml, 1.8); g.restore();
+      for (const k of [-1, 1]) { dot(g, e + 20, k * (y + 13), 5, "#e9f4fb", 2.6); line(g, `M4 ${k * 27} L24 ${k * 31}`, INK, 8.5); line(g, `M5 ${k * 27} L23 ${k * 31}`, "#6fb7e6", 4.4); } body(g, "M-3 -13 L9 -13 L9 13 L-3 13 Z", q.a, () => line(g, "M-6 -6 L14 -6 M-6 0 L14 0 M-6 6 L14 6", q.cd, 2.4), 4.5); if (drawn) bolt(g, -BOW_PULL, 0, 34, 0);
+    }, 2); }
+    case "traps": { const q = p ?? STEEL; return drawing(70, 60, 30, g => snap(g, q, 22, -8), 2); }
+    // round, with a rim that is ground sharp and a strap in the middle
+    case "disc": { const q = p ?? STEEL, r = 27 + (n % 3); return drawing(80, 70, 30, g => { dot(g, 0, -16, r, q.ml, 3.4); dot(g, 0, -16, r - 6, q.c, 2.4); g.save(); g.beginPath(); g.arc(0, -16, r - 6, 0, 7); g.clip(); flat(g, "M-7 -60 L7 -60 L7 30 L-7 30 Z", q.m); flat(g, "M8 -60 Q22 -16 6 30 L50 30 L50 -60 Z", q.cd); line(g, "M-7.500 -60 L-7.500 30 M7.500 -60 L7.500 30", INK, 2.8); g.restore(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39; dot(g, Math.cos(a) * (r - 3), -16 + Math.sin(a) * (r - 3), 2.4, q.t, 1.4); } body(g, "M0 -26 L8 -16 L0 -6 L-8 -16 Z", q.t, undefined, 4); }, 2); }
     // the rope in the hand, wound up
     case "dart": { const q = p ?? STEEL; return drawing(60, 48, 24, g => { const rope = q.own ? "#ffd35c" : "#f0dcae"; for (const [w, c] of [[8, INK], [3.8, rope]] as const) { for (const x of [-4, 3]) { g.beginPath(); g.ellipse(x, 2, 10, 14, 0.2, 0, 7); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } line(g, "M0 -10 L0 -34", c, w); } line(g, "M-9 0 L9 0", INK, 9); line(g, "M-8 0 L8 0", q.t, 4.6); gem(g, q, 0, 0, 3); }, 2); }
     // a broad point in front of the fist, held by a bar
@@ -145,5 +201,7 @@ export const TINTS: Record<string, [string, string, string]> = {
   "u-bee": ["#f2c02e", "#3a3230", "#3a3230"], "u-horizon": ["#f08a4b", "#4d86bb", "#2c4460"], "u-quake": ["#8f7f86", "#7c3325", "#5a3a22"], "u-well": ["#3a9fc0", "#e8d6ae", "#6a4326"], "u-cat": ["#e6ad5c", "#8a5a34", "#8a5a34"],
   "u-opener": ["#6d7682", "#c9372c", "#8a4a24"], "u-spice": ["#e0632c", "#f2c14b", "#6a4326"], "u-fisher": ["#58b0a0", "#e8d6ae", "#2c4460"], "u-rope": ["#d9b06a", "#8a5a34", "#5a3a22"], "u-answer": ["#e3ecf6", "#3f55a5", "#2c4a86"],
   "u-flock": ["#4d5a80", "#c3a4ff", "#2d2650"], "u-word": ["#5a5566", "#c8372f", "#8a2f2a"], "u-oldmill": ["#d6bf94", "#8a5a34", "#8a5a34"], "u-dawn": ["#ffdf9a", "#c9523a", "#8a2f2a"], "u-wall": ["#c0a582", "#c33a34", "#6a4326"],
+  "u-harbor": ["#3f8fae", "#ffd35c", "#2c4460"], "u-passing": ["#8f9bb5", "#3a3552", "#2d2650"], "u-noon": ["#e8b04a", "#e9574a", "#8a4a24"], "u-boat": ["#58b0a0", "#e8d6ae", "#2c4460"], "u-straw": ["#6d6a72", "#f2c14b", "#8a4a24"],
+  "u-ridge": ["#8f7f86", "#7c3325", "#5a3a22"], "u-khamsin": ["#e0a04a", "#c9523a", "#8a4a24"], "u-firstrain": ["#5f95c4", "#e9f4fb", "#2c4460"], "u-fox": ["#d9702c", "#fff0d8", "#8a4a24"], "u-round": ["#4d86bb", "#ffd35c", "#2c4460"],
   "u-breeze": ["#8fd6c4", "#e58a35", "#2f8f6b"], "u-wood": ["#8fbf4e", "#8a5a34", "#6a4326"], "u-anvil": ["#5f6a78", "#ff8a2b", "#3d444e"], "u-cloud": ["#7386a6", "#e9eef4", "#3d4a66"], "u-goodbye": ["#9566b8", "#c9bfd2", "#3b3f52"], "u-pendulum": ["#e0b03c", "#5a3a22", "#6e4630"],
 };
