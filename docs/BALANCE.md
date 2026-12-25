@@ -2,6 +2,25 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
+**In 0.55.0, with the raiders that a party beats together:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, the same as in 0.45.0. All maps were beaten. Five rounds of changes led there. They were measured with `npx tsx tools/fights.ts`: the same group fights the same heroes, once as it was and once with one of the new raiders in it, up to 1,300 results a round.
+
+| | Seconds | Health lost |
+|---|---|---|
+| Alone, with companions | +3% | +2% |
+| Party in which everyone fights the nearest | +3% | +4% |
+| Party that helps each other | +2% | +3% |
+
+What the rounds changed:
+1. The new raiders were too weak: a group with one was up to 20% easier. More damage for Lime and Cherry, more healing, a stronger guard.
+2. Almost nobody got sick (less than once in ten fights), because they went for companions and were beaten before they did anything. Now they mean heroes, begin with what only they can do, and throw splashes that stay.
+3. More health for those that throw or hold, and wider clouds. With a Green Tomato or a Sticky Date someone now gets sick in about every second fight.
+4. The Lime died in under a second. Now it waits behind the others and leaps. In a party that does not help, a Turnip costs 44% more health, in one that breaks its guard first 27%.
+5. One leap could beat an Archer at once: 1.4 times the damage instead of 2.4. Fewer of them alone (16% instead of 20% of the groups, half of that below level 13) and weaker poison, because maps 7 and 9 had become too hard for one player.
+
+**Who is good against whom** (`npx tsx tools/matchup.ts 14`): every class fights a group of every kind, worth the same, on open ground. The bot does not dodge shots, so throwers look hard for everyone; only the comparison between classes counts. Archer: heavy and slow ones (Pumpkin Stomper, golems, Iron Sweet Potato). Assassin: light and quick ones, and those behind (Radish, Corn, Melon Spitter, Garlic). Heavy Swordsman: guards (Potato, Pepper, Turnip), and he loses the least health. Swordsman: those who shoot from far away (Beet, Artichoke). Support: Canyon Golem, Red Onion, Chili. The two best for each are in `src/content/matchups.ts`.
+
+**Speed:** one step of the rules with all raiders of a map awake around six heroes takes 0.10 ms, as before. Drawing a frame with every sign, ring and rope takes the same time as without them, within what can be measured.
+
 **In 0.48.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
 
 | Saved after map | 3 | 6 | 9 | 12 | 18 | 24 | 30 |

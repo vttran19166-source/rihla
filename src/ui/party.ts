@@ -1,3 +1,5 @@
+import type { Ail } from "../content/ails";
+import { markUrl } from "../render/marks";
 import { T } from "../lang";
 import { placeName } from "../content/deep";
 import { PARTY } from "../content/balance";
@@ -94,7 +96,9 @@ export class Party {
   }
 }
 /** The friends in the corner of the screen: name, health, and who is down. */
-export function paintMates(box: HTMLElement, list: { id: number; name: string; part: number; down: number; away: boolean }[]) {
-  const key = list.map(m => m.id + m.name).join("|"); if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = list.map(m => `<div style="--c:${Scene.colorOf(m.id)}"><b>${esc(m.name)}</b><i class="bar"><u></u></i></div>`).join(""); }
-  list.forEach((m, i) => { const e = box.children[i] as HTMLElement; e.className = m.away ? "gone" : m.down ? "down" : ""; (e.querySelector("u") as HTMLElement).style.width = `${100 * Math.max(0, Math.min(1, m.part))}%`; });
+/** One sign for each, and the name of it when there is only one. */
+export const ailSigns = (list: Ail[]) => list.map(a => `<img src="${markUrl(`ail${a.id}`)}" alt="${a.name}">`).join("") + (list.length === 1 ? `<b style="color:${list[0]!.color}">${list[0]!.name}</b>` : "");
+export function paintMates(box: HTMLElement, list: { id: number; name: string; part: number; down: number; away: boolean; ails: Ail[] }[]) {
+  const key = list.map(m => m.id + m.name).join("|"); if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = list.map(m => `<div style="--c:${Scene.colorOf(m.id)}"><b>${esc(m.name)}</b><i class="bar"><u></u></i><span class="ails" role="status"></span></div>`).join(""); }
+  list.forEach((m, i) => { const e = box.children[i] as HTMLElement; e.className = m.away ? "gone" : m.down ? "down" : ""; const signs = e.querySelector<HTMLElement>(".ails")!, ill = m.away || m.down ? "" : m.ails.map(a => a.id).join(); if ((signs.dataset.ill ?? "") !== ill) { signs.dataset.ill = ill; signs.innerHTML = ill ? ailSigns(m.ails) : ""; } (e.querySelector("u") as HTMLElement).style.width = `${100 * Math.max(0, Math.min(1, m.part))}%`; });
 }
