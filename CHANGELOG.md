@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.54.0
+## 0.56.0
 Fights with leaders are easier to read.
 - **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
 - **What he is about to do** shows for a moment in the place of his name, in gold.
@@ -8,6 +8,14 @@ Fights with leaders are easier to read.
 - **Texts hardly ever lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
 - In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
 - The hero stands a little lower on the screen, so there is more room for the leader above.
+
+## 0.54.0
+Rihla explains itself in seven languages.
+- **French, Spanish, Dutch, Chinese, Turkish and Urdu, next to English.** Everything that was English can now be read in these: windows, stories, conversations, rules, the meaning of every word, item names. The Arabic stays the same.
+- **Choose it at the top of the sign-in screen, or in the menu under "Language".** The first time, the game takes the language of your browser.
+- Your journey stays as it is, and friends can each play in their own language.
+- **In Urdu the windows go from right to left.** The buttons for walking and fighting stay where they are.
+- Long names no longer run under the small map or out of their button on narrow phones.
 
 ## 0.53.0
 Drawn pictures in place of emoji.

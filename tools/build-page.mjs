@@ -3,8 +3,9 @@
  *  --test builds the private test version: a save with everything, and the window "Test" (src/ui/test.ts). Never put it where players can open it. */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
+import { translated } from "./texts.ts";
 const test = process.argv.includes("--test"), out = process.argv.slice(2).find(a => !a.startsWith("--")); if (!out) throw new Error("Give an output folder");
-const { output } = await build({ configFile: false, plugins: [{ name: "no-listener", enforce: "pre", load: id => (/platform[\\/]listener\.ts$/.test(id) ? "export const LISTENER_MB = 0, canLoad = () => false, prepare = () => Promise.reject(new Error()), understand = () => Promise.resolve([]);" : null) }], logLevel: "error", base: "./", define: { "import.meta.env.VITE_ALONE": '"1"', ...(test ? { "import.meta.env.VITE_TEST": '"1"' } : {}) }, publicDir: false, build: { write: false, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } });
+const { output } = await build({ configFile: false, plugins: [translated()], plugins: [{ name: "no-listener", enforce: "pre", load: id => (/platform[\\/]listener\.ts$/.test(id) ? "export const LISTENER_MB = 0, canLoad = () => false, prepare = () => Promise.reject(new Error()), understand = () => Promise.resolve([]);" : null) }], logLevel: "error", base: "./", define: { "import.meta.env.VITE_ALONE": '"1"', ...(test ? { "import.meta.env.VITE_TEST": '"1"' } : {}) }, publicDir: false, build: { write: false, assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } });
 const js = output.filter(o => o.type === "chunk"), css = output.filter(o => o.fileName.endsWith(".css")).map(o => o.source).join("\n");
 if (js.length !== 1) throw new Error("Expected one script");
 const pictures = Object.fromEntries(readdirSync("public/art").map(f => [f.replace(".webp", ""), `data:image/webp;base64,${readFileSync(`public/art/${f}`, "base64")}`]));

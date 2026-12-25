@@ -11,6 +11,17 @@
 <script>
 /* Here and not in the game, so that it also works when the game itself does not arrive. Just after an update a part can be missing for a moment. */
 (() => {
+  /* The language as in src/platform/language.ts. These few texts have to be here: the others arrive with the game. */
+  const OTHER = {
+    fr: ["Chargement de la route…", "Réessayer", "Le jeu est sans doute en cours de mise à jour. Il démarre tout seul dans une minute environ…", "Une partie du jeu n'est pas arrivée. Le jeu vient peut-être d'être mis à jour, ou internet est lent. Réessaie dans une minute.", "Quelque chose s'est mal passé au démarrage. Ton voyage est à l'abri. Réessaie.", "Cela prend plus de temps que prévu. Tu peux attendre ou réessayer."],
+    es: ["Cargando el camino…", "Intentar de nuevo", "Seguramente se está actualizando el juego. Empieza solo en un minuto, más o menos…", "Una parte del juego no llegó. Puede que se acabe de actualizar, o que internet vaya lento. Inténtalo de nuevo en un minuto.", "Algo salió mal al empezar. Tu viaje está a salvo. Inténtalo de nuevo.", "Esto tarda más de lo normal. Puedes esperar o intentarlo de nuevo."],
+    nl: ["De weg wordt geladen…", "Probeer opnieuw", "Het spel wordt waarschijnlijk bijgewerkt. Het start vanzelf over ongeveer een minuut…", "Een deel van het spel is niet aangekomen. Misschien is het spel net bijgewerkt, of is het internet traag. Probeer het over een minuut opnieuw.", "Er ging iets mis bij het starten. Je reis is veilig. Probeer het opnieuw.", "Dit duurt langer dan normaal. Je kunt wachten of het opnieuw proberen."],
+    zh: ["正在加载道路……", "再试一次", "游戏可能正在更新。大约一分钟后会自动开始……", "游戏的一部分没有加载成功。可能刚更新，或网络较慢。请一分钟后再试。", "启动时出了问题。你的旅程是安全的。请再试一次。", "加载时间比平时长。你可以等待，或再试一次。"],
+    tr: ["Yol yükleniyor…", "Yeniden dene", "Oyun büyük olasılıkla güncelleniyor. Yaklaşık bir dakika içinde kendiliğinden başlar…", "Oyunun bir parçası gelmedi. Oyun yeni güncellenmiş ya da internet yavaş olabilir. Bir dakika sonra yeniden dene.", "Başlangıçta bir sorun oldu. Yolculuğun güvende. Yeniden dene.", "Bu, normalden uzun sürüyor. Bekleyebilir ya da yeniden deneyebilirsin."],
+    ur: ["راستہ لوڈ ہو رہا ہے…", "پھر کوشش کرو", "شاید گیم اپ ڈیٹ ہو رہی ہے۔ تقریباً ایک منٹ میں خود شروع ہو جائے گی…", "گیم کا ایک حصہ نہیں پہنچا۔ شاید گیم ابھی اپ ڈیٹ ہوئی ہے یا انٹرنیٹ سست ہے۔ ایک منٹ میں پھر کوشش کرو۔", "شروع میں کچھ گڑبڑ ہو گئی۔ تمہارا سفر محفوظ ہے۔ پھر کوشش کرو۔", "اس میں معمول سے زیادہ وقت لگ رہا ہے۔ تم انتظار کر سکتے ہو، یا پھر کوشش کرو۔"],
+  }, EN = ["Loading the road…", "Try again", "The game is probably being updated. It starts by itself in about a minute…", "A part of the game did not arrive. The game may just have been updated, or the internet is slow. Please try again in a minute.", "Something went wrong at the start. Your journey is safe. Please try again.", "This takes longer than it should. You can wait, or try again."];
+  const own = () => { try { return localStorage.getItem("rihla-lang") || ""; } catch { return ""; } }, has = l => l === "en" || Object.hasOwn(OTHER, l);
+  const lang = has(own()) ? own() : (navigator.languages || [navigator.language]).map(l => l.toLowerCase().split("-")[0]).find(has) || "en", T = OTHER[lang] || EN;
   const KEY = "rihla-tries", WAITS = [2000, 5000, 10000, 20000, 30000], box = () => document.getElementById("loading"); let over = false, reason = "";
   const tries = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch { return WAITS.length; } };
   const count = n => { try { if (n) sessionStorage.setItem(KEY, String(n)); else sessionStorage.removeItem(KEY); return true; } catch { return false; } };
@@ -25,18 +36,19 @@
     let at = box(); if (!at) { at = document.createElement("div"); at.id = "loading"; document.getElementById("game").append(at); }
     at.innerHTML = "<b>Rihla</b><span></span>"; at.lastChild.textContent = text;
     if (detail) { const d = document.createElement("small"); d.textContent = detail; at.append(d); }
-    if (button) { const b = document.createElement("button"); b.className = "main"; b.textContent = "Try again"; b.onclick = () => { b.disabled = true; count(0); void again(); }; at.append(b); }
+    if (button) { const b = document.createElement("button"); b.className = "main"; b.textContent = T[1]; b.onclick = () => { b.disabled = true; count(0); void again(); }; at.append(b); }
   };
   /** The game did not start. missing: a part of it did not arrive, so it is worth trying again. */
   window.startFailed = (why, missing) => {
     if (over) return; over = true; reason = String(why); const n = tries();
-    if (missing && n < WAITS.length && count(n + 1)) { say("The game is probably being updated. It starts by itself in about a minute…"); setTimeout(again, WAITS[n]); return; }
-    if (missing) say("A part of the game did not arrive. The game may just have been updated, or the internet is slow. Please try again in a minute.", "", true);
-    else say("Something went wrong at the start. Your journey is safe. Please try again.", reason.slice(0, 200), true);
+    if (missing && n < WAITS.length && count(n + 1)) { say(T[2]); setTimeout(again, WAITS[n]); return; }
+    if (missing) say(T[3], "", true);
+    else say(T[4], reason.slice(0, 200), true);
   };
   window.startWorked = () => { if (over) return; over = true; count(0); };
+  document.documentElement.lang = lang; box().lastElementChild.textContent = T[0];
   addEventListener("error", e => { const t = e.target; if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK")) window.startFailed(t.src || t.href, true); else if (e.message) reason = e.message; }, true);
-  setTimeout(() => { if (!over && box()) say("This takes longer than it should. You can wait, or try again.", reason.slice(0, 200), true); }, 25000);
+  setTimeout(() => { if (!over && box()) say(T[5], reason.slice(0, 200), true); }, 25000);
 })();
 </script>
 <script type="module" src="/src/main.ts"></script>

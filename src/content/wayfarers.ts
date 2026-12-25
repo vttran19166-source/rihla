@@ -12,10 +12,10 @@ export const SIDES: Record<Side, { ar: string; to: string; en: string }> = { rig
 export const otherSide = (s: Side): Side => (s === "right" ? "left" : "right");
 /** What the road guide says when the way on is on this side, the easiest first. */
 export const WAYS: ((good: Side) => Clue)[] = [
-  s => ({ ar: `${SIDES[s].ar}! الطَّرِيقُ ${SIDES[s].to}.`, en: `${s === "right" ? "Right" : "Left"}! The way is to the ${s}.` }),
-  s => ({ ar: `اِذْهَبْ ${SIDES[s].to}.`, en: `Go to the ${s}.` }),
-  s => ({ ar: `لَا تَذْهَبْ ${SIDES[otherSide(s)].to}!`, en: `Do not go to the ${otherSide(s)}!` }),
-  s => ({ ar: `مَنْ ذَهَبَ ${SIDES[otherSide(s)].to} رَجَعَ إِلَيَّ.`, en: `Whoever went to the ${otherSide(s)} came back to me.` }),
+  s => ({ ar: `${SIDES[s].ar}! الطَّرِيقُ ${SIDES[s].to}.`, en: `${s === "right" ? "Right" : "Left"}! The way is to the ${SIDES[s].en}.` }),
+  s => ({ ar: `اِذْهَبْ ${SIDES[s].to}.`, en: `Go to the ${SIDES[s].en}.` }),
+  s => ({ ar: `لَا تَذْهَبْ ${SIDES[otherSide(s)].to}!`, en: `Do not go to the ${SIDES[otherSide(s)].en}!` }),
+  s => ({ ar: `مَنْ ذَهَبَ ${SIDES[otherSide(s)].to} رَجَعَ إِلَيَّ.`, en: `Whoever went to the ${SIDES[otherSide(s)].en} came back to me.` }),
 ];
 
 /** What a lost traveler can ask for. All three lie side by side, and only pictures tell them apart. wants: how he asks, the easiest first. */

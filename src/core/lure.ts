@@ -5,6 +5,7 @@
  * camel: the Pepper General is too hot to touch. A camel with water comes when it is called, and pours when it is told to. It is a he or a she.
  * gate: the Eggplant Overlord. One of the painted gates holds back water; whoever names it opens it, is followed, and has to lead him into the stream.
  */
+import { theThing } from "../lang/nouns";
 import { LURE } from "../content/balance";
 import { CAMEL, COLOURS, CRASH, DOOR, ELSEWHERE, FALLS, HE, LURES, ORDERS, PIT, SAYS, SHE, THINGS, THIS, type LureKind } from "../content/lure";
 import { bossMove } from "./leaders";
@@ -34,7 +35,7 @@ export function questionOf(l: Lure): string {
 }
 /** The question in English, or what has to be done. */
 export function taskOf(l: Lure): string {
-  switch (l.kind) { case "pit": return `Where is the ${wordOf(l.pits[l.item]!.ar)?.en ?? ""}?`; case "crash": return "What is this?"; case "camel": return l.part ? "Tell the camel to pour the water" : "Call the camel to you"; case "gate": return `Which ${l.she ? "gate" : "door"} do I open?`; }
+  switch (l.kind) { case "pit": return `Where is ${theThing(l.pits[l.item]!.ar, wordOf(l.pits[l.item]!.ar)?.en ?? "")}?`; case "crash": return "What is this?"; case "camel": return l.part ? "Tell the camel to pour the water" : "Call the camel to you"; case "gate": return l.she ? "Which gate do I open?" : "Which door do I open?"; }
 }
 /** The right answer: the first questions are easy, later ones also want the word that fits a "he" or a "she". */
 function answerOf(l: Lure): string {
@@ -54,14 +55,14 @@ function optionsOf(g: Game, l: Lure): string[] {
 export const isRight = (l: Lure, n: number) => l.options[n] === answerOf(l);
 /** What an answer means, to learn from. */
 export function meaningOf(ar: string): string {
-  const order = ORDERS.flat().find(o => o.he === ar || o.she === ar); if (order) return `${order.en} (to ${order.he === ar ? "him" : "her"})`;
+  const order = ORDERS.flat().find(o => o.he === ar || o.she === ar); if (order) return order.he === ar ? `${order.en} (to him)` : `${order.en} (to her)`;
   const thing = Object.keys(CRASH).find(o => ar === `${THIS.he} ${o}` || ar === `${THIS.she} ${o}`); if (thing) return `This is ${CRASH[thing]!.en}`;
-  const door = Object.entries(COLOURS).find(([he, c]) => ar.endsWith(the(he)) || ar.endsWith(the(c.she))); if (door) return `The ${door[1].en} ${ar.startsWith(DOOR.she) ? "gate" : "door"}`;
+  const door = Object.entries(COLOURS).find(([he, c]) => ar.endsWith(the(he)) || ar.endsWith(the(c.she))); if (door) return ar.startsWith(DOOR.she) ? `The ${door[1].en} gate` : `The ${door[1].en} door`;
   const place = [PIT, ...ELSEWHERE.flat()].find(p => ar.endsWith(p.ar))?.en ?? ""; return ar.startsWith(HE) ? `It (he) is ${place}` : ar.startsWith(SHE) ? `It (she) is ${place}` : place[0]!.toUpperCase() + place.slice(1);
 }
 /** Why an answer was wrong, in one line: another meaning, or the right word for a "he" or a "she". */
 export function whyNot(l: Lure, n: number): string {
-  const said = l.options[n]!, ar = l.pits[l.item]?.ar ?? "", bdi = (s: string) => `<bdi lang="ar">${s}</bdi>`, kind = (word: string, she: boolean, fits: string) => `${bdi(word)} is a "${sex(she)}" in Arabic: ${bdi(fits)}`, means = `That means "${meaningOf(said).replace(/ \(to h.*/, "").toLowerCase()}".`;
+  const said = l.options[n]!, ar = l.pits[l.item]?.ar ?? "", bdi = (s: string) => `<bdi lang="ar">${s}</bdi>`, kind = (word: string, she: boolean, fits: string) => (she ? `${bdi(word)} is a "she" in Arabic: ${bdi(fits)}` : `${bdi(word)} is a "he" in Arabic: ${bdi(fits)}`), means = `That means "${meaningOf(said).replace(/ ?[(（].*/, "").toLowerCase()}".`;
   switch (l.kind) {
     case "pit": return said.endsWith(PIT.ar) ? kind(ar, isShe(ar), isShe(ar) ? SHE : HE) : means;
     case "crash": return said.endsWith(ar) ? kind(ar, isShe(ar), THIS[sex(isShe(ar))]) : means;
