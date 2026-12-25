@@ -87,7 +87,16 @@ The dry oasis works the same way: `content/oasis.ts` has buildings, prices, word
 An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party the bag is on the player's side: `give` sends the item, which waits in `Mirror.giving` until the room says `gave`; without an answer it comes back after 8 seconds. `take` asks for one; the room checks the distance and gives it to the first who asks. `fairItem` cuts impossible values.
 
 ## Speaking
-`src/platform/voice.ts` wraps the speech recognition of the browser (`ar-SA`); it is missing in some browsers, and `voiceOn` then says no. Brave has the interface but every try ends in an error, so `deafBrowser` counts it as missing. When the microphone is refused, it stays off until the page is loaded again. `src/core/said.ts` decides whether a text is the word, and has the tests. `aloud` turns any question into one that is said; `wireSpeech` in `ui/quiz.ts` changes it back when speaking does not work. The server gets only the answer, never sound or text. A call to the companions is `unit: 3` in the input.
+`src/platform/voice.ts` is the one way to listen: `listen(right, done, hints, tell)`. It has two ears.
+
+- **The browser** (`ar-SA`), where it understands Arabic. Its maker may receive the sound.
+- **The listener of the game,** where the browser does not: Brave has the interface but every try ends in an error, Firefox has none, and others are found out by an error that is not about the microphone (`deafError`, kept as `rihla-ears`). `platform/mic.ts` records, `core/ear.ts` finds the beginning and end of the word, `platform/listener.ts` loads a small speech model and `listener.worker.ts` runs it away from the page with `onnxruntime-web`. Everything happens on the device. About 23 MB are loaded once and kept in the cache `rihla-voice`; the model is in `public/voice`, with its source and license.
+
+The model alone writes only about two of three single words right. So `core/hearing.ts` asks it how well the words that the game waits for (`hints`) fit the sound, compared with mere noise and with nine other words. Give `hints` in every new call of `listen`. Measured on 320 single words by many people (Arabic speech commands) and 120 short sentences (Common Voice): 90% of the right words accepted, one wrong word in 320, 99% of the sentences found among three, no noise accepted; 0.2 seconds for a word on a computer. The numbers in `HEARING` come from such recordings; measure again before changing them.
+
+The private test version stands inside another page without a microphone; `tools/build-page.mjs` leaves the listener out, and `NO_MIC` says so to the player.
+
+When the microphone is refused, it stays off until the page is loaded again. `src/core/said.ts` decides whether a text is the word, and has the tests. `aloud` turns any question into one that is said; `wireSpeech` in `ui/quiz.ts` changes it back when speaking does not work. The server gets only the answer, never sound or text. A call to the companions is `unit: 3` in the input.
 
 ## Conversations
 `content/talks.ts` has the people, the lines and the gifts (`TALK` holds the amounts); `core/talks.ts` decides who has a question, what comes next, what an answer counts for and what it brings; `ui/talk.ts` shows it. `saidWhich` in `core/said.ts` finds out which answer was said, from the words that the other answers do not have. In the save `talks` counts how often each was held and `village.spoke` who already gave something; `passMap` empties it.

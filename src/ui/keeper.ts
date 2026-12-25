@@ -47,7 +47,7 @@ export function runKeeper(root: HTMLElement, p: Profile, o: KeeperOptions) {
         if (!mic.isConnected) return; show(false); if (how === "yes") { answer(q, q.right); return; } play("no");
         if (how === "off") { mic.hidden = true; text.textContent = `${whyOff()} You can tap an answer.`; return; }
         text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again, or tap an answer.`;
-      });
+      }, q.options, now => { if (mic.isConnected) $("span", mic).textContent = now; });
     };
   };
   const answer = (q: GateQuestion, given: string) => {

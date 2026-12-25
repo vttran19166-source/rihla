@@ -1,11 +1,19 @@
 # Changelog
 
-## 0.50.0
+## 0.51.0
 Friends, and invitations with one tap.
 - **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
 - **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
 - Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
 - The list is up to date sooner, and closing the game takes a player off at once.
+
+## 0.50.0
+Speaking Arabic works in every browser.
+- **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
+- **What you say stays on your device.** No server listens, neither ours nor that of anyone else.
+- **The button tells you what happens:** getting ready, listening, one moment.
+- When another browser turns out not to understand Arabic, the game notices and listens itself from the next question on.
+- When the microphone does not open, the game says why more clearly, also for phones.
 
 ## 0.49.0
 Three more leaders can only be beaten with Arabic.

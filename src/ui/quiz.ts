@@ -4,7 +4,8 @@ import type { Profile } from "../core/profile";
 import { said } from "../core/said";
 import { aloud, answered, answeredNew, backIn, isPhrase, joined, knows, meet, partsOf, questionFor, type Question } from "../core/words";
 import { canSpeak, remember, speak } from "../platform/device";
-import { deafBrowser, listen, stopListening, voiceNew, voiceOn, whyOff } from "../platform/voice";
+import { LISTENER_MB } from "../platform/listener";
+import { listen, NO_MIC, ownEars, stopListening, useVoice, voiceNew, voiceOn, warmEars, whyOff } from "../platform/voice";
 import { play } from "../platform/sound";
 import { $, esc, icon } from "./dom";
 import { backText } from "./parts";
@@ -40,18 +41,18 @@ function wireSpeech(root: HTMLElement, q: Question, run: (right: boolean, given:
     listen(all => said(all, w), (how, got) => {
       if (!b.isConnected) return; show(false); if (how === "yes") { run(true, w.ar); return; } if (how === "off") { choose(whyOff()); return; }
       misses++; play("no"); root.querySelector<HTMLElement>(".hint")!.hidden = false; other.hidden = misses < 2; text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again.`;
-    });
+    }, [w.ar], now => { if (b.isConnected) b.querySelector("span")!.textContent = now; });
   }; b.focus();
 }
 /** Before the first time: what happens with the voice. Then goes on. */
 export function voiceReady(root: HTMLElement, then: () => void, lead = "Chests, quests and the gate ask you to say Arabic words aloud.") {
-  if (!voiceNew()) { then(); return; }
-  if (deafBrowser()) {
-    root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>Brave cannot understand Arabic speech, even when the microphone is allowed. Here you choose the answers instead.</p><p>To answer by speaking, open Rihla in Chrome. With an account your journey comes along.</p><div class="row"><button class="main" id="deaf">Choose answers</button></div></section>`;
+  if (!voiceNew()) { warmEars(); then(); return; }
+  if (NO_MIC) {
+    root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>This test page cannot use your microphone, in any browser. Here you choose the answers instead.</p><p>Speaking works in the real game.</p><div class="row"><button class="main" id="deaf">Choose answers</button></div></section>`;
     $("#deaf", root).onclick = () => { remember("deaf", "told"); play("click"); then(); }; $("#deaf", root).focus(); return;
   }
-  root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>${lead}</p><p class="small">To understand you, your browser may send what you say to its maker, such as Google or Apple. Rihla does not send or keep it. The microphone is on only after you press the button. You can change this in the menu.</p><div class="row"><button class="main" id="voice">Use my microphone</button><button id="novoice">Choose answers instead</button></div></section>`;
-  for (const [id, v] of [["#voice", "yes"], ["#novoice", "no"]] as const) $(id, root).onclick = () => { remember("voice", v); play("click"); then(); };
+  root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>${lead}</p><p class="small">${ownEars() ? `This browser does not understand Arabic, so Rihla listens itself. It loads its listener once (about ${LISTENER_MB} MB). What you say stays on this device.` : "To understand you, your browser may send what you say to its maker, such as Google or Apple. Rihla does not send or keep it."} The microphone is on only after you press the button. You can change this in the menu.</p><div class="row"><button class="main" id="voice">Use my microphone</button><button id="novoice">Choose answers instead</button></div></section>`;
+  for (const [id, v] of [["#voice", true], ["#novoice", false]] as const) $(id, root).onclick = () => { useVoice(v); play("click"); then(); };
 }
 export const wordCard = (w: Word) => `<div class="newword"><p class="pic">${picture(w.pic)}</p><p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p></div>`;
 
