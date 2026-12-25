@@ -1,3 +1,4 @@
+import { lang, T } from "../lang";
 import { ACTS, GOAL_TEXT } from "../content/acts";
 import { DAILY } from "../content/balance";
 import { FOES } from "../content/foes";
@@ -13,7 +14,7 @@ import { faceOf } from "../render/art";
 import { esc } from "./dom";
 import { coins, pips, tabs } from "./parts";
 
-const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const nth = (n: number) => lang() !== "en" ? String(n) : `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 /** A time that could not be sent waits on the device, with the account it belongs to. */
 const WAITING = "daytime";
 interface Waiting extends Deed { day: number; who: string }
@@ -63,12 +64,12 @@ export class Daily {
   card(): string { const d = dailyOf(this.profile(), this.day), s = this.stage(); return `<button class="today" data-daily><span><b>Dungeon of the day</b><small>${d.best ? `Your best time ${clock(d.best, true)}` : "First win: one epic find"}</small></span><bdi lang="ar">${s.ar}</bdi></button>`; }
   /** alone: no friends in the party, because everyone races for themselves. */
   view(alone: boolean): string {
-    const p = this.profile(), day = this.day, s = this.stage(), d = dailyOf(p, day), left = dailyLeft(p, day), end = (day + 1) * DAY_MS - this.now, hours = Math.floor(end / 3_600_000), wait = hours ? `${hours} ${hours === 1 ? "hour" : "hours"}` : `${Math.max(1, Math.floor(end / 60_000))} minutes`;
+    const p = this.profile(), day = this.day, s = this.stage(), d = dailyOf(p, day), left = dailyLeft(p, day), end = (day + 1) * DAY_MS - this.now, hours = Math.floor(end / 3_600_000), wait = hours ? `${hours} ${T(hours === 1 ? "hour" : "hours")}` : `${Math.max(1, Math.floor(end / 60_000))} minutes`;
     return `<div class="place"><h3>${s.name} <bdi lang="ar">${s.ar}</bdi></h3><p>${ACTS[s.act]!.name} · ${GOAL_TEXT[s.goal]}</p>
       <ul class="rules">${dailyTwists(day).map(id => TWISTS.find(t => t.id === id)!).map(t => `<li><b>${t.name} <bdi lang="ar">${t.ar}</bdi></b><small>${t.info}</small></li>`).join("")}</ul>
       <div class="faces">${s.foes.map(id => `<span title="${FOES[id]!.name}">${faceOf(FOES[id]!.art, 46)}</span>`).join("")}</div>
       <p class="reward">${d.best ? `<b>Your best time ${clock(d.best, true)}</b>` : `First win today: <b>one epic find</b> ${coins("gold", DAILY.gold * heroOf(p).level)}`}</p>
-      <p class="tries">${pips(left, DAILY.tries, "tries left today: ")}<span>${left ? `${left} ${left === 1 ? "try" : "tries"} left` : "No tries left"} · next one in ${wait}</span></p>
+      <p class="tries">${pips(left, DAILY.tries, "tries left today:" + " ")}<span>${left ? `${left} ${left === 1 ? "try" : "tries"} left` : "No tries left"} · next one in ${wait}</span></p>
       ${alone ? "" : '<p class="need">Everyone plays this one alone. Leave the party first.</p>'}<div class="row wide"><button data-totravel>Back</button><button class="main" data-race ${left && alone ? "" : "disabled"}>${d.best ? "Go faster" : "Go"}</button></div></div>
       <h3>Best times</h3>${tabs("data-old", [["", "Today"], ["1", "Yesterday"]], this.old ? "1" : "")}${this.list()}`;
   }

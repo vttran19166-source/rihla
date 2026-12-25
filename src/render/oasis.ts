@@ -1,6 +1,7 @@
 import { ACTS, type Theme } from "../content/acts";
 import type { BuildId } from "../content/oasis";
-import { block, drawing, drawPlace, drawTree, INK, mark, P, shape, world, type Drawing, type G } from "./shapes";
+import { block, drawing, drawPlace, INK, mark, P, shape, world, type Drawing, type G } from "./shapes";
+import { drawTree } from "./scenery";
 
 /** The oasis next to the camp: dry ground, the pool and six buildings that grow with their level. */
 const MUD = ["#e2b987", "#b98a5a", "#edcfa0"] as const, LIME = ["#f3e2c0", "#c9ab80", "#fbf1d9"] as const, WOOD = "#a5713f", TEAL = "#2c9a94", RED = "#c4402f", GOLD = "#ffd35c";

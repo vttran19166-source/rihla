@@ -1,4 +1,6 @@
+import { lang, LANGUAGES } from "../lang";
 import type { GateQuestion, Rule } from "../content/grammar";
+import { sign } from "../content/signs";
 import { askAgain, gateQuestions, knowsRule, learned } from "../core/grammar";
 import type { Profile } from "../core/profile";
 import { saidWhich } from "../core/said";
@@ -22,17 +24,17 @@ export function runKeeper(root: HTMLElement, p: Profile, o: KeeperOptions) {
   const { rule } = o, first = !knowsRule(p, rule), list = gateQuestions(p, rule, Math.random), all = list.length; let good = 0, help = first || (p.arabic ?? 0) < 1;
   const line = (ar: string, en: string, shown = help) => `<p class="ar" lang="ar">${ar}</p><p class="tr">${pronounce(ar)}</p>${shown ? `<p class="en">${esc(en)}</p>` : ""}`;
   const frame = (body: string, foot: string, again: (() => void) | null) => {
-    root.innerHTML = `<section class="modal talk keeper ${o.shared ? "together" : ""}" role="dialog" aria-label="${KEEPER.name}"><header><span class="face1">${faceOf(KEEPER.art, 56)}</span><h2>${KEEPER.name} <bdi lang="ar">${KEEPER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English" ${again ? "" : "hidden"}>EN</button>${o.shared ? "" : `<button class="x" id="leave" aria-label="Not now">${icon("close")}</button>`}</header><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div>${o.shared ? '<p class="note" id="still"></p>' : ""}</section>`;
+    root.innerHTML = `<section class="modal talk keeper ${o.shared ? "together" : ""}" role="dialog" aria-label="${KEEPER.name}"><header><span class="face1">${faceOf(KEEPER.art, 56)}</span><h2>${KEEPER.name} <bdi lang="ar">${KEEPER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English" ${again ? "" : "hidden"}>${LANGUAGES[lang()].short}</button>${o.shared ? "" : `<button class="x" id="leave" aria-label="Not now">${icon("close")}</button>`}</header><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div>${o.shared ? '<p class="note" id="still"></p>' : ""}</section>`;
     root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); $("#help", root).onclick = () => { stopListening(); help = !help; play("click"); again?.(); };
     const x = root.querySelector<HTMLElement>("#leave"); if (x) x.onclick = () => { stopListening(); play("click"); o.later(); };
   };
   const explain = (go: () => void, text: string) => {
-    frame(`<h3>${esc(rule.name)} <bdi lang="ar">${rule.ar}</bdi></h3><div class="asked"><div class="rule">${ruleText(rule)}</div><div class="shows">${rule.shows.map(s => `<div class="bubble"><p class="pic">${s.pic}</p>${line(s.ar, s.en, true)}${say(s.ar)}</div>`).join("")}</div></div>`, `<button class="main" id="go">${text}</button>`, null);
+    frame(`<h3>${esc(rule.name)} <bdi lang="ar">${rule.ar}</bdi></h3><div class="asked"><div class="rule">${ruleText(rule)}</div><div class="shows">${rule.shows.map(s => `<div class="bubble"><p class="pic">${sign(s.pic)}</p>${line(s.ar, s.en, true)}${say(s.ar)}</div>`).join("")}</div></div>`, `<button class="main" id="go">${text}</button>`, null);
     $("#go", root).onclick = () => { play("click"); go(); }; $("#go", root).focus({ preventScroll: true });
   };
   const ask = () => {
     const q = list[0]!, spoken = q.rule !== "the" && voiceOn();
-    frame(`${o.shared && !good ? '<p class="small">The gate opens when all of you have answered.</p>' : ""}<div class="asked"><div class="bubble">${line(q.ask.ar, q.ask.en)}<p class="pic">${q.pic}</p>${q.mean ? `<p class="mean">“${esc(q.mean)}”</p>` : ""}${say(q.ask.ar)}</div>
+    frame(`${o.shared && !good ? '<p class="small">The gate opens when all of you have answered.</p>' : ""}<div class="asked"><div class="bubble">${line(q.ask.ar, q.ask.en)}<p class="pic">${sign(q.pic)}</p>${q.mean ? `<p class="mean">“${esc(q.mean)}”</p>` : ""}${say(q.ask.ar)}</div>
       <div><p class="ask">What do you say?</p><div class="replies">${q.options.map((a, i) => `<button data-reply="${i}"><span><bdi lang="ar">${a}</bdi><small>${pronounce(a)}</small></span></button>`).join("")}</div><p class="heard" role="status"></p></div></div>`,
       `${spoken ? `<button data-speak>${icon("mic")}<span>Say it aloud</span></button>` : ""}<button id="rule">The rule</button>`, ask);
     $("#rule", root).onclick = () => { stopListening(); play("click"); explain(ask, "Back to the question"); };
@@ -52,7 +54,7 @@ export function runKeeper(root: HTMLElement, p: Profile, o: KeeperOptions) {
   };
   const answer = (q: GateQuestion, given: string) => {
     const right = given === q.right; list.shift(); if (right) { good++; learned(p, q); } else list.push(askAgain(q, Math.random)); const last = !list.length; play(right ? "win" : "no"); speak(q.whole.ar);
-    frame(`<div class="asked">${right ? "" : `<div class="bubble miss" role="status"><p class="small">Not quite</p><p class="why">${mixed(q.why)}</p></div>`}<div class="bubble you"><p class="pic">${q.pic}</p>${line(q.whole.ar, q.whole.en, true)}${say(q.whole.ar)}</div>${right ? `<p class="why small">${mixed(q.why)}</p>` : ""}</div>`,
+    frame(`<div class="asked">${right ? "" : `<div class="bubble miss" role="status"><p class="small">Not quite</p><p class="why">${mixed(q.why)}</p></div>`}<div class="bubble you"><p class="pic">${sign(q.pic)}</p>${line(q.whole.ar, q.whole.en, true)}${say(q.whole.ar)}</div>${right ? `<p class="why small">${mixed(q.why)}</p>` : ""}</div>`,
       last && o.shared ? "" : `<button class="main" id="go">${last ? "Open the gate" : right ? "Next question" : "Try another one"}</button>`, null);
     // with friends the last answer needs no button: the others may be waiting for it
     if (last && o.shared) { o.done(); return; } o.left(list.length); $("#go", root).onclick = () => { play("click"); if (last) o.done(); else ask(); }; $("#go", root).focus({ preventScroll: true });

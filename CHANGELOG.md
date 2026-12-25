@@ -1,11 +1,35 @@
 # Changelog
 
-## 0.51.0
+## 0.57.0
 Friends, and invitations with one tap.
 - **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
 - **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
 - Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
 - The list is up to date sooner, and closing the game takes a player off at once.
+
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
+
+## 0.54.0
+Rihla explains itself in seven languages.
+- **French, Spanish, Dutch, Chinese, Turkish and Urdu, next to English.** Everything that was English can now be read in these: windows, stories, conversations, rules, the meaning of every word, item names. The Arabic stays the same.
+- **Choose it at the top of the sign-in screen, or in the menu under "Language".** The first time, the game takes the language of your browser.
+- Your journey stays as it is, and friends can each play in their own language.
+- **In Urdu the windows go from right to left.** The buttons for walking and fighting stay where they are.
+- Long names no longer run under the small map or out of their button on narrow phones.
+
+## 0.53.0
+Drawn pictures in place of emoji.
+- **On the stairs of the endless dungeon** bread, strength, patience and the other seven things to take along are clear drawings on a dark ground, like the abilities. What works like a talent or a gadget has the same picture. What you carry looks the same.
+- **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
+- They look the same on every phone and computer. Before, each device showed its own emoji.
+
+## 0.52.0
+Each region has its own scenery.
+- **Trees, rocks, bushes, pillars, lamps and flowers are drawn anew for each region.** Until now most maps had the same ones in other colors.
+- **Green Oasis:** round trees, mossy stones, fan palms, white columns with vines. **Sea of Dunes:** flat acacias, prickly pears, stone arches and mushroom rocks, columns half under sand. **Red Canyon:** layered rocks, thorn bushes, pillars of rough blocks. **Storm Plains:** pines bent by the wind, slate, ferns and heather, six-sided stone columns. **Night Citadel:** cypresses, clipped bushes, fallen walls, cut pillars with blue tiles.
+- **Many maps have something of their own:** willows in the Reed Marsh, orange trees in the Orchard Maze, cut stone in the quarry.
+- The scenes of the story show the same scenery. Nothing changed in how maps are built, and the game is as fast as before.
 
 ## 0.50.1
 - **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.

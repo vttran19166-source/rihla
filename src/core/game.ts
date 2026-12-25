@@ -1,3 +1,4 @@
+import { listed } from "../lang";
 import { friendStars, GADGET, TOOL, type GadgetId } from "../content/gadgets";
 import { STAR, STAR_STEPS, starsOf, type TwistId } from "../content/twists";
 import { addGadget, gadgetLevel, gadgetPower, pickGadget, toolPlaces } from "./gadgets";
@@ -913,7 +914,7 @@ export class Game {
     if (g.done) return;
     if (++g.have >= g.need) { g.done = true; g.text = "The gate is open"; this.emit({ k: "goal" });
       // whoever reaches the goal here for the first time surely finds the weapon of this map
-      if (this.stage?.floor) return; const homes = this.stage && !this.stage.daily ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${homes.map(w => w.name).join(" and ")}` }); } });
+      if (this.stage?.floor) return; const homes = this.stage && !this.stage.daily ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${listed(homes.map(w => w.name))}` }); } });
       if (this.stage && !this.stage.daily) this.share(() => { const w = huntFor(this.stage!.level, this.save.id); if (!w) return; const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }); }
   }
   /** The land joins in while there is a fight: sand gusts, falling rocks, lightning, arrows from the walls. Always shown first. */
