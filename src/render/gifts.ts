@@ -35,6 +35,8 @@ export function chargeOf(p: Player, gifts: PowerId[], time: number): { color: st
     case "axe": return p.harvest ? { color: "#ff8a3c", part: p.harvest / 5 } : null;
     case "flail": return on && p.swing ? { color: "#ff8a3c", part: Math.min(1, p.swing / 5) } : null;
     case "greatbow": return on && p.stance ? { color: "#ffe08a", part: p.stance / 4 } : null;
+    case "cape": return p.aside > 0 ? { color: "#ff8a6a", part: 1 } : null;
+    case "forge": return p.frenzy > 0 ? { color: "#ff7a2c", part: 1 } : p.load > 0 ? { color: "#ff8a3c", part: p.load * 0.6 } : null;
     case "sheath": return waited > 1 ? { color: "#e8f6ff", part: waited > 2 ? 1 : 0.55 } : null;
     default: return p.cheerTime > 0 ? { color: "#ffb84d", part: 0.7 } : null;
   }

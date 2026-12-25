@@ -394,7 +394,7 @@ export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | 
 const cache = new Map<string, Drawing | null>();
 const key = (p?: Piece) => (p ? `${p.named ?? p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
 /** The picture of a weapon in the hand; drawn is a bow that is pulled. */
-const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { const own = p?.own && ownWeapon(p, drawn); if (own) return own; const made = forged(t, p && (["millstone", "jars", "waterpole", "repeater", "fan", "greatbow", "cord"].includes(t) ? p : steel(p, t === "fists" || t === "ram" ? 0.3 : 0.55)), n, "weapon", drawn); if (made) return made; switch (t) {
+const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { const own = p?.own && ownWeapon(p, drawn); if (own) return own; const made = forged(t, p && (["millstone", "jars", "waterpole", "repeater", "fan", "greatbow", "cord", "skybow", "pillar", "blowpipe", "gust", "lantern"].includes(t) ? p : steel(p, t === "fists" || t === "ram" ? 0.3 : 0.55)), n, "weapon", drawn); if (made) return made; switch (t) {
   case "curved": return blade(steel(p, 0.62), n); case "long": return longsword(steel(p, 0.6), n); case "twin": return blade(steel(p, 0.62), n);
   case "great": return greatsword(steel(p, 0.5), n); case "maul": return hammer(steel(p, 0.3), n); case "axe": return axe(steel(p, 0.5), n);
   case "spear": return spear(steel(p, 0.55), n); case "mace": return mace(steel(p, 0.4), n); case "sling": return slingstaff(p, n);
@@ -461,12 +461,12 @@ export function iconOf(base: number, p: Piece): Drawing {
   switch (b.slot) {
     case "weapon": {
       if (t === "twin") parts.push([get("weapon"), 6, 0, -0.55], [get("weapon"), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([get("dagger"), r * 18, 0, r]);
-      else if (t === "sickles" || t === "fists" || t === "claws") parts.push([get("dagger"), 20, 8, 0.35], [get("dagger"), -22, 0, -0.1]); else if (t === "flail" || t === "dart") parts.push([get("ball"), 20, -24, -0.55], [get("weapon"), 0, 0, 0.7]); else if (t === "javelin") parts.push([get("spare"), 0, 0, 0.7]);
+      else if (t === "sickles" || t === "fists" || t === "claws") parts.push([get("dagger"), 20, 8, 0.35], [get("dagger"), -22, 0, -0.1]); else if (t === "flail" || t === "dart" || t === "hook") parts.push([get("ball"), 20, -24, -0.55], [get("weapon"), 0, 0, 0.7]); else if (t === "javelin") parts.push([get("spare"), 0, 0, 0.7]);
       else if (t === "tower") parts.push([get("weapon"), 14, -20, 0.6], [get("shield"), 0, 0]);
-      else if (t === "jars" || t === "millstone") parts.push([get("spare"), 26, 4], [get("weapon"), 0, 0]);
+      else if (t === "jars" || t === "millstone" || t === "traps") parts.push([get("spare"), 26, 4], [get("weapon"), 0, 0]);
       else if (t === "sheath") parts.push([get("spare"), 20, 0, 0.7], [get("weapon"), 0, 0, 0.7]);
-      else parts.push([get("weapon"), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0, greatbow: 0.35, cord: 0.35, repeater: -0.6, fan: -0.6 }[t as string] ?? 0.7]);
-      if (t === "daggers") parts.push([get("dagger"), -4, 26, 0.9], [get("dagger"), 22, 30, -0.6]); if (t === "mace" || t === "buckler") parts.push([get("shield"), 6, 6]); break;
+      else parts.push([get("weapon"), 0, 0, { bow: 0.35, shortbow: 0.35, daggers: -0.3, crossbow: -0.6, ring: 0, greatbow: 0.35, cord: 0.35, repeater: -0.6, fan: -0.6, skybow: 0.35, gust: 0, disc: 0, forge: 0.7 }[t as string] ?? 0.7]);
+      if (t === "daggers") parts.push([get("dagger"), -4, 26, 0.9], [get("dagger"), 22, 30, -0.6]); if (t === "mace" || t === "buckler" || t === "cape") parts.push([get("shield"), 6, 6]); break;
     }
     case "helmet": parts.push([get("helmet"), 0, 0]); break; case "armor": parts.push([get("skirt"), 0, 0], [get("torso"), 0, 0]); break; case "belt": parts.push([get("belt"), 0, 0]); break; case "cloak": parts.push([get("cloak"), 0, 0]); break;
     case "shoulders": parts.push([get("farPad"), 30, -4], [get("nearPad"), -8, 0]); break; case "gloves": parts.push([get("farFore"), 24, -3, -0.2], [get("nearFore"), 0, 0, 0.12]); break;
