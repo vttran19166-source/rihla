@@ -6,6 +6,7 @@ import { account, type Answer } from "../platform/account";
 import { play } from "../platform/sound";
 import { artUrl } from "../render/art";
 import { $, esc } from "./dom";
+import { languagePick, wireLanguage } from "./parts";
 
 type Mode = "create" | "enter" | "recover";
 const WHY: Record<Fault | "net", string> = {
@@ -19,7 +20,7 @@ const wireShow = (root: HTMLElement) => { $<HTMLInputElement>("#ashow", root).on
 
 /** Stands before the game until somebody is signed in. */
 export async function passGate(screen: HTMLElement): Promise<void> {
-  const frame = (html: string) => { screen.innerHTML = `<section class="title gate" style="background-image:url('${artUrl("sky0")}')"><div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><div class="card2">${html}</div></section>`; };
+  const frame = (html: string) => { screen.innerHTML = `<section class="title gate" style="background-image:url('${artUrl("sky0")}')">${languagePick()}<div class="name"><h1>Rihla</h1><p lang="ar">رِحْلَة</p></div><div class="card2">${html}</div></section>`; wireLanguage(screen); };
   for (let fresh = false; ; ) {
     const o = await account.open(fresh);
     if (o.state === "in") { if (o.ask) await choose(frame, screen, o.ask); screen.innerHTML = ""; return; }

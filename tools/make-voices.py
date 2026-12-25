@@ -8,7 +8,7 @@ root, voice = pathlib.Path(__file__).resolve().parent.parent, pathlib.Path(sys.a
 model = sherpa_onnx.OfflineTtsVitsModelConfig(noise_scale=0.4, noise_scale_w=0.5, model=str(voice / "ar_JO-kareem-medium.onnx"), tokens=str(voice / "tokens.txt"), data_dir=str(voice / "espeak-ng-data"))
 tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=model)))
 out = root / "public/voice"; out.mkdir(exist_ok=True)
-for name, (ar, _) in json.loads((root / "src/content/voices.json").read_text()).items():
+for name, ar in json.loads((root / "src/content/voices.json").read_text()).items():
     # each sentence alone and rather slowly: together the voice swallows the ends of words
     parts = []
     for text in ar.split("! "):

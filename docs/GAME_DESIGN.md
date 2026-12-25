@@ -10,6 +10,9 @@ Playing needs an account: a name of 3 to 14 letters and a password of at least 8
 
 The journey belongs to the account. A journey from before accounts comes along with the first account made on that device. When two devices both went on, the player chooses which journey stays. After 10 wrong passwords in 15 minutes an account waits. An empty journey is never offered beside one with progress. Under Account in the menu the player can put the whole account back to a time up to 29 days ago, see what was there, and return; signing out and deleting the account are there too.
 
+## Languages
+The game explains itself in English, French, Spanish, Dutch, Chinese, Turkish or Urdu; what is learned is always Arabic. The first time it takes the language of the browser. It can be changed at the top of the sign-in screen and in the menu, at any time and without losing anything. The button in stories and conversations that shows the meaning carries the short name of the language (EN, FR, ES, NL, 中, TR, اردو). In a party everybody has their own language. In Urdu the windows go from right to left; the buttons over the game keep their places, and "left" and "right" always mean the screen.
+
 ## Controls
 A player with a mouse is asked once how the hero should walk; the menu shows both ways and can change it at any time.
 

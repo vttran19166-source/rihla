@@ -15,7 +15,7 @@ export const ICONS: Record<string, string> = {
   
   
   
-  mic: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>', village: '<path d="M3 11l6-6 6 6v9H3zM15 12l3-3 3 3v8h-6M7 20v-5h4v5"/>', drop: '<path d="M12 3v11M7 10l5 5 5-5M4 20h16"/>', walk: '<path d="M5 3l14 8-6 2-3 6z"/>', keysicon: '<path d="M9 3h6v6H9zM2 11h6v6H2zM9 11h6v6H9zM16 11h6v6h-6z"/>', star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
+  mic: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>', village: '<path d="M3 11l6-6 6 6v9H3zM15 12l3-3 3 3v8h-6M7 20v-5h4v5"/>', drop: '<path d="M12 3v11M7 10l5 5 5-5M4 20h16"/>', walk: '<path d="M5 3l14 8-6 2-3 6z"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9"/>', keysicon: '<path d="M9 3h6v6H9zM2 11h6v6H2zM9 11h6v6H9zM16 11h6v6h-6z"/>', star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
   herb: '<path d="M12 21V9M12 13C6 13 4 9 4 5c5 0 8 3 8 8zM12 11c0-5 3-8 8-8 0 5-3 8-8 8z"/>', tasks: '<path d="M5 4h14v17H5zM9 2h6v4H9zM8 11h8M8 15h5"/>',
   looks: '<path d="M9 3c0 4 6 4 6 0l6 4-3 5-2-1v10H8V11l-2 1-3-5z"/>',
   
