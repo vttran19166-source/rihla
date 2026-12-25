@@ -4,7 +4,7 @@ import type { TwistId } from "./twists";
 /** The endless dungeon: floors without an end, each one harder than the one before. Floor 12 has raiders of level 12, whoever plays, so depths can be compared.
  *  Five floors look like one region and end with its leader; after the fifth region it begins again, always harder. */
 export const DEEP = {
-  name: "Endless dungeon", ar: "الْقَبْو الْعَمِيق",
+  name: "Endless dungeon", ar: "الْقَبْوُ الْعَمِيق",
   /** A floor counts as a map with this number and more, everywhere a map is told by its number. */ at: 1000, most: 999,
   /** The map that has to be beaten before the stairs open. */ after: "oasis-3",
   /** Floors from one leader to the next, which is also where one can start again. */ part: 5,

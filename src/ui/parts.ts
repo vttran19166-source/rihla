@@ -7,6 +7,8 @@ import { icon } from "./dom";
 /** Small pieces that all windows are built from. */
 const less = (n: number) => `<em class="${n > 0 ? "up" : "down"}">${n > 0 ? "+" : "−"}${Math.abs(n)}</em>`;
 /** Bars with a name and a number. The part that is won is green, the part that is lost red. */
+/** Where each letter is on an Arabic keyboard, for whoever has a real one with other letters on it. */
+export const BOARD: Record<string, string> = { KeyQ: "ض", KeyW: "ص", KeyE: "ث", KeyR: "ق", KeyT: "ف", KeyY: "غ", KeyU: "ع", KeyI: "ه", KeyO: "خ", KeyP: "ح", BracketLeft: "ج", BracketRight: "د", KeyA: "ش", KeyS: "س", KeyD: "ي", KeyF: "ب", KeyG: "ل", KeyH: "ا", KeyJ: "ت", KeyK: "ن", KeyL: "م", Semicolon: "ك", Quote: "ط", KeyZ: "ئ", KeyX: "ء", KeyC: "ؤ", KeyV: "ر", KeyN: "ى", KeyM: "ة", Comma: "و", Period: "ز", Slash: "ظ", Backquote: "ذ" };
 export const bars = (list: Gauge[]) => `<div class="bars">${list.map(g => { const was = g.was ?? g.part, low = Math.min(was, g.part), gap = Math.abs(was - g.part); return `<div><span>${g.name}</span><i role="img" aria-label="${Math.round(g.part * 100)} of 100"><u style="width:${100 * low}%"></u>${gap > 0.004 ? `<s class="${g.part > was ? "won" : "lost"}" style="width:${100 * gap}%"></s>` : ""}</i><b>${g.text}${g.more ? less(g.more) : ""}</b></div>`; }).join("")}</div>`;
 /** When a word comes back, in words. */
 export const backText = (days: number | null) => (days === null ? "" : days < 1 ? "Comes back today" : days === 1 ? "Comes back tomorrow" : `Comes back in ${days} days`);

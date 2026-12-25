@@ -5,7 +5,7 @@ import type { Clue } from "./riddles";
 export const WAYFARERS = { guide: { from: 2, chance: 0.55 }, lost: { from: 3, chance: 0.5, /** Seconds that he fights beside whoever helped him, and which companion he is meanwhile. */ stays: 90, unit: "blade" } } as const;
 
 /** Who they are. The pictures are borrowed until they have their own, see docs/ART_GUIDE.md. */
-export const GUIDE = { art: "trader", name: "Road guide", ar: "دَلِيل الطَّرِيق" }, LOST = { art: "u_blade", name: "Lost traveler", ar: "الْمُسَافِر التَّائِه" };
+export const GUIDE = { art: "trader", name: "Road guide", ar: "دَلِيلُ الطَّرِيق" }, LOST = { art: "u_blade", name: "Lost traveler", ar: "الْمُسَافِرُ التَّائِه" };
 /** Right and left as one sees them on the screen. */
 export type Side = "right" | "left";
 export const SIDES: Record<Side, { ar: string; to: string; en: string }> = { right: { ar: "يَمِين", to: "إِلَى الْيَمِينِ", en: "right" }, left: { ar: "يَسَار", to: "إِلَى الْيَسَارِ", en: "left" } };
@@ -22,9 +22,9 @@ export const WAYS: ((good: Side) => Clue)[] = [
 export type WareId = "water" | "key" | "bread";
 export interface Ware { id: WareId; ar: string; en: string; wants: Clue[] }
 export const WARES: Ware[] = [
-  { id: "water", ar: "مَاء", en: "water", wants: [{ ar: "أُرِيدُ مَاءً، مِنْ فَضْلِك.", en: "I would like water, please." }, { ar: "أَيْنَ الْمَاء؟ أُرِيدُ أَنْ أَشْرَبَ.", en: "Where is the water? I want to drink." }, { ar: "أَنَا عَطْشَان جِدًّا.", en: "I am very thirsty." }] },
+  { id: "water", ar: "مَاء", en: "water", wants: [{ ar: "أُرِيدُ مَاءً، مِنْ فَضْلِك.", en: "I would like water, please." }, { ar: "أَيْنَ الْمَاء؟ أُرِيدُ أَنْ أَشْرَب.", en: "Where is the water? I want to drink." }, { ar: "أَنَا عَطْشَانُ جِدًّا.", en: "I am very thirsty." }] },
   { id: "key", ar: "مِفْتَاح", en: "a key", wants: [{ ar: "أُرِيدُ مِفْتَاحِي، مِنْ فَضْلِك.", en: "I would like my key, please." }, { ar: "أَيْنَ مِفْتَاحِي؟ بَيْتِي مُغْلَق.", en: "Where is my key? My house is locked." }, { ar: "لَا أَسْتَطِيعُ أَنْ أَفْتَحَ بَابَ بَيْتِي.", en: "I cannot open the door of my house." }] },
-  { id: "bread", ar: "خُبْز", en: "bread", wants: [{ ar: "أُرِيدُ خُبْزًا، مِنْ فَضْلِك.", en: "I would like bread, please." }, { ar: "أَيْنَ الْخُبْز؟ أُرِيدُ أَنْ آكُلَ.", en: "Where is the bread? I want to eat." }, { ar: "أَنَا جَائِع جِدًّا.", en: "I am very hungry." }] },
+  { id: "bread", ar: "خُبْز", en: "bread", wants: [{ ar: "أُرِيدُ خُبْزًا، مِنْ فَضْلِك.", en: "I would like bread, please." }, { ar: "أَيْنَ الْخُبْز؟ أُرِيدُ أَنْ آكُل.", en: "Where is the bread? I want to eat." }, { ar: "أَنَا جَائِعٌ جِدًّا.", en: "I am very hungry." }] },
 ];
 export const wareById = (id: WareId) => WARES.find(w => w.id === id)!;
 /** He was given the wrong thing: he says what it is, and asks once more in the easiest way. */
