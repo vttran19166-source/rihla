@@ -4,7 +4,7 @@ import { saidWhich } from "../core/said";
 import { pronounce } from "../core/script";
 import { wordOf } from "../core/words";
 import { play } from "../platform/sound";
-import { listen, stopListening, voiceOn } from "../platform/voice";
+import { listen, stopListening, voiceOn, warmEars } from "../platform/voice";
 import { LURE } from "../content/balance";
 import { esc, icon } from "./dom";
 
@@ -19,12 +19,12 @@ export class LureBox {
   slip(n: number) { const l = this.game.lure; if (!l) return; this.why = whyNot(l, n); this.helped = l.round; this.key = ""; }
   private hear() {
     if (this.listening) { this.still(); return; } const l = this.game.lure; if (!l?.open) return; const open = l.options.map((ar, n) => ({ ar, n })).filter(o => !(l.out & (1 << o.n))); let got = -1; this.listening = true; this.key = "";
-    listen(all => (got = saidWhich(all, open.map(o => o.ar))) >= 0, how => { this.listening = false; this.key = ""; if (how === "yes") this.game.sayTo(open[got]!.n); else play("no"); });
+    listen(all => (got = saidWhich(all, open.map(o => o.ar))) >= 0, how => { this.listening = false; this.key = ""; if (how === "yes") this.game.sayTo(open[got]!.n); else play("no"); }, open.map(o => o.ar));
   }
   /** How long there still is to answer, for the line below the question. */
   step(dt: number) {
     const g = this.game, l = g.lure, f = g.foes.find(f => f.boss && !f.gone && f.state !== "sleep"); if (!l || !f || g.hero.dead) { this.still(); if (this.key !== "off") { this.key = "off"; this.box.hidden = true; } return; }
-    if (l.open && !this.was) this.left = LURE.ask; this.was = l.open; if (l.open) this.left = Math.max(0, this.left - dt); else this.still();
+    if (l.open && !this.was) warmEars(); if (l.open && !this.was) this.left = LURE.ask; this.was = l.open; if (l.open) this.left = Math.max(0, this.left - dt); else this.still();
     if (l.round !== this.helped && this.why) this.why = "";
     const key = `${l.phase} ${l.open} ${l.item} ${l.round} ${l.out} ${l.by} ${l.might} ${this.listening} ${this.why}`; if (key !== this.key) { this.key = key; const html = this.html(l); this.box.hidden = !html; this.box.innerHTML = html; this.box.classList.toggle("open", l.open); }
     const u = this.box.querySelector<HTMLElement>(".wait"); if (u) u.style.width = `${(100 * this.left) / LURE.ask}%`;
