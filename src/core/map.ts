@@ -80,7 +80,7 @@ function roles(stage: Stage, mains: number, side: { from: number; root: number }
 
 /** A place on the main way where the road guide can stand: the way goes on to one side of the screen, and on the other side is room for a dead end. */
 function fork(stage: Stage, main: [number, number][], side: { cell: [number, number] }[], gate: number, rng: Rng): { at: number; cell: [number, number] } | null {
-  if (stage.goal === "waves" || stage.index < WAYFARERS.guide.from || rng() >= WAYFARERS.guide.chance) return null; const used = new Set([...main, ...side.map(s => s.cell)].map(c => c.join())), list: { at: number; cell: [number, number] }[] = [];
+  if (stage.daily || stage.goal === "waves" || stage.index < WAYFARERS.guide.from || rng() >= WAYFARERS.guide.chance) return null; const used = new Set([...main, ...side.map(s => s.cell)].map(c => c.join())), list: { at: number; cell: [number, number] }[] = [];
   for (let at = 1; at < main.length - 2; at++) if (at !== gate) { const [c, r] = main[at]!, on = main[at + 1]!, right = on[0] - c - (on[1] - r) > 0; for (const [x, y] of NEXT) if (x - y > 0 !== right && !used.has(`${c + x},${r + y}`)) list.push({ at, cell: [c + x, r + y] }); }
   return list.length ? pick(list, rng) : null;
 }

@@ -2,6 +2,18 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
+**In 0.48.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
+
+| Saved after map | 3 | 6 | 9 | 12 | 18 | 24 | 30 |
+|---|---|---|---|---|---|---|---|
+| Level of the hero (middle) | 6 | 9 | 12 | 15 | 21 | 28 | 38 |
+| Won | 44% | 46% | 76% | 96% | 96% | 88% | 66% |
+| Seconds of a win (middle) | 212 | 166 | 178 | 164 | 143 | 146 | 146 |
+
+By class from 65% (Support) to 78% (Archer). The days differ a lot, from 31% ("Fierce raiders" with captains) to 100%. Raiders of the full level of the hero were far too strong: 24% of 210 plays won.
+
+Measured again with the ten weapons of 0.44.0 (six days, 210 plays): 81% won; after map 3 40%, 6 57%, 9 93%, 12 to 24 100%, 30 80%. The Archer saved after map 30 lost all six: level 38, but with a bow of level 25 and most armor of level 2 to 24. Raiders follow the level of the hero, not the gear.
+
 **In 0.46.0, with the dry oasis** (measured before the ten weapons and the people of 0.44.0 and 0.45.0 came in)**:** 15 stories (every class, slow, normal and quick) took 76 visits on average, of which 18 were lost, against 75 and 17 in 0.40.0. That is within chance: the gifts of the oasis do not make the story shorter. All maps were beaten. The bot builds whatever it can pay and takes half of the piles of wood that it passed by.
 
 How far the oasis is, for two normal players (Swordsman and Heavy Swordsman):
@@ -84,9 +96,9 @@ For this, a raider on the way gives 80% of the rewards of one in a wave (`longRo
 
 About as long, and somewhat milder for a bot that needs 3 seconds to answer and is right in three of four. With only guessed answers: Swordsman (35% of hits seen) 86 s and 2.0 down, Archer 200 s and 3.5 down; whoever reached him won every time. `LURE` in `content/balance.ts` sets it. His health went from 3.5 to 3.9 and his damage from 2.3 to 2.7.
 
-**In 0.48.0, with Arabic tricks for the Citrus, Pepper and Eggplant leaders:** the same heroes, as the bot had them before each map, stood in front of the leader alone, with 60% of the hits seen in time. Swordsman 12 fights, Heavy Swordsman 3 to 5. Seconds of the fight, how often the hero was down, and the same with only guessed answers:
+**In 0.49.0, with Arabic tricks for the Citrus, Pepper and Eggplant leaders:** the same heroes, as the bot had them before each map, stood in front of the leader alone, with 60% of the hits seen in time. Swordsman 12 fights, Heavy Swordsman 3 to 5. Seconds of the fight, how often the hero was down, and the same with only guessed answers:
 
-| | | 0.42.0 | 0.48.0 | Only guessing |
+| | | 0.42.0 | 0.49.0 | Only guessing |
 |---|---|---|---|---|
 | Citrus | Swordsman | 113 s, 3.2 | 108 s, 0.4 | 154 s, 1.6 |
 | Citrus | Heavy Swordsman | 189 s, 8.0 | 179 s, 2.7 | 211 s, 4.7 |

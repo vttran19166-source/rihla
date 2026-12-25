@@ -26,8 +26,8 @@ import { heroById, TALENTS } from "../src/content/heroes";
 
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /** Plays a map like a person would. skill (0 to 1) is how often it reacts to an attack in time. */
-export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = [], above: Game | null = null) {
-  const g = new Game(stage, profile, profile.tier, seed, false, undefined, twists), rng = seeded(seed + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
+export function play(stage: Stage, profile: Profile, skill: number, seed: number, limit = 1500, twists: TwistId[] = [], luck?: number, above: Game | null = null) {
+  const g = new Game(stage, profile, stage.daily ? 0 : profile.tier, seed, false, undefined, twists, luck), rng = seeded((luck ?? seed) + 5), dt = 1 / 30, m = g.map, seen = new Map<Area, boolean>(), archer = g.basic.range! > 4 && !g.near;
   let way: Int16Array | null = null, wayTo: Spot | null = null, think = 0, potions = 0, stuck = 0, lastX = 0, lastY = 0, strafe = 1, comebacks = 0, reading = 0;
   const input = noInput(), lucky = rng() < 0.7;
   if (above) comeAlong(above, g);
@@ -129,7 +129,7 @@ export function beat(stage: Stage, p: Profile, skill: number, most = 40) {
 export function dive(p: Profile, skill: number, seed: number, from: number, most = 200) {
   const rng = seeded(seed), log: { floor: number; time: number; won: boolean; left: number; comebacks: number; xp: number; found: number }[] = []; let above: Game | null = null;
   for (let floor = from; floor < from + most; floor++) {
-    const s = sum(p), r = play(floorStage(floor), p, skill, seed + floor * 13, 900, [], above); log.push({ floor, time: r.time, won: r.won, left: r.left, comebacks: r.comebacks, xp: sum(p) - s, found: r.found });
+    const s = sum(p), r = play(floorStage(floor), p, skill, seed + floor * 13, 900, [], undefined, above); log.push({ floor, time: r.time, won: r.won, left: r.left, comebacks: r.comebacks, xp: sum(p) - s, found: r.found });
     if (!r.won) break; const list = boonsFor(rng); r.game.pick(r.left < 0.45 && list[0] === "bread" ? "bread" : list[rng() < 0.6 ? 2 : 1]!); above = r.game;
   }
   return log;

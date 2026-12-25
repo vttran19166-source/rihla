@@ -469,6 +469,18 @@ The story is told in 36 short scenes (`src/content/story.ts`): one before the fi
 
 **Alone** the map waits behind the scene. **In a party** nobody waits: the map goes on, whoever watches cannot be hurt until the first step or attack, for at most three minutes and once on a map. When the party travels on or the map ends, the scene stops and plays another time.
 
+## Dungeon of the day
+One special map each day, the same for everyone, and a list of the best times. The way in is at the top of the travel window, once three maps of the story were beaten. Rules in `src/core/daily.ts`, numbers in `DAILY`.
+
+- **The day is that of UTC,** so it changes for everyone at the same moment. Everything follows from the number of the day: region and goal go round (never the same two days in a row; no waves and no leaders), the shape of the map, the weather, and its raiders: two of that region and three from anywhere. It is named after its weekday, in English and in Arabic.
+- **Two twists of the challenges** make each day different, together always three stars. "No free potions" and "Known raiders" are left out.
+- **Raiders keep up with the hero,** so everyone can take part: about three quarters of the level of the hero, and less for a hero with few skills. Map, raiders, doors, keys and people are the same for all; finds and hits are not, so nobody can learn them by heart.
+- **The clock** is the time of the game. It stands still while a window is open and while questions are answered, so Arabic never costs time. The best win of the day counts. Five tries a day, apart from those of the story.
+- **Reward:** the first win of a day brings one epic find for the own class and gold (30 for each level). There is no reward for the place in the list, and none for many days in a row: nobody should have to come.
+- **No weapons are found here,** because every type belongs to its own maps, and there is no merchant, road guide or lost traveler. Companions come from regions the hero has reached. XP, and the wood, seeds and water for the oasis, are those of the region for that level. It does not count as a map of the story, brings no gadgets for stars, and no extra potions after a loss.
+- **Everyone plays it alone;** whoever is in a party has to leave it first.
+- **The list** shows the first 20 with name, class and level, the own place, and also the list of yesterday. Whoever set out before midnight UTC has two more hours. A time that cannot be sent waits on the device. The server refuses times under 45 seconds, but it trusts the page like it does for saves: someone who changes the code can lie.
+
 ## Map challenges
 A map that was beaten on this difficulty can be started with twists, chosen freely:
 

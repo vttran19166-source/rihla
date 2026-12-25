@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { newProfile, readProfile } from "../src/core/profile";
-import { KNOWN, LIVE, Lobby, readWord, SHOWN, type Word } from "../src/net/online";
+import { ASIDE, KNOWN, LIVE, Lobby, readWord, SHOWN, type Word } from "../src/net/online";
 
 const here = (stage: number | null = null, level = 3): Word => ({ say: "here", me: { hero: "archer", level, stage, party: false } });
 const names = (l: Lobby, id: string, now: number) => l.others(id, now).list.map(p => p.name);
@@ -23,8 +23,8 @@ describe("who is online", () => {
   it("stays small with very many players", () => { const l = new Lobby(); for (let i = 0; i < KNOWN + 20; i++) l.hear(`p${i}`, `P${i}`, here(), i); expect(Object.keys(l.kept)).toHaveLength(KNOWN); const o = l.others("x", KNOWN); expect(o.n).toBe(KNOWN); expect(o.list).toHaveLength(SHOWN); });
   it("trusts nothing that comes in", () => {
     const say = (me: object) => readWord(JSON.stringify({ say: "here", me: { hero: "archer", level: 3, stage: null, party: false, ...me } }));
-    expect(say({})).toEqual(here()); expect(say({ stage: STAGES.length - 1 })).toBeTruthy(); expect(say({ name: "Someone else", extra: 1 })).toEqual(here());
-    for (const bad of [{ hero: "<b>" }, { level: "9" }, { level: 1.5 }, { stage: STAGES.length }, { stage: -1 }, { stage: "0" }]) expect(say(bad)).toBeNull();
+    expect(say({})).toEqual(here()); expect(say({ stage: STAGES.length - 1 })).toBeTruthy(); expect(say({ name: "Someone else", extra: 1 })).toEqual(here()); expect(say({ stage: ASIDE })).toBeTruthy();
+    for (const bad of [{ hero: "<b>" }, { level: "9" }, { level: 1.5 }, { stage: STAGES.length }, { stage: -2 }, { stage: "0" }]) expect(say(bad)).toBeNull();
     expect((say({ level: 1e9 }) as { me: { level: number } }).me.level).toBeLessThan(1000); for (const t of ["", "null", "5", "[]", '{"say":"here"}', '{"say":"here","me":null}', '{"say":"x"}']) expect(readWord(t)).toBeNull();
   });
   it("old journeys are visible until the player hides", () => { expect(readProfile({ ...newProfile(), seen: undefined }).seen).toBe(true); expect(readProfile({ ...newProfile(), seen: false }).seen).toBe(false); });
