@@ -15,7 +15,7 @@ import type { Player } from "../core/player";
 import { heroOf, readProfile, type Profile } from "../core/profile";
 
 /** Raise this when the messages change: an old page is then asked to load again. */
-export const PROTOCOL = 24;
+export const PROTOCOL = 25;
 /** Letters and digits that cannot be mistaken for each other, without vowels, so no words come out. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ2345679";
 export const CODE_LENGTH = 5;
@@ -98,9 +98,9 @@ export type ToClient =
 /** Events with a skill in them carry its number instead. */
 export type WireEvent = Exclude<GameEvent, { k: "cast" }> | (Omit<Extract<GameEvent, { k: "cast" }>, "skill"> & { i: number });
 /** Only for the player it is about. */
-export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "lesson", "tell", "picked", "way", "turned", "want", "helped", "xp", "drop", "level", "sign", "gave", "supply", "herb", "arrow", "tired", "gadget", "stars", "hunt", "ready", "learn"]);
+export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "place", "word", "lesson", "tell", "picked", "way", "turned", "want", "helped", "xp", "drop", "level", "sign", "gave", "supply", "herb", "good", "arrow", "tired", "gadget", "stars", "hunt", "ready", "learn"]);
 /** What a player keeps. It is sent again when the connection broke before it arrived. */
-export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars", "hunt"]);
+export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "good", "arrow", "gadget", "stars", "hunt"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
 export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult", "bees", "light"];
 export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin", "mill", "jar", "prick", "gust", "sky", "trap", "disc"];

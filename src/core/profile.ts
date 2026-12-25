@@ -11,6 +11,7 @@ import { DYES, STYLES } from "../content/styles";
 import { sceneById } from "../content/story";
 import { ARABIC } from "../content/arabic";
 import { STORY_LIST } from "../content/storywords";
+import { OASIS_LIST, type Goods } from "../content/oasis";
 import { STARS, UNITS } from "../content/units";
 import { newHero, pointsSpent, type HeroSave } from "./hero";
 import { GADGET, GADGET_STEPS, GADGETS, TOOL_PLACES, type GadgetId } from "../content/gadgets";
@@ -22,6 +23,7 @@ import { readGrammar } from "./grammar";
 import { noDaily, type DailySave } from "./daily";
 import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
+import { newOasis, noGoods, readOasis, type Oasis } from "./oasis";
 import { WEAPONS } from "../content/weapons";
 import { baseFor, fits, keepUp, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
@@ -54,6 +56,8 @@ export interface Profile {
   gadgets: Partial<Record<GadgetId, number>>; stars: Record<string, number>; plays: { day: number; n: Record<string, number> };
   /** Who lives in the camp, and what the store there keeps. */
   village: Village; store: Item[];
+  /** Wood, seeds and water for the oasis next to the camp, and what was built there. */
+  goods: Goods; oasis: Oasis;
   /** Items up to this rarity become scrap at once; -1 keeps everything. */
   autoScrap: number;
   /** Companions: for each kind how many there are with 1 to 5 stars, and who walks along. */
@@ -79,12 +83,12 @@ export const BAG_MAX = 48;
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
 export function newProfile(): Profile {
-  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {}, daily: noDaily() });
+  const p: Profile = ({ version: 1, hero: null, heroes: Object.fromEntries(HEROES.map(h => [h.id, newHero(h.id)])) as Record<HeroId, HeroSave>, gold: 0, scrap: 0, bag: [], cleared: {}, tier: 0, words: {}, review: {}, today: 0, looks: [], lesson: [], treasures: [], herbs: 9, stock: { health: 0, stamina: 0, power: 0, guard: 0 }, arrows: { pepper: 0, lightning: 0 }, nock: null, bagSize: BALANCE.bagStart, bounties: [], gadgets: {}, stars: {}, plays: { day: 0, n: {} }, village: newVillage(), store: [], goods: noGoods(), oasis: newOasis(), autoScrap: -1, units: { slinger: [1, 0, 0, 0, 0] }, team: ["slinger"], controls: "click", binds: noBinds(), asked: false, sound: true, shake: true, seen: true, story: [], scenes: true, arabic: null, talks: {}, grammar: {}, hunts: {}, daily: noDaily() });
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) collect(p, i);
   return p;
 }
 
-const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0])].map(ar => [ar, true]));
+const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0]), ...OASIS_LIST.map(w => w[0])].map(ar => [ar, true]));
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);
@@ -142,7 +146,7 @@ export function readProfile(raw: unknown): Profile {
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
-  readVillage(p, r.village, r.store); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
+  readVillage(p, r.village, r.store); readOasis(p, r.oasis, r.goods); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
   const daily = obj(r.daily); p.daily = { day: num(daily.day, 0), best: num(daily.best, 0), n: num(daily.n, 0, DAILY.tries) };
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);
   for (const i of [...p.bag, ...HEROES.flatMap(h => Object.values(p.heroes[h.id].worn))]) collect(p, i);

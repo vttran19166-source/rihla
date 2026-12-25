@@ -17,6 +17,8 @@ import { countPlay, playsLeft } from "../src/core/plays";
 import { fits } from "../src/core/items";
 import { build, endLesson, greet, harvest, passMap, send, tripSlots } from "../src/core/village";
 import { PLOTS } from "../src/content/village";
+import { BUILDINGS, OASIS } from "../src/content/oasis";
+import { addGood, oasisGives, raise } from "../src/core/oasis";
 import { claim, fillBoard, track } from "../src/core/bounties";
 import { heroById, TALENTS } from "../src/content/heroes";
 
@@ -79,10 +81,15 @@ export function play(stage: Stage, profile: Profile, skill: number, seed: number
   }
   hear(); return { won: g.finished && !g.lost, comebacks, time: g.time, potions, defeated: g.defeated, found: g.found, left: g.hero.health / g.sheet.health, game: g };
 }
+/** What the oasis gives after a map. The bot does not look for wood: like a person it takes about half of the piles that it passed by. */
+function give(p: Profile, g: Game, act: number) {
+  addGood(p, "wood", Math.round(g.map.things.filter(t => t.type === "pile" && !t.used).length / 2) * OASIS.pile[act]!);
+  const { today } = p; p.today = p.plays.day + 1; oasisGives(p); p.today = today;
+}
 /** Between maps: wear the best, spend points, visit the smith. */
 export function tidy(p: Profile) {
   const h = heroOf(p); for (const i of p.bag) unseal(p, i, 0);
-  for (const { id } of PLOTS) if (p.gold > 400) build(p, id); harvest(p); while (endLesson(p) >= 0); for (let n = p.village.trips.length - 1; n >= 0; n--) greet(p, n, seeded(p.gold + n));
+  for (const { id } of PLOTS) if (p.gold > 400) build(p, id); harvest(p); for (const { id } of BUILDINGS) while (raise(p, id)); while (endLesson(p) >= 0); for (let n = p.village.trips.length - 1; n >= 0; n--) greet(p, n, seeded(p.gold + n));
   repairAll(p); for (let n = 0; n < 3; n++) { claim(p, n, seeded(p.gold)); }
   for (const id of ["health", "stamina", "power", "guard"] as const) while (p.stock[id] < (id === "health" ? 6 : id === "stamina" ? 5 : 2) && cookOne(p, id));
   if (!process.env.NO_ARROWS) for (const { id, carry } of ARROWS) while (p.arrows[id] < carry && makeArrows(p, id));
@@ -106,7 +113,7 @@ export function tidy(p: Profile) {
 export function beat(stage: Stage, p: Profile, skill: number, most = 40) {
   let visits = 0, lost = 0, last: ReturnType<typeof play> | null = null; const older = () => STAGES.filter(s => s.index < stage.index && (p.cleared[s.id] ?? 0) > p.tier).slice(-4);
   const left = (s: Stage) => playsLeft(p, s.id, p.plays.day), sleep = () => { p.plays = { day: p.plays.day + 1, n: {} }; };
-  const go = (s: Stage) => { countPlay(p, s.id, p.plays.day); const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); if (r.won) passMap(p); tidy(p); return r; };
+  const go = (s: Stage) => { countPlay(p, s.id, p.plays.day); const r = play(s, p, skill, s.index * 100 + ++visits + p.heroes[p.hero!].level * 7); if (r.won) { give(p, r.game, s.act); passMap(p); } tidy(p); return r; };
   while (visits < most) {
     const list = older(); while (list.length && visits < most && tooLow(p, stage.index)) { const free = STAGES.filter(s => (p.cleared[s.id] ?? 0) > p.tier && left(s)).slice(-4); if (free.length) go(free[visits % free.length]!); else sleep(); }
     if (!left(stage)) sleep();

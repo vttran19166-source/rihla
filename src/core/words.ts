@@ -2,6 +2,7 @@ import WORDS_JSON from "../content/words.json";
 import PHRASES_JSON from "../content/phrases.json";
 import { ORDER } from "../content/order";
 import { STORY_LIST } from "../content/storywords";
+import { OASIS_LIST } from "../content/oasis";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
 import { shuffle, type Rng } from "./rng";
@@ -14,10 +15,12 @@ export const WORDS = WORDS_JSON as Word[];
 export const PHRASES = PHRASES_JSON as Word[];
 /** Words that only the story teaches (core/lines.ts); then they come back everywhere like the others. */
 export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
+/** Words that only the oasis next to the camp teaches, one building after the other (core/oasis.ts). */
+export const OASIS_WORDS: Word[] = OASIS_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
 /** Single words, the ones to learn first in front. */
 export const TAUGHT: Word[] = ORDER.map(ar => [...WORDS, ...STORY_WORDS].find(w => w.ar === ar)!);
 /** Everything that can be learned, phrases too. */
-export const ALL: Word[] = [...WORDS, ...PHRASES, ...STORY_WORDS];
+export const ALL: Word[] = [...WORDS, ...PHRASES, ...STORY_WORDS, ...OASIS_WORDS];
 export const isPhrase = (w: Word) => PHRASES.includes(w);
 export const wordOf = (ar: string) => ALL.find(w => w.ar === ar);
 /** New words on a map, and older ones that the gate asks as well. */
@@ -93,7 +96,7 @@ export function questionFor(p: Profile, word: Word, rng: Rng, sound = false): Qu
   const n = skillOf(p, word), phrase = isPhrase(word), parts = partsOf(word), spell = phrase || (!word.ar.includes(" ") && parts.length >= 3 && parts.length <= 7);
   const hear: Ask[] = sound ? ["hear"] : [], kinds: Ask[] = n < 1 ? ["mean"] : n < 2 ? ["write", ...(phrase ? (["spell"] as Ask[]) : [])] : n < 3 ? [...hear, "read", "write"] : [...(spell ? (["spell", "spell"] as Ask[]) : []), "read", "write", ...hear], ask = kinds[Math.floor(rng() * kinds.length)]!;
   // wrong answers come from words that were met, so guessing by what looks new does not work; for a word that is known well they look alike
-  const pool = phrase ? PHRASES : STORY_WORDS.includes(word) ? [...WORDS, ...STORY_WORDS] : WORDS, like = n >= 2 && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
+  const pool = phrase ? PHRASES : STORY_WORDS.includes(word) || OASIS_WORDS.includes(word) ? [...WORDS, ...STORY_WORDS, ...OASIS_WORDS] : WORDS, like = n >= 2 && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
   const others = shuffle(pool, rng).sort((a, b) => Number(met(p, b)) - Number(met(p, a)) + like * 3 * (likeness(word, b) - likeness(word, a))).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, like ? 4 : 8);
   // a few letters or words too many
   const extra = ask !== "spell" ? [] : phrase ? shuffle(pool.filter(o => o !== word).flatMap(partsOf).filter(x => !parts.includes(x)), rng).slice(0, 2) : n >= 4 ? shuffle(others.flatMap(partsOf).filter(x => !parts.includes(x)), rng).slice(0, 2) : [];

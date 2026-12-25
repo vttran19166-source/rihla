@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.46.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
+**In 0.47.0, the dungeon of the day** (`npx tsx tools/daily.ts`): the story did not change. Five heroes, one of every class, saved at seven places of one story each, played ten days once each with 60% of the hits seen in time: 350 plays, 73% won, in 2 to 3 minutes for a bot that knows the way (a person needs longer). The fastest win took 76 seconds.
 
 | Saved after map | 3 | 6 | 9 | 12 | 18 | 24 | 30 |
 |---|---|---|---|---|---|---|---|
@@ -13,6 +13,21 @@
 By class from 65% (Support) to 78% (Archer). The days differ a lot, from 31% ("Fierce raiders" with captains) to 100%. Raiders of the full level of the hero were far too strong: 24% of 210 plays won.
 
 Measured again with the ten weapons of 0.44.0 (six days, 210 plays): 81% won; after map 3 40%, 6 57%, 9 93%, 12 to 24 100%, 30 80%. The Archer saved after map 30 lost all six: level 38, but with a bow of level 25 and most armor of level 2 to 24. Raiders follow the level of the hero, not the gear.
+
+**In 0.46.0, with the dry oasis** (measured before the ten weapons and the people of 0.44.0 and 0.45.0 came in)**:** 15 stories (every class, slow, normal and quick) took 76 visits on average, of which 18 were lost, against 75 and 17 in 0.40.0. That is within chance: the gifts of the oasis do not make the story shorter. All maps were beaten. The bot builds whatever it can pay and takes half of the piles of wood that it passed by.
+
+How far the oasis is, for two normal players (Swordsman and Heavy Swordsman):
+
+| After map | Levels of 18 | Visits |
+|---|---|---|
+| 5 | 3, 3 | 8, 8 |
+| 10 | 8, 8 | 26, 23 |
+| 15 | 10, 10 | 45, 36 |
+| 20 | 15, 15 | 61, 48 |
+| 25 | 16, 17 | 68, 55 |
+| 30 | 18, 18 | 76, 60 |
+
+Wood is what runs out. Seeds and water are left over, and the shop turns them into wood. In the middle of the journey it is the number of beaten maps that one waits for (`from` and `step` in `content/oasis.ts`).
 
 **In 0.45.0, with the road guide and the lost traveler:** as hard as before. 15 stories took 75 visits on average, of which 16 were lost, against 75 and 17 in 0.40.0, and all maps were beaten. The bot takes the right door seven times in ten and always brings the right thing. The 90 seconds with the traveler do not show in the result. Together with the ten weapons of 0.44.0, six Swordsman stories each: 66 visits and 17 times standing up again with ten words, against 75 and 17 without the guide and the traveler, which is within chance.
 
