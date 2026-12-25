@@ -10,7 +10,9 @@ export const SHOWN = 50, KNOWN = 1000;
 /** The server writes a player down again after this long, or at once when something changed. */
 const STALE = 40_000;
 
-/** What a page tells about its player. stage: the map, or null in the camp. */
+/** The stage of a player on a map outside the story, like the dungeon of the day. */
+export const ASIDE = -1;
+/** What a page tells about its player. stage: the map, ASIDE, or null in the camp. */
 export interface Presence { hero: HeroId; level: number; stage: number | null; /** Plays with friends. */ party: boolean }
 export interface Other extends Presence { name: string }
 /** All the others who are online: how many, and the first of them by name. */
@@ -21,7 +23,7 @@ export type Word = { say: "here"; me: Presence } | /** Only looks, and is not on
 export function readWord(text: string): Word | null {
   let m: { say?: unknown; me?: Record<string, unknown> } | null; try { m = JSON.parse(text); } catch { return null; }
   if (m?.say === "hidden" || m?.say === "bye") return { say: m.say }; const me = m?.me; if (m?.say !== "here" || !me || typeof me !== "object") return null;
-  const hero = HEROES.find(h => h.id === me.hero)?.id, whole = (x: unknown): x is number => Number.isInteger(x); if (!hero || !whole(me.level) || (me.stage !== null && !(whole(me.stage) && stageAt(me.stage)))) return null;
+  const hero = HEROES.find(h => h.id === me.hero)?.id, whole = (x: unknown): x is number => Number.isInteger(x); if (!hero || !whole(me.level) || (me.stage !== null && me.stage !== ASIDE && !(whole(me.stage) && stageAt(me.stage)))) return null;
   return { say: "here", me: { hero, level: Math.max(1, Math.min(BALANCE.levelMax, me.level)), stage: me.stage as number | null, party: me.party === true } };
 }
 

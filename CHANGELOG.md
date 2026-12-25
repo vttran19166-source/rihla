@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.48.0
+A dungeon of the day.
+- **One special map each day, the same for everyone.** You find it at the top of the travel window once you have beaten three maps. It is named after its weekday, in English and in Arabic.
+- **Two rules make each day different,** such as faster raiders or heavy legs, and raiders from all regions meet there.
+- **You can join with any level:** its raiders keep up with your hero.
+- **A list of the best times** shows the first 20 players, your own place, and who was fastest yesterday. The clock is at the top of the screen, and stands still while you answer questions.
+- **The first win of a day** brings one epic find and gold. After that you can try to be faster, five tries a day.
+- You play it alone, and you find no weapons there, because they belong to their own maps.
+
 ## 0.47.0
 An endless dungeon. How deep can you get?
 - **Endless dungeon** is a new way in the travel window. It opens when you have beaten the third map. Every floor is harder than the last: floor 12 has raiders of level 12, for everyone.

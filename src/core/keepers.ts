@@ -12,7 +12,8 @@ export function placeKeepers(map: GameMap, stage: Stage, seed: number) {
   // the endless dungeon asks its words on the stairs; only the treasure keeper is there too
   if (stage.floor) { if (stage.floor > 2) placeTreasure(map, seeded(seed * 53 + 11)); return; }
   placeGate(map); if (stage.index > 1) placeTreasure(map, seeded(seed * 53 + 11));
-  const luck = seeded(seed * 71 + 29); if (stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
+  const luck = seeded(seed * 71 + 29); if (!stage.daily && stage.index >= MARKET.from && luck() < MARKET.chance) placeMerchant(map, luck);
+  if (stage.daily) return;
   placeGuide(map);
   const lost = seeded(seed * 43 + 23); if (stage.index >= WAYFARERS.lost.from && lost() < WAYFARERS.lost.chance) placeLost(map, lost);
 }
