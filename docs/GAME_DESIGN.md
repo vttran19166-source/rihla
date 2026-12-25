@@ -65,7 +65,7 @@ There is no magic, so there are no mages. Every class starts in plain gear that 
 |---|---|---|---|
 | Swordsman | Fast blade. Stays close and never stands still. | Rhythm: every hit with the sword makes the next ones 3% faster, up to 24% | Flying Crescent, Dash Strike, Sand Whirl, Hundred Cuts |
 | Archer | Strong from afar, weak up close. Keep moving. | Long shot: +25% damage to raiders more than 5 steps away | Arrow Fan, Piercing Shot, Arrow Rain, Storm Arrow |
-| Heavy Swordsman | Slow and tough. Every blow with his huge sword stuns. | Sturdy: takes 12% less damage and breaks guards twice as fast | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
+| Heavy Swordsman | Slow and tough. Every blow with his huge sword stuns. | Sturdy: takes 12% less damage and breaks guards twice as fast. With friends, raiders he hits go for him | Ground Slam, Boulder Leap, Stone Skin, Earthsplitter |
 | Support | Keeps the caravan alive and makes companions fierce. | Leader of the caravan: companions hit 45% harder and have 45% more health | Bandages, Pushing Charge, Rally Banner, Caravan Charge |
 | Assassin | Bow from afar, two daggers up close. Quick in, quick out. | First strike: +40% damage to raiders that are still unhurt, and to stunned ones | Shadow Step, Ring of Knives, Smoke Pot, Ten Marks |
 
@@ -316,6 +316,27 @@ Six basic ways to fight: hit, throw, charge, slam, guard (blocks half until brok
 | Pumpkin Knight | Loses its armor at half health: faster, but takes more |
 | Bursting Durian | Bursts |
 | Night Golem | Breaks into three small stones |
+
+### Raiders that a party beats together
+Eight raiders (`GUESTS` in `src/content/foes.ts`, rules in `src/core/team.ts`, numbers in `TEAM` in `src/content/balance.ts`). From their level on they take the place of others in a group, so that the group is worth about the same: in 16% of the groups for a player alone (half of that below level 13), in half of them in a party. Not in the endless dungeon.
+
+| Raider | From level | What it does | What helps |
+|---|---|---|---|
+| Lime Sneak (two) | 4 | Waits behind the others, then leaps at the frailest hero (Archer, Support, Assassin) and hits those 40% harder. A red line shows whom it wants | A hit from anyone else stops it |
+| Cherry Twin (two) | 5 | On one rope. One that falls is up again after 3.5 seconds while the other stands | Beat both quickly |
+| Green Tomato | 7 | Throws a green splash. **Poison:** 3% of the health each second, for 6 seconds, never the last of it | Potion, a friend close by |
+| Garlic Helper | 9 | Heals the hurt ones around it | Reach it first, or stun it |
+| Zucchini Catcher | 11 | Throws a rope along a line and **holds** a hero for 3.5 seconds | A friend's hit on it, three own hits, a stun |
+| Turnip Bodyguard | 13 | While its guard holds, others close to it take only 30% | Break its guard first |
+| Red Onion | 16 | A blue cloud. **Tears:** you see and aim only 3 steps far, for 5 seconds | A friend close by |
+| Sticky Date | 19 | A brown splash. **Glued:** no skills and no gadget for 6 seconds | Every basic hit takes some off, a friend close by |
+
+- Splashes are shown on the ground first and then stay for 2.5 seconds.
+- **A friend within 2.6 steps cures:** poison, tears and glue pass three times faster. Bandages, the tea kettle and the camel's Water Bags take everything away at once, for friends too.
+- **With friends, raiders the Heavy Swordsman hits go for him** for 3 seconds (not leaders).
+- **What someone has is always shown:** a sign over the hero, a ring on the ground, sign and name beside the friend's name, and below your own feet with the seconds left.
+- **It is also said in Arabic** (`src/content/voices.json`): one line for whoever has it, another for friends within 16 steps. The recordings are in `public/voice`, made with `tools/make-voices.py`.
+- The travel window names the two classes that are good against each raider (`src/content/matchups.ts`, measured with `tools/matchup.ts`).
 
 **Every map has its own raiders** (`foes` in `src/content/acts.ts`). The first two are the main ones, the others are rarer. No two maps have the same main pair, every kind is a main raider somewhere, and some come from another region. The travel window shows who waits on the chosen map.
 

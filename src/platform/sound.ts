@@ -20,3 +20,16 @@ const SOUNDS = {
 };
 export type Sound = keyof typeof SOUNDS;
 export function play(name: Sound) { if (!on || !ctx || ctx.state !== "running") return; const t = ctx.currentTime; if (t - (last.get(name) ?? -1) < 0.045) return; last.set(name, t); SOUNDS[name](); }
+
+/* ---------- spoken lines ---------- */
+const lines = new Map<string, Promise<AudioBuffer | null>>(); let speaking = 0, urgent = false;
+const line = (id: string) => { let l = lines.get(id); if (!l) lines.set(id, l = fetch(`/voice/${id}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ctx!.decodeAudioData(b)).catch(() => { lines.delete(id); return null; })); return l; };
+/** Loads them before they are needed, so that they come at once. */
+export const readyVoices = (ids: readonly string[]) => { if (ctx && on) for (const id of ids) void line(id); };
+/** One line at a time. What the player has (`mine`) is said first; a line about a friend waits for nobody and is left out instead. */
+export async function say(id: string, mine: boolean) {
+  if (!on || !ctx || ctx.state !== "running" || (ctx.currentTime < speaking && (urgent || !mine))) return;
+  const c = ctx; speaking = c.currentTime + 1; urgent = mine; const b = await line(id); if (!b || !on) { speaking = 0; return; }
+  voice?.stop(); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = mine ? 0.9 : 0.75; s.connect(g).connect(c.destination); s.start(); voice = s; speaking = c.currentTime + b.duration + 0.3;
+}
+let voice: AudioBufferSourceNode | null = null;

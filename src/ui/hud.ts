@@ -19,6 +19,8 @@ import { sx, sy } from "../render/iso";
 import { faceOf } from "../render/art";
 import { Scene } from "../render/scene";
 import { paintMates } from "./party";
+import { ailsOf } from "../content/ails";
+import { markUrl } from "../render/marks";
 import type { ActionId } from "../core/keys";
 import type { Controls } from "./input";
 import { Notices, readTime } from "../core/notices";
@@ -50,6 +52,7 @@ export class Hud {
       <div class="banner" id="banner" hidden></div><div id="word" role="status"></div><div id="told" class="told" hidden></div><div class="toasts" id="toasts" role="status"></div><button id="offer" class="offer" hidden></button>
       <div class="stick rest" id="stick"><i></i></div>
       <button class="use" id="use" hidden></button>
+      <div class="ills" id="ills" role="status"></div>
       <div class="peril" id="danger" hidden><b lang="ar">خَطَر</b><span>Danger</span></div>
       <div class="globe life"><div class="fill"><i id="life"></i><i id="shell"></i></div><b id="lifeN"></b></div>
       <div class="side"><button class="pack" data-pack aria-label="Bag, skills and companions">${emblem("bag")}<em id="packN" hidden></em></button><button data-open="bag" aria-label="Bag">${emblem("bag")}${key("bag")}<em id="bagN" hidden></em></button><button data-open="skills" aria-label="Skills">${emblem("skills")}${key("skills")}<em id="ptN" hidden></em></button><button data-open="units" aria-label="Companions">${emblem("units")}${key("units")}<em id="unitN" hidden></em></button>${this.canParty ? `<button data-open="party" aria-label="Play together">${emblem("party")}${key("party")}<em id="onlineN" class="calm" hidden></em></button>` : ""}</div><div class="team" id="team"></div><div class="mates" id="mates"></div><div class="road" id="road" hidden><span></span><button class="main" data-words hidden>Answer</button><button class="main" data-agree hidden>Go</button><button data-wait hidden>Stop</button></div><div class="trouble" id="trouble" role="status" hidden></div>
@@ -127,9 +130,16 @@ export class Hud {
     } else this.set("goal", "Camp");
     const text = near ? { chest: "Open chest", wordchest: "Open word chest", well: "Drink", cage: "Free the traveler", exit: g.goal.done ? "Leave through the gate" : "Gate (closed)", ...PLACES, keg: "Light the keg", keeper: "Talk to the gatekeeper", gatekeep: "Talk to the gatekeeper", teller: g.told ? "Ask again" : "Talk to the treasure keeper", pick: "Open this chest", merchant: "Talk to the merchant", guide: g.asked.guide ? "Ask again" : "Talk to the road guide", fork: "Take this way", lost: g.held ? "Give this to him" : g.asked.lost ? "Ask again" : "Talk to the lost traveler", ware: "Take this", door: near.lock && g.hasKey(near.lock) ? "Open the door" : "Door (locked)", key: "", jar: "", pile: "", sign: "" }[near.type] : "", ar = near ? ({ keg: "أَشْعِلْ", keeper: "السَّلَامُ عَلَيْكُمْ", gatekeep: "السَّلَامُ عَلَيْكُمْ", teller: "أَيْنَ الْكَنْز؟", pick: "اِفْتَحْ", merchant: "بِكَمْ هَذَا؟", guide: "أَيْنَ الطَّرِيق؟", fork: "هُنَا؟", lost: g.held ? "تَفَضَّلْ" : "مَاذَا تُرِيد؟", ware: "خُذْ", door: near.lock && g.hasKey(near.lock) ? "اِفْتَحْ" : "مُغْلَق", chest: "اِفْتَحْ", wordchest: "اِفْتَحْ", well: "اِشْرَبْ", cage: "حَرِّرْ", exit: g.goal.done ? "هَيَّا!" : "مُغْلَق", smith: "الْحَدَّاد", camp: "الْخَيْمَة", travel: "السَّفَر", units: "الرِّفَاق", trader: "التَّاجِر", cook: "الطَّبَّاخ", spring: "الْبِئْر", orchard: "الْبُسْتَان", bakery: "الْمَخْبَز", guests: "دَار الضُّيُوف", shop: "الْمَتْجَر", library: "الْمَكْتَبَة", farm: "الْحَقْل", wood: "الْوَرْشَة", school: "الْمَدْرَسَة", stable: "الْإِسْطَبْل" } as Partial<Record<string, string>>)[near.type] ?? "" : "", use = $("#use", this.root); if (this.shown !== text) { this.shown = text; use.hidden = !text; use.innerHTML = `${icon("hand")}<span>${text}</span><i lang="ar">${ar}</i><kbd>${this.controls.name("use")}</kbd>`; }
     if (this.roadText && this.roadLeft >= 0) { this.roadLeft = Math.max(0, this.roadLeft - dt); const t = `${this.roadText} ${Math.ceil(this.roadLeft)}`, e = $("#road span", this.root); if (e.textContent !== t) e.textContent = t; }
-    if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away })));
+    if (g.shared) paintMates($("#mates", this.root), g.players.filter(p => p !== g.me).map(p => ({ id: p.id, name: p.name, part: p.hero.health / p.sheet.health, down: p.hero.dead ? 1 : 0, away: p.away, ails: ailsOf(p.hero) })));
+    this.paintIlls();
     if ((this.miniWait -= dt) <= 0) { this.miniWait = 0.1; this.paintMini(); }
     this.calm(dt); this.stepOffer(dt); this.speak(dt);
+  }
+  /** What raiders did to the own hero, below its feet, with the seconds that are left. */
+  private paintIlls() {
+    const h = this.game.hero, box = $("#ills", this.root), list = h.dead ? [] : ailsOf(h), key = list.map(a => a.id).join(); if ((box.dataset.ill ?? "") === key && !key) return;
+    if ((box.dataset.ill ?? "") !== key) { box.dataset.ill = key; box.innerHTML = list.map(a => `<span style="--c:${a.color}"><img src="${markUrl(`ail${a.id}`)}" alt=""><b>${a.name}</b><bdi lang="ar">${a.ar}</bdi><em></em></span>`).join(""); this.root.classList.toggle("glued", h.sticky > 0); }
+    list.forEach((a, i) => { const e = box.children[i]!.querySelector("em")!, t = String(Math.ceil(h[a.id])); if (e.textContent !== t) e.textContent = t; });
   }
   private notices = new Notices(); private waiting: { html: string; color: string }[] = []; private fighting = 0; private goalAge = 0; private goalWas = ""; private open3 = 0; private warned = 0;
   /** A small line about something found or done. On a phone it shares its place with the large messages and waits for them. */

@@ -97,7 +97,7 @@ export const PARTY = {
   /** Knocked out: gets up alone after downTime, or sooner with a friend within helpNear for helpTime. */
   downTime: 20, helpTime: 3, helpNear: 1.7,
   /** Part of the guide's aid that friends get. */
-  aidShare: 0.7,
+  aidShare: 0.7, /** How far they reach friends. */ aidFar: 4.5,
   /** Friends below the level of a map find loot of at most this many levels above their own. */
   lootAhead: 3,
   /** Items of one player that can lie on the ground for the others. */
@@ -114,4 +114,21 @@ export const LURE = {
   /** How close he has to come to the middle of a pit, and to the middle of running water. */ pit: 0.95, stream: 0.85,
   /** The Citrus Bandit King: seconds of warning before he charges at the thing, steps a second, and the part of his damage for whoever stands in the way. */ aim: 1.3, rush: 14, crash: 1.3,
   /** The camel: steps a second, and how close it has to be to pour. */ walk: 4.6, pour: 4,
+} as const;
+/** Raiders that ask for friends, see core/team.ts. Seconds, steps, and parts of the full health or of a hit. */
+export const TEAM = {
+  /** How many groups have one: alone, and with friends. */ alone: 0.16, shared: 0.5, /** Alone, half as many below this level. */ early: 13,
+  /** Whoever the Heavy Swordsman hits goes for him, when friends are there. */ taunt: 3,
+  /** Lime: how much harder it hits an Archer, a Support or an Assassin, from how far it picks someone, how long a friend's hit stops it, and until that works again. */ huntHurt: 1.4, huntFar: 14, caught: 0.9, caughtWait: 4,
+  /** It waits behind the others first, then leaps: how far, how long that is shown, and the pause. */ leapFirst: 1.6, leapFar: 8.5, leapTime: 0.6, leapWait: 4.5,
+  /** Cherries: until the other one is up again, and with how much health. */ rise: 3.5, risePart: 0.6,
+  /** Garlic: how far, how much, how long it takes, and the pause. */ mendFar: 6, mend: 0.22, mendTime: 1.3, mendWait: 3.2,
+  /** Turnip: how far, and what still gets through to the others. */ keepFar: 3.6, keepPart: 0.3,
+  /** Zucchini: warning, length of the rope, how long it holds, own hits that tear it, what it hurts, and the pause. */ grabTime: 0.7, grabFar: 6.5, hold: 3.5, tear: 3, holdHurt: 0.35, grabWait: 8,
+  /** Poison never takes the last of the health. */ poison: 6, poisonPart: 0.03, poisonLeast: 0.12,
+  /** Tears: how far one still sees. */ dark: 5, darkSee: 3.2,
+  /** A friend this close cures: everything but the rope passes so many times faster. */ helpNear: 2.6, helpFast: 3,
+  /** Syrup: reach, how long, what a basic hit takes off, and the pause. */ syrupFar: 6.5, sticky: 6, shake: 0.7, syrupWait: 5,
+  /** Green Tomato: how far it throws, and the pause. */ venomFar: 7, venomWait: 5,
+  /** What is thrown: how wide it splashes, how long it is shown first, and how long it stays. */ splash: 1.4, /** The cloud of the Red Onion. */ cloud: 1.9, splashTime: 0.9, splashLife: 2.5,
 } as const;
