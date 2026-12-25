@@ -74,7 +74,7 @@ Each hero has an own level (up to 50), equipment and points. One point per level
 The start screen shows bars for health, armor, strength (one basic attack, on average), speed (walking), range, stamina and companions. They compare the classes with each other in their first gear: the highest has a full bar, the lowest a quarter. `src/core/strengths.ts` calculates them from the real rules. Armor points and the size of the vigor bar are the same for everyone, so armor also counts Sturdy, and vigor is how fast it comes back while attacking.
 
 ## Weapon types
-Each class has eight types of weapon: three ordinary ones, one rare type on a map of each of the last three regions, and one that belongs to each region after Green Oasis. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
+Each class has ten types of weapon: three ordinary ones, and seven rare ones that are found only on certain maps after Green Oasis. The type decides the basic attack and the passive; the level decides the damage, the rarity the number of extra values and how strong the passive is (15% more for each step), the style the shape and the set. Changing the weapon changes the attack at once, also in the middle of a map. All types of a class do about the same damage to one raider; a test guards that.
 
 | Class | Weapon | Attacks in a row | Passive (common) |
 |---|---|---|---|
@@ -118,8 +118,18 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Heavy Swordsman | Millstones (rare) | Stone, stone, two stones | **Rolling:** 18% harder for every raider the stone has already rolled over, up to five |
 | Swordsman | Sheathed sword (rare) | Draw and cut through, full turn | **First cut:** After a second without attacking the first cut is 40% harder, after two seconds twice as much |
 | Support | Tower shield (rare) | Shove, shove, run with the shield | **Cover:** Companions and friends within 5 steps take 15% less damage, and you half as much less |
+| Support | Lantern pole (rare) | Stroke, stroke, set down the light | **Bright circle:** The last stroke sets a light on the ground for 4 seconds: raiders in it burn a little, and everyone hits them 12% harder |
+| Swordsman | Sword and cape (rare) | Cut, cut, turn with the cape | **Side step:** After a dodge your next two attacks hit 60% harder and stun, and each that hits brings the next dodge a second closer |
+| Archer | Blowpipe (rare) | Three quick darts, then three at once | **Heavy limbs:** Every dart in a raider makes it strike 6% softer for 5 seconds, up to five darts |
+| Assassin | Grappling hook (rare) | Hook; cut, cut, hard cut | **Reeled in:** The hook pulls raiders to you, or you to captains and leaders; the first cut after that is 80% harder |
+| Heavy Swordsman | Forge hammer (rare) | Blow, blow, blow, heavy blow | **Glowing iron:** Every blow sets raiders on fire for 30% of its damage |
+| Heavy Swordsman | Stone pillar (rare) | Pound, pound, let it fall | **Fault line:** From every blow a crack runs 6 steps on through the ground, for 45% damage |
+| Swordsman | Wind fan (rare) | Gust, gust, three gusts | **Head wind:** Gusts blow away what raiders shoot, and make raiders 20% slower |
+| Archer | Sky bow (rare) | High arrow, high arrow, four at once | **Long fall:** Flies over everyone in front and hits a whole group; 6% harder for every step of distance, up to eight |
+| Assassin | Snap traps (rare) | Trap, trap, three traps; stab, stab, full turn | **Patience:** Up to six traps wait for raiders and hold whoever steps in. One that has waited for a second hits 80% harder |
+| Support | Flying shield (rare) | Throw, throw, hard throw; up close bash, bash, hard bash | **Good catch:** Jumps to up to three more raiders. Back in your hand, every raider it met gives you a rind that absorbs 1.5% of your health, up to 15% |
 
-**The big moment.** Fifteen types have one: the player does something that fills a ring on the ground around the hero, and then one attack does far more than usual, with its Arabic word above it. What fills it is different for each type, so each asks for its own way to fight. Rules in `src/core/moments.ts`, numbers in `BIG` in `src/content/balance.ts`. A ring that nothing fills is lost after 8 seconds. Rarer weapons have a stronger moment, as with the passive. The other types have none, because their attack or passive already changes how one plays.
+**The big moment.** Seventeen types have one: the player does something that fills a ring on the ground around the hero, and then one attack does far more than usual, with its Arabic word above it. What fills it is different for each type, so each asks for its own way to fight. Rules in `src/core/moments.ts`, numbers in `BIG` in `src/content/balance.ts`. A ring that nothing fills is lost after 8 seconds. Rarer weapons have a stronger moment, as with the passive. The other types have none, because their attack or passive already changes how one plays.
 
 | Class | Weapon | Big moment |
 |---|---|---|
@@ -138,10 +148,12 @@ Each class has eight types of weapon: three ordinary ones, one rare type on a ma
 | Swordsman | Sword and buckler (hard to get) | **Answer back** (جَوَاب): Hits you catch fill it: the next bash strikes everyone around you, and nothing can hurt you for a moment |
 | Assassin | Long knife (hard to get) | **Run through** (سِكِّين): Every defeat makes it ready: the next run goes twice as far through everyone, and nothing can hurt you on the way |
 | Support | Tower shield (hard to get) | **Wall** (جِدَار): Hits you give and take fill it: the next run carries everyone off, and covers you and your friends with a shield |
+| Heavy Swordsman | Forge hammer | **Red hot** (جَمْر): Hit with 7 attacks without a long pause: for 4 seconds every blow leaves burning ground and throws sparks at three raiders |
+| Swordsman | Wind fan | **Storm** (عَاصِفَة): Hit with 9 attacks: the next three gusts become a storm that blows everyone around you away |
 
 **Hard to get.** Five types, one for each class, are never an ordinary find: Quarry pick, Great bow, Sword and buckler, Long knife and Tower shield. Only whoever beats one of their three maps with the class it belongs to can find it. The chance is 3% the first time and grows by 1.5 points every time without it, so it takes about nine maps on average; every challenge star adds a seventh to the chance. The travel window shows the chance. Such a weapon is at least Epic, and it grows with the hero who wears it: its level is never below that of the hero. Rules in `src/core/hunt.ts`, numbers in `HUNT`. Whoever found one before 0.30.0 keeps it.
 
-**Where weapons are found.** Every type is tied to certain maps; only harder play brings some of them earlier, see below. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types, from two on an ordinary map to all five of the region at its leader. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
+**Where weapons are found.** Every type is tied to certain maps; only harder play brings some of them earlier, see below. A map has one ordinary type for each class; the types take turns, so each is on two maps of every region. The first map has the weapon every class starts with. After Green Oasis every map also has rare types. A leader has all five that belong to the region; an ordinary map has three in Sea of Dunes, four in Night Citadel, and in Red Canyon and Storm Plains one for every class. The five that are hard to get are counted among these but found in their own way, see above. Half of the weapons found there are of these types, and the one for your own class comes three times as often as each of the others. A type that belongs to a region is found on three of its maps. One of them is its home: the first time a hero reaches the goal there it drops for certain. The five rare types from before drop for certain on each of their maps. The travel window shows what a map has, and every weapon shows where its type is found. Weapons come only from maps, so the trader and companion missions no longer bring them. Weapons that somebody already has stay as they are, and merging works as before. The rules are in `weaponsOn`, `raresOn` and `homesOn` in `src/content/weapons.ts`.
 
 **Earlier, when playing harder.** More difficulty brings rare types of later maps to earlier ones. One step looks one region ahead, at the map in the same place there (The Broken Bridge gets what Shifting Sands has); two steps also look two regions ahead.
 
@@ -199,6 +211,16 @@ The travel window shows these weapons once a map was beaten. The numbers are `EA
 | Heavy Swordsman | Millstones (rare) | 27, 29, 30 |
 | Swordsman | Sheathed sword (rare) | 25, 28, 30 |
 | Support | Tower shield (rare) | 26, 29, 30 |
+| Support | Lantern pole (rare) | 9, 15, 19 |
+| Swordsman | Sword and cape (rare) | 10, 14, 19 |
+| Archer | Blowpipe (rare) | 11, 13, 20 |
+| Assassin | Grappling hook (rare) | 7, 15, 21 |
+| Heavy Swordsman | Forge hammer (rare) | 8, 13, 20 |
+| Heavy Swordsman | Stone pillar (rare) | 14, 22, 25 |
+| Swordsman | Wind fan (rare) | 16, 21, 26 |
+| Archer | Sky bow (rare) | 17, 23, 29 |
+| Assassin | Snap traps (rare) | 16, 23, 27 |
+| Support | Flying shield (rare) | 17, 22, 28 |
 
 **Chains.** Attacks follow each other in a fixed row and start again after 1.3 seconds without attacking. The last one is the strongest.
 
@@ -489,7 +511,7 @@ Only for the Archer, with every weapon of the class. The smith makes them from w
 Free ones are used first. The well on a map gives a health and a stamina potion.
 
 ## Loot
-Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 40 abilities, 60 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself. When the bag is full, Common, Fine and Rare finds become scrap; Epic and Legendary ones are always kept, above the number of places.
+Nine places: weapon, helmet, shoulders, chest, gloves, belt, legs, boots, cloak. Rarities: Common, Fine (1 extra value), Rare (2), Epic (3), Legendary (4 and an ability only it has). There are 40 abilities, 70 named items and eleven extra values. Every Epic item has an ability, and about one in three Rare ones; for weapons it is every Rare one and three in ten Fine ones. High rarities are rare on purpose: an ordinary find is Epic once in 200 times and Legendary once in 1,250, and each step is clearly stronger (7%, 17%, 33%, 55% above Common). A leader is certain to drop an Epic item the first time you beat them, and a Rare one after that. Unwanted items become **scrap**; the smith improves worn items with gold and scrap, up to +10. The game can scrap low rarities by itself. When the bag is full, Common, Fine and Rare finds become scrap; Epic and Legendary ones are always kept, above the number of places.
 
 **Looking after it.** Worn equipment loses 4% condition for every map won and 12% for every one lost. Down to half nothing happens; below that its main values fall, to 60% when it is worn out. The smith repairs everything at once for gold. An item can be at most one level above the hero who wears it; a red level says that it has to wait. The bag has 24 places and grows by 6 for gold, up to 48; saves from before 0.7 keep 48. When it is full, finds become scrap.
 
@@ -580,6 +602,16 @@ The rind is shown as a pale edge over the life globe. It takes damage before hea
 | The Heavy Cloud | Bow (after Green Oasis) | The last shot of a chain makes arrows rain on that place |
 | The Quick Goodbye | Bow and daggers (after Green Oasis) | The last stab throws you back out of a cloud of smoke that stuns |
 | The Pendulum | Chain ball (after Green Oasis) | Every far crash strikes the same place once more, for 60% damage |
+| The Harbor Light | Lantern pole | The light is twice as wide, and heals you, your companions and friends in it by 2% a second |
+| The Passing Shadow | Sword and cape | While you dodge you cut everyone you pass |
+| The Noon Nap | Blowpipe | The fifth dart in a raider makes it sleep for 2 seconds, and everyone within 2 steps of it |
+| The Fishing Boat | Grappling hook | Everyone within 2.5 steps of the raider you hook is pulled along |
+| Sparks in the Straw | Forge hammer | Burning raiders that fall set everyone within 3 steps on fire |
+| The Broken Ridge | Stone pillar | The crack runs in three directions |
+| The Khamsin | Wind fan | The last gusts leave a whirl of sand for 2.5 seconds that pulls raiders in |
+| The First Rain | Sky bow | Where an arrow lands, three more fall around it |
+| The Clever Fox | Snap traps | A trap that snaps shut throws two new ones beside it |
+| The Long Round | Flying shield | Jumps to up to six more raiders, and hits 10% harder with each |
 
 **Great finds.** An Epic or Legendary item lands with a beam, a slow moment and its own sound, and friends in the party hear of it. It is **sealed**: right answers in a row (Epic 2 words, Legendary 3) open it. A mistake only means starting again. Until then it cannot be worn or merged, but it can be scrapped. Opened finds are kept with their date under **Treasures**, also when the item is scrapped later.
 

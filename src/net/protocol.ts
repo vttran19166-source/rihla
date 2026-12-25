@@ -100,8 +100,8 @@ export const PRIVATE = new Set<GameEvent["k"]>(["loot", "gold", "unit", "say", "
 /** What a player keeps. It is sent again when the connection broke before it arrived. */
 export const KEPT = new Set<GameEvent["k"]>(["loot", "gold", "unit", "xp", "gave", "supply", "herb", "arrow", "gadget", "stars", "hunt"]);
 export const SHAPES: Area["shape"][] = ["circle", "cone", "line", "ring"];
-export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult", "bees"];
-export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin", "mill", "jar"];
+export const LOOKS: Area["look"][] = ["warn", "sand", "oil", "rain", "fire", "stones", "smoke", "banner", "rock", "bolt", "keg", "net", "juice", "fruit", "sprout", "kettle", "flag", "catapult", "bees", "light"];
+export const SHOTS: Shot["look"][] = ["arrow", "heavy", "wave", "seed", "spear", "thorn", "stone", "dagger", "camel", "ring", "barrel", "corn", "peel", "juice", "javelin", "mill", "jar", "prick", "gust", "sky", "trap", "disc"];
 export const STATES = ["sleep", "walk", "wind", "dash", "rest"] as const;
 export const KINDS = [...Object.keys(FOES), ...Object.keys(BOSSES)];
 export const r2 = (n: number) => Math.round(n * 100) / 100;
