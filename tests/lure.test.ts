@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LURE } from "../src/content/balance";
 import { STAGES } from "../src/content/acts";
+import { floorStage } from "../src/content/deep";
 import { CAMEL, COLOURS, CRASH, DOOR, ELSEWHERE, FALLS, HE, LURES, ORDERS, PIT, SAYS, SHE, THINGS, THIS } from "../src/content/lure";
 import { ORDER } from "../src/content/order";
 import { Game, noInput, type GameEvent } from "../src/core/game";
@@ -77,6 +78,7 @@ describe.each([["the Citrus Bandit King", 11], ["the Pepper General", 23], ["the
   it("works on the map as it is built", () => { for (let seed = 1; seed < 8; seed++) trick(meet(seed, true, stage)); });
 });
 describe("the tricks of the other leaders", () => {
+  it("they are the same in the endless dungeon", () => { for (const [floor, kind] of [[10, "crash"], [15, "pit"], [20, "camel"], [25, "gate"]] as const) for (let seed = 1; seed < 12; seed++) { const g = new Game(floorStage(floor), player(), 0, seed); g.step(DT, noInput()); expect(g.lure?.kind, `floor ${floor} seed ${seed}`).toBe(kind); if (kind !== "camel") expect(g.lure!.pits.length).toBeGreaterThanOrEqual(3); } });
   it("the Citrus Bandit King shows his way before he runs, and hits whoever stands in it", () => {
     const t = meet(3, false, 11); asks(t); t.g.sayTo(right(t)); const a = t.g.areas.find(a => a.from === t.f.id && a.shape === "line")!; expect(a.wait).toBeGreaterThanOrEqual(1); expect(t.run(() => t.l.phase === "stuck", 5)).toBe(true); const p = t.l.pits[t.l.item]!; expect(Math.hypot(t.f.x - p.x, t.f.y - p.y)).toBeLessThan(1.2);
   });

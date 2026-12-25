@@ -83,6 +83,8 @@ export interface Land { /** Health and damage of raiders, not of leaders. */ hea
 const PLAIN: Land = { health: 1, damage: 1, xp: 1 };
 const LANDS: Record<number, Land> = { 1: { health: 1.34, damage: 1.36, xp: 0.36, need: 3 }, 2: { health: 1.48, damage: 1.42, xp: 0.36, need: 3 } };
 export const landOf = (act: number | undefined, tier: number): Land => (tier || act === undefined ? PLAIN : LANDS[act] ?? PLAIN);
+/** The endless dungeon: the same for everyone, so how hard a floor is follows from its number alone. xp: part of the experience of an ordinary map. Everything else about it is in content/deep.ts. */
+export const DEEP_LAND: Land = { health: 1, damage: 1, xp: 0.22 };
 /** Playing together. */
 export const PARTY = {
   max: 6,

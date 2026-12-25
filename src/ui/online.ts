@@ -2,7 +2,7 @@ import type { Profile } from "../core/profile";
 import { newHero } from "../core/hero";
 import { dressed } from "../core/look";
 import { heroById } from "../content/heroes";
-import { STAGES } from "../content/acts";
+import { placeName } from "../content/deep";
 import { BEAT, LIVE, LOOK, type OnlineList, type Other, type Presence, type Word } from "../net/online";
 import { ALONE } from "../platform/account";
 import { heroView } from "../render/rig";
@@ -40,7 +40,7 @@ export class Online {
   }
 
   /* ---------- the window ---------- */
-  private static row(o: Other) { return `<li>${heroView(dressed(newHero(o.hero)), 48, 48, "face")}<div><b>${esc(o.name)}</b><span>${heroById(o.hero).name}, level ${o.level}</span></div><span>${o.stage === null ? "In the camp" : STAGES[o.stage]?.name ?? "On a map"}${o.party ? "<em>In a party</em>" : ""}</span></li>`; }
+  private static row(o: Other) { return `<li>${heroView(dressed(newHero(o.hero)), 48, 48, "face")}<div><b>${esc(o.name)}</b><span>${heroById(o.hero).name}, level ${o.level}</span></div><span>${o.stage === null ? "In the camp" : placeName(o.stage)}${o.party ? "<em>In a party</em>" : ""}</span></li>`; }
   /** The part that changes while the window is open. */
   list(): string {
     const f = this.found; if (!f) return `<p class="hint" role="status">${this.failed ? "The server did not answer. Trying again…" : "Looking who is online…"}</p>`;

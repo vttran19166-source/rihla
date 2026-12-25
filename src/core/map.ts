@@ -86,7 +86,7 @@ function fork(stage: Stage, main: [number, number][], side: { cell: [number, num
 }
 
 export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap {
-  const rng = seeded(seed), { main, side } = plan(stage, rng), { role, doors, gate } = roles(stage, main.length, side, rng), split = fork(stage, main, side, gate, seeded(seed * 37 + 17));
+  const rng = seeded(seed), { main, side } = plan(stage, rng), { role, doors, gate } = roles(stage, main.length, side, rng), split = stage.floor ? null : fork(stage, main, side, gate, seeded(seed * 37 + 17));
   // the wrong way at the road guide is a room of its own, so nothing worth finding is lost behind it
   if (split) { side.push({ cell: split.cell, from: split.at, root: split.at }); role.push("dead"); } const all = [...main, ...side.map(s => s.cell)];
   const minC = Math.min(...all.map(c => c[0])), minR = Math.min(...all.map(c => c[1]));
@@ -159,7 +159,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   }
   fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
   for (const d of doors) lockUp(map, rooms[rooms[d.behind]!.from]!, rooms[d.behind]!, rooms[d.key]!, d.lock);
-  placeKeepers(map, stage, seed); placeWood(map, seed); return map;
+  placeKeepers(map, stage, seed); if (!stage.floor) placeWood(map, seed); return map;
 }
 /** True when the walkable tiles around a small box are joined to each other close by. */
 function ringed(m: GameMap, x1: number, y1: number, x2: number, y2: number): boolean {
@@ -282,7 +282,7 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal === "road") pack(rooms[last]!, 5 + stage.act, before(rooms[last]!), true);
   if (stage.goal === "boss") map.foes.push({ x: map.arena.x, y: map.arena.y, foe: BOSSES[act.boss]!.id, pack: map.packs++, boss: true });
   // road signs on the way, each with a word
-  const way = Math.max(1, last - 1); for (let k = 0; k < SIGNS; k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
+  const way = Math.max(1, last - 1); for (let k = 0; k < (stage.floor ? 0 : SIGNS); k++) { const q = rooms[Math.min(last, Math.max(1, Math.round(1 + ((way - 1) * k) / (SIGNS - 1))))]!, all = map.things; let best: Thing | null = null, far = -1; for (let n = 0; n < 8; n++) { const count = all.length; thing("sign", q, 0.8); if (all.length === count) continue; const s = all.pop()!, d = Math.min(9, ...all.filter(t => t.type === "sign").map(t => Math.hypot(t.x - s.x, t.y - s.y))); if (d > far) { far = d; best = s; } } if (best) all.push(best); }
   map.things.push({ ...map.exit, type: "exit", used: false });
 }
 

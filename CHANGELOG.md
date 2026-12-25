@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.47.0
+## 0.48.0
 Three more leaders can only be beaten with Arabic.
 - **The Citrus Bandit King wants everything.** He points at a tree, a tent, a door or a stone and asks "What is this?". Say هَذِهِ شَجَرَة ("this is a tree") and he charges at it, head first, and is dizzy for some seconds. Stay out of his way.
 - **The Pepper General is too hot to touch.** Call the camel with the water, lead it to him, and tell it to pour: تَعَالَ! and صُبَّ الْمَاء! Sometimes it is a she, and then the order changes.
@@ -8,6 +8,16 @@ Three more leaders can only be beaten with Arabic.
 - As with the Carrot Chieftain, weapons do almost nothing before that. The first question is easy, later ones also want the right form. A wrong sentence makes him stronger for a while, and the game tells you why it was wrong. Tapping always works, speaking is extra.
 - Four short lines in the stories show how it is said. Stone, tent, camel, yellow and "pour!" are taught earlier.
 - The Melon Warlord is as before.
+
+## 0.47.0
+An endless dungeon. How deep can you get?
+- **Endless dungeon** is a new way in the travel window. It opens when you have beaten the third map. Every floor is harder than the last: floor 12 has raiders of level 12, for everyone.
+- **On the stairs you take one thing along:** bread or potions that help now, or something that lasts, such as strength or armor. There is a second lasting thing for whoever answers one Arabic word. You carry six at most.
+- Health and potions only come back a little between floors. When you are knocked out, the way down ends, and you keep everything you found.
+- **Every fifth floor has a leader.** Beat him, there or on the journey, and next time you can start below him.
+- The game keeps the deepest floor of each class, and a list shows the deepest players.
+- It works with friends too: everyone chooses their own thing, then the party goes down together.
+- You can go down five times a day.
 
 ## 0.46.0
 Rebuild the oasis.

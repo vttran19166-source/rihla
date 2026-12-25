@@ -1,4 +1,4 @@
-import { STAGES } from "../content/acts";
+import { stageAt } from "../content/deep";
 import { BALANCE } from "../content/balance";
 import { HEROES, type HeroId } from "../content/heroes";
 
@@ -21,7 +21,7 @@ export type Word = { say: "here"; me: Presence } | /** Only looks, and is not on
 export function readWord(text: string): Word | null {
   let m: { say?: unknown; me?: Record<string, unknown> } | null; try { m = JSON.parse(text); } catch { return null; }
   if (m?.say === "hidden" || m?.say === "bye") return { say: m.say }; const me = m?.me; if (m?.say !== "here" || !me || typeof me !== "object") return null;
-  const hero = HEROES.find(h => h.id === me.hero)?.id, whole = (x: unknown): x is number => Number.isInteger(x); if (!hero || !whole(me.level) || (me.stage !== null && !(whole(me.stage) && STAGES[me.stage]))) return null;
+  const hero = HEROES.find(h => h.id === me.hero)?.id, whole = (x: unknown): x is number => Number.isInteger(x); if (!hero || !whole(me.level) || (me.stage !== null && !(whole(me.stage) && stageAt(me.stage)))) return null;
   return { say: "here", me: { hero, level: Math.max(1, Math.min(BALANCE.levelMax, me.level)), stage: me.stage as number | null, party: me.party === true } };
 }
 
