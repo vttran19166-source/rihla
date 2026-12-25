@@ -1,5 +1,7 @@
 import { PLOTS } from "../content/village";
 import { PLOT_AT } from "./village";
+import { BUILDINGS, type BuildId } from "../content/oasis";
+import { BUILD_AT, PALMS, placeWood, POOL } from "./oasis";
 import { ACTS, type RoomKind, type SetPiece, type Stage } from "../content/acts";
 import { BOSSES, TRAITS, type Trait } from "../content/foes";
 import { placeKeepers } from "./keepers";
@@ -12,9 +14,9 @@ import { between, pick, seeded, shuffle, weighted, type Rng } from "./rng";
  *  5 and 8 a bridge along x or y, 6 paving, 7 a field. */
 export type Tile = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface Spot { x: number; y: number }
-export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent"; size: number; look: number; solid: boolean }
+export interface Prop extends Spot { type: "tree" | "rock" | "bush" | "pillar" | "stump" | "lamp" | "house" | "tent" | "gate" | "wall" | "crate" | "barrel" | "fence" | "hut" | "tower" | "hay" | "reeds" | "flowers" | "fountain" | "cart" | "fire" | "stall" | "banner" | "log" | "hedge" | "crop" | "spikes" | "vent" | /** The oasis next to the camp: dry ground, the pool, and a building with its level as look. */ "dry" | "pool" | BuildId; size: number; look: number; solid: boolean }
 export interface FoeSpot extends Spot { foe: string; pack: number; trait?: Trait; captain?: boolean; boss?: boolean; /** Runs away with a sack of loot. */ sack?: boolean }
-export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable" | /** The gatekeeper and his gate. */ "keeper" | "gatekeep" | /** The treasure keeper and his three chests. */ "teller" | "pick" | /** Sells good things, and likes to bargain. */ "merchant" | /** Knows which of two doors is the way on. */ "guide" | "fork" | /** Looks for one of three things that lie in a dead end. */ "lost" | "ware"; used: boolean; pick?: Riddle; /** The side of a door at a fork; for the road guide the side of the right one. */ side?: Side; /** At a fork: the way goes on here. */ right?: boolean; /** One of three things, or the one that the lost traveler misses. */ ware?: WareId; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
+export interface Thing extends Spot { type: "jar" | "chest" | "key" | "door" | "wordchest" | "cage" | "well" | "exit" | "smith" | "camp" | "travel" | "trader" | "cook" | "units" | "sign" | "keg" | "farm" | "wood" | "school" | "stable" | BuildId | /** Wood for the oasis. */ "pile" | /** The gatekeeper and his gate. */ "keeper" | "gatekeep" | /** The treasure keeper and his three chests. */ "teller" | "pick" | /** Sells good things, and likes to bargain. */ "merchant" | /** Knows which of two doors is the way on. */ "guide" | "fork" | /** Looks for one of three things that lie in a dead end. */ "lost" | "ware"; used: boolean; pick?: Riddle; /** The side of a door at a fork; for the road guide the side of the right one. */ side?: Side; /** At a fork: the way goes on here. */ right?: boolean; /** One of three things, or the one that the lost traveler misses. */ ware?: WareId; /** Keys and doors: which key fits which door. */ lock?: Lock; /** Doors: the tiles they close, and whether the way through runs along x. */ shuts?: number[]; alongX?: boolean }
 /** iron: a gate across the main way. gold: the door of a treasure room. */
 export type Lock = "iron" | "gold";
 /** What a room is for. start and goal: the ends of the main way. way: on the road. rest: water and no raiders. All others lie off the main way: hall leads on to more rooms, the rest are dead ends. treasure has a chest and guards, vault is a treasure room behind a gold door, den a key and its guards, store jars and barrels, trap a chest between spikes, riddle the treasure keeper with his three chests, dead the wrong way at the road guide (core/keepers.ts). */
@@ -157,7 +159,7 @@ export function buildMap(stage: Stage, seed = stage.index * 7919 + 17): GameMap 
   }
   fill(map, stage, main.length, rng); danger(map, stage, main.length, rng); extras(map, stage, main.length, rng);
   for (const d of doors) lockUp(map, rooms[rooms[d.behind]!.from]!, rooms[d.behind]!, rooms[d.key]!, d.lock);
-  placeKeepers(map, stage, seed); return map;
+  placeKeepers(map, stage, seed); placeWood(map, seed); return map;
 }
 /** True when the walkable tiles around a small box are joined to each other close by. */
 function ringed(m: GameMap, x1: number, y1: number, x2: number, y2: number): boolean {
@@ -308,17 +310,22 @@ function extras(map: GameMap, stage: Stage, mains: number, rng: Rng) {
   if (stage.goal !== "waves" && mains > 3 && rng() < 0.22) { const q = pick(rooms.slice(2, mains - 1), rng); if (way[Math.floor(q.y) * width + Math.floor(q.x)]! >= 0) map.foes.push({ x: q.x, y: q.y, foe: runner(stage, rng), pack: 3000, sack: true }); }
 }
 
-/** The camp between the maps. The four places of the village are always solid; what stands on them comes from core/village.ts. */
+/** The camp between the maps, with the oasis south of it. The four places of the village are always solid; what stands on them comes from core/village.ts, and what grows in the oasis from core/oasis.ts. */
 export function buildCamp(): GameMap {
-  const width = 36, height = 36, tiles = new Uint8Array(width * height), mid = 18;
+  const width = 47, height = 47, tiles = new Uint8Array(width * height), mid = 18;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const d = Math.hypot(x + 0.5 - mid, y + 0.5 - mid); if (d < 13 + Math.sin(x * 1.3 + y) * 0.5) tiles[y * width + x] = d < 1.8 || Math.abs(x - y) < 1.1 || Math.abs(x + y - 35) < 1.1 || (d > 8 && d < 9.1 && x + y > 33) ? 2 : 1; }
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x, far = Math.hypot(x + 0.5 - POOL.x, y + 0.5 - POOL.y), way = Math.abs(x - y) < 1.1 && x > 24 && x < 32;
+    if (far < POOL.wide + Math.sin(x * 1.7 + y) * 0.4 || (Math.abs(x - y) < 3 && x + y > 48 && x + y < 60)) tiles[i] = way || (far > 3.4 && far < 4.7) ? 2 : tiles[i] || 1;
+  }
   const map: GameMap = { width, height, tiles, start: { x: 19.2, y: 19.2 }, arena: { x: 18, y: 18 }, exit: { x: 13, y: 13 }, rooms: [{ x: mid, y: mid, r: 12, role: "start", from: -1, root: 0 }], mains: 1, props: [], foes: [], things: [], packs: 0 };
   const solid = (x: number, y: number, r: number) => { for (let ty = 0; ty < height; ty++) for (let tx = 0; tx < width; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) tiles[ty * width + tx] = 4; };
   map.props.push({ x: 12, y: 12, type: "gate", size: 1, look: 0, solid: true }, { x: 22.5, y: 12.6, type: "house", size: 1, look: 0, solid: true }, { x: 12.6, y: 22.5, type: "tent", size: 1, look: 0, solid: true });
   solid(12, 12, 1.7); solid(22.5, 12.6, 1.9); solid(12.6, 22.5, 1.9);
   map.things.push({ x: 13.9, y: 13.9, type: "travel", used: false }, { x: 21.4, y: 14.9, type: "smith", used: false }, { x: 14.9, y: 21.4, type: "camp", used: false }, { x: 23.2, y: 18.4, type: "trader", used: false }, { x: 18.4, y: 23.4, type: "cook", used: false }, { x: 13.3, y: 17.7, type: "units", used: false });
   for (const { id } of PLOTS) { const at = PLOT_AT[id]; solid(at.x, at.y, 1.25); map.things.push({ ...at.who, type: id, used: false }); }
-  for (const [x, y, type] of [[25.4, 9.6, "tree"], [9.6, 25.4, "tree"], [25.6, 25.2, "tree"], [7.4, 15.4, "tree"], [8, 19.4, "rock"], [16.4, 7.6, "tree"], [19.8, 8, "bush"], [28.8, 17.4, "bush"], [17.4, 29.2, "bush"], [16.3, 16, "lamp"], [20.9, 20.3, "lamp"]] as const) { map.props.push({ x, y, type, size: 1, look: 1, solid: type !== "bush" }); if (type !== "bush") solid(x, y, 0.6); }
+  solid(POOL.x, POOL.y, POOL.r); for (const { id } of BUILDINGS) { const at = BUILD_AT[id]; solid(at.x, at.y, 1.75); map.things.push({ ...at.front, type: id, used: false }); } for (const s of PALMS) solid(s.x, s.y, 0.6);
+  for (const [x, y, type] of [[25.4, 9.6, "tree"], [9.6, 25.4, "tree"], [29, 20, "tree"], [7.4, 15.4, "tree"], [8, 19.4, "rock"], [16.4, 7.6, "tree"], [19.8, 8, "bush"], [28.8, 17.4, "bush"], [17.4, 29.2, "bush"], [16.3, 16, "lamp"], [20.9, 20.3, "lamp"]] as const) { map.props.push({ x, y, type, size: 1, look: 1, solid: type !== "bush" }); if (type !== "bush") solid(x, y, 0.6); }
   return map;
 }
 

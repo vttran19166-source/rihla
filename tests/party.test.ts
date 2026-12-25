@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/content/acts";
 import { HEROES } from "../src/content/heroes";
+import { OASIS } from "../src/content/oasis";
 import { PARTY } from "../src/content/balance";
 import { Game, noInput, type Input } from "../src/core/game";
 import { baseOfType, makeItem } from "../src/core/items";
@@ -90,6 +91,10 @@ describe("a party over a connection", () => {
     const rng = seeded(3); let dir = 0; pass(w, 6, x => { if (rng() < 0.01) dir = rng() * 6; return x.mirror!.players.length ? { ...noInput(), x: Math.cos(dir + x.id), y: Math.sin(dir + x.id) } : noInput(); }); pass(w, 1);
     for (const h of w.homes) for (const p of w.room.game.players) { const q = h.mirror!.playerOf(p.id)!; expect(Math.hypot(q.hero.x - p.hero.x, q.hero.y - p.hero.y), `${h.id} sees ${p.id}`).toBeLessThan(0.25); }
     expect(h.mirror!.map.things.length).toBe(w.room.game.map.things.length);
+  });
+  it("a pile of wood gives everyone the same, and it is saved at home", () => {
+    const w = world(2, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game, pile = g.map.things.find(t => t.type === "pile")!; g.foes = []; for (const p of g.players) Object.assign(p.hero, { x: pile.x, y: pile.y });
+    pass(w, 3); expect(pile.used).toBe(true); for (const h of w.homes) expect(h.profile.goods.wood).toBe(OASIS.pile[0]);
   });
   it("fighting, loot and experience arrive in the own save", () => {
     const w = world(3, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; g.foes = []; const p = g.players[0]!; for (let i = 0; i < 5; i++) { const f = g.addFoe({ x: p.hero.x + 1, y: p.hero.y + i * 0.2, foe: "tomato", pack: 1, trait: "swift" }, true); f.health = 2; }
