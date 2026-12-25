@@ -274,8 +274,9 @@ function fill(map: GameMap, stage: Stage, mains: number, rng: Rng) {
       case "den": pack(q, size(), before(q)); break;
       // the wrong way: nothing is here but raiders in hiding, see placeGuide
       case "dead": break;
-      case "hall": pack(q, size() - 2, before(q)); break;
-      default: pack(q, size(), before(q)); if (q.r > 6.1 && rng() < 0.5) pack(q, size() - 2, before(q));
+      case "hall": pack(q, size() - 2, before(q)); if (q.r > 6.1 && rng() < 0.5) pack(q, size() - 2, before(q)); break;
+      // the large rooms have space for a second group
+      default: pack(q, size(), before(q)); if (q.r > 6.1 && rng() < 0.8) pack(q, size() - 1, before(q));
     }
   });
   // dead ends are worth the walk

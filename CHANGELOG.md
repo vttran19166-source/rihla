@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.59.0
+Room to walk.
+- **Far fewer things stand in the way.** The ways between rooms are free, and in rooms the trees, rocks and crates stand along the edge. About a third as many block the way as before, and nothing leaves a gap that is too narrow.
+- **You no longer get stuck on a corner.** Whoever runs against a tree or a rock is led around it.
+- **Some rooms are much larger,** about a third of them on the main way, with space for a second group of raiders.
+- Bushes, grass and flowers never block. In the Night Citadel the bushes that looked like boxes and pots are soft plants now.
+- The maps are about as hard as before.
+
 ## 0.55.1
 - **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
 
