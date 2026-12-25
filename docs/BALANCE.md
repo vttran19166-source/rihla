@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.44.0, with the dry oasis:** 15 stories (every class, slow, normal and quick) took 76 visits on average, of which 18 were lost, against 75 and 17 in 0.40.0. That is within chance: the gifts of the oasis do not make the story shorter. All maps were beaten. The bot builds whatever it can pay and takes half of the piles of wood that it passed by.
+**In 0.45.0, with the dry oasis** (measured before the ten weapons of 0.44.0 came in)**:** 15 stories (every class, slow, normal and quick) took 76 visits on average, of which 18 were lost, against 75 and 17 in 0.40.0. That is within chance: the gifts of the oasis do not make the story shorter. All maps were beaten. The bot builds whatever it can pay and takes half of the piles of wood that it passed by.
 
 How far the oasis is, for two normal players (Swordsman and Heavy Swordsman):
 
@@ -110,6 +110,8 @@ To get there, raiders of Sea of Dunes and Red Canyon got a little less health an
 | Lost, quick player | 9 | 10 |
 
 So the story is somewhat harder, mostly for players who dodge little, in every region but the first; the difference is about twice what chance makes. This was left as it is: the owner wants fewer things to attack with, and that growing stays necessary. The bot uses its gadget as soon as it can and cannot run through raiders with the boots, slip away in the bush or save the whistle for a leader, so a person gets more out of it.
+
+**In 0.44.0, with ten more types (ten for every class):** the 15 stories took 64 to 115 visits (on average 77), of which about 18 are lost. The same stories in 0.41.0, before them, took 82 visits, 21 of them lost. That is within chance, so the new types change what heroes fight with and not how far they get. All 450 maps were beaten; the most for one map was 39 visits (0.41.0: 40, and one map was given up). Against one raider the ten stay within 1.6 times of the others of their class (tested). In a group the Wind fan, Sky bow and Grappling hook are among the best of theirs, the Blowpipe is the weakest: its strength is that raiders hit softer.
 
 **In 0.30.0, with big moments for fifteen types and five types that are hard to get:** the 15 stories (all classes, slow, normal and quick) took 53 to 91 visits (on average 68), of which about 15 are lost. The same stories in 0.29.0 took 84 visits, 28 of them lost, but those were unlucky ones: 40 stories gave 77 and 23. So the game is a little easier than in 0.29.0 for a bot that uses what its weapon can do, and close to 0.25.0 (75 visits, 20 lost). All 450 maps were beaten, the most for one map was 11 visits. One set of stories differs much from the next, so small differences say little.
 

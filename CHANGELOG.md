@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.44.0
+## 0.45.0
 Rebuild the oasis.
 - **South of the camp lies a dry oasis,** with an empty pool, stumps and six places to build: a well, an orchard, a bakery, a guest house, a shop and a library. Each has three levels.
 - **You bring back wood, seeds and water.** Walk into piles of wood on every map, most of them off the main way. Raiders drop seeds. Water comes from wells and jars. Later regions give more.
@@ -10,6 +10,16 @@ Rebuild the oasis.
 - The first place can be built after one map, the last after ten. The whole oasis takes most of the journey.
 - 41 new words that only the oasis teaches. Afterwards they come back like all others.
 - After a map you see what you found for the oasis, and what it gave you. New window "Oasis", next to the village (C on a keyboard).
+
+## 0.44.0
+Ten more weapons: every class has ten now.
+- **Swordsman: Sword and cape.** After a dodge the next two cuts hit much harder and stun, and bring the next dodge closer. **Wind fan:** gusts go through everyone, blow away what raiders shoot, and grow into a storm.
+- **Heavy Swordsman: Forge hammer.** It sets raiders on fire, and turns red hot when you keep hitting. **Stone pillar:** every blow sends a crack through the ground, six steps far.
+- **Support: Lantern pole.** Sets a light on the ground; everyone hits the raiders in it harder. **Flying shield:** jumps from raider to raider, and comes back with a shield for you.
+- **Archer: Blowpipe.** Very quick darts that make raiders strike softer. **Sky bow:** arrows fall from above, over the front row, and hit harder the further away.
+- **Assassin: Grappling hook.** Pulls raiders to you, or you to a leader. **Snap traps:** up to six wait on the ground and hold whoever steps in.
+- **Where to find them:** each is on three maps from Sea of Dunes on, and drops for certain the first time you beat its home map. Every map of Red Canyon and Storm Plains now has a rare weapon for every class.
+- Ten new Legendary weapons, one for each, such as The Harbor Light and The Clever Fox.
 
 ## 0.42.0
 See who is online.
