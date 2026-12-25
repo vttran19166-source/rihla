@@ -1,12 +1,25 @@
 # Changelog
 
-## 0.53.0
+## 0.54.0
 Raiders that you beat together.
 - **Eight new raiders** join the groups from map 4 on, a few when you play alone and more of them in a party. The **Lime Sneak** leaps over everyone to the Archer or the Support, and one hit from a friend stops it. The **Cherry Twins** hang on one rope and help each other up. The **Garlic Helper** bandages the others, and the **Turnip Bodyguard** takes the hits for them.
 - **Some make you sick or stop your moves.** The **Green Tomato** poisons you. The **Red Onion** brings tears to your eyes, so you see only what is close. The **Sticky Date** glues your skills and your gadget. The **Zucchini Catcher** throws a rope and holds you. All of it is shown on the ground first.
 - **Friends help.** Stand close to a sick friend and it passes three times faster. A hit on the catcher sets a friend free. Bandages, tea and the camel's water cure everyone close by, and a potion stops poison. With friends, raiders hit by the Heavy Swordsman go for him.
 - **You see and hear it.** A big sign stands over a sick hero, and the sign and its name beside the friend's name. A voice says it in Arabic: أَنَا مَرِيض when it is you, and صَدِيقُكَ مَرِيض! عَالِجْهُ! when a friend needs you. It also works on devices without an Arabic voice.
 - **Who is good against whom?** Tap a raider under "Who waits here" in the travel window to see the two classes that beat it most easily.
+
+## 0.53.0
+Drawn pictures in place of emoji.
+- **On the stairs of the endless dungeon** bread, strength, patience and the other seven things to take along are clear drawings on a dark ground, like the abilities. What works like a talent or a gadget has the same picture. What you carry looks the same.
+- **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
+- They look the same on every phone and computer. Before, each device showed its own emoji.
+
+## 0.52.0
+Each region has its own scenery.
+- **Trees, rocks, bushes, pillars, lamps and flowers are drawn anew for each region.** Until now most maps had the same ones in other colors.
+- **Green Oasis:** round trees, mossy stones, fan palms, white columns with vines. **Sea of Dunes:** flat acacias, prickly pears, stone arches and mushroom rocks, columns half under sand. **Red Canyon:** layered rocks, thorn bushes, pillars of rough blocks. **Storm Plains:** pines bent by the wind, slate, ferns and heather, six-sided stone columns. **Night Citadel:** cypresses, clipped bushes, fallen walls, cut pillars with blue tiles.
+- **Many maps have something of their own:** willows in the Reed Marsh, orange trees in the Orchard Maze, cut stone in the quarry.
+- The scenes of the story show the same scenery. Nothing changed in how maps are built, and the game is as fast as before.
 
 ## 0.50.1
 - **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.

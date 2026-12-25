@@ -2,7 +2,7 @@
 
 `npm run balance` lets a bot play the whole story with each class, as a slow, a normal and a quick player (it reacts in time to 35%, 60% or 85% of the heavy hits). Between maps it wears the best equipment, repairs it, spends points and craftwork, carries and uses its best gadgets, takes pay from the notice board, makes potions and visits the smith. When a map asks for a higher level, or was lost twice, it goes back to one of the last four maps first.
 
-**In 0.53.0, with the raiders that a party beats together:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, the same as in 0.45.0. All maps were beaten. Five rounds of changes led there. They were measured with `npx tsx tools/fights.ts`: the same group fights the same heroes, once as it was and once with one of the new raiders in it, up to 1,300 results a round.
+**In 0.54.0, with the raiders that a party beats together:** 15 stories (every class, slow, normal and quick) took 75 visits on average, of which 17 were lost, the same as in 0.45.0. All maps were beaten. Five rounds of changes led there. They were measured with `npx tsx tools/fights.ts`: the same group fights the same heroes, once as it was and once with one of the new raiders in it, up to 1,300 results a round.
 
 | | Seconds | Health lost |
 |---|---|---|

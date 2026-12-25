@@ -38,11 +38,13 @@ import { isMarked, paintMarks, Pile, type MarkState } from "./marks";
 import { Land } from "./land";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
+import { signUrl } from "../content/signs";
 import { callText, GUIDE, LOST } from "../content/wayfarers";
 import { ARROW } from "../content/arrows";
 import { GADGET, TOOL } from "../content/gadgets";
 import * as S from "./shapes";
 import * as O from "./oasis";
+import { drawProp, lookOf } from "./scenery";
 import { buildingById, BUILDINGS, GOOD, isBuilding, isGood, OASIS_FULL, type BuildId } from "../content/oasis";
 import { BUILD_AT, builtLevel, canRaise, oasisProps } from "../core/oasis";
 
@@ -128,7 +130,7 @@ export class Scene {
     const v = this.mate(p), h = p.hero, box = v.figure.box, mine = p === this.game.me; box.visible = !p.away; if (p.away) { v.figure.outline.visible = false; return; }
     this.paintGifts(v, p, dt); v.figure.update(p, dt, this.time); box.position.set(sx(h.x, h.y), sy(h.x, h.y)); box.zIndex = box.y; this.throwOf(v.figure.outline, box.x, box.y, p.kind.size * TALL * 1.12 / HEIGHT / 0.6, h.face, 0, 0); v.figure.outline.visible = !h.dead && h.dodge <= 0;
     // a bush with two feet: it sways when the hero walks
-    const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => S.drawBush(this.theme), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
+    const hidden = h.unseen > 0 && !h.dead; if (hidden && !v.bush) { v.bush = this.draw(`disguise${this.act}`, () => drawProp("bush", this.theme, 0), 1.75); v.bush.y = 4; box.addChild(v.bush); this.fx.chips(h.x, h.y, this.theme.leaf, 14, 1, 50); } if (!hidden && v.bush) { v.bush.destroy(); v.bush = null; this.fx.chips(h.x, h.y, this.theme.leaf, 18, 1, 60); } if (v.bush) v.bush.rotation = h.moving ? Math.sin(this.time * 13) * 0.09 : 0;
     if (h.moving && !h.dead && Math.random() < dt * (h.dodge > 0 ? 60 : 7)) this.fx.dust(h.x, h.y, 1, "#f3e2bd", 0.4);
     // below the ring of the big moment, when the weapon has one
     if (mine) { this.paintLoad(v, p); this.own.position.set(box.x, box.y + (p.arm.big ? 32 : 12)); }
@@ -180,8 +182,9 @@ export class Scene {
     let s: Sprite;
     if (p.type === "house" || p.type === "tent" || p.type === "gate") { const a = sheet({ house: "hub-armory", tent: "hub-team", gate: "hub-gate" }[p.type]); s = new Sprite(a.frames[0]); s.anchor.set(0.5, 0.86); s.scale.set(270 / a.tall); }
     else {
-      const make = ({ tree: () => S.drawTree(t, p.look), rock: () => S.drawRock(t, p.look), bush: () => S.drawBush(t), stump: S.drawStump, lamp: S.drawLamp, dry: O.drawDry, pool: () => O.drawPool(p.look, t) } as Partial<Record<Prop["type"], () => S.Drawing>>)[p.type] ?? (() => (isBuilding(p.type) ? O.drawBuilding(p.type, p.look, t) : S.drawPlace(p.type, t, p.look)));
-      s = this.draw(`${p.type}${p.type === "dry" ? "" : p.look}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
+      // a bush has no look of its own: its place decides
+      const look = p.type === "bush" ? Math.floor(Math.abs(Math.sin(p.x * 7.3 + p.y * 41.7)) * 30) : p.look, make = ({ dry: O.drawDry, pool: () => O.drawPool(p.look, t) } as Partial<Record<Prop["type"], () => S.Drawing>>)[p.type] ?? (() => (isBuilding(p.type) ? O.drawBuilding(p.type, p.look, t) : drawProp(p.type, t, look)));
+      s = this.draw(p.type === "dry" ? "dry" : lookOf(t, p.type, look) ?? `${p.type}${look}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
       if ((p.type === "lamp" || p.type === "fire") && this.shade.visible) this.light(p.x, p.y, p.type === "fire" ? 1.5 : 1.1); if (p.type === "fire") this.fires.push(p);
     }
     const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y; const flat = p.type === "dry" || p.type === "pool"; if (p.type === "dry") s.alpha = (1 - p.look / OASIS_FULL) ** 0.8;
@@ -364,8 +367,14 @@ export class Scene {
       if (was?.key === key) return; if (was) { was.hole.destroy(); was.board.destroy({ children: true }); this.fx.dust(p.x, p.y, 8, "#f3e2bd", 1.3); }
       const hole = this.draw(`pit${state}`, () => S.drawPit(state)); hole.position.set(sx(p.x, p.y), sy(p.x, p.y)); this.world.addChildAt(hole, this.world.getChildIndex(this.shadows));
       const board = new Container(); board.position.set(sx(p.x, p.y) - 72, sy(p.x, p.y) - 22); board.zIndex = board.y; board.addChild(this.draw("board", S.drawBoard)); board.visible = state !== "shut";
-      const pic = new Text({ text: wordOf(p.ar)?.pic ?? "", style: { fontSize: 88, fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif", padding: 12 } }); pic.anchor.set(0.5); pic.scale.set(0.5); pic.position.set(0, -78); board.addChild(pic); this.things.addChild(board); this.pits[i] = { hole, board, key };
+      const pic = new Sprite(); pic.anchor.set(0.5); pic.scale.set(0.38); pic.position.set(0, -78); board.addChild(pic); void this.signed(wordOf(p.ar)?.pic ?? "").then(t => { if (t && !pic.destroyed) pic.texture = t; }); this.things.addChild(board); this.pits[i] = { hole, board, key };
     });
+  }
+  /** The drawing for a word on a board. */
+  private async signed(pic: string): Promise<Texture | null> {
+    const key = `sign${pic}`, url = signUrl(pic); if (!url) { console.warn(`No drawing for ${pic}`); return null; }
+    if (!this.icons.has(key)) { const i = new Image(); i.src = url; try { await i.decode(); } catch { console.warn(`The drawing for ${pic} did not load`); return null; } if (!this.icons.has(key)) this.icons.set(key, Texture.from(i)); }
+    return this.icons.get(key)!;
   }
   /** The bed from a gate to the middle of the room, dry or with water. */
   private channel(p: { x: number; y: number }, wet: boolean) {

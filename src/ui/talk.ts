@@ -1,4 +1,5 @@
 import { picture } from "../content/pictures";
+import { sign } from "../content/signs";
 import { SUPPLY } from "../content/supplies";
 import { personById, type Gift, type PersonId, type Reply, type Talk } from "../content/talks";
 import { nameOf } from "../core/items";
@@ -39,7 +40,7 @@ export function runTalk(root: HTMLElement, p: Profile, t: Talk, o: TalkOptions) 
   };
   const ask = (wrong?: Reply) => {
     const q = t.turns[at]!, word = (r: Reply) => { const w = first && !q.see && r.word ? wordOf(r.word) : undefined; return w ? `<i>${picture(w.pic)}</i>` : ""; };
-    frame(`<div class="asked"><div><div class="bubble">${q.see ? `<p class="pic">${q.see}</p>` : ""}${line(q.ar, q.en, first || help)}${say(q.ar)}</div>${wrong ? `<div class="bubble miss" role="status"><p class="small">You said: “${wrong.en}”</p>${line(...wrong.back, true)}</div>` : ""}</div>
+    frame(`<div class="asked"><div><div class="bubble">${q.see ? `<p class="pic">${sign(q.see)}</p>` : ""}${line(q.ar, q.en, first || help)}${say(q.ar)}</div>${wrong ? `<div class="bubble miss" role="status"><p class="small">You said: “${wrong.en}”</p>${line(...wrong.back, true)}</div>` : ""}</div>
       <div><p class="ask">What do you say?</p><div class="replies">${list.map((r, i) => `<button data-reply="${i}" ${off.has(r) ? "disabled" : ""}>${word(r)}<span><bdi lang="ar">${r.ar}</bdi><small>${pronounce(r.ar)}</small>${help || off.has(r) ? `<small class="en">${r.en}</small>` : ""}</span></button>`).join("")}</div><p class="heard" role="status"></p></div></div>`,
       voiceOn() ? `<button data-speak>${icon("mic")}<span>Say it aloud</span></button>` : "");
     $("#help", root).onclick = () => { stopListening(); help = !help; looked ||= help; play("click"); ask(wrong); };
