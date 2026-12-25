@@ -1,6 +1,6 @@
 import { ARM } from "../content/balance";
 import { plotById } from "../content/village";
-import { textSize } from "../platform/device";
+import { isTouch, textSize } from "../platform/device";
 import { lives, villageProps, waits } from "../core/village";
 import { PEOPLE, type PersonId } from "../content/talks";
 import { wantsTalk } from "../core/talks";
@@ -246,9 +246,10 @@ export class Scene {
     if (f.cast.texture !== frame) f.cast.texture = frame; this.throwOf(f.cast, f.box.x, f.box.y, f.scale * (1 + f.squash), side, f.lean, f.hop);
   }
 
-  /** How far away the camera is. A phone stands further back than its size asks for, to see what comes. */
+  private atDesk = !isTouch();
+  /** How far away the camera is. A phone and a computer stand further back than their size asks for, to see what comes; a tablet does not. */
   private lookFrom(width: number, height: number) {
-    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : 1; this.zoom = Math.max(0.6 * back, Math.min(1.25, Math.min(width / 640, height / 620) * back)); letters = this.fx.letters = textSize() / back;
+    const phone = Math.min(width, height) < 480, back = phone ? 0.8 : this.atDesk ? 0.85 : 1; this.zoom = Math.max(0.6, Math.min(1.25, width / 640, height / 620)) * back; letters = this.fx.letters = textSize() / back;
   }
   /** A phone that cannot keep up gets a slightly softer picture. When that does not make it faster, the sharp one comes back. */
   private speed = { time: 0, n: 0, was: 0, sharp: 0, done: false };

@@ -6,6 +6,9 @@ Drawn pictures in place of emoji.
 - **At the gates, in camp talks and in the oasis** the signs are drawn too, from house and umbrella to loaf and library, and also the boards of the leaders.
 - They look the same on every phone and computer. Before, each device showed its own emoji.
 
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
