@@ -1,3 +1,4 @@
+import { T } from "../lang";
 /** What the keys do on a computer, and how a player changes them. */
 export type WalkMode = "click" | "keys";
 interface Act { id: string; name: string; group: "fight" | "walk" | "window"; /** The key in each way to walk, then others that do the same. None: the mouse does it there. */ click: string[]; keys: string[] }
@@ -22,7 +23,7 @@ export const noBinds = (): Binds => ({ click: {}, keys: {} });
 export const actionsOf = (mode: WalkMode): readonly Act[] => ACTIONS.filter((a: Act) => a[mode].length);
 /** Escape opens the menu and the arrows always walk. The others belong to the browser or to the computer. */
 export const canBind = (code: string) => /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal)|Space|Shift(Left|Right)|CapsLock|Minus|Equal|Bracket(Left|Right)|Backslash|IntlBackslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/.test(code);
-const SIGNS: Record<string, string> = { ShiftLeft: "Shift", ShiftRight: "R Shift", CapsLock: "Caps", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", IntlBackslash: "\\", Semicolon: ";", Quote: "'", Backquote: "`", Comma: ",", Period: ".", Slash: "/", NumpadAdd: "Num +", NumpadSubtract: "Num -", NumpadMultiply: "Num *", NumpadDivide: "Num /", NumpadDecimal: "Num ." };
+const SIGNS: Record<string, string> = { Space: T("Space"), ShiftLeft: "Shift", ShiftRight: "R Shift", CapsLock: "Caps", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\", IntlBackslash: "\\", Semicolon: ";", Quote: "'", Backquote: "`", Comma: ",", Period: ".", Slash: "/", NumpadAdd: "Num +", NumpadSubtract: "Num -", NumpadMultiply: "Num *", NumpadDivide: "Num /", NumpadDecimal: "Num ." };
 export const keyName = (code: string | undefined) => (code ? SIGNS[code] ?? code.replace(/^Key|^Digit/, "").replace(/^Numpad/, "Num ") : "–");
 
 export type KeyMap = Record<ActionId, string[]>;

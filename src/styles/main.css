@@ -299,13 +299,14 @@ body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .r
 .goal.brief i[lang],.goal.brief #goalBar{display:none}#hud:has(.boss:not([hidden])) .goal{display:none}
 .boss .bar{height:16px}@keyframes danger{to{background:var(--red);scale:1.05}}
 #hud.speaking #word{visibility:hidden}.side .pack{display:none}.sized{display:flex;align-items:center;gap:12px}.sized b{flex:none;padding-left:12px}.sized .tabs{flex:1;margin:0}
+.langs{display:inline-flex;align-items:center;gap:8px}.langs select{min-height:46px;padding:0 10px}.sized .langs{flex:1}.sized .langs select{flex:1;min-width:0}.title.gate>.langs{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));color:#fff}.title.gate>.langs select{color:var(--ink)}
 @media(pointer:coarse){
 #mini{transition:width .25s,height .25s}#hud.fight #mini{width:88px;height:64px}
 #hud.fight:not(.unpacked) .side button:not(.pack){display:none}#hud.fight:not(.unpacked) .side .pack{display:grid}
 #hud.speaking .toasts{visibility:hidden}#hud.speaking .toasts div{animation-play-state:paused}
 .fight .use{min-height:46px;padding:2px 12px}}
 @media(pointer:coarse){#hud.fight .who{visibility:hidden}}
-@media(pointer:coarse) and (orientation:portrait){#hud.fight:not(.unpacked) .side{top:calc(max(10px,env(safe-area-inset-top)) + 72px)}.goal.brief{white-space:nowrap}#hud:has(.boss:not([hidden])) .banner{top:calc(max(10px,env(safe-area-inset-top)) + 206px)}
+@media(pointer:coarse) and (orientation:portrait){#hud.fight:not(.unpacked) .side{top:calc(max(10px,env(safe-area-inset-top)) + 72px)}#hud:has(.boss:not([hidden])) .banner{top:calc(max(10px,env(safe-area-inset-top)) + 206px)}
 #hud:has(.boss:not([hidden])) .toasts{top:calc(max(10px,env(safe-area-inset-top)) + 204px)!important}#hud:has(#word:not(:empty)) .toasts{top:calc(max(10px,env(safe-area-inset-top)) + 340px)!important}}
 @media(pointer:coarse) and (orientation:landscape){.toasts,#hud:has(.mates:not(:empty)) .toasts{top:106px}}
 /* larger text in a narrow window: what stood side by side goes below each other */
@@ -482,3 +483,6 @@ body:has(.modal) .told,#hud:has(.boss:not([hidden])) .told:not(.open){visibility
 .carried{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:12px;font-size:var(--s1)}.carried i{position:relative;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--sand2);font:normal var(--s3)/1 sans-serif}.carried u{position:absolute;right:-4px;bottom:-4px;min-width:20px;border-radius:var(--r2);background:var(--ink);color:var(--cream);font:800 var(--s1)/20px Nunito;text-align:center;text-decoration:none}
 .depth{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0!important;padding:4px 14px;border-radius:var(--r3);background:linear-gradient(var(--soft),var(--wood));color:var(--cream)}.depth b{font:400 var(--s6)/1.1 Lalezar;color:var(--gold)}
 @media(max-height:480px){.modal.stairs{width:min(760px,calc(100% - 20px))}.stairs h3{display:none}.modal .boons button{min-height:0}.stairs .floor{margin-bottom:6px}.ahead{margin-top:6px;padding:4px 14px}}
+/* other languages: longer names, and Chinese, which has no letters in our fonts */
+.panel h2{white-space:normal;min-width:0}.panel h2 span[lang]{white-space:nowrap}.picks.five .pick{padding-inline:0;letter-spacing:-.2px}
+html:lang(zh) :is(h1,h2,h3,b,.node,.skill>span,.team span,.where){font-weight:700}.might b.long{font-size:var(--s1);letter-spacing:-.4px}.sized .tabs button{padding-inline:4px;flex:1 1 auto;min-width:0}

@@ -1,3 +1,4 @@
+import { lang, LANGUAGES } from "../lang";
 import type { GateQuestion, Rule } from "../content/grammar";
 import { askAgain, gateQuestions, knowsRule, learned } from "../core/grammar";
 import type { Profile } from "../core/profile";
@@ -22,7 +23,7 @@ export function runKeeper(root: HTMLElement, p: Profile, o: KeeperOptions) {
   const { rule } = o, first = !knowsRule(p, rule), list = gateQuestions(p, rule, Math.random), all = list.length; let good = 0, help = first || (p.arabic ?? 0) < 1;
   const line = (ar: string, en: string, shown = help) => `<p class="ar" lang="ar">${ar}</p><p class="tr">${pronounce(ar)}</p>${shown ? `<p class="en">${esc(en)}</p>` : ""}`;
   const frame = (body: string, foot: string, again: (() => void) | null) => {
-    root.innerHTML = `<section class="modal talk keeper ${o.shared ? "together" : ""}" role="dialog" aria-label="${KEEPER.name}"><header><span class="face1">${faceOf(KEEPER.art, 56)}</span><h2>${KEEPER.name} <bdi lang="ar">${KEEPER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English" ${again ? "" : "hidden"}>EN</button>${o.shared ? "" : `<button class="x" id="leave" aria-label="Not now">${icon("close")}</button>`}</header><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div>${o.shared ? '<p class="note" id="still"></p>' : ""}</section>`;
+    root.innerHTML = `<section class="modal talk keeper ${o.shared ? "together" : ""}" role="dialog" aria-label="${KEEPER.name}"><header><span class="face1">${faceOf(KEEPER.art, 56)}</span><h2>${KEEPER.name} <bdi lang="ar">${KEEPER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English" ${again ? "" : "hidden"}>${LANGUAGES[lang()].short}</button>${o.shared ? "" : `<button class="x" id="leave" aria-label="Not now">${icon("close")}</button>`}</header><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div>${o.shared ? '<p class="note" id="still"></p>' : ""}</section>`;
     root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); $("#help", root).onclick = () => { stopListening(); help = !help; play("click"); again?.(); };
     const x = root.querySelector<HTMLElement>("#leave"); if (x) x.onclick = () => { stopListening(); play("click"); o.later(); };
   };

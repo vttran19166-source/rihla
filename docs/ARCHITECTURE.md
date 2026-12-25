@@ -59,6 +59,16 @@ A click becomes an `Order` (`core/orders.ts`): the hero finds a way, walks and a
 
 `core/words.ts` decides which words a map teaches, what the gate asks and how hard a question is; `ui/quiz.ts` shows it. `profile.words` counts right answers (0 is met), `profile.review` has the day on which a word comes back and its step in `GAPS`, `profile.lesson` is what still has to be answered. `noteAnswer` is the only place that changes `words` and `review`; `byNeed` and `pickWord` choose what is asked. `src/core` has no clock: the page sets `profile.today`, which goes to the server with the hero of the player but is not saved.
 
+## Languages
+Arabic is what is learned; the language that explains it can be chosen (`src/platform/language.ts`, kept on the device as `rihla-lang`, not in the save). The code stays plain English.
+- **Translations:** `src/lang/{fr,es,nl,zh}.json`. `texts` goes from the English text to the other one, `words` holds the meaning of each word to learn, by its Arabic. Only the chosen one is loaded, before the game itself; choosing another loads the page again.
+- **How a text finds its translation:** while building, `tools/texts.ts` (a Vite plugin, see `vite.config.ts`) puts `T("…")` around every text it knows, also in templates: `Level ${n}` is `"Level {0}"`. So a new text only has to be translated. `T` is written by hand for single small words (they could be ids), for texts put together from parts, and where one English word needs two translations: `T("Traveler//style")`, the part after `//` is only a note.
+- **In a translation** `{0}` can stand elsewhere, and `{0|day|days}` is one of two words by the number. French and Spanish join "de le" and "a el" by themselves.
+- **After adding or changing a text:** `npm run texts` says what is not translated yet and takes out what is not used any more. A test fails as long as something is missing in one of the languages.
+- **The server and the tests are always English.** Texts the server sends to a party are translated in the browser by `fromServer`, so friends can each have their own language.
+- **Never compare a shown text** with an English one, and never save one: use the id.
+- Chinese has no letters in our fonts and uses those of the device.
+
 ## Lists of records, and the dungeon of the day
 `net/board.ts` has the rules of a list that everybody shares, `worker/board.ts` is one Durable Object for each list, found by its name, and `/api/board/<name>` reads it (GET) or notes a record first (POST). `boardKind` decides from the name which lists there are, whether the lowest or the highest number is best, and when a list deletes itself. A list keeps the best of each account; the name comes from the account, never from the page. A new list needs a line in `boardKind` and in `boardsNow`.
 

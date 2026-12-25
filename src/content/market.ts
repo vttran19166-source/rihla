@@ -1,4 +1,5 @@
 /** What is said when bargaining with a merchant on the way. Prices are counted in sacks of gold, because the numbers up to nine are words of the game. */
+import { T } from "../lang";
 export const MARKET = {
   /** From this map on (0 is the first): by then most numbers were on road signs. */ from: 3,
   /** On so many of the maps where he can be. */ chance: 0.45,
@@ -9,7 +10,7 @@ export const MARKET = {
 };
 /** The numbers alone, as they are taught, and in front of "sacks". */
 export const COUNT = ["", "وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
-export const COUNT_EN = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+export const COUNT_EN = ["", T("one"), T("two"), T("three"), T("four"), T("five"), T("six"), T("seven"), T("eight"), T("nine"), T("ten")];
 export const sacks = (n: number) => `${COUNT[n]!}ُ أَكْيَاس`;
 
 export type SayKind = "hello" | "price" | "dear" | "please" | "bye" | "yes" | "no" | "thanks";

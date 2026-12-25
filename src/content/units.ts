@@ -1,3 +1,4 @@
+import { T } from "../lang";
 import type { StatId } from "./items";
 
 /** Companions that walk along and fight. Two equal ones merge into one with a star more; see docs/GAME_DESIGN.md. */
@@ -27,5 +28,5 @@ export const passiveTimes = (star: number) => (star >= 5 ? 3 : star >= 3 ? 2 : 1
 export const abilityTimes = (star: number) => (star >= 4 ? 1.8 : 1);
 export const waitTimes = (star: number) => (star >= 5 ? 0.75 : 1);
 export const STAR_TEXT = ["Fights at your side", "Opens the ability", "Passive ×2", "Ability 80% stronger", "Passive ×3, ability ready 25% sooner"];
-const PASSIVE: Partial<Record<TeamStat, string>> = { fortune: "gold and loot", vigor: "stamina recovery", haste: "attack speed", healthPart: "health", crit: "critical hits", armorPart: "armor", critPower: "critical damage", speed: "walking speed", power: "damage", skill: "skill damage" };
+const PASSIVE: Partial<Record<TeamStat, string>> = { fortune: "gold and loot", vigor: "stamina recovery", haste: "attack speed", healthPart: T("health"), crit: "critical hits", armorPart: T("armor"), critPower: "critical damage", speed: "walking speed", power: T("damage"), skill: "skill damage" };
 export const passiveText = (u: UnitKind, star: number) => `+${u.passive[1] * passiveTimes(star)}% ${PASSIVE[u.passive[0]]} for you`;

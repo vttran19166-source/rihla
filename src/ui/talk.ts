@@ -1,3 +1,4 @@
+import { lang, LANGUAGES } from "../lang";
 import { picture } from "../content/pictures";
 import { SUPPLY } from "../content/supplies";
 import { personById, type Gift, type PersonId, type Reply, type Talk } from "../content/talks";
@@ -34,7 +35,7 @@ export function runTalk(root: HTMLElement, p: Profile, t: Talk, o: TalkOptions) 
   const line = (ar: string, en: string, shown: boolean) => `<p class="ar" lang="ar">${ar}</p><p class="tr">${pronounce(ar)}</p>${shown ? `<p class="en">${en}</p>` : ""}`;
   const say = (ar: string) => (canSpeak() ? `<button class="say" data-say="${ar}" aria-label="Listen">${icon("sound")}</button>` : "");
   const frame = (body: string, foot: string) => {
-    root.innerHTML = `<section class="modal talk" role="dialog" aria-label="Talk to the ${who.name.toLowerCase()}"><header><span class="face1">${facing(who.id, 56)}</span><h2>${who.name} <bdi lang="ar">${who.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English">EN</button><button class="x" id="leave" aria-label="Close">${icon("close")}</button></header><div class="dots" role="img" aria-label="Part ${at + 1} of ${t.turns.length}">${t.turns.map((_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div></section>`;
+    root.innerHTML = `<section class="modal talk" role="dialog" aria-label="Talk to the ${who.name.toLowerCase()}"><header><span class="face1">${facing(who.id, 56)}</span><h2>${who.name} <bdi lang="ar">${who.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English">${LANGUAGES[lang()].short}</button><button class="x" id="leave" aria-label="Close">${icon("close")}</button></header><div class="dots" role="img" aria-label="Part ${at + 1} of ${t.turns.length}">${t.turns.map((_, i) => `<i class="${i < at ? "on" : ""}"></i>`).join("")}</div>${body}<div class="row">${foot}</div></section>`;
     root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); $("#leave", root).onclick = () => { stopListening(); play("click"); o.close(); };
   };
   const ask = (wrong?: Reply) => {
