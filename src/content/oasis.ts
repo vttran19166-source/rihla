@@ -39,7 +39,7 @@ export const BUILDINGS: Building[] = [
     words: [["بُسْتَان", "بُذُور", "نَخْلَة"], ["غُصْن", "عُشْب", "زَهْرَة"], ["مِجْرَفَة", "سَلَّة", "ظِلّ"]], gives: n => `Dates of strength ${OASIS.dates[n - 1] === 1 ? "after every map" : `after every ${OASIS.dates[n - 1]} maps`} you beat` },
   { id: "bakery", name: "Bakery", ar: "مَخْبَز", tr: "makhbaz", about: "Fresh bread, once a day.", from: 4, cost: [c(10, 8, 5), c(24, 18, 14), c(46, 38, 28)],
     words: [["مَخْبَز", "فُرْن", "طَحِين"], ["عَجِين", "قَمْح", "مِلْح"], ["رَغِيف", "لَذِيذ", "كَعْك"]], gives: n => `The first map you beat each day gives ${Math.round(OASIS.bread[n - 1]! * 100)}% of a level more` },
-  { id: "guests", name: "Guest house", ar: "دَار الضُّيُوف", tr: "dār aḍ-ḍuyūf", about: "Travelers sleep here and pay for it.", from: 6, cost: [c(16, 5, 6), c(36, 12, 14), c(70, 24, 28)],
+  { id: "guests", name: "Guest house", ar: "دَارُ الضُّيُوف", tr: "dāru ḍ-ḍuyūf", about: "Travelers sleep here and pay for it.", from: 6, cost: [c(16, 5, 6), c(36, 12, 14), c(70, 24, 28)],
     words: [["غُرْفَة", "سَقْف", "ضَيْف"], ["سَجَّادَة", "وِسَادَة", "طَاوِلَة"], ["مَطْبَخ", "بَطَّانِيَّة", "أَهْلًا"]], gives: n => `${OASIS.gold[n - 1]} gold for each level of your hero, after every map you beat` },
   { id: "shop", name: "Shop", ar: "مَتْجَر", tr: "matjar", about: "Swaps wood, seeds and water.", from: 8, cost: [c(12, 6, 6), c(26, 16, 16), c(50, 32, 32)],
     words: [["مَتْجَر", "ثَمَن", "مِيزَان"], ["رَخِيص", "غَالٍ", "بَضَائِع"], ["عَرَبَة", "فَاتُورَة", "كِيس"]], gives: n => `Swap ${OASIS.swap[n - 1]} of one kind for 1 of another` },

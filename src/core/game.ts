@@ -37,14 +37,14 @@ import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
 import { gotIt, openFork, openGate, picksOf } from "./keepers";
 import { callText, type Side, type WareId } from "../content/wayfarers";
-import { noteAnswer, pickWord, TAUGHT } from "./words";
+import { CHEST, chestOptions, noteAnswer, pickWord, TAUGHT } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { castOf, group, heftOf } from "./packs";
 import { pick, seeded, shuffle, type Rng } from "./rng";
 
 export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ supply: number; /** Uses the gadget: 0, or -1. */ tool: number; /** Loads special arrows: 1 and up for the kinds in ARROWS, 0 for plain ones, or -1. */ load: number; /** Which companion uses its ability, 3 to call all of them, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
 export const noInput = (): Input => ({ x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, tool: -1, load: -1, unit: -1, aim: null });
-export interface Word { ar: string; tr: string; en: string; pic: string }
+export interface Word { ar: string; tr: string; en: string; pic: string; /** How it was written before; saves from then still know it by that. */ was?: string }
 
 export interface HeroState {
   x: number; y: number; face: 1 | -1; angle: number; health: number; vigor: number; potions: number; potionWait: number; /** Seconds until each gadget works again. */ toolWaits: number[]; /** Stamina potions, dates and soup at hand; how many of all four kinds were free; seconds until the next one, and how long each still works. */ belt: number[]; free: number[]; /** Special arrows at hand, for each kind in ARROWS. */ quiver: number[]; drinkWait: number; fresh: number; strong: number; sturdy: number; /** Gadgets: seconds that pepper oil, iron plates, coffee and running boots still work, and how long raiders do not see the hero. */ oily: number; plated: number; quick: number; swift: number; unseen: number; moving: boolean;
@@ -1025,8 +1025,8 @@ export class Game {
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
   /** A word for this player: one that is due, or that needs it most; at the very start one of the first words. */
   private question(t: Thing | null) {
-    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = TAUGHT.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
-    const others = shuffle(TAUGHT, this.words).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = CHEST.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
+    const others = chestOptions(this.profile, word, this.words);
     back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.words), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */

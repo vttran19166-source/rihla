@@ -235,7 +235,7 @@ export class Scene {
       else if (t.type === "door") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`door${t.lock}${t.alongX}${wide}${t.used}`, () => S.drawDoor(t.lock === "gold", !!t.alongX, wide, t.used))); }
       else if (t.type === "gatekeep" || t.type === "fork") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`gatekeep${t.alongX}${wide}${t.used}`, () => S.drawDoor("keeper", !!t.alongX, wide, t.used))); }
       else if (t.type === "pick") { const h = hueById(t.pick!.hue); box.addChild(this.draw(`pick${h.id}${t.used}`, () => S.drawPick(h.wood, h.shade, t.used), t.pick!.big ? 1.12 : 0.72)); }
-      else if (t.type === "keeper" || t.type === "teller") { person(t.type === "keeper" ? "u_crossbow" : "u_falconer", 1.05, t.type === "keeper" ? "Gatekeeper" : "Treasure keeper", t.type === "keeper" ? "حَارِس الْبَاب" : "حَارِس الْكَنْز"); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30 - lift(17); box.addChild(l); } }
+      else if (t.type === "keeper" || t.type === "teller") { person(t.type === "keeper" ? "u_crossbow" : "u_falconer", 1.05, t.type === "keeper" ? "Gatekeeper" : "Treasure keeper", t.type === "keeper" ? "حَارِسُ الْبَاب" : "حَارِسُ الْكَنْز"); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30 - lift(17); box.addChild(l); } }
       else if (t.type === "guide") { person(GUIDE.art, 1.05, GUIDE.name, GUIDE.ar); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30 - lift(17); box.addChild(l); } }
       else if (t.type === "lost") { if (!t.used) { person(LOST.art, 1.05, LOST.name, LOST.ar); const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30 - lift(17); box.addChild(l); } }
       else if (t.type === "ware") { if (!t.used && this.game.held !== t.ware) box.addChild(this.draw(`ware${t.ware}`, () => S.drawWare(t.ware!), 0.85)); }
@@ -243,10 +243,10 @@ export class Scene {
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
       else if (t.type === "trader") { person("trader", 1.05, "Trader", personById("trader").ar); asks(-1.05 * TALL - 30 - lift(17)); } else if (t.type === "cook") { person("cook", 1.05, "Cook: words", `${personById("cook").ar}: كَلِمَات`); asks(-1.05 * TALL - 30 - lift(17)); } else if (t.type === "units") person("u_crossbow", 1, "Companions", "رِفَاق");
       else if (t.type === "farm" || t.type === "wood" || t.type === "school" || t.type === "stable") {
-        const p = this.game.profile, plot = plotById(t.type); if (!lives(p, t.type)) { box.addChild(signOf("Empty place", "مَكَان فَارِغ", "#e6d3a8", 15, -30)); return; }
+        const p = this.game.profile, plot = plotById(t.type); if (!lives(p, t.type)) { box.addChild(signOf("Empty place", "مَكَانٌ فَارِغ", "#e6d3a8", 15, -30)); return; }
         person("trader", 1, plot.who, plot.whoAr); if (waits(p, t.type)) { const l = label("!", "#ffe14a", 34); l.y = -TALL - 30 - lift(17); box.addChild(l); } else asks(-TALL - 30 - lift(17));
       }
-      else { const place = t.type as "smith" | "camp" | "travel", y = place === "travel" ? -190 : -176, x = { smith: 26, camp: -26, travel: 0 }[place]; box.zIndex += 200; box.addChild(signOf({ smith: "Smithy", camp: "Hero tent", travel: "Travel" }[place], { smith: "دُكَّان الْحَدَّاد", camp: "خَيْمَة الْبَطَل", travel: "سَفَر" }[place], "#fff3cf", 19, y, x)); if (place === "smith") asks(y - 26 - lift(19), x); }
+      else { const place = t.type as "smith" | "camp" | "travel", y = place === "travel" ? -190 : -176, x = { smith: 26, camp: -26, travel: 0 }[place]; box.zIndex += 200; box.addChild(signOf({ smith: "Smithy", camp: "Hero tent", travel: "Travel" }[place], { smith: "دُكَّانُ الْحَدَّاد", camp: "خَيْمَةُ الْبَطَل", travel: "سَفَر" }[place], "#fff3cf", 19, y, x)); if (place === "smith") asks(y - 26 - lift(19), x); }
     };
     paint(); this.objects.set(t, { box, paint });
   }

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import ART from "../src/content/art.json";
 import { STAGES } from "../src/content/acts";
 import { SUPPLIES } from "../src/content/supplies";
-import { PEOPLE, TALK, TALKS, type Gift } from "../src/content/talks";
+import { PEOPLE, TALK, TALK_FROM, TALK_STEPS, TALKS, type Gift } from "../src/content/talks";
 import { baseOf } from "../src/core/items";
 import { BAG_MAX, heroOf, readProfile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { saidWhich } from "../src/core/said";
 import { pronounce } from "../src/core/script";
-import { endTalk, isThere, nextTalk, replied, wantsTalk } from "../src/core/talks";
+import { buildFrom, endTalk, isThere, nextTalk, replied, talkStep, wantsTalk } from "../src/core/talks";
 import { passMap } from "../src/core/village";
 import { knows, met, wordOf } from "../src/core/words";
 import { player } from "./helpers";
@@ -22,7 +22,7 @@ describe("conversations in the camp", () => {
   });
   it("the Arabic is easy: short lines with all vowel marks, and it can be pronounced", () => {
     for (const t of TALKS) for (const q of t.turns) for (const [ar, en] of [[q.ar, q.en], ...q.replies.flatMap(r => [[r.ar, r.en], r.back])] as [string, string][]) {
-      expect(ar, en).toMatch(/^[\u0621-\u0652 ،؟.!:]+$/); expect(ar.split(" ").length, ar).toBeLessThanOrEqual(8); expect(en).not.toMatch(/[\u0600-\u06ff]/); if (/لِل/.test(ar)) expect(pronounce(ar), ar).toMatch(/li-/); expect(pronounce(ar), ar).toMatch(/^[a-zāīūʾʿḥṣḍṭẓ ,.!?:-]+$/i);
+      expect(ar, en).toMatch(/^[\u0621-\u0652 ،؟.!:]+$/); expect(ar.split(" ").length, ar).toBeLessThanOrEqual(t.hard ? 14 : 8); expect(en).not.toMatch(/[\u0600-\u06ff]/); if (/لِل/.test(ar)) expect(pronounce(ar), ar).toMatch(/li-/); expect(pronounce(ar), ar).toMatch(/^[a-zāīūʾʿḥṣḍṭẓ ,.!?:-]+$/i);
       for (const w of ar.replace(/[،؟.!:]/g, "").split(" ")) expect(w.replace(/ال(?=.)|^لِل/, "").replace(/[اىآ]/g, "").replace(/(?<=[\u064b-\u0652])[وي](?![\u064b-\u0652])/g, "").replace(/[\u0621-\u064a][\u064b-\u0652]*$/, ""), w).not.toMatch(/[\u0621-\u064a](?![\u064b-\u0652])/);
     }
   });
@@ -46,7 +46,16 @@ describe("conversations in the camp", () => {
     for (const who of ["farm", "school", "wood", "stable"] as const) { const t = nextTalk(p, who); expect(endTalk(p, t, gifts(t.id)[0]!, seeded(1))!.n, who).toBeGreaterThan(0); } expect(p.herbs).toBe(was.herbs + TALK.herbs); expect(p.gold).toBeGreaterThan(was.gold); expect(p.scrap).toBe(TALK.scrap); expect(heroOf(p).xp).toBeGreaterThan(0);
   });
   it("new conversations come with the maps, and the one held least comes next", () => {
-    const p = player(); expect(isThere(p, "farm")).toBe(false); expect(wantsTalk(p, "farm")).toBe(false); expect(nextTalk(p, "smith").id).toBe("smith-1"); p.talks["smith-1"] = 2; expect(nextTalk(p, "smith").id).toBe("smith-1"); for (const s of STAGES.slice(0, 8)) p.cleared[s.id] = 1; expect(nextTalk(p, "smith").id).toBe("smith-2"); p.talks["smith-2"] = 1; expect(nextTalk(p, "smith").id).toBe("smith-3"); p.talks["smith-3"] = 2; expect(nextTalk(p, "smith").id).toBe("smith-2");
+    const p = player(); expect(isThere(p, "farm")).toBe(false); expect(wantsTalk(p, "farm")).toBe(false); expect(nextTalk(p, "smith").id).toBe("smith-1"); p.talks["smith-1"] = 2; expect(nextTalk(p, "smith").id).toBe("smith-1"); for (const s of STAGES.slice(0, 8)) p.cleared[s.id] = 1; expect(nextTalk(p, "smith").id).toBe("smith-2"); p.talks["smith-2"] = 1; expect(nextTalk(p, "smith").id).toBe("smith-3"); p.talks["smith-3"] = 2; expect(nextTalk(p, "smith").id).toBe("smith-hard-1");
+  });
+  it("they get harder with the maps and with the level, never easier, and every step has something to talk about", () => {
+    const at = (arabic: number | null, maps: number) => { const p = player(); p.arabic = arabic; for (const s of STAGES.slice(0, maps)) p.cleared[s.id] = 1; return p; }, step = (a: number | null, n: number) => TALK_STEPS.indexOf(talkStep(at(a, n)));
+    expect([null, 0, 1, 2, 3].map(a => step(a, 0))).toEqual([0, 0, 0, 1, 3]); expect([0, 6, 14, 28].map(n => step(null, n))).toEqual([0, 1, 2, 3]); for (const l of TALK_FROM) expect([...l].sort((a, b) => a - b)).toEqual(l);
+    for (const x of PEOPLE) { expect(nextTalk(at(3, 0), x.id).hard, x.id).toBe(true); expect(nextTalk(at(0, 0), x.id).hard, x.id).toBeUndefined(); expect(TALKS.filter(t => t.who === x.id && t.hard), x.id).toHaveLength(2); }
+    for (const t of TALKS) if (t.hard) { expect(t.turns, t.id).toHaveLength(3); expect(t.turns.filter(q => q.replies.length === 3), t.id).toHaveLength(3); }
+  });
+  it("an answer can be put together again from its words, with some too many", () => {
+    for (const t of TALKS) for (const q of t.turns) for (const r of q.replies) { const { parts, tiles } = buildFrom(q, r, seeded(2)); expect(parts.join(" ")).toBe(r.ar.replace(/[،؟.!:]/g, "")); const left = [...tiles]; for (const w of parts) { expect(left).toContain(w); left.splice(left.indexOf(w), 1); } expect(left.length).toBeLessThanOrEqual(3); for (const w of left) expect(parts).not.toContain(w); }
   });
   it("an answer counts for its word only at the first go, without help, and when others did not fit", () => {
     const p = player(), q = of("smith-2").turns[0]!, water = q.replies[0]!, w = wordOf(water.word!)!; replied(p, q, water, false); expect(met(p, w)).toBe(true); expect(knows(p, w)).toBe(0); replied(p, q, water, true); expect(knows(p, w)).toBe(1); replied(p, q, q.replies[1]!, true); expect(met(p, wordOf(q.replies[1]!.word!)!)).toBe(false);

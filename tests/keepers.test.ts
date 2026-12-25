@@ -31,8 +31,13 @@ describe("the grammar of the gatekeeper", () => {
     for (let i = 0; i < 30; i++) { const q = gateQuestions(p, RULES[0]!, rng); expect(q).toHaveLength(GATE_ANSWERS); expect(new Set(q.map(x => x.right.split(" ")[0])).size).toBe(2); }
     for (let gate = 0; gate < 2; gate++) { expect(nextRule(p).id).toBe("this"); for (const q of gateQuestions(p, nextRule(p), rng)) learned(p, q); } expect(p.grammar.this).toBe(knownFrom(p)); expect(nextRule(p).id).toBe("isit");
     // later gates repeat an older rule too, and it never ends
-    learned(p, askRule(RULES[1]!, rng)); expect(gateQuestions(p, nextRule(p), rng).map(q => q.rule)).toEqual(["isit", "isit", "this"]); for (let i = 0; i < 40; i++) for (const q of gateQuestions(p, nextRule(p), rng)) learned(p, q); expect(Object.keys(p.grammar)).toHaveLength(RULES.length);
+    learned(p, askRule(RULES[1]!, rng)); expect(gateQuestions(p, nextRule(p), rng).map(q => q.rule)).toEqual(["isit", "isit", "this"]); for (let i = 0; i < 80; i++) for (const q of gateQuestions(p, nextRule(p), rng)) learned(p, q); expect(Object.keys(p.grammar)).toHaveLength(RULES.length);
   });
+  it("whoever speaks Arabic begins with the hard rules, the others get them last", () => {
+    const p = newProfile(), rng = seeded(6); p.arabic = 3; const seen: string[] = []; for (let i = 0; i < RULES.length; i++) { const r = nextRule(p); seen.push(r.id); while (nextRule(p) === r) learned(p, askRule(r, rng)); if (i === RULES.length - 1) break; }
+    const hard = RULES.filter(r => r.upper).map(r => r.id); expect(hard).toHaveLength(5); expect(seen.slice(0, 5)).toEqual(hard); expect(RULES.slice(-5).every(r => r.upper)).toBe(true);
+  });
+  it("only says what makes sense: no new mountains, and nobody owns a bridge", () => { const rng = seeded(9); for (const r of RULES) for (let i = 0; i < 300; i++) { const q = askRule(r, rng); if (/جَبَل|شَجَر|وَرْد|تُفَّاح|جِبَال/.test(q.right)) expect(q.right).not.toMatch(/جَدِيد/); if (["mine", "which", "not"].includes(r.id)) expect(q.right).not.toMatch(/جَبَل|جِسْر|قِطَار/); } });
   it("is kept in a save, and an old save has none", () => { const p = newProfile(); p.grammar = { this: 4 }; expect(readProfile(JSON.parse(JSON.stringify(p))).grammar).toEqual({ this: 4 }); expect(readProfile({ version: 1 }).grammar).toEqual({}); expect(readProfile({ grammar: { this: -1, nothing: 4, the: "x" } }).grammar).toEqual({}); });
 });
 
