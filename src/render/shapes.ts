@@ -22,31 +22,6 @@ export const world = (w: number, h: number, below: number, paint: (g: G) => void
 export const shape = (g: G, d: string, fill: string, line = 5, ink = INK) => { const p = new Path2D(d); if (line) { g.strokeStyle = ink; g.lineWidth = line; g.stroke(p); } g.fillStyle = fill; g.fill(p); };
 export const mark = (g: G, d: string, color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(new Path2D(d)); };
 
-export function drawTree(t: Theme, look: number): Drawing {
-  return world(150, 170, 14, g => {
-    if (t.tree === "palm") {
-      shape(g, "M-9 4 Q-4 -50 6 -104 L17 -102 Q9 -48 12 4 Z", "#b57b43", 9); mark(g, "M-6 -14 L11 -18 M-3 -38 L11 -42 M1 -62 L13 -66 M4 -84 L15 -87", "#85552b", 4);
-      const leaf = ["M11 -104 Q-30 -142 -64 -98 Q-28 -112 8 -96 Z", "M11 -104 Q48 -146 72 -104 Q42 -116 12 -96 Z", "M10 -106 Q-22 -170 -46 -138 Q-16 -134 6 -100 Z", "M12 -106 Q34 -172 58 -144 Q36 -138 16 -100 Z", "M9 -103 Q-34 -104 -48 -62 Q-22 -88 10 -94 Z", "M12 -103 Q54 -106 60 -66 Q38 -90 12 -94 Z"];
-      for (const d of leaf) shape(g, d, t.leaf, 9); for (const d of leaf) shape(g, d, t.leaf, 0); mark(g, "M8 -103 Q-28 -124 -52 -103 M14 -103 Q44 -126 62 -106 M9 -100 Q-24 -98 -40 -74 M15 -100 Q44 -98 52 -78", t.leafShade, 4);
-      if (look % 2) { for (const [x, y] of [[4, -93], [13, -91], [21, -95]] as const) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = "#c2612c"; g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.fill(); } }
-    } else if (t.tree === "cactus") {
-      shape(g, "M-14 4 L-14 -88 Q0 -112 14 -88 L14 4 Z", t.leaf, 9); shape(g, "M-14 -34 L-34 -34 Q-44 -36 -44 -48 L-44 -70 Q-36 -82 -27 -70 L-27 -52 L-14 -52 Z", t.leaf, 9); shape(g, "M14 -46 L32 -46 Q42 -48 42 -60 L42 -80 Q34 -92 25 -80 L25 -64 L14 -64 Z", t.leaf, 9);
-      shape(g, "M-14 4 L-14 -88 Q0 -112 14 -88 L14 4 Z", t.leaf, 0); mark(g, "M-5 -6 L-5 -88 M6 -2 L6 -90 M-36 -44 L-36 -68 M34 -56 L34 -78", t.leafShade, 4); if (look % 2) shape(g, "M-8 -103 L0 -116 L8 -103 Z", "#ef6f7d", 5);
-    } else if (t.tree === "pine") {
-      shape(g, "M-8 4 L-6 -30 L6 -30 L8 4 Z", "#7a5136", 9); const tiers = ["M-44 -22 L0 -84 L44 -22 Q0 -8 -44 -22 Z", "M-36 -56 L0 -114 L36 -56 Q0 -42 -36 -56 Z", "M-26 -90 L0 -148 L26 -90 Q0 -78 -26 -90 Z"];
-      for (const d of tiers) { shape(g, d, t.leaf, 9); shape(g, d.replace(/L0 -(\d+) L/, "Q-6 -20 6 -14 L"), t.leaf, 0); } mark(g, "M8 -20 Q26 -20 34 -26 M8 -54 Q22 -54 28 -59 M6 -89 Q15 -89 20 -93", t.leafShade, 6);
-    } else { shape(g, "M-10 4 Q-6 -34 -8 -58 L-40 -92 L-34 -98 L-6 -76 L-2 -118 L6 -118 L6 -78 L36 -110 L42 -104 L10 -58 Q8 -30 12 4 Z", "#8a5a3c", 9); mark(g, "M4 -4 Q2 -34 3 -56 M6 -60 L30 -92", "#63402a", 4); }
-  });
-}
-export function drawRock(t: Theme, look: number): Drawing {
-  return world(110, 90, 14, g => {
-    const d = ["M-40 6 Q-48 -22 -26 -44 Q-4 -66 20 -52 Q44 -36 42 4 Q0 18 -40 6 Z", "M-34 6 L-30 -34 L-8 -70 L14 -60 L18 -36 L36 -28 L38 4 Q0 16 -34 6 Z", "M-44 4 Q-44 -26 -20 -30 Q-10 -56 14 -46 Q26 -42 28 -24 Q46 -20 44 4 Q0 18 -44 4 Z"][look % 3]!;
-    shape(g, d, t.rock, 9); g.save(); g.clip(new Path2D(d)); shape(g, "M50 -70 L18 -60 Q8 -20 -14 -4 L-50 0 L-50 20 L50 20 Z", t.rockShade, 0); mark(g, "M-22 -34 Q-14 -44 -4 -46", "rgba(255,255,255,.55)", 6); g.restore();
-  });
-}
-export const drawBush = (t: Theme) => world(90, 60, 10, g => { const d = "M-32 4 Q-44 -14 -26 -22 Q-22 -42 -2 -36 Q18 -46 24 -24 Q42 -16 32 4 Q0 12 -32 4 Z"; shape(g, d, t.leaf, 8); g.save(); g.clip(new Path2D(d)); shape(g, "M-40 -4 Q-10 -12 4 -20 Q22 -22 44 -20 L44 14 L-40 14 Z", t.leafShade, 0); g.restore(); });
-export const drawStump = () => world(70, 50, 12, g => { shape(g, "M-22 6 L-18 -26 L18 -26 L22 6 Q0 14 -22 6 Z", "#8f5f3a", 8); g.beginPath(); g.ellipse(0, -26, 18, 9, 0, 0, 7); g.fillStyle = "#dcae74"; g.strokeStyle = INK; g.lineWidth = 4; g.fill(); g.stroke(); mark(g, "M-8 -26 Q0 -31 8 -26", "#a97a48", 3); });
-export const drawLamp = () => world(60, 130, 10, g => { shape(g, "M-5 4 L-4 -78 L4 -78 L5 4 Z", "#6b4a33", 8); shape(g, "M-14 -78 L14 -78 L18 -108 L-18 -108 Z", "#ffd76a", 8); shape(g, "M-22 -108 L0 -124 L22 -108 Z", "#d2622d", 7); mark(g, "M0 -80 L0 -106", INK, 3); });
 export const drawJar = () => world(56, 60, 8, g => { const d = "M-9 -44 L-10 -36 Q-26 -24 -19 -4 Q-14 5 0 5 Q14 5 19 -4 Q26 -24 10 -36 L9 -44 Z"; shape(g, d, "#d67a43", 8); g.save(); g.clip(new Path2D(d)); shape(g, "M4 -50 Q8 -20 -4 8 L30 8 L30 -50 Z", "#ac5528", 0); mark(g, "M-26 -20 Q0 -13 26 -20", "#f6dfa9", 5); g.restore(); shape(g, "M-13 -50 L13 -50 L12 -43 L-12 -43 Z", "#e99a5f", 5); });
 /** A keg of hot pepper: a red band with a pepper on it, and a fuse of rope. */
 export const drawKeg = () => world(64, 84, 14, g => { const d = "M-18 0 Q-26 -23 -18 -46 L18 -46 Q26 -23 18 0 Q0 11 -18 0 Z"; shape(g, d, "#c2452f", 8); shape(g, "M5 5 Q10 -23 5 -46 L18 -46 Q26 -23 18 0 Q12 4 5 5 Z", "#8f2c20", 0); mark(g, "M-21 -9 Q0 1 21 -9 M-21 -36 Q0 -27 21 -36", "#4d4a4c", 5); shape(g, "M-9 -24 Q-6 -10 9 -11 Q2 -17 1 -27 Q-5 -31 -9 -24 Z", "#ffd35c", 3); mark(g, "M-4 -28 L-2 -33", "#6fb544", 4); g.beginPath(); g.ellipse(0, -46, 18, 8, 0, 0, 7); g.fillStyle = "#e0694a"; g.strokeStyle = INK; g.lineWidth = 4; g.fill(); g.stroke(); mark(g, "M0 -47 Q8 -58 2 -66", INK, 8); mark(g, "M0 -47 Q8 -58 2 -66", "#e8d3a0", 4); });
@@ -183,7 +158,6 @@ function stones(g: G, hx: number, hy: number, h: number, color: string, rows: nu
 }
 const PLACES: Record<string, (t: Theme, look: number) => Drawing> = {
   wall: (t, look) => world(120, 130, 34, g => { const hx = look === 1 ? 0.22 : 0.5, hy = look === 1 ? 0.5 : 0.22, h = look === 2 ? 34 : 62; block(g, hx, hy, h, t.cliff, t.cliffShade, t.rock); stones(g, hx, hy, h, "rgba(42,26,18,.32)", look === 2 ? 2 : 4); if (look < 2) block(g, hx * 0.42, hy * 0.42 + 0.06, 13, t.cliff, t.cliffShade, t.rock, h, look === 1 ? 0 : -0.22, look === 1 ? -0.22 : 0); if (look === 2) shape(g, "M-34 14 L-28 2 L-14 4 L-12 16 Z", t.rock, 5); }),
-  pillar: (t, look) => world(80, 140, 22, g => { const h = [96, 62, 112][look % 3]!; shape(g, "M-26 4 L0 17 L26 4 L26 -8 L0 -20 L-26 -8 Z", t.rockShade, 7); shape(g, `M-16 -4 L-15 ${-h} L15 ${look === 1 ? -h + 12 : -h} L16 -4 Q0 6 -16 -4 Z`, t.rock, 8); shape(g, `M4 1 L5 ${-h} L15 ${look === 1 ? -h + 12 : -h} L16 -4 Z`, t.rockShade, 0); mark(g, `M-8 -8 L-7 ${-h + 8}`, "rgba(255,255,255,.35)", 4); mark(g, "M-15 -36 L-4 -33 M4 -58 L15 -61", "rgba(42,26,18,.4)", 3); if (look !== 1) shape(g, `M-23 ${-h} L23 ${-h} L20 ${-h - 14} L-20 ${-h - 14} Z`, t.rock, 7); }),
   crate: (_, look) => world(80, 90, 24, g => { block(g, 0.32, 0.32, 36, "#b57a42", "#8a5730", "#d6a064"); mark(g, `M${P(-0.32, 0.32, 9)} L${P(0.32, 0.32, 9)} L${P(0.32, -0.32, 9)} M${P(-0.32, 0.32, 27)} L${P(0.32, 0.32, 27)} L${P(0.32, -0.32, 27)}`, "#6b4125", 3); if (look === 1) block(g, 0.2, 0.2, 24, "#c48a50", "#96613a", "#e2b378", 36, -0.05, -0.05); }),
   barrel: () => world(60, 70, 14, g => { const d = "M-17 0 Q-24 -22 -17 -44 L17 -44 Q24 -22 17 0 Q0 11 -17 0 Z"; shape(g, d, "#a86a38", 8); shape(g, "M5 5 Q10 -22 5 -44 L17 -44 Q24 -22 17 0 Q12 4 5 5 Z", "#7f4c26", 0); mark(g, "M-20 -10 Q0 0 20 -10 M-20 -33 Q0 -24 20 -33", "#4d4a4c", 5); g.beginPath(); g.ellipse(0, -44, 17, 8, 0, 0, 7); g.fillStyle = "#cf9457"; g.strokeStyle = INK; g.lineWidth = 4; g.fill(); g.stroke(); }),
   fence: (_, look) => world(100, 70, 30, g => { const s = look === 1 ? -1 : 1; for (const f of [-0.42, 0, 0.42]) { const x = f * 52 * s, y = f * 26; mark(g, `M${x} ${y} L${x} ${y - 36}`, INK, 13); mark(g, `M${x} ${y} L${x} ${y - 36}`, "#a9713f", 7); } for (const u of [13, 27]) { mark(g, `M${-27 * s} ${-13.5 - u} L${27 * s} ${13.5 - u}`, INK, 11); mark(g, `M${-27 * s} ${-13.5 - u} L${27 * s} ${13.5 - u}`, "#c48a50", 5); } }),
@@ -206,6 +180,6 @@ const PLACES: Record<string, (t: Theme, look: number) => Drawing> = {
 };
 export const drawHerb = () => world(60, 60, 10, g => { shape(g, "M0 6 Q-26 0 -22 -26 Q0 -22 0 6 Z", "#6fb544", 6); shape(g, "M0 6 Q26 -4 20 -32 Q-2 -24 0 6 Z", "#93d15c", 6); mark(g, "M0 8 L0 -8", "#3f7a2c", 4); });
 export const drawFlask = () => world(50, 60, 10, g => { shape(g, "M-6 -38 L6 -38 L6 -26 Q18 -20 18 -6 Q18 8 0 8 Q-18 8 -18 -6 Q-18 -20 -6 -26 Z", "#2fb0a8", 6); mark(g, "M-9 -8 Q-10 -16 -4 -19", "#c8f5ee", 4); mark(g, "M-8 -40 L8 -40", "#8f5f3a", 7); });
-export const drawPlace = (type: string, t: Theme, look: number): Drawing => (PLACES[type] ?? PLACES.pillar!)(t, look);
+export const drawPlace = (type: string, t: Theme, look: number): Drawing => (PLACES[type] ?? PLACES.crate!)(t, look);
 /** How wide the shadow of a thing is, in pixels; 0 for flat things. */
 export const SHADOWS: Record<string, number> = { tree: 46, rock: 44, bush: 34, stump: 24, lamp: 16, pillar: 26, wall: 34, crate: 32, barrel: 22, keg: 24, fence: 26, hut: 118, tower: 92, hay: 38, cart: 52, stall: 84, banner: 14, log: 42, hedge: 40, fountain: 88, fire: 30, reeds: 20, flowers: 0, crop: 18, spring: 74, orchard: 0, bakery: 120, guests: 140, shop: 110, library: 140, house: 0, tent: 80, gate: 0, spikes: 0, vent: 0 };
