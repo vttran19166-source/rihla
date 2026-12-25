@@ -49,7 +49,7 @@ export class TestTools {
   /** A hit never takes the last point of health while the rule is on. */
   private guard(g: Game) { const hurt = g.hurtHero.bind(g); g.hurtHero = (n, from) => { if (!this.rules.stand || g.hero.dead) return hurt(n, from); g.hero.health = Math.max(2, g.hero.health); return hurt(Math.min(n, (g.hero.health - 1) / 1.1), from); }; }
 
-  show() { this.note = ""; this.sure = false; this.take(this.tab === "armor" ? this.slot : "weapon"); this.act = this.around.game()?.stage?.index ?? 0; this.around.open(); this.paint(); }
+  show() { this.note = ""; this.sure = false; this.take(this.tab === "armor" ? this.slot : "weapon"); this.act = STAGES[this.around.game()?.stage?.index ?? 0]?.index ?? 0; this.around.open(); this.paint(); }
   private close() { this.around.close(); }
   /** Starts from what is worn in this place. */
   private take(slot: Slot) { const h = heroOf(this.around.profile()), i = h.worn[slot], base = i?.base ?? BASES.findIndex(b => b.slot === slot); this.order = { base, rarity: i?.rarity ?? 4, level: h.level, style: i ? styleOf(i) : 0, power: i?.power, power2: i?.power2 }; }

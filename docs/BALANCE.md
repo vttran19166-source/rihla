@@ -34,6 +34,23 @@ The story without stars did not change.
 
 **In 0.39.0, with weapons of later maps for harder play:** the story itself did not change. The 15 stories of `npm run balance` are the same as in 0.37.0, line by line, because the bot plays without challenges and nothing is added there. What a harder visit adds, from 120,000 finds for each region and step: with one step (4 stars, or Hard) 3.7% of all weapons and armor are such an early type, about 1.1% to 1.3% one of the own class; with two steps also 3.7%, 1.2% to 1.5% of the own class. With 28 finds on a visit that is one early weapon each time, and one for the own class on about every third visit. On its own map a rare type of the own class is 7% of the finds on an ordinary map.
 
+**The endless dungeon, 0.47.0.** `npx tsx tools/deep.ts` lets a bot that sees 60% of the hits in time go down from the deepest start it has, three times with each class after every third map. When it is badly hurt it takes bread, otherwise one of the two lasting things:
+
+| After map | Level | Starts at floor | Lost at floor, half of all | From, to | Minutes | XP a minute, middle |
+|---|---|---|---|---|---|---|
+| 3 | 6 to 7 | 1 | 7 | 3 to 8 | 13 | 117 |
+| 6 | 9 to 10 | 6 | 9 | 7 to 13 | 9 | 145 |
+| 9 | 12 to 13 | 6 | 14 | 8 to 16 | 12 | 238 |
+| 12 | 15 to 15 | 11 | 17 | 13 to 23 | 10 | 369 |
+| 15 | 18 to 19 | 11 | 22 | 17 to 24 | 14 | 537 |
+| 18 | 21 to 21 | 16 | 23 | 16 to 32 | 10 | 660 |
+| 21 | 23 to 28 | 16 | 28 | 18 to 32 | 16 | 557 |
+| 24 | 27 to 30 | 21 | 32 | 23 to 33 | 14 | 655 |
+| 27 | 31 to 33 | 21 | 32 | 23 to 35 | 14 | 524 |
+| 30 | 35 to 39 | 26 | 36 | 33 to 37 | 9 | 493 |
+
+A hero gets to about the own level, or a few floors below it, so there is always a deeper floor to grow for. Floor 32, three captains with a rule that makes them harder, stops many. How deep people get is not known yet. With the full experience of a map the dungeon gave two to four times as much in a minute as the map just beaten in Sea of Dunes and Red Canyon; with 22% it is about the same there and mostly less elsewhere, so older maps and quests stay the way to the next level. Finds in a minute are about those of a map. Nothing on the maps of the story was changed for it. All fifteen whole stories played again came out the same: 1228 visits and 312 lost, 1191 and 309 in the table below.
+
 **Challenges from 4 stars on are much harder in 0.39.0,** because they bring those weapons. Before, a hero of level 2 won The Broken Bridge with 8 stars 16 times out of 16. Now four classes (no Support), saved at eight places of one story each, played The Broken Bridge, Melon Camp and Citrus Fort 8 times with each choice of twists, with 60% of the hits seen in time. Won, by the level of the hero compared with the level the challenge window names:
 
 | | 4 ★ | 8 ★ |

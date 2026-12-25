@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.47.0
+An endless dungeon. How deep can you get?
+- **Endless dungeon** is a new way in the travel window. It opens when you have beaten the third map. Every floor is harder than the last: floor 12 has raiders of level 12, for everyone.
+- **On the stairs you take one thing along:** bread or potions that help now, or something that lasts, such as strength or armor. There is a second lasting thing for whoever answers one Arabic word. You carry six at most.
+- Health and potions only come back a little between floors. When you are knocked out, the way down ends, and you keep everything you found.
+- **Every fifth floor has a leader.** Beat him, there or on the journey, and next time you can start below him.
+- The game keeps the deepest floor of each class, and a list shows the deepest players.
+- It works with friends too: everyone chooses their own thing, then the party goes down together.
+- You can go down five times a day.
+
 ## 0.46.0
 Rebuild the oasis.
 - **South of the camp lies a dry oasis,** with an empty pool, stumps and six places to build: a well, an orchard, a bakery, a guest house, a shop and a library. Each has three levels.

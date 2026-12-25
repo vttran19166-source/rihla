@@ -418,6 +418,23 @@ Captured travelers and captains wait off the main way where there is room.
 
 **Five tries a day.** Each map can be started five times a day, won or lost, and new tries come at midnight where the player is. The travel window and the end of a map show how many are left. Other maps are not touched by it, so there is always something to play. In a party the one who chooses or suggested the map needs a try left; it counts as a try for everyone, but nobody is left behind without one. The limit is there against endless repeating of one good map, it is kept by the game of the player and not by the server.
 
+## Endless dungeon
+الْقَبْو الْعَمِيق. It opens after the third map of Green Oasis (`src/content/deep.ts`, `src/core/deep.ts`).
+
+**Floors.** Floor n has raiders of level n, whoever plays and whatever the difficulty, so depths can be compared. Five floors look like one region: drive the raiders off, three captains, waves, a maze, and its leader. After the fifth region it begins again. Floors are short (5 to 10 rooms), with walls all around and little light. There are no signs and no gatekeeper, road guide, lost traveler or merchant; a treasure keeper can stand on floors from the third on. Nothing for the oasis is found here. From floor 7 some floors have a rule that makes them harder, the same for everyone; more of them after floor 25, and two at once after floor 40. Floors of leaders have none.
+
+**The stairs.** After a floor 30% of the health and one health potion come back; everything else stays as it was, also what was used. Everyone chooses one of three things: one that helps now (bread for 60% health, or two potions) and two that last until the way down ends. The third is for whoever answers one word right; a mistake costs nothing, another try is free. Six lasting things are carried, a new one takes the place of the oldest. The same thing can be taken more than once.
+
+**Start and end.** One can start at floor 1 and below every leader who was beaten, in the dungeon with this class or on the journey (those of Hard and Master count as the second and third round). Being knocked out ends the way down. Everything found is kept, and the record is written after every floor. Leaving or loading the page again ends it too. In front of a leader ten words bring the hero back, as on every map.
+
+**Rewards.** Raiders drop as on the map of the same level, weapons are those of that map, and nothing hard to get or promised by a map falls here. Experience is 22%, about what a map gives in the same time, so the dungeon does not replace the journey. The first time a class beats a leader's floor there is an epic find and a gadget. A floor wears equipment a quarter as much as a map. Beating floors opens no maps and counts for no difficulty.
+
+**Tries.** Five ways down a day; the floors on one way cost nothing more.
+
+**With friends.** The host leads the way down. The party waits up to 45 seconds for whoever has not chosen. A floor counts for the record of everyone who is at most five levels below it.
+
+**The deepest players.** The list shows the 20 deepest players and the own place, one line for each player with their best class. The record itself is in the save; the server takes what the page says and only refuses impossible values.
+
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
 
