@@ -1,3 +1,4 @@
+import { lang, LANGUAGES, T } from "../lang";
 import { COUNT, COUNT_EN, LINES, PHRASES, type Line } from "../content/market";
 import { nameOf } from "../core/items";
 import { costOf, haggle, inEnglish, understood, type Deal, type Market, type Say } from "../core/market";
@@ -32,11 +33,11 @@ export function runMarket(root: HTMLElement, p: Profile, m: Market, d: Deal, o: 
     log.push({ me: true, ar: raw, en: "", raw: true }); him(LINES.what()); const e = inEnglish(raw), ar = typeof e === "number" ? COUNT[e] : PHRASES.find(x => x.id === e)?.ar;
     note = ar ? `In Arabic: <bdi lang="ar">${ar}</bdi> ${pronounce(ar)}` : "Say a number, or one of the lines below."; play("no"); paint();
   };
-  const bubble = (s: Said) => `<div class="bubble ${s.me ? "you" : ""}"><p class="${/[a-z]/i.test(s.ar) ? "typed" : "ar"}" ${/[a-z]/i.test(s.ar) ? "" : 'lang="ar"'}>${esc(s.ar)}</p>${s.raw ? "" : `<p class="tr">${pronounce(s.ar)}</p>`}${help && s.en ? `<p class="en">${esc(s.en)}</p>` : ""}${s.off ? `<b class="off">−${s.off} ${s.off === 1 ? "sack" : "sacks"}</b>` : ""}</div>`;
+  const bubble = (s: Said) => `<div class="bubble ${s.me ? "you" : ""}"><p class="${/[a-z]/i.test(s.ar) ? "typed" : "ar"}" ${/[a-z]/i.test(s.ar) ? "" : 'lang="ar"'}>${esc(s.ar)}</p>${s.raw ? "" : `<p class="tr">${pronounce(s.ar)}</p>`}${help && s.en ? `<p class="en">${esc(s.en)}</p>` : ""}${s.off ? `<b class="off">−${s.off} ${T(s.off === 1 ? "sack" : "sacks")}</b>` : ""}</div>`;
   const paint = () => {
     const cost = costOf(m, d), poor = p.gold < cost, full = p.bag.length >= p.bagSize, chip = (attr: string, ar: string, en: string, used = false) => `<button ${attr} ${used ? 'class="told1"' : ""}><bdi lang="ar">${ar}</bdi>${help ? `<small>${en}</small>` : ""}</button>`;
     const pay = `<div class="row">${over ? "" : `<button class="main" id="pay" ${poor || full ? "disabled" : ""}><span>${full ? "Your bag is full" : poor ? `You have ${p.gold.toLocaleString("en")} gold` : "Pay"}</span>${price({ gold: cost })}</button>`}<button id="back">${over ? "Back to his goods" : "Not now"}</button></div>`;
-    root.innerHTML = `<section class="modal talk market1 ${log.length > 1 ? "still" : ""}" role="dialog" aria-label="Bargain with the merchant"><header><span class="face1">${faceOf(SELLER.art, 56)}</span><h2>${SELLER.name} <bdi lang="ar">${SELLER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English">EN</button><button class="x" id="leave" aria-label="Back to his goods">${icon("close")}</button></header>
+    root.innerHTML = `<section class="modal talk market1 ${log.length > 1 ? "still" : ""}" role="dialog" aria-label="Bargain with the merchant"><header><span class="face1">${faceOf(SELLER.art, 56)}</span><h2>${SELLER.name} <bdi lang="ar">${SELLER.ar}</bdi></h2><button id="help" aria-pressed="${help}" aria-label="Show English">${LANGUAGES[lang()].short}</button><button class="x" id="leave" aria-label="Back to his goods">${icon("close")}</button></header>
       <div class="ware" style="--c:${rarityColor(d.item.rarity)}"><img src="${itemUrl(d.item)}" alt=""><b>${esc(nameOf(d.item))}</b><span class="now">${d.ask} sacks${price({ gold: cost })}</span></div>
       <div class="asked"><div class="chat1" role="log">${log.slice(-6).map(bubble).join("")}<p class="heard" role="status">${note}</p></div>
       <div>${d.agreed || over ? pay : `<form class="line1">${voiceOn() ? `<button type="button" data-speak class="main">${icon("mic")}<span>Speak</span></button>` : ""}<input id="mine" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto" placeholder="غَالٍ, ghali, 6 …" aria-label="Write to the merchant"><button aria-label="Say it">${icon("play")}</button></form>

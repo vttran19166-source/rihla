@@ -1,0 +1,13 @@
+/* Only loaded for Urdu. Our letters for text, Nunito, have no Arabic script, so it is added to them here. */
+@font-face{font-family:Nunito;font-weight:200 900;font-display:swap;src:url("@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-700-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}
+/* The windows go from right to left. The buttons over the game stay where the hands know them; only their texts turn. */
+[dir=rtl] #hud{direction:ltr}
+[dir=rtl] #hud :is(.toasts div,.goal,.banner,.boss b,.told,.says,.use,.road,.trouble,.peril,#word,#lure,#offer,.tip,.where){direction:rtl}
+[dir=rtl] :is(.panel h2 span,.sk bdi,.edge bdi,.twist bdi,.talk header h2 bdi,.rules bdi,.deepway bdi,.speech .by bdi)[lang]{margin-inline:6px}
+[dir=rtl] .scene bdi{text-align:left}
+[dir=rtl] .panel header{padding:8px 18px 8px 8px}
+[dir=rtl] :is(.bars b,.bars>div>:last-child,.goal b,.finds em){unicode-bidi:plaintext}
+/* How the Arabic sounds is written in Latin letters. */
+[dir=rtl] :is(.tr,.picks1 small,.bubble small,.rules small){unicode-bidi:plaintext}
+[dir=rtl] .speech .foot span{unicode-bidi:plaintext}
+[dir=rtl] #hud .goal,[dir=rtl] #hud .goal *{text-align:left}

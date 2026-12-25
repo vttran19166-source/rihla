@@ -1,3 +1,4 @@
+import { meaning } from "../lang";
 import WORDS_JSON from "../content/words.json";
 import PHRASES_JSON from "../content/phrases.json";
 import { ORDER } from "../content/order";
@@ -9,14 +10,16 @@ import { shuffle, type Rng } from "./rng";
 import { countWord } from "./bounties";
 import { pronounce } from "./script";
 
+/** With what it means in the language of the player. */
+const inWords = (w: Word): Word => ({ ...w, en: meaning(w.ar, w.en) });
 /** All words of the list. The order in which they are taught is in content/order.ts. */
-export const WORDS = WORDS_JSON as Word[];
+export const WORDS = (WORDS_JSON as Word[]).map(inWords);
 /** Two or three words together, taught after the first few maps. */
-export const PHRASES = PHRASES_JSON as Word[];
+export const PHRASES = (PHRASES_JSON as Word[]).map(inWords);
 /** Words that only the story teaches (core/lines.ts); then they come back everywhere like the others. */
-export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
+export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en: meaning(ar, en), pic }));
 /** Words that only the oasis next to the camp teaches, one building after the other (core/oasis.ts). */
-export const OASIS_WORDS: Word[] = OASIS_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en, pic }));
+export const OASIS_WORDS: Word[] = OASIS_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en: meaning(ar, en), pic }));
 /** Single words, the ones to learn first in front. */
 export const TAUGHT: Word[] = ORDER.map(ar => [...WORDS, ...STORY_WORDS].find(w => w.ar === ar)!);
 /** Everything that can be learned, phrases too. */

@@ -57,9 +57,11 @@ const SIGNS = " !\"'()*+,-./0123456789:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm
 interface Figure { /** Hides what is below the edge of a pit. */ mask?: Graphics; /** What weapons left on it. */ marks?: MarkState; sack?: Sprite; /** Its shadow on the ground. */ cast: Sprite; /** Javelins in its body, and how many are drawn; the sign of the crook above it. */ pins?: Graphics; pinned?: number; cracks?: number; crackle?: Graphics; flock?: Graphics; /** Turn of a rolling body, and the skins an onion had last. */ spin?: number; /** Seconds in the air. */ air?: number; skins?: number; box: Container; body: Sprite; flash: Sprite; bar: Graphics; label: BitmapText | Text | null; art: Sheet; scale: number; phase: number; lean: number; squash: number; hop: number; shown: number }
 /** On a phone the world is shown smaller, so the letters in it are made larger again. */
 let letters = 1;
-const label = (text: string, color: string, size: number) => { const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
-/** Names can be in any alphabet; letters that join, like Arabic, need real text. */
-const nameLabel = (text: string, color: string, size: number) => { if (/^[\u0020-\u024f]*$/.test(text)) return label(text, color, size); const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * letters * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
+const label = (text: string, color: string, size: number): BitmapText | Text => { if (/[\u0620-\u06ff]{2}/.test(text)) return joinedLabel(text, color, size); const t = new BitmapText({ text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 40, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); t.tint = color; t.scale.set((size * letters) / 40); t.anchor.set(0.5, 1); return t; };
+/** Letters that join, like Arabic and Urdu, need real text. */
+const joinedLabel = (text: string, color: string, size: number) => { const t = new Text({ text, style: { fontFamily: "Nunito, 'Noto Naskh Arabic'", fontWeight: "800", fontSize: size * letters * 2, fill: color, stroke: { color: "#2a1a12", width: 9 } } }); t.scale.set(0.5); t.anchor.set(0.5, 1); return t; };
+/** Names can be in any alphabet. */
+const nameLabel = (text: string, color: string, size: number) => (/^[\u0020-\u024f]*$/.test(text) ? label : joinedLabel)(text, color, size);
 /** How far the Arabic under a name lifts everything above it. */
 const lift = (size: number) => size * 1.5 * letters;
 /** The name of a person or place with its Arabic below it. y is the lower edge of both. */

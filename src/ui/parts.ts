@@ -1,5 +1,7 @@
+import { lang, LANGS, LANGUAGES, T, type Lang } from "../lang";
 import type { Gauge } from "../core/gauges";
 import type { GoodId } from "../content/oasis";
+import { chooseLanguage } from "../platform/language";
 import { icon } from "./dom";
 
 /** Small pieces that all windows are built from. */
@@ -9,9 +11,13 @@ export const bars = (list: Gauge[]) => `<div class="bars">${list.map(g => { cons
 /** When a word comes back, in words. */
 export const backText = (days: number | null) => (days === null ? "" : days < 1 ? "Comes back today" : days === 1 ? "Comes back tomorrow" : `Comes back in ${days} days`);
 export type Money = "gold" | "scrap" | "herbs" | GoodId;
+const MONEY: Record<Money, string> = { gold: T("gold"), scrap: T("scrap"), herbs: T("herbs"), wood: T("wood"), seeds: T("seeds"), water: T("water") };
 /** Money as a picture and a number. */
-export const coins = (kind: Money, n: number | string) => `<span class="coin ${kind}" aria-label="${n.toLocaleString("en")} ${kind}">${icon(kind)}${n.toLocaleString("en")}</span>`;
+export const coins = (kind: Money, n: number | string) => `<span class="coin ${kind}" aria-label="${n.toLocaleString("en")} ${MONEY[kind]}">${icon(kind)}${n.toLocaleString("en")}</span>`;
 export const price = (p: Partial<Record<Money, number>>) => `<span class="price">${(["gold", "scrap", "herbs", "wood", "seeds", "water"] as const).filter(k => p[k]).map(k => coins(k, p[k]!)).join("")}</span>`;
-export const pips = (n: number, most: number, label = "") => `<i class="pips" role="img" aria-label="${label}${n} of ${most}">${Array.from({ length: most }, (_, i) => `<u class="${i < n ? "on" : ""}"></u>`).join("")}</i>`;
+export const pips = (n: number, most: number, label = "") => `<i class="pips" role="img" aria-label="${label}${T("{0} of {1}", n, most)}">${Array.from({ length: most }, (_, i) => `<u class="${i < n ? "on" : ""}"></u>`).join("")}</i>`;
 /** Tabs that all fit next to each other. */
 export const tabs = (attr: string, list: readonly (readonly [string, string])[], now: string) => `<nav class="tabs even">${list.map(([id, t]) => `<button ${attr}="${id}" ${id === now ? 'aria-current="true"' : ""}>${t}</button>`).join("")}</nav>`;
+/** The choice of the language that explains the game. Each is called as it calls itself, so that everybody finds theirs. */
+export const languagePick = () => `<label class="langs">${icon("globe")}<select data-lang aria-label="${T("Language")}">${LANGS.map(l => `<option value="${l}" lang="${LANGUAGES[l].tag}" ${l === lang() ? "selected" : ""}>${LANGUAGES[l].name}</option>`).join("")}</select></label>`;
+export const wireLanguage = (root: HTMLElement) => root.querySelectorAll<HTMLSelectElement>("[data-lang]").forEach(s => (s.onchange = () => chooseLanguage(s.value as Lang)));

@@ -1,4 +1,5 @@
 /** The Arabic that beats a leader. The rules are in core/lure.ts, the numbers in LURE. */
+import { T } from "../lang";
 
 /** Things that can lie in a pit, by the Arabic of their word: true for a word that is a "she" in Arabic. Only words for one thing, only where every book agrees, and only with a picture that cannot be mistaken for another one here. */
 export const THINGS: Record<string, boolean> = {
@@ -24,7 +25,7 @@ export const ORDERS: readonly (readonly { he: string; she: string; en: string }[
   [{ he: "صُبَّ الْمَاء!", she: "صُبِّي الْمَاء!", en: "Pour the water!" }, { he: "اِشْرَبِ الْمَاء!", she: "اِشْرَبِي الْمَاء!", en: "Drink the water!" }, { he: "خُذِ الْمَاء!", she: "خُذِي الْمَاء!", en: "Take the water!" }],
 ];
 /** The painted gates of the Eggplant Overlord, by the colour as it is taught, and the same for a "she". */
-export const COLOURS: Record<string, { she: string; en: string; paint: string }> = { "أَحْمَر": { she: "حَمْرَاء", en: "red", paint: "#d8372c" }, "أَزْرَق": { she: "زَرْقَاء", en: "blue", paint: "#2f7fd6" }, "أَصْفَر": { she: "صَفْرَاء", en: "yellow", paint: "#f6c52c" }, "أَبْيَض": { she: "بَيْضَاء", en: "white", paint: "#fbf6ea" }, "أَخْضَر": { she: "خَضْرَاء", en: "green", paint: "#4f9e3f" }, "أَسْوَد": { she: "سَوْدَاء", en: "black", paint: "#2c2430" } };
+export const COLOURS: Record<string, { she: string; en: string; paint: string }> = { "أَحْمَر": { she: "حَمْرَاء", en: T("red//door"), paint: "#d8372c" }, "أَزْرَق": { she: "زَرْقَاء", en: T("blue//door"), paint: "#2f7fd6" }, "أَصْفَر": { she: "صَفْرَاء", en: T("yellow//door"), paint: "#f6c52c" }, "أَبْيَض": { she: "بَيْضَاء", en: T("white//door"), paint: "#fbf6ea" }, "أَخْضَر": { she: "خَضْرَاء", en: T("green//door"), paint: "#4f9e3f" }, "أَسْوَد": { she: "سَوْدَاء", en: T("black//door"), paint: "#2c2430" } };
 export const DOOR = { he: "الْبَابَ", she: "الْبَوَّابَةَ" } as const;
 /** Who fights in which way. */
 export type LureKind = "crash" | "pit" | "camel" | "gate";

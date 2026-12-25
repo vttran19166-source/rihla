@@ -1,3 +1,4 @@
+import { lang, LANGUAGES } from "../lang";
 import { STEPS, type Step } from "../content/arabic";
 import { STAGES } from "../content/acts";
 import { picture } from "../content/pictures";
@@ -28,7 +29,7 @@ export class Film {
   constructor(private root: HTMLElement, private scene: StoryScene, private o: FilmOptions) {
     const s = STAGES.find(x => x.id === scene.map)!, n = stepOf(o.profile, scene); this.step = STEPS[n]!; this.easy = n < 2; this.helps = helpOf(scene, this.step); this.asks = askLines(o.profile, scene, Math.random);
     this.again = againWords(o.profile, scene, this.asks.flatMap(a => (a.found ? [a.found.word] : [])), Math.random); this.total = this.asks.length + this.again.length;
-    root.innerHTML = `<section class="film" role="dialog" aria-label="${scene.title}"><canvas></canvas><header><p><b>${scene.title}</b><span>${scene.id === "start" ? "Rihla" : s.name} <bdi lang="ar">${scene.id === "start" ? "رِحْلَة" : s.ar}</bdi></span></p><div class="tally" role="img"></div><button id="help" aria-pressed="false" aria-label="Show English">EN</button><button id="skip">Skip</button></header><div class="speech" aria-live="polite"></div></section>`; this.tally();
+    root.innerHTML = `<section class="film" role="dialog" aria-label="${scene.title}"><canvas></canvas><header><p><b>${scene.title}</b><span>${scene.id === "start" ? "Rihla" : s.name} <bdi lang="ar">${scene.id === "start" ? "رِحْلَة" : s.ar}</bdi></span></p><div class="tally" role="img"></div><button id="help" aria-pressed="false" aria-label="Show English">${LANGUAGES[lang()].short}</button><button id="skip">Skip</button></header><div class="speech" aria-live="polite"></div></section>`; this.tally();
     this.stage = new Stage($<HTMLCanvasElement>("canvas", root), scene, o.look); this.stage.hideFalling(); this.stage.shakes = o.shake; this.stage.onSound = play;
     $("#skip", root).onclick = e => { e.stopPropagation(); play("click"); this.finish("skip"); };
     $("#help", root).onclick = e => { e.stopPropagation(); play("click"); const on = $("#help", root).getAttribute("aria-pressed") !== "true"; this.help(on); if (this.easy) remember("story-help", on ? "yes" : "no"); };
