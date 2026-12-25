@@ -7,6 +7,9 @@ Each region has its own scenery.
 - **Many maps have something of their own:** willows in the Reed Marsh, orange trees in the Orchard Maze, cut stone in the quarry.
 - The scenes of the story show the same scenery. Nothing changed in how maps are built, and the game is as fast as before.
 
+## 0.50.1
+- **On a computer the camera stands further back,** so you see about a sixth more to every side. Names and numbers keep their size.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
