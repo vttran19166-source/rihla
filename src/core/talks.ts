@@ -1,11 +1,11 @@
 import { BALANCE } from "../content/balance";
 import type { Slot } from "../content/items";
 import { STOCK_MAX } from "../content/supplies";
-import { PEOPLE, TALK, TALKS, type Gift, type PersonId, type Reply, type Talk, type Turn } from "../content/talks";
+import { PEOPLE, TALK, TALK_FROM, TALK_STEPS, TALKS, type Gift, type PersonId, type Reply, type Talk, type TalkStep, type Turn } from "../content/talks";
 import { gainXp, xpNeeded } from "./hero";
 import { makeItem, type Item } from "./items";
 import { heroOf, nextStage, type Profile } from "./profile";
-import type { Rng } from "./rng";
+import { shuffle, type Rng } from "./rng";
 import { lives, receive } from "./village";
 import { answered, meet, wordOf } from "./words";
 
@@ -14,8 +14,16 @@ export const isThere = (p: Profile, who: PersonId) => who === "smith" || who ===
 /** This person has something to ask, and something to give for it: once after every beaten map. */
 export const wantsTalk = (p: Profile, who: PersonId) => isThere(p, who) && !p.village.spoke.includes(who);
 export const timesHeld = (p: Profile, t: Talk) => p.talks[t.id] ?? 0;
+const beaten = (p: Profile) => Object.values(p.cleared).filter(Boolean).length;
+/** How hard the conversations are now: by what the player said about their Arabic, and by the maps that were beaten. */
+export const talkStep = (p: Profile): TalkStep => { const n = beaten(p); return TALK_STEPS[TALK_FROM[p.arabic ?? 0]!.filter(x => x <= n).length - 1]!; };
+/** The words that an answer is put together from again: its own, and some of the answers that did not fit. */
+export function buildFrom(turn: Turn, r: Reply, rng: Rng): { parts: string[]; tiles: string[] } {
+  const cut = (s: string) => s.split(" ").map(t => t.replace(/[،؟.!:]+$/, "")), parts = cut(r.ar), own = new Set(parts), others = [...new Set(turn.replies.filter(x => x !== r).flatMap(x => cut(x.ar)))].filter(t => !own.has(t));
+  return { parts, tiles: shuffle([...parts, ...shuffle(others, rng).slice(0, 3)], rng) };
+}
 /** What is talked about next: what was held least, in the order of the list. */
-export function nextTalk(p: Profile, who: PersonId): Talk { const beaten = Object.values(p.cleared).filter(Boolean).length; return TALKS.filter(t => t.who === who && t.from <= beaten).reduce((a, b) => (timesHeld(p, b) < timesHeld(p, a) ? b : a)); }
+export function nextTalk(p: Profile, who: PersonId): Talk { const step = talkStep(p); return TALKS.filter(t => t.who === who && t.from <= beaten(p) && (t.hard ? step.hard : step.easy)).reduce((a, b) => (timesHeld(p, b) < timesHeld(p, a) ? b : a)); }
 
 /** The answer was given. It counts for its word only when others would not have fitted, at the first go, and without the English. */
 export function replied(p: Profile, turn: Turn, r: Reply, clean: boolean) {

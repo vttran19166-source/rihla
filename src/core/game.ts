@@ -37,7 +37,7 @@ import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
 import { gotIt, openFork, openGate, picksOf } from "./keepers";
 import { callText, type Side, type WareId } from "../content/wayfarers";
-import { noteAnswer, pickWord, TAUGHT } from "./words";
+import { CHEST, chestOptions, noteAnswer, pickWord, TAUGHT } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { castOf, group, heftOf } from "./packs";
 import { pick, seeded, shuffle, type Rng } from "./rng";
@@ -1016,8 +1016,8 @@ export class Game {
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
   /** A word for this player: one that is due, or that needs it most; at the very start one of the first words. */
   private question(t: Thing | null) {
-    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = TAUGHT.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
-    const others = shuffle(TAUGHT, this.words).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = CHEST.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
+    const others = chestOptions(this.profile, word, this.words);
     back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.words), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */

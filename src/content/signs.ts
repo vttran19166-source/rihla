@@ -19,6 +19,7 @@ const car = o("M12 32L19 16H43L52 31C61 32 62 36 61 47H3V36C3 33 7 32 12 32z", R
 
 /** Drawn pictures in place of picture signs. The key is the sign without its variant mark. Flat and clear, without faces, like the icons in src/ui/icons.ts. */
 export const SIGNS: Record<string, string> = {
+  "🍵": l("M23 5C19 10 27 13 23 18M35 5C31 10 39 13 35 18", STEEL2, 3) + l("M46 30H53C61 30 60 45 52 46H44", INK, 9) + l("M46 30H53C58 31 57 44 52 45H44", "#fff3dc", 4) + o("M9 24H48V38C48 50 40 55 28.500 55 17 55 9 50 9 38z", "#fff3dc") + f("M39 26H46V38C46 48 40 52 32 53 38 48 39 42 39 36z", "#e6cfa6") + o("M9 24H48V29H9z", "#a5552a", 3) + o("M5 56H53V60H5z", STEEL, 3),
   "🏠": house, "🚪": door, "🌳": tree, "🍞": LOAF, "⛺": tent, "🚗": car,
   "📖": o("M32 14C24 7 12 7 4 10V52C13 49 24 50 32 57 40 50 51 49 60 52V10C52 7 40 7 32 14z", PAPER) + f("M58 12V49C49 47 40 49 33 54V16C40 9 50 9 58 12z", PAPER2) + l("M32 14V56", INK, 3) + l("M11 20C17 18 21 19 26 22M11 29C17 27 21 28 26 31M11 38C17 36 21 37 26 40M38 22C43 19 47 18 53 20M38 31C43 28 47 27 53 29", "#a08a6a", 3),
   "🔑": at(32, 32, 45, 1, o("M-4 -6H4V31H-4zM4 14H14V20H4zM4 25H12V31H4z", GOLD) + c(0, -17, 14, GOLD) + c(0, -17, 5.500, PAPER, 3)),

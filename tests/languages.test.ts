@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { PHRASES, WORDS } from "../src/core/words";
+import { PHRASES, UPPER, UPPER_PHRASES, WORDS } from "../src/core/words";
 import { fromServer, listed, T, useBook, type Lang } from "../src/lang";
 import { aThing, isLike, ofOne, theThing, twoThings } from "../src/lang/nouns";
 import { pickLanguage } from "../src/platform/language";
@@ -17,7 +17,7 @@ describe("the languages that explain the game", () => {
     expect(Object.entries(texts).flatMap(([k, v]) => { const why = faultIn(k, v); return why ? [`${v}: ${why}`] : []; })).toEqual([]);
   });
   test.each(LANGS)("%s has a meaning for every word and phrase to learn", l => {
-    const { words } = bookOf(l), all = [...WORDS, ...PHRASES].map(w => w.ar); expect(all.length).toBeGreaterThan(300); expect(all.filter(ar => !words[ar])).toEqual([]);
+    const { words } = bookOf(l), all = [...WORDS, ...PHRASES, ...UPPER, ...UPPER_PHRASES].map(w => w.ar); expect(all.length).toBeGreaterThan(300); expect(all.filter(ar => !words[ar])).toEqual([]);
   });
   test("the first language of the browser that the game has, unless one was chosen", () => {
     expect(pickLanguage("", ["nl-BE", "en"])).toBe("nl"); expect(pickLanguage("", ["de-DE", "fr-CA", "en"])).toBe("fr"); expect(pickLanguage("", ["zh-Hant-TW"])).toBe("zh"); expect(pickLanguage("", ["tr-TR"])).toBe("tr"); expect(pickLanguage("", ["ur-PK"])).toBe("ur"); expect(pickLanguage("", ["de"])).toBe("en"); expect(pickLanguage("es", ["fr"])).toBe("es"); expect(pickLanguage("xx", ["fr"])).toBe("fr");

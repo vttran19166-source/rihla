@@ -7,6 +7,7 @@ import { BALANCE, DAILY } from "../content/balance";
 import { HEROES, RANK_MAX, TALENTS, type HeroId } from "../content/heroes";
 import WORDS from "../content/words.json";
 import PHRASES from "../content/phrases.json";
+import { UPPER_LINES, UPPER_LIST } from "../content/upper";
 import { BASES, POWERS, SLOTS, type Rarity, type Slot } from "../content/items";
 import { DYES, STYLES } from "../content/styles";
 import { sceneById } from "../content/story";
@@ -90,7 +91,7 @@ export function newProfile(): Profile {
   return p;
 }
 
-const WORDS_OF: Record<string, true> = Object.fromEntries([...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0]), ...OASIS_LIST.map(w => w[0])].map(ar => [ar, true]));
+const WORDS_OF: Record<string, true> = Object.fromEntries([...UPPER_LIST.map(w => w[0]), ...UPPER_LINES.map(w => w[0]), ...[...WORDS, ...PHRASES].map(w => w.ar), ...STORY_LIST.map(w => w[0]), ...OASIS_LIST.map(w => w[0])].map(ar => [ar, true]));
 const ALL_LOOKS = new Set(BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`)));
 const HIDE: Slot[] = ["helmet", "shoulders", "cloak"];
 export const canHide = (s: Slot) => HIDE.includes(s);

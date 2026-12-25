@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ARABIC, STEP_FROM, STEPS } from "../src/content/arabic";
 import { picture } from "../src/content/pictures";
 import { SCENES, sceneById } from "../src/content/story";
-import { fewerMarks, againWords, askLines, askWord, helpOf, KEYS, keysFor, quietWords, sameLetter, stepOf, tilesOf, timesSaid, wordsIn } from "../src/core/lines";
+import { fewerMarks, againWords, askLines, askWord, helpOf, KEYS, keysFor, quietWords, sameLetter, stepOf, tilesOf, timesSaid, withoutMarks, wordsIn } from "../src/core/lines";
 import { newProfile, readProfile } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { answered, dueWords, lettersOf, meet, questionFor, STORY_WORDS, WORDS } from "../src/core/words";
@@ -19,8 +19,8 @@ describe("the Arabic of the story", () => {
     for (const s of SCENES) for (const [, ar] of s.lines) for (const f of wordsIn(ar)) expect(ar.split(" ")[f.at]).toBe(f.front + f.core + f.end);
   });
   it("the first maps stay as they were, then it gets harder and never easier", () => {
-    const p = knowing(0); expect(STEP_FROM).toHaveLength(STEPS.length); for (const s of SCENES.slice(0, 4)) { expect(askLines(p, s, seeded(1))).toEqual([]); expect(helpOf(s, STEPS[stepOf(p, s)]!).every(h => h.english && h.sound)).toBe(true); }
-    for (let a = 0; a < ARABIC.length; a++) { const steps = SCENES.map(s => stepOf(knowing(a), s)); expect(steps).toEqual([...steps].sort((x, y) => x - y)); expect(steps.at(-1)).toBe(STEPS.length - 1); if (a) expect(steps[0]).toBeGreaterThan(stepOf(knowing(a - 1), SCENES[0]!)); }
+    const p = knowing(0); expect(STEP_FROM).toHaveLength(STEPS.length - 1); for (const s of SCENES.slice(0, 4)) { expect(askLines(p, s, seeded(1))).toEqual([]); expect(helpOf(s, STEPS[stepOf(p, s)]!).every(h => h.english && h.sound)).toBe(true); }
+    for (let a = 0; a < ARABIC.length; a++) { const steps = SCENES.map(s => stepOf(knowing(a), s)); expect(steps).toEqual([...steps].sort((x, y) => x - y)); expect(steps.at(-1), "the last step is only for whoever speaks Arabic").toBe(STEPS.length - (a === ARABIC.length - 1 ? 1 : 2)); if (a) expect(steps[0]).toBeGreaterThan(stepOf(knowing(a - 1), SCENES[0]!)); }
     for (let i = 1; i < STEPS.length; i++) { expect(STEPS[i]!.english).toBeLessThanOrEqual(STEPS[i - 1]!.english); expect(STEPS[i]!.sound).toBeLessThanOrEqual(STEPS[i - 1]!.sound); }
     expect(STEPS.at(-1)!.english).toBe(0); expect(stepOf(knowing(null), SCENES[0]!)).toBe(0);
   });
@@ -29,7 +29,7 @@ describe("the Arabic of the story", () => {
       const p = knowing(a), rng = seeded(n * 100 + a), step = STEPS[stepOf(p, s)]!, asks = askLines(p, s, rng); expect(asks.length, s.id).toBe(Math.min(s.lines.length, step.asks[0].length)); expect(new Set(asks.map(x => x.line)).size).toBe(asks.length);
       for (const q of asks) {
         kinds.add(q.kind); const [, ar, en] = s.lines[q.line]!; if (q.kind === "mean" || q.kind === "gap") { expect(new Set(q.options).size, s.id).toBe(q.options.length); expect(q.options.filter(o => o === q.answer)).toHaveLength(1); expect(q.options).toHaveLength(q.kind === "mean" ? 3 : 4); }
-        if (q.kind === "mean") { expect(q.answer).toBe(en); for (const l of s.lines) if (l[2] !== en) expect(q.options).not.toContain(l[2]); } if (q.kind === "order") { expect([...q.options].sort()).toEqual(tilesOf(ar).sort()); expect(ar).toContain(q.answer.split(" ")[0]); }
+        if (q.kind === "mean") { expect(q.answer).toBe(en); for (const l of s.lines) if (l[2] !== en) expect(q.options).not.toContain(l[2]); } if (q.kind === "order") { const left = [...q.options]; for (const t of tilesOf(ar)) { expect(left).toContain(t); left.splice(left.indexOf(t), 1); } expect(left).toHaveLength(step.strays); for (const t of left) expect(tilesOf(ar).map(withoutMarks)).not.toContain(withoutMarks(t)); expect(ar).toContain(q.answer.split(" ")[0]); }
         if (q.kind === "type") for (const k of [step.keys, 0]) { const keys = keysFor(q.found!.core, k, rng); for (const l of lettersOf(q.found!.core)) expect(keys.some(x => sameLetter(x, l)), `${q.found!.core} ${l}`).toBe(true); if (k) expect(keys.length).toBeLessThanOrEqual(k); }
       }
     }

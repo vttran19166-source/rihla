@@ -12,7 +12,7 @@ interface Piece { from: number; to: number; key: string; args: number[] }
 const INLINE = /^<\/?(?:b|em|strong|bdi|i|q|br)(?=[\s>/])/;
 const TAG = /<\/?[a-zA-Z][^<>]*>/g, SAID = /(?:aria-label|title|placeholder|alt|aria-valuetext)="([^"]*)"/g, MARK = /\u0001(\d+)\u0002/g;
 /** Files with texts of another kind: words have a list of their own (words.json), and the test version is only for the owner. */
-const LEAVE = [/^src\/lang\//, /^src\/content\/(words|phrases)\.json$/, /^src\/content\/(storywords|order)\.ts$/, /^src\/ui\/(test|icons)\.ts$/, /^src\/core\/testing\.ts$/];
+const LEAVE = [/^src\/lang\//, /^src\/content\/(words|phrases)\.json$/, /^src\/content\/(storywords|order|upper)\.ts$/, /^src\/ui\/(test|icons)\.ts$/, /^src\/core\/testing\.ts$/];
 /** Drawings have no texts, apart from these. */
 const DRAWN = /^src\/render\/(?!atlas|scene)|^src\/platform\/(?!account|voice|device)/;
 export const LANGS = ["fr", "es", "nl", "zh", "tr", "ur"] as const;

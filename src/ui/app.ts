@@ -50,7 +50,7 @@ import type { ActionId } from "../core/keys";
 import { Controls } from "./input";
 import { arabicCards, Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
-import { aloud, type Question, lessonOf, skillOf, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
+import { aloud, lessonOf, meet, quickQuestion, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
 import { runTalk } from "./talk";
 import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
@@ -410,7 +410,7 @@ export class App {
   /** The word chest: a right answer opens the best chest of the map. */
   private ask(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.modal = true; this.controls.active = false; this.controls.release(); voiceReady(this.screen, () => { if (this.game === g) this.ask(e, g); }); return; }
-    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
+    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
     this.modal = true; this.controls.active = false; this.controls.release(); given(`<h2>Word chest</h2><p>The right answer opens it all the way.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); given(`<h2>${right ? "Right!" : "Not quite"}</h2>${questionView(q, ar)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button>`);
@@ -435,7 +435,7 @@ export class App {
   /** With friends every player answers a word, and the chest opens when all are right. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); voiceReady(this.screen, () => { if (this.game !== g || this.over) return; if (this.still.length) this.askWithFriends(e, g); else this.closeModal(); }); return; }
-    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
+    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
     this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); given(`<p>It opens when all of you have answered a word right.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); answered(this.profile, e.word, right); store(this.profile); if (right) { this.still = this.still.filter(id => id !== g.me.id); g.answer(ar); }
@@ -447,7 +447,7 @@ export class App {
   private askBack(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (this.over || this.game !== g) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
     if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && g.hero.dead) this.askBack(e, g); }); return; }
-    const all = COMEBACK.words, q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0;
+    const all = COMEBACK.words, q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0;
     const show = (html: string, good: number, button = "") => {
       this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${all} right words${g.shared ? " from everyone" : ""}, and ${g.shared ? "you all" : T("you")} stand up again. The ${esc(g.foes.find(f => f.boss)?.name ?? T("leader"))} does not heal.</p><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${html}<div class="row">${button}<button id="stop">${g.shared ? (this.party.hosting ? "Take everyone to camp" : "Suggest going to camp") : "Give up"}</button></div><p class="note" id="still"></p></section>`;
       $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.waitFor(this.still, g);
