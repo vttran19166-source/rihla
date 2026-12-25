@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.60.0
+## 0.61.0
 Fights with leaders are easier to read.
 - **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
 - **What he is about to do** shows for a moment in the place of his name, in gold.
@@ -8,6 +8,14 @@ Fights with leaders are easier to read.
 - **Texts hardly ever lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
 - In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
 - The hero stands a little lower on the screen, so there is more room for the leader above.
+- An invitation to a party stands below the leader's health, and waits while his question is open.
+
+## 0.60.0
+Friends, and invitations with one tap.
+- **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
+- **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
+- Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
+- The list is up to date sooner, and closing the game takes a player off at once.
 
 ## 0.59.0
 Room to walk.
