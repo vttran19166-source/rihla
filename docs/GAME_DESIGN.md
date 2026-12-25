@@ -256,6 +256,8 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 | Tower Elephant | Guard | +6% skill damage for you | **Stampede:** Runs straight through the raiders and throws them aside |
 
 ## The camp
+Every person, place and building in the camp and the oasis has its name above it, with the Arabic name below that. The people met on the maps have both names too.
+
 Travelers who were freed come to live in the camp. After the first map with captured travelers there is a farmer and a teacher, after the second a carpenter and a stable keeper. Everyone has a place with five levels, paid with gold and scrap; a place can be raised as far as the number of different rescue maps that were beaten (there are five). A yellow sign shows where something waits. In a party everyone sees their own village.
 
 | Place | What it does | From level 1 to 5 |

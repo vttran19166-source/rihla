@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.50.1
+- **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
 ## 0.50.0
 Speaking Arabic works in every browser.
 - **Also in Brave and Firefox, on phone and computer.** Where the browser does not understand Arabic, Rihla now listens itself. It loads its listener once (about 25 MB), then it is there every time.
