@@ -30,6 +30,7 @@ export class Player {
   press = 1; stoneWait = 4; eaten = 0; taken = 0; breath = true; trailWait = 0;
   /** Seconds the companions still stay close after a call, and seconds until the next call. */
   call = 0; callWait = 0;
+  /** When this player last called a word to the friends. */ shouted = -9;
   allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing | null; left: number; /** It is a lesson of the gatekeeper: the page asks the questions and tells how many are left. */ lesson?: boolean } | null = null;
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;

@@ -35,9 +35,13 @@ import { isMarked, paintMarks, Pile, type MarkState } from "./marks";
 import { Land } from "./land";
 import { Mood } from "./mood";
 import { sx, sy, toWorld, TX, TY } from "./iso";
+import { callText, GUIDE, LOST } from "../content/wayfarers";
 import { ARROW } from "../content/arrows";
 import { GADGET, TOOL } from "../content/gadgets";
 import * as S from "./shapes";
+import * as O from "./oasis";
+import { buildingById, BUILDINGS, GOOD, isBuilding, isGood, OASIS_FULL, type BuildId } from "../content/oasis";
+import { BUILD_AT, builtLevel, canRaise, oasisProps } from "../core/oasis";
 
 /** One to ten, said when raiders fall quickly. */
 const NUMBERS = ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
@@ -140,7 +144,7 @@ export class Scene {
     for (const s of this.chunks.values()) this.dropPart(s); this.chunks.clear();
     this.things.removeChildren().forEach(c => c.destroy({ children: true })); this.lights.removeChildren().forEach(c => c.destroy());
     for (const { t } of this.textures.values()) t.destroy(true); this.textures.clear();
-    this.heroes.clear(); this.own.clear(); this.ropes?.done(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1; for (const p of this.pits) p.hole.destroy(); this.pits = [];
+    this.heroes.clear(); this.own.clear(); this.ropes?.done(); this.friends.clear(); this.banners.clear(); this.air.clear(); this.figures.clear(); this.drops.clear(); this.shots.clear(); this.objects.clear(); this.propViews = []; this.homes = -1; this.beds = []; for (const p of this.pits) p.hole.destroy(); this.pits = [];
   }
   private draw(key: string, make: () => S.Drawing, size = 1): Sprite {
     if (!this.textures.has(key)) { const d = make(); this.textures.set(key, { d, t: Texture.from(d.canvas) }); }
@@ -157,34 +161,40 @@ export class Scene {
     let s: Sprite;
     if (p.type === "house" || p.type === "tent" || p.type === "gate") { const a = sheet({ house: "hub-armory", tent: "hub-team", gate: "hub-gate" }[p.type]); s = new Sprite(a.frames[0]); s.anchor.set(0.5, 0.86); s.scale.set(270 / a.tall); }
     else {
-      const make = ({ tree: () => S.drawTree(t, p.look), rock: () => S.drawRock(t, p.look), bush: () => S.drawBush(t), stump: S.drawStump, lamp: S.drawLamp } as Partial<Record<Prop["type"], () => S.Drawing>>)[p.type] ?? (() => S.drawPlace(p.type, t, p.look));
-      s = this.draw(`${p.type}${p.look % 3}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
+      const make = ({ tree: () => S.drawTree(t, p.look), rock: () => S.drawRock(t, p.look), bush: () => S.drawBush(t), stump: S.drawStump, lamp: S.drawLamp, dry: O.drawDry, pool: () => O.drawPool(p.look, t) } as Partial<Record<Prop["type"], () => S.Drawing>>)[p.type] ?? (() => (isBuilding(p.type) ? O.drawBuilding(p.type, p.look, t) : S.drawPlace(p.type, t, p.look)));
+      s = this.draw(`${p.type}${p.type === "dry" ? "" : p.look}`, make, p.size); if (p.type === "tree" && p.look === 2) s.scale.x *= -1;
       if ((p.type === "lamp" || p.type === "fire") && this.shade.visible) this.light(p.x, p.y, p.type === "fire" ? 1.5 : 1.1); if (p.type === "fire") this.fires.push(p);
     }
-    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y;
+    const small = ["wall", "fence", "hut", "tower", "stall", "hedge", "crate", "fountain", "reeds", "flowers", "crop", "spikes", "vent"].includes(p.type); s.position.set(sx(p.x, p.y), sy(p.x, p.y) + (small ? 0 : 8)); s.zIndex = p.type === "spikes" || p.type === "vent" ? -1e6 : s.y; const flat = p.type === "dry" || p.type === "pool"; if (p.type === "dry") s.alpha = (1 - p.look / OASIS_FULL) ** 0.8;
     if (["tree", "bush", "flowers", "reeds", "hedge", "rock"].includes(p.type)) s.tint = [0xffffff, 0xf3ffe2, 0xfff1d8, 0xe6f2e6][Math.floor(Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) * 4) % 4]!;
     const wide = (S.SHADOWS[p.type] ?? 0) * p.size, dark = wide ? [this.shadows.addChild(this.shadow(p.x, p.y, wide * 0.86))] : []; if (wide && p.type !== "tent" && p.type !== "fire") dark.push(this.shapeOf(s, s.x, s.y));
+    // flat on the ground, below every shadow; part of it is nearly always on the screen
+    if (flat) { this.beds.push(s); this.shadows.addChildAt(s, this.beds.length - 1); return; }
     this.propViews.push({ s, x: p.x, y: p.y, dark, sway: { tree: 0.022, reeds: 0.07, flowers: 0.05, crop: 0.05, banner: 0.03, bush: 0.02 }[p.type as string] ?? 0, tall: s.height > 100 });
   }
   /** What stands on the places of the camp now. Everyone in a party sees their own village. */
   village() {
     if (this.game.stage) return; for (const v of this.propViews.splice(this.homes < 0 ? this.propViews.length : this.homes)) { v.s.destroy(); for (const d of v.dark) d.destroy(); }
-    this.homes = this.propViews.length; for (const p of villageProps(this.game.profile)) this.prop(p); for (const { id } of PEOPLE) this.repaint(id);
+    for (const s of this.beds.splice(0)) s.destroy(); this.homes = this.propViews.length; for (const p of [...villageProps(this.game.profile), ...oasisProps(this.game.profile)]) this.prop(p); for (const { id } of BUILDINGS) this.repaint(id); for (const { id } of PEOPLE) this.repaint(id);
   }
-  private homes = -1;
+  private homes = -1; private beds: Sprite[] = [];
+  /** Something new stands in the oasis: dust and leaves fly up around it. */
+  raised(id: BuildId) { const { x, y } = BUILD_AT[id]; this.village(); for (let i = 0; i < 10; i++) this.fx.dust(x + Math.cos(i * 0.63) * 1.7, y + Math.sin(i * 0.63) * 1.7, 4, "#f3e2bd", 1); this.fx.chips(x, y, "#c08a4c", 26, 1.2, 60); this.fx.chips(x, y, "#8fd66f", 22, 1.2, 90); this.fx.sparks(x, y, "#ffd35c", 30); }
   private light(x: number, y: number, size: number) { const l = new Sprite(this.lamp); l.anchor.set(0.5); l.blendMode = "add"; /** By day a lamp must not wash out who fights beside it. */ l.alpha = this.night() ? 1 : 0.45; l.scale.set(size * 2.2, size * 1.5); (l as Sprite & { at: [number, number] }).at = [x, y]; this.lights.addChild(l); return l; }
   private thing(t: Thing) {
-    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, keg: 24, chest: 42, wordchest: 42, pick: 38, keeper: 32, teller: 32, merchant: 34, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
+    const box = new Container(); box.position.set(sx(t.x, t.y), sy(t.x, t.y)); box.zIndex = box.y + 1; this.things.addChild(box); const wide = { jar: 20, pile: 40, keg: 24, chest: 42, wordchest: 42, pick: 38, keeper: 32, teller: 32, merchant: 34, guide: 32, lost: 32, ware: 26, sign: 24, well: 50, cage: 50, trader: 34, cook: 34, units: 34 }[t.type as string]; if (wide) this.shadows.addChild(this.shadow(t.x, t.y, wide));
     const person = (key: string, size: number, text?: string) => { const a = sheet(key), s = new Sprite(a.frames[0]); s.anchor.set(a.ax, a.ay); s.scale.set((size * TALL) / a.tall); box.addChild(s); if (text) { const l = label(text, "#fff3cf", 17); l.y = -size * TALL - 8; box.addChild(l); } return s; };
     /** Has a question for the player. */
     const asks = (y: number, x = 0) => { if (this.game.stage || !wantsTalk(this.game.profile, t.type as PersonId)) return; const l = label("؟", "#8fe07a", 34); l.position.set(x, y); box.addChild(l); };
-    const cast = ["jar", "keg", "chest", "wordchest", "sign", "well", "cage", "exit", "key", "keeper", "teller", "pick", "merchant", "trader", "cook", "units"].includes(t.type) ? this.lay(new Sprite(), box) : null; if (cast) this.shadows.addChild(cast);
+    const cast = ["jar", "pile", "keg", "chest", "wordchest", "sign", "well", "cage", "exit", "key", "keeper", "teller", "pick", "merchant", "guide", "lost", "ware", "trader", "cook", "units"].includes(t.type) ? this.lay(new Sprite(), box) : null; if (cast) this.shadows.addChild(cast);
     const paint = () => {
       draw(); const s = box.children[0]; if (!cast) return; cast.visible = s instanceof Sprite; if (s instanceof Sprite) { cast.texture = s.texture; cast.anchor.copyFrom(s.anchor); this.throwOf(cast, box.x, box.y, Math.abs(s.scale.y), 1, 0, 0); }
     };
     const draw = () => {
       box.removeChildren().forEach(c => c.destroy({ children: true }));
       if (t.type === "jar") { if (!t.used) box.addChild(this.draw("jar", S.drawJar, 0.85)); }
+      else if (t.type === "pile") { if (!t.used) box.addChild(this.draw("pile", O.drawPile)); }
+      else if (isBuilding(t.type)) { const p = this.game.profile, b = buildingById(t.type), n = builtLevel(p, t.type), ready = canRaise(p, t.type); box.addChild(this.draw(`post${ready}`, () => S.drawSign(!ready, ready ? "!" : "ب"), 0.7)); const l = label(b.name, n ? "#fff3cf" : "#e6d3a8", 16); l.y = -82; box.addChild(l); }
       else if (t.type === "keg") { if (!t.used || this.lit.has(t)) box.addChild(this.draw("keg", S.drawKeg, 0.95)); }
       else if (t.type === "chest" || t.type === "wordchest") box.addChild(this.draw(`${t.type}${t.used}`, () => S.drawChest(t.used, t.type === "wordchest"), 0.95));
       else if (t.type === "sign") box.addChild(this.draw(`sign${t.used}`, () => S.drawSign(t.used), 0.9));
@@ -192,9 +202,12 @@ export class Scene {
       else if (t.type === "cage") { box.addChild(this.draw("cage0", () => S.drawCage(false))); person("trader", 1); if (!t.used) box.addChild(this.draw("cage1", () => S.drawCage(true))); }
       else if (t.type === "key") { if (!t.used) box.addChild(this.draw(`key${t.lock}`, () => S.drawKey(t.lock === "gold"), 0.9)); }
       else if (t.type === "door") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`door${t.lock}${t.alongX}${wide}${t.used}`, () => S.drawDoor(t.lock === "gold", !!t.alongX, wide, t.used))); }
-      else if (t.type === "gatekeep") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`gatekeep${t.alongX}${wide}${t.used}`, () => S.drawDoor("keeper", !!t.alongX, wide, t.used))); }
+      else if (t.type === "gatekeep" || t.type === "fork") { const wide = t.shuts?.length ?? 3; box.addChild(this.draw(`gatekeep${t.alongX}${wide}${t.used}`, () => S.drawDoor("keeper", !!t.alongX, wide, t.used))); }
       else if (t.type === "pick") { const h = hueById(t.pick!.hue); box.addChild(this.draw(`pick${h.id}${t.used}`, () => S.drawPick(h.wood, h.shade, t.used), t.pick!.big ? 1.12 : 0.72)); }
       else if (t.type === "keeper" || t.type === "teller") { person(t.type === "keeper" ? "u_crossbow" : "u_falconer", 1.05, t.type === "keeper" ? "Gatekeeper" : "Treasure keeper"); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30; box.addChild(l); } }
+      else if (t.type === "guide") { person(GUIDE.art, 1.05, GUIDE.name); if (!t.used) { const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30; box.addChild(l); } }
+      else if (t.type === "lost") { if (!t.used) { person(LOST.art, 1.05, LOST.name); const l = label("؟", "#8fe07a", 34); l.y = -1.05 * TALL - 30; box.addChild(l); } }
+      else if (t.type === "ware") { if (!t.used && this.game.held !== t.ware) box.addChild(this.draw(`ware${t.ware}`, () => S.drawWare(t.ware!), 0.85)); }
       else if (t.type === "merchant") { person("trader", 1.05, "Merchant"); const l = label("؟", "#ffd35c", 34); l.y = -1.05 * TALL - 30; box.addChild(l); }
       else if (t.type === "exit") { const open = this.game.goal.done; box.addChild(this.draw(`exit${open}`, () => S.drawExit(open))); }
       else if (t.type === "trader") { person("trader", 1.05, "Trader"); asks(-1.05 * TALL - 30); } else if (t.type === "cook") { person("cook", 1.05, "Cook: words"); asks(-1.05 * TALL - 30); } else if (t.type === "units") person("u_crossbow", 1, "Companions");
@@ -288,7 +301,7 @@ export class Scene {
       this.bar(v, f);
     }
     const alive = new Set(g.foes.map(f => f.id)); for (const [id, v] of this.figures) if (!alive.has(id)) { v.box.destroy({ children: true }); this.figures.delete(id); }
-    const here = new Set<string>(); for (const p of g.players) if (!p.away) for (const a of p.allies) { const k = `${p.id}.${a.kind.id}`; here.add(k); this.friend(a, k, dt); }
+    const here = new Set<string>(); for (const p of g.players) if (!p.away) for (const a of p.allies) { const k = `${p.id}.${a.kind.id}${a.guest ? "+" : ""}`; here.add(k); this.friend(a, k, dt); }
     for (const [k, v] of this.friends) if (!here.has(k)) { v.box.destroy({ children: true }); this.friends.delete(k); }
     for (const all of [this.figures, this.friends]) for (const v of all.values()) v.cast.visible = v.box.visible;
     this.paintRopes(); this.marked = this.marking; this.marking = 0; this.bitsOff = this.marked > 10 || (this.speed.done && this.app.renderer.resolution < Math.min(2, window.devicePixelRatio || 1) - 0.01);
@@ -472,7 +485,7 @@ export class Scene {
           if (it.rarity > 0) { const tall = [0, 80, 170, 280, 410][it.rarity]!; box.addChild(this.fx.pool(color, 90 + it.rarity * 34)); beam = box.addChild(this.fx.column(color, tall, 38 + it.rarity * 9)); box.addChild(this.fx.column("#ffffff", tall * 0.7, 9 + it.rarity * 2)).alpha = 0.6; }
           const s = new Sprite(this.icons.get(key)!); s.anchor.set(0.5, 1); s.scale.set(0.272); box.addChild(s);
           if (it.rarity > 1) { const l = label(`${nameOf(it)} · Level ${it.level}`, color, 16); l.y = -52; box.addChild(l); } else { const l = label(`Level ${it.level}`, color, 14); l.y = -40; box.addChild(l); }
-        } else box.addChild(d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
+        } else box.addChild(isGood(d.kind) ? this.draw(d.kind, { wood: O.drawWood, seeds: O.drawSeeds, water: O.drawDrop }[d.kind], 0.95) : d.kind === "herb" ? this.draw("herb", S.drawHerb, 0.9) : d.kind === "potion" && d.amount ? this.draw("flask", S.drawFlask, 0.8) : this.draw(d.kind, d.kind === "gold" ? S.drawCoins : S.drawPotion, d.kind === "gold" ? 0.62 : 0.8));
         this.things.addChild(box); v = { box, beam }; this.drops.set(d, v);
       }
       const k = Math.min(1, d.t / 0.4), up = Math.sin(k * Math.PI) * 46 * (d.t < 0.4 ? 1 : 0); v.box.position.set(sx(d.x, d.y), sy(d.x, d.y) - up); v.box.zIndex = v.box.y + up; if (v.beam) v.beam.alpha = 0.8 + Math.sin(this.time * 5 + d.x) * 0.2;
@@ -547,6 +560,8 @@ export class Scene {
       case "burst": this.fx.slam(e.x, e.y, e.r, "#ff8a3c", "#8c2f1a"); this.fx.burst(e.x, e.y, "#ffd35c", 2.6, 30); this.fx.chips(e.x, e.y, "#e2573a", 9, 1.2, 20); this.fx.sparks(e.x, e.y, "#ff9d2e", 8); this.jolt(5); return 0;
       case "edge": { if (e.e < 0) { this.fx.cut(e.x, e.y, e.angle, 2.2, 3.1, who.edge.color, 1, 0.6, 0.28); return 0; } const m = EDGES[e.e]!; this.fx.metal(m.id, e.x, e.y, m.color, m.dark, 11); if (m.id === "stone") this.jolt(6); return 0; }
       case "blocked": this.fx.number(e.x, e.y, "Blocked", "#cfe3ef", 24); this.fx.burst(e.x, e.y, "#cfe3ef", 1.6); return 0.04;
+      case "held": this.repaint("ware"); this.fx.sparks(who.hero.x, who.hero.y, "#ffd35c", 12); return 0;
+      case "shout": this.fx.word(who.hero.x, who.hero.y, `${callText(e.n)}\u200f`, Scene.colorOf(who.id), 32, 130); return 0;
       case "called": { this.fx.number(e.x, e.y, "Come!", "#ffe14a", 30); this.fx.dust(e.x, e.y, 4); return 0; }
       case "ability": { const b = this.game.foes.find(f => f.boss && Math.hypot(f.x - e.x, f.y - e.y) < 0.6); if (b) { this.fx.word(e.x, e.y, e.name, "#ffe08a", 30, b.size * TALL + 34); return 0; } this.fx.number(e.x, e.y, e.name, "#d9f0b0", 24); this.fx.dust(e.x, e.y, 6); return 0; }
       case "unit": { const { x, y } = h; this.fx.pillar(x, y, "#8fd66f"); return 0; }
@@ -573,10 +588,11 @@ export class Scene {
       case "tool": { const c = GADGET[e.id].color; this.fx.word(e.x, e.y, GADGET[e.id].ar, "#fff3cf", 27); if (e.id === "wind" || e.id === "rope") { this.fx.slam(e.x, e.y, e.id === "wind" ? 4.5 : 3, c, "#5a3421"); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.6); } else if (e.id === "skin" || e.id === "shield" || e.id === "whetstone") { this.fx.sparks(e.x, e.y, c, 22); this.fx.slam(e.x, e.y, 1.6, c, "#5a3421"); } else if (e.id === "firework") this.fx.firework(e.x, e.y, e.to.x, e.to.y); else if (e.id === "oil" || e.id === "plates" || e.id === "coffee" || e.id === "boots" || e.id === "hive") { this.fx.pillar(e.x, e.y, c); if (e.id === "plates") this.fx.chips(e.x, e.y, "#b9c6cf", 12, 0.9, 60); } else if (e.id !== "kettle") this.fx.dust(e.to.x, e.to.y, 8, c, 1.2); return 0; }
       case "gadget": this.fx.pillar(h.x, h.y, GADGET[e.id].color); return 0;
       case "open": if (e.type === "keg") { const t = this.game.map.things.find(t => t.type === "keg" && Math.hypot(t.x - e.x, t.y - e.y) < 0.1); if (t) { this.lit.add(t); setTimeout(() => { if (this.lit.delete(t) && this.objects.has(t)) { this.objects.get(t)!.paint(); this.fx.chips(e.x, e.y, "#c2452f", 18, 1.6, 30); this.fx.sparks(e.x, e.y, "#ffb04a", 26, 160); } }, 900); } this.repaint("keg"); this.fx.sparks(e.x, e.y, "#ffd35c", 12); return 0; }
-      this.repaint(); if (e.type === "jar") this.fx.chips(e.x, e.y, "#d67a43", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
+      this.repaint(); if (e.type === "jar" || e.type === "pile") this.fx.chips(e.x, e.y, e.type === "jar" ? "#d67a43" : "#a5713f", 9, 0.8, 20); else this.fx.sparks(e.x, e.y, e.type === "well" ? "#8fe0ff" : "#ffd35c", 18); return 0;
       case "goal": this.repaint("exit"); { const { x, y } = this.game.map.exit; this.fx.pillar(x, y, "#ffd35c"); } return 0;
       case "drop": if (e.rarity >= 3) { this.fx.sparks(e.x, e.y, RARITIES[e.rarity]!.color, 30); this.fx.slam(e.x, e.y, 2.4, RARITIES[e.rarity]!.color, "#5a3421"); this.fx.pillar(e.x, e.y, RARITIES[e.rarity]!.color); if (e.rarity === 4) this.jolt(10); } return 0;
       case "potion": { const s = SUPPLY[e.id]; this.fx.sparks(h.x, h.y, s.color, 16); this.fx.word(h.x, h.y, s.ar, "#fff3cf", 25); return 0; }
+      case "good": this.fx.number(h.x, h.y, `+${e.n} ${GOOD[e.id].name.toLowerCase()}`, GOOD[e.id].color, 18); return 0;
       case "herb": this.fx.number(h.x, h.y, `+${e.n} ${e.n > 1 ? "herbs" : "herb"}`, "#b9ef7e", 18); return 0;
       case "tired": this.fx.number(h.x, h.y, "Out of stamina", "#8fe6dd", 22); return 0;
       case "ambush": this.fx.word(e.x, e.y, "كَمِين", "#ff8a5c", 40, 130); this.fx.dust(e.x, e.y, 14, "#fff3da", 1.4); this.jolt(12); return 0;

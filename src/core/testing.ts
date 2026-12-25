@@ -5,6 +5,7 @@ import { GADGET_STEPS, GADGETS } from "../content/gadgets";
 import { heroById, HEROES, TALENTS, type HeroId } from "../content/heroes";
 import { BASES, POWERS, SLOTS, uniquesFor, type PowerId, type Rarity } from "../content/items";
 import { SCENES } from "../content/story";
+import { BUILD_LEVELS, BUILDINGS, GOODS, GOODS_MAX } from "../content/oasis";
 import { STYLES } from "../content/styles";
 import { STOCK_MAX, SUPPLIES } from "../content/supplies";
 import { STARS, UNITS } from "../content/units";
@@ -41,7 +42,7 @@ export function setLevel(h: HeroSave, level: number) {
 }
 /** Everything that is used up is there again. */
 export function refill(p: Profile) {
-  p.gold = p.scrap = 999_999; p.herbs = 9999; p.plays = { day: 0, n: {} }; for (const { id } of SUPPLIES) p.stock[id] = STOCK_MAX; for (const { id } of ARROWS) p.arrows[id] = ARROWS_MAX;
+  p.gold = p.scrap = 999_999; p.herbs = 9999; for (const { id } of GOODS) p.goods[id] = GOODS_MAX; p.plays = { day: 0, n: {} }; for (const { id } of SUPPLIES) p.stock[id] = STOCK_MAX; for (const { id } of ARROWS) p.arrows[id] = ARROWS_MAX;
   for (const h of HEROES) for (const i of Object.values(p.heroes[h.id].worn)) delete i.wear;
 }
 /** Every map is open on every difficulty: this is the test save, not a journey that was started over. */
@@ -52,7 +53,7 @@ export function everything(hero: HeroId = "wanderer"): Profile {
   p.cleared = Object.fromEntries(STAGES.map(s => [s.id, 3])); p.story = SCENES.map(s => s.id); for (const w of [...WORDS, ...PHRASES]) p.words[w.ar] = 1;
   for (const g of GADGETS) p.gadgets[g.id] = GADGET_STEPS.at(-1)!;
   p.units = Object.fromEntries(UNITS.map(u => [u.id, Array.from({ length: STARS }, () => 2)])); p.team = UNITS.slice(0, 3).map(u => u.id);
-  p.village.met = PLOTS.length; for (const x of PLOTS) p.village.levels[x.id] = PLOT_LEVELS;
+  for (const { id } of BUILDINGS) p.oasis.built[id] = BUILD_LEVELS; p.village.met = PLOTS.length; for (const x of PLOTS) p.village.levels[x.id] = PLOT_LEVELS;
   p.looks = BASES.flatMap((_, b) => STYLES.map((_, s) => `${b}.${s}`));
   for (const { id } of HEROES) {
     const h = p.heroes[id]; h.tools = [GADGETS[0]!.id];

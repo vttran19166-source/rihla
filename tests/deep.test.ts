@@ -29,7 +29,7 @@ describe("the floors of the endless dungeon", () => {
   it("everything on every floor can be reached", () => {
     for (let n = 1; n <= 60; n++) for (let seed = 0; seed < 5; seed++) {
       const m = opened(buildMap(floorStage(n), seed * 977 + n)), d = flood(m, m.start), where = `floor ${n}, ${seed}`; if (![m.exit, m.arena, ...m.things, ...m.foes].every(t => d[Math.floor(t.y) * m.width + Math.floor(t.x)]! >= 0)) throw new Error(`cannot be reached: ${where}`);
-      expect(m.things.filter(t => t.type === "exit"), where).toHaveLength(1); expect(m.things.some(t => t.type === "sign"), where).toBe(false); if (floorStage(n).goal === "hunt") expect(m.foes.filter(f => f.captain).length, where).toBe(3);
+      expect(m.things.filter(t => t.type === "exit"), where).toHaveLength(1); expect(m.things.some(t => ["sign", "pile", "fork", "guide", "lost", "merchant"].includes(t.type)), where).toBe(false); expect(m.rooms.some(q => q.role === "dead"), where).toBe(false); if (floorStage(n).goal === "hunt") expect(m.foes.filter(f => f.captain).length, where).toBe(3);
     }
   });
   it("raiders get stronger from floor to floor for the same hero", () => { const most = (n: number) => { const g = new Game(floorStage(n), hero(30, 30), 2, 3); expect(g.level).toBe(n); expect(g.tier).toBe(0); return g.addFoe({ x: g.hero.x, y: g.hero.y, foe: "tomato", pack: 1 }).max; }; expect([1, 6, 11, 31, 61, 121].map(most)).toEqual([1, 6, 11, 31, 61, 121].map(most).sort((a, b) => a - b)); expect(most(121)).toBeGreaterThan(most(61) * 1.5); });

@@ -1,10 +1,11 @@
+import type { WareId } from "../content/wayfarers";
 import type { Theme } from "../content/acts";
 import { RARITIES } from "../content/items";
 
 /** Things of the world and equipment, drawn in code: thick dark outline, flat colours, two or three shades. */
-type G = CanvasRenderingContext2D;
+export type G = CanvasRenderingContext2D;
 export interface Drawing { canvas: HTMLCanvasElement; ax: number; ay: number; scale: number }
-const INK = "#2a1a12";
+export const INK = "#2a1a12";
 /** A canvas whose middle bottom is the point 0,0; y goes up as a negative number. */
 export function drawing(w: number, h: number, below: number, paint: (g: G) => void, scale = 1.6, lit = false): Drawing {
   const canvas = document.createElement("canvas"); canvas.width = Math.ceil(w * scale); canvas.height = Math.ceil((h + below) * scale);
@@ -17,9 +18,9 @@ export function drawing(w: number, h: number, below: number, paint: (g: G) => vo
   return { canvas, ax: 0.5, ay: h / (h + below), scale };
 }
 /** The same, with light and shade: for everything that stands in the world. */
-const world = (w: number, h: number, below: number, paint: (g: G) => void) => drawing(w, h, below, paint, 1.6, true);
-const shape = (g: G, d: string, fill: string, line = 5, ink = INK) => { const p = new Path2D(d); if (line) { g.strokeStyle = ink; g.lineWidth = line; g.stroke(p); } g.fillStyle = fill; g.fill(p); };
-const mark = (g: G, d: string, color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(new Path2D(d)); };
+export const world = (w: number, h: number, below: number, paint: (g: G) => void) => drawing(w, h, below, paint, 1.6, true);
+export const shape = (g: G, d: string, fill: string, line = 5, ink = INK) => { const p = new Path2D(d); if (line) { g.strokeStyle = ink; g.lineWidth = line; g.stroke(p); } g.fillStyle = fill; g.fill(p); };
+export const mark = (g: G, d: string, color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(new Path2D(d)); };
 
 export function drawTree(t: Theme, look: number): Drawing {
   return world(150, 170, 14, g => {
@@ -86,6 +87,15 @@ export const drawPick = (wood: string, shade: string, open: boolean) => world(11
   if (open) shape(g, "M-35 -36 Q0 -50 35 -36 Q0 -28 -35 -36 Z", "#4b3222", 5); else { shape(g, "M-42 -34 Q-42 -66 0 -68 Q42 -66 42 -34 Z", wood, 9); mark(g, "M-28 -40 Q-28 -58 -8 -60", "rgba(255,255,255,.55)", 5); }
   mark(g, "M-26 6 L-27 -34 M26 6 L27 -34", "#f2c14b", 7); if (!open) shape(g, "M-9 -42 L9 -42 L9 -24 L0 -16 L-9 -24 Z", "#ffd34f", 5);
 });
+/** What a lost traveler can ask for: a skin with water, the key of a house, or a loaf of bread. */
+export const drawWare = (id: WareId) => world(96, 92, 14, g => {
+  g.beginPath(); g.ellipse(0, 0, 38, 13, 0, 0, 7); g.fillStyle = "rgba(255,246,214,.55)"; g.fill();
+  if (id === "water") { shape(g, "M-12 -62 L-14 -50 Q-36 -40 -32 -16 Q-28 4 0 4 Q28 4 32 -16 Q36 -40 14 -50 L12 -62 Z", "#a8703a", 8); shape(g, "M-13 -76 L13 -76 L12 -60 L-12 -60 Z", "#f3e3bd", 6); shape(g, "M0 -40 Q15 -22 13 -14 Q10 -4 0 -4 Q-10 -4 -13 -14 Q-15 -22 0 -40 Z", "#46b8d6", 5); mark(g, "M-6 -16 Q-6 -10 -1 -9", "#d6f6ff", 4); }
+  else if (id === "key") { const ring = (w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(-18, -30, 14, 0, 7); g.stroke(); }; ring(19, INK); mark(g, "M-4 -26 L34 -14 M22 -17 L18 -4 M34 -14 L30 -2", INK, 17); ring(9, "#c98a4a"); mark(g, "M-4 -26 L34 -14 M22 -17 L18 -4 M34 -14 L30 -2", "#c98a4a", 8); shape(g, "M-34 -50 L-20 -64 L-6 -50 L-6 -36 L-34 -36 Z", "#f3e3bd", 5); shape(g, "M-24 -36 L-24 -46 L-16 -46 L-16 -36 Z", "#8a4a26", 0); }
+  else { shape(g, "M-36 -14 Q-38 -44 0 -46 Q38 -44 36 -14 Q34 4 0 4 Q-34 4 -36 -14 Z", "#dc9a4c", 8); mark(g, "M-18 -36 L-10 -22 M-2 -40 L6 -24 M14 -37 L22 -22", "#8f5320", 6); mark(g, "M-28 -20 Q-28 -34 -20 -36", "rgba(255,240,200,.7)", 4); }
+});
+/** The same as a small picture in a line of text. */
+export const wareUrl = (() => { const made = new Map<WareId, string>(); return (id: WareId) => { if (!made.has(id)) made.set(id, drawWare(id).canvas.toDataURL()); return made.get(id)!; }; })();
 export const drawCage = (front: boolean) => world(130, 150, 14, g => {
   if (!front) { shape(g, "M-52 0 Q0 -26 52 0 Q0 26 -52 0 Z", "#8a5a34", 8); return; }
   for (const x of [-46, -24, 0, 24, 46]) { const y = Math.sqrt(Math.max(0, 1 - (x / 52) ** 2)) * 13; mark(g, `M${x} ${y} L${x} ${y - 118}`, INK, 13); mark(g, `M${x} ${y} L${x} ${y - 118}`, "#c08a4c", 6); }
@@ -114,9 +124,9 @@ export const drawDoor = (gold: boolean | "keeper", alongX: boolean, wide: number
   post(half + 0.05);
 });
 /** A wooden road sign with a letter on it. */
-export const drawSign = (used: boolean) => world(130, 140, 14, g => {
+export const drawSign = (used: boolean, letter = "ك") => world(130, 140, 14, g => {
   shape(g, "M-7 6 L-7 -104 L7 -104 L7 6 Q0 10 -7 6 Z", "#8f5f3a", 7); shape(g, "M-50 -98 L34 -98 L56 -70 L34 -42 L-50 -42 Z", used ? "#b98c5a" : "#d99b52", 9); mark(g, "M-40 -88 L30 -88 M-40 -52 L30 -52", used ? "#97703f" : "#b37c3d", 4);
-  g.fillStyle = used ? "#6b4a2b" : "#fff3cf"; g.strokeStyle = INK; g.lineWidth = 6; g.font = "800 40px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; if (!used) g.strokeText("ك", -4, -58); g.fillText("ك", -4, -58);
+  g.fillStyle = used ? "#6b4a2b" : "#fff3cf"; g.strokeStyle = INK; g.lineWidth = 6; g.font = "800 40px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; if (!used) g.strokeText(letter, -4, -58); g.fillText(letter, -4, -58);
 });
 /** A pit in the ground: covered with thin sticks, open with somebody in it, or broken and of no use. */
 export const drawPit = (state: "set" | "open" | "shut") => drawing(170, 60, 60, g => {
@@ -141,9 +151,9 @@ export const rarityColor = (r: number) => RARITIES[r]!.color;
 
 /* ---------- places: ruins, camps, villages, gardens ---------- */
 /** A point on the ground, in tiles from the middle, raised by up. */
-const P = (x: number, y: number, up = 0) => `${((x - y) * 52).toFixed(1)} ${((x + y) * 26 - up).toFixed(1)}`;
+export const P = (x: number, y: number, up = 0) => `${((x - y) * 52).toFixed(1)} ${((x + y) * 26 - up).toFixed(1)}`;
 /** A block that stands square on the tiles: left and right side and the top. */
-function block(g: G, hx: number, hy: number, h: number, left: string, right: string, top: string, from = 0, x = 0, y = 0) {
+export function block(g: G, hx: number, hy: number, h: number, left: string, right: string, top: string, from = 0, x = 0, y = 0) {
   shape(g, `M${P(x - hx, y + hy, from)} L${P(x + hx, y + hy, from)} L${P(x + hx, y - hy, from)} L${P(x + hx, y - hy, from + h)} L${P(x - hx, y - hy, from + h)} L${P(x - hx, y + hy, from + h)} Z`, left, 8);
   shape(g, `M${P(x + hx, y + hy, from)} L${P(x + hx, y - hy, from)} L${P(x + hx, y - hy, from + h)} L${P(x + hx, y + hy, from + h)} Z`, right, 0);
   shape(g, `M${P(x - hx, y + hy, from + h)} L${P(x + hx, y + hy, from + h)} L${P(x + hx, y - hy, from + h)} L${P(x - hx, y - hy, from + h)} Z`, top, 0); mark(g, `M${P(x - hx, y + hy, from + h)} L${P(x + hx, y + hy, from + h)} L${P(x + hx, y - hy, from + h)} M${P(x + hx, y + hy, from + h)} L${P(x + hx, y + hy, from)}`, "rgba(42,26,18,.55)", 2.5);
@@ -181,4 +191,4 @@ export const drawHerb = () => world(60, 60, 10, g => { shape(g, "M0 6 Q-26 0 -22
 export const drawFlask = () => world(50, 60, 10, g => { shape(g, "M-6 -38 L6 -38 L6 -26 Q18 -20 18 -6 Q18 8 0 8 Q-18 8 -18 -6 Q-18 -20 -6 -26 Z", "#2fb0a8", 6); mark(g, "M-9 -8 Q-10 -16 -4 -19", "#c8f5ee", 4); mark(g, "M-8 -40 L8 -40", "#8f5f3a", 7); });
 export const drawPlace = (type: string, t: Theme, look: number): Drawing => (PLACES[type] ?? PLACES.pillar!)(t, look);
 /** How wide the shadow of a thing is, in pixels; 0 for flat things. */
-export const SHADOWS: Record<string, number> = { tree: 46, rock: 44, bush: 34, stump: 24, lamp: 16, pillar: 26, wall: 34, crate: 32, barrel: 22, keg: 24, fence: 26, hut: 118, tower: 92, hay: 38, cart: 52, stall: 84, banner: 14, log: 42, hedge: 40, fountain: 88, fire: 30, reeds: 20, flowers: 0, crop: 18, house: 0, tent: 80, gate: 0, spikes: 0, vent: 0 };
+export const SHADOWS: Record<string, number> = { tree: 46, rock: 44, bush: 34, stump: 24, lamp: 16, pillar: 26, wall: 34, crate: 32, barrel: 22, keg: 24, fence: 26, hut: 118, tower: 92, hay: 38, cart: 52, stall: 84, banner: 14, log: 42, hedge: 40, fountain: 88, fire: 30, reeds: 20, flowers: 0, crop: 18, spring: 74, orchard: 0, bakery: 120, guests: 140, shop: 110, library: 140, house: 0, tent: 80, gate: 0, spikes: 0, vent: 0 };

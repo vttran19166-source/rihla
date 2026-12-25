@@ -5,13 +5,13 @@ import { sx, sy, TX, TY } from "./iso";
 /** The map of the area: the small one in the corner and the large one in its own window. */
 export interface View { w: number; h: number; /** Size of the land compared with the world on the screen. */ k: number; /** The middle of the picture, in pixels of the world. */ x: number; y: number }
 /** What a mark on the map means. */
-export type Sign = "you" | "friend" | "goal" | "gate" | "open" | "chest" | "wordchest" | "well" | "cage" | "sign" | "keg" | "door" | "key" | "keeper" | "teller" | "pick" | "merchant" | "raider" | "leader" | "sack" | "place";
+export type Sign = "you" | "friend" | "goal" | "gate" | "open" | "chest" | "wordchest" | "well" | "cage" | "sign" | "keg" | "door" | "key" | "keeper" | "teller" | "pick" | "merchant" | "guide" | "fork" | "lost" | "ware" | "raider" | "leader" | "sack" | "place";
 export const SIGNS: Record<Sign, { name: string; color: string }> = {
   you: { name: "You", color: "#ffffff" }, friend: { name: "Friend", color: "#8ff08a" }, goal: { name: "This way", color: "#ffe14a" }, gate: { name: "Gate, closed", color: "#b9a184" }, open: { name: "Gate, open", color: "#ffe14a" },
   leader: { name: "Leader or captain", color: "#ff2f2f" }, raider: { name: "Raider", color: "#e8553f" }, sack: { name: "Runs away with loot", color: "#ffe14a" }, cage: { name: "Captured traveler", color: "#ffffff" },
-  chest: { name: "Chest", color: "#ff9d2e" }, wordchest: { name: "Word chest", color: "#2fc0b6" }, well: { name: "Well", color: "#5fc9ef" }, sign: { name: "Road sign", color: "#c9a6ff" }, keg: { name: "Keg", color: "#8a4a26" }, door: { name: "Locked door", color: "#8fa6c4" }, key: { name: "Key", color: "#ffcf3f" }, keeper: { name: "Gatekeeper", color: "#8fe07a" }, teller: { name: "Treasure keeper", color: "#8fe07a" }, merchant: { name: "Merchant", color: "#ffd35c" }, pick: { name: "One of three chests", color: "#ff9d2e" }, place: { name: "Place", color: "#f08a24" },
+  chest: { name: "Chest", color: "#ff9d2e" }, wordchest: { name: "Word chest", color: "#2fc0b6" }, well: { name: "Well", color: "#5fc9ef" }, sign: { name: "Road sign", color: "#c9a6ff" }, keg: { name: "Keg", color: "#8a4a26" }, door: { name: "Locked door", color: "#8fa6c4" }, key: { name: "Key", color: "#ffcf3f" }, keeper: { name: "Gatekeeper", color: "#8fe07a" }, teller: { name: "Treasure keeper", color: "#8fe07a" }, merchant: { name: "Merchant", color: "#ffd35c" }, guide: { name: "Road guide", color: "#8fe07a" }, fork: { name: "Door at the fork", color: "#2fc0b6" }, lost: { name: "Lost traveler", color: "#8fe07a" }, ware: { name: "Lost things", color: "#dc9a4c" }, pick: { name: "One of three chests", color: "#ff9d2e" }, place: { name: "Place", color: "#f08a24" },
 };
-export const PLACES = { smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", farm: "Field", wood: "Workshop", school: "School", stable: "Stable" };
+export const PLACES = { smith: "Smithy", camp: "Hero tent", travel: "Travel", units: "Companions", trader: "Trader", cook: "Cook", farm: "Field", wood: "Workshop", school: "School", stable: "Stable", spring: "Well", orchard: "Orchard", bakery: "Bakery", guests: "Guest house", shop: "Shop", library: "Library" };
 const placeOf = (type: string) => (PLACES as Partial<Record<string, string>>)[type];
 const LAND: Record<Tile, string> = { 0: "", 1: "#d9b77c", 2: "#f7dfa6", 3: "#4ab2cc", 4: "#a98455", 5: "#c08a50", 6: "#e6dcc6", 7: "#b98a4a", 8: "#c08a50" }, INK = "#2a1a12", SIGHT = 9;
 
@@ -41,9 +41,9 @@ export function drawMap(c: CanvasRenderingContext2D, g: Game, seen: Uint8Array, 
   for (let y = Math.max(0, Math.floor(h.y - far)); y < Math.min(m.height, h.y + far); y++) for (let x = Math.max(0, Math.floor(h.x - far)); x < Math.min(m.width, h.x + far); x++) { const t = tileAt(m, x, y); if (!t || !seen[y * m.width + x]) continue; const [px, py] = at({ x: x + 0.5, y: y + 0.5 }); c.fillStyle = LAND[t]; c.beginPath(); c.moveTo(px, py - high); c.lineTo(px + wide, py); c.lineTo(px, py + high); c.lineTo(px - wide, py); c.fill(); }
   const dot = (p: Spot, sign: Sign, r: number, color = SIGNS[sign].color) => {
     const [px, py] = at(p); on.add(sign); r *= size; const line = (large && sign === "raider" ? 1.2 : 2.5) * size;
-    for (const [rr, fill] of [[r + line, INK], [r, color]] as const) { c.fillStyle = fill; c.beginPath(); if (large && (sign === "gate" || sign === "open" || sign === "door")) c.rect(px - rr, py - rr, rr * 2, rr * 2); else c.arc(px, py, rr, 0, 7); c.fill(); }
+    for (const [rr, fill] of [[r + line, INK], [r, color]] as const) { c.fillStyle = fill; c.beginPath(); if (large && (sign === "gate" || sign === "open" || sign === "door" || sign === "fork")) c.rect(px - rr, py - rr, rr * 2, rr * 2); else c.arc(px, py, rr, 0, 7); c.fill(); }
   };
-  const things = m.things.filter(t => !t.used && t.type !== "jar" && t.type !== "gatekeep" && known(t));
+  const things = m.things.filter(t => !t.used && t.type !== "jar" && t.type !== "pile" && t.type !== "gatekeep" && !(t.type === "ware" && t.ware === g.held) && known(t));
   const showThings = () => { for (const t of things) { const place = !!placeOf(t.type); dot(t, place ? "place" : t.type === "exit" ? (g.goal.done ? "open" : "gate") : (t.type as Sign), t.type === "exit" ? 8 : 5.5); } };
   // on the large map a crowd of raiders must not hide a chest
   if (!large) showThings();
