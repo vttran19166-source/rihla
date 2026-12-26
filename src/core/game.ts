@@ -38,14 +38,14 @@ import { newHeroState, Player } from "./player";
 import { UNITS } from "../content/units";
 import { gotIt, openFork, openGate, picksOf } from "./keepers";
 import { callText, type Side, type WareId } from "../content/wayfarers";
-import { noteAnswer, pickWord, TAUGHT } from "./words";
+import { CHEST, chestOptions, noteAnswer, pickWord, TAUGHT } from "./words";
 import { isOpen, takeItem, tire, type Profile } from "./profile";
 import { castOf, group, heftOf } from "./packs";
 import { pick, seeded, shuffle, type Rng } from "./rng";
 
 export interface Input { x: number; y: number; attack: boolean; skill: number; dodge: boolean; potion: boolean; /** Stamina potion 1, dates 2, soup 3, or -1. */ supply: number; /** Uses the gadget: 0, or -1. */ tool: number; /** Loads special arrows: 1 and up for the kinds in ARROWS, 0 for plain ones, or -1. */ load: number; /** Which companion uses its ability, 3 to call all of them, or -1. */ unit: number; /** Where the player points; without it the hero aims at the nearest raider. */ aim: Spot | null }
 export const noInput = (): Input => ({ x: 0, y: 0, attack: false, skill: -1, dodge: false, potion: false, supply: -1, tool: -1, load: -1, unit: -1, aim: null });
-export interface Word { ar: string; tr: string; en: string; pic: string }
+export interface Word { ar: string; tr: string; en: string; pic: string; /** How it was written before; saves from then still know it by that. */ was?: string }
 
 export interface HeroState {
   x: number; y: number; face: 1 | -1; angle: number; health: number; vigor: number; potions: number; potionWait: number; /** Seconds until each gadget works again. */ toolWaits: number[]; /** Stamina potions, dates and soup at hand; how many of all four kinds were free; seconds until the next one, and how long each still works. */ belt: number[]; free: number[]; /** Special arrows at hand, for each kind in ARROWS. */ quiver: number[]; drinkWait: number; fresh: number; strong: number; sturdy: number; /** Gadgets: seconds that pepper oil, iron plates, coffee and running boots still work, and how long raiders do not see the hero. */ oily: number; plated: number; quick: number; swift: number; unseen: number; moving: boolean;
@@ -70,7 +70,7 @@ export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" |
 export type GameEvent = { p?: number; own?: boolean } & (
   | { k: "hit"; x: number; y: number; n: number; crit: boolean; foe: number } | { k: "hurt"; n: number } | { k: "heal"; n: number } | /** A hit gave the hero something back, from a raider at this place: health, stamina, or health for the companions. */ { k: "gain"; what: "life" | "breath" | "allies"; x: number; y: number } | { k: "blocked"; x: number; y: number }
   | { k: "cast"; skill: Skill; x: number; y: number; angle: number; to: Spot } | { k: "ground"; x: number; y: number; r: number; by: "foe" | "hero" } | { k: "defeat"; x: number; y: number; size: number; art: string; big: boolean }
-  | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
+  | { k: "loot"; item: Item; where: "bag" | "scrap"; fresh: boolean; /** Was put down by a player. */ gift?: boolean } | /** What this player put down lies there. */ { k: "gave"; uid: string } | { k: "took"; by: number; item: Item } | { k: "ability"; x: number; y: number; name: string; /** The raider who does it; otherwise a companion. */ foe?: number } | /** The player called the companions. */ { k: "called"; x: number; y: number } | { k: "unit"; id: string } | { k: "perfect" } | { k: "gold"; n: number } | { k: "level"; level: number } | { k: "drop"; x: number; y: number; rarity: number } | { k: "chain"; from: Spot; to: Spot; color: string }
   | /** Wood, seeds or water for the oasis. */ { k: "good"; id: GoodId; n: number } | { k: "open"; x: number; y: number; type: Thing["type"] } | { k: "word"; word: Word; options: Word[]; /** Everyone is down: right answers this player still needs to stand up again. */ left?: number } | /** With friends: who still has to answer before the chest opens. */ { k: "answers"; left: number[] } | /** The gatekeeper has a lesson for this player. */ { k: "lesson" } | /** The gate is open. */ { k: "passed" } | /** The treasure keeper speaks; first: for the first time. */ { k: "tell"; first: boolean; /** With friends: this player is number … of … who hear him. Each one hears another part. */ part?: [number, number] } | /** The road guide speaks. */ { k: "way"; first: boolean } | /** A door at his fork was opened. again: the right one was open already. */ { k: "turned"; right: boolean; side: Side; again: boolean } | /** The lost traveler speaks. */ { k: "want"; first: boolean } | /** Someone carries one of the three things for him. */ { k: "held"; ware: WareId } | /** He was given something. */ { k: "helped"; right: boolean; ware: WareId; by: number } | /** A word that a player calls to the friends, see CALLS. */ { k: "shout"; n: number } | /** One of his three chests was opened. */ { k: "picked"; right: boolean } | { k: "say"; text: string } | { k: "place"; type: Thing["type"] } | { k: "dodge" } | { k: "potion"; id: SupplyId; /** Came from the store at home. */ paid: boolean } | { k: "supply"; id: SupplyId } | /** A special arrow was shot; left: how many are still at hand. */ { k: "arrow"; id: ArrowId; left: number } | /** Pepper bursts. */ { k: "burst"; x: number; y: number; r: number } | { k: "herb"; n: number } | { k: "tired" } | /** A gadget was used, or found. */ { k: "tool"; id: GadgetId; x: number; y: number; to: Spot } | { k: "gadget"; id: GadgetId } | { k: "fled" } | { k: "stars"; n: number } | { k: "ambush"; x: number; y: number } | { k: "goal" } | { k: "wave"; n: number } | { k: "dead" } | { k: "finish" } | { k: "boss"; name: string } | /** A player answered the leader who asks. n: number of the answer. */ { k: "told"; x: number; y: number; n: number; text: string; right: boolean } | /** What he does then. */ { k: "lure"; what: "ask" | "wrong" | "follow" | "fall" | "not" | "lost" | "out"; x: number; y: number; text: string } | /** The player showed that this word is known. */ { k: "learn"; ar: string }
   | /** A raider did something to the hero that lasts, and it is over because of help. */ { k: "ail"; what: "poison" | "dark" | "sticky" | "held"; x: number; y: number } | { k: "cured"; what: "all" | "held"; x: number; y: number }
   | { k: "guard"; x: number; y: number; /** Instead of "Guard broken!". */ text?: string } | { k: "shot"; look: Shot["look"] }
@@ -261,6 +261,15 @@ export class Game {
     }
     return moved;
   }
+  /** Walking of a hero: whoever runs against a tree or a corner is led around it, on the side where the way is shorter. A wall stays a wall. */
+  private stroll(h: Spot, mx: number, my: number, time: number) {
+    const long = Math.hypot(mx, my), r = 0.28; if (!long) return; const ux = mx / long, uy = my / long, far = long * time;
+    if (this.open(h.x, h.y, r) && !this.open(h.x + ux * 0.3, h.y + uy * 0.3, r)) for (let k = 0.15; k < 1.1; k += 0.15) for (const s of [1, -1]) {
+      const sideX = -uy * s, sideY = ux * s, px = h.x + sideX * k, py = h.y + sideY * k; if (!this.open(px, py, r) || !this.open(px + ux * 0.6, py + uy * 0.6, r)) continue;
+      if (this.go(h, (sideX * 0.87 + ux * 0.5) * far, (sideY * 0.87 + uy * 0.5) * far, r)) return;
+    }
+    this.go(h, mx * time, my * time, r);
+  }
   sees(a: Spot, b: Spot) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2); for (let i = 1; i < n; i++) if (!walkable(tileAt(this.map, a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n))) return false; return true; }
 
   /** Like sees, but wide enough for a body: nobody gets caught on a corner. */
@@ -325,7 +334,7 @@ export class Game {
     if (h.moving) {
       const garbFast = (h.rhythm > 0 ? h.rhythm * this.garb("reedwind") : 0) + (crowded ? this.garb("dunewind") : 0) + this.me.garbSpeed;
       const v = this.kind.speed * (1 + (s.speed + garbFast + Math.min(40, h.rush * 4) + (h.swift > 0 ? TOOL.boots * (0.9 + this.strengthOf("boots") * 0.1) * 100 : 0)) / 100) * pace * (inJuice(this.areas, h) ? BALANCE.juice : 1);
-      this.go(h, mx * v * dt, my * v * dt, 0.28);
+      this.stroll(h, mx, my, v * dt);
       if (!h.cast) this.turn(Math.atan2(my, mx));
       if (h.swift > 0) this.trample();
       if (this.has("u-dune") && (this.me.trailWait -= dt) <= 0) { this.me.trailWait = 0.4; this.field(h.x, h.y, 0.85, 1.6, s.damage * 0.25, 0.2, "fire"); }
@@ -1072,8 +1081,8 @@ export class Game {
   private openChest(t: Thing, items: number, least: 0 | 1 | 2) { t.used = true; this.emit({ k: "open", x: t.x, y: t.y, type: t.type }); this.share(() => { for (let i = 0; i < items; i++) this.dropItem(t.x, t.y, { least: i ? 0 : least }); for (let i = 0; i < 3; i++) this.dropGold(t.x, t.y, 2); }); }
   /** A word for this player: one that is due, or that needs it most; at the very start one of the first words. */
   private question(t: Thing | null) {
-    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = TAUGHT.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
-    const others = shuffle(TAUGHT, this.words).filter((o, i, all) => o.en !== word.en && o.pic !== word.pic && all.findIndex(x => x.en === o.en || x.pic === o.pic) === i).slice(0, 3);
+    const back = this.asking?.back, last = this.me.word?.word, seen = this.profile.words, all = CHEST.filter(w => seen[w.ar] !== undefined && w !== last), fresh = back ? all.filter(w => !back.asked.has(`${this.me.id} ${w.ar}`)) : all, met = fresh.length >= 3 ? fresh : all, word = pickWord(this.profile, met.length >= 3 ? met : TAUGHT.slice(0, 6).filter(w => w !== last), this.words);
+    const others = chestOptions(this.profile, word, this.words);
     back?.asked.add(`${this.me.id} ${word.ar}`); this.me.word = { word, thing: t, left: PARTY.wordTime }; this.emit({ k: "word", word, options: shuffle([word, ...others], this.words), ...(back && { left: back.left.get(this.me.id) ?? COMEBACK.words }) });
   }
   /** With friends a chest opens when everyone has answered a word right. Until then nobody moves and nobody can be hurt. */

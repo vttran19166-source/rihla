@@ -14,7 +14,7 @@ import { countPlay, dayOf, PLAYS, playsLeft } from "../src/core/plays";
 import { canTwist, readProfile, takeOff, wearItem } from "../src/core/profile";
 import { seeded } from "../src/core/rng";
 import { fairProfile, slim } from "../src/net/protocol";
-import { empty, player, opened } from "./helpers";
+import { clearing, empty, player, opened } from "./helpers";
 
 const run = (g: Game, seconds: number, input: Partial<Input> = {}) => { for (let t = 0; t < seconds; t += 1 / 60) g.step(1 / 60, { ...noInput(), ...input }); };
 const foe = (g: Game, dx = 1.5, id = "tomato") => { const f = g.addFoe({ x: g.hero.x + dx, y: g.hero.y, foe: id, pack: 1 }, true); f.health = f.max = 1e6; f.stun = 99; return f; };
@@ -29,7 +29,7 @@ describe("gadgets", () => {
       run(g, 1.5, { tool: 0 }); expect(g.events.filter(e => e.k === "tool"), id).toHaveLength(1); if (["pepper", "net", "rope", "barrel", "wind", "sand", "firework", "catapult", "hive"].includes(id)) expect(f.health, id).toBeLessThan(f.max); if (id === "rope") expect(f.x).toBeLessThan(x);
     }
   });
-  const armed = (id: GadgetId, finds = 1) => { const p = player(); p.gadgets[id] = finds; p.heroes.wanderer.tools = [id]; return empty(0, "wanderer", p); }, use = (g: Game) => g.step(1 / 60, { ...noInput(), tool: 0 });
+  const armed = (id: GadgetId, finds = 1) => { const p = player(); p.gadgets[id] = finds; p.heroes.wanderer.tools = [id]; return clearing(empty(0, "wanderer", p)); }, use = (g: Game) => g.step(1 / 60, { ...noInput(), tool: 0 });
   it("fireworks: the sparks reach raiders that the rocket misses, and stun", () => { const g = armed("firework"), f = foe(g, 4), o = foe(g, 4); o.x += 1.4; o.y += 2.4; o.stun = 0; run(g, 0.7, { tool: 0, aim: { x: f.x, y: f.y } }); expect(f.health).toBeLessThan(f.max); expect(o.health).toBe(o.max); let dizzy = 0; for (let i = 0; i < 60; i++) { g.step(1 / 60, noInput()); dizzy = Math.max(dizzy, o.stun); } expect(o.health).toBeLessThan(o.max); expect(dizzy).toBeGreaterThan(0.3); });
   it("pepper oil: harder hits that burn, stronger with its level, and it ends", () => {
     const hurt = (g: Game, on: boolean) => { const f = foe(g); g.sheet.crit = 0; if (on) use(g); let n = 0; for (let i = 0; i < 40; i++) { const was = f.health; g.hitFoe(f, 1000, null, false); n += was - f.health; } return { n, f }; };

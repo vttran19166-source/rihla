@@ -10,8 +10,8 @@ export const TIP = {
 /** Arrows in one bundle, and the most of one kind that fits in the store of the camp. */
 export const BUNDLE = 6, ARROWS_MAX = 60;
 export const ARROWS: Arrow[] = [
-  { id: "pepper", name: "Pepper arrows", ar: "سِهَام الْفُلْفُل", tr: "sihām al-fulful", info: `Burst and burn: ${TIP.burst * 100}% damage all around`, color: "#e2573a", level: 3, carry: 18, herbs: 6, scrap: 0, gold: 12 },
-  { id: "lightning", name: "Lightning arrows", ar: "سِهَام الْبَرْق", tr: "sihām al-barq", info: `Stun, and jump on to ${TIP.jumps} more raiders: ${TIP.jump * 100}% damage`, color: "#2f8fc4", level: 8, carry: 18, herbs: 0, scrap: 4, gold: 20 },
+  { id: "pepper", name: "Pepper arrows", ar: "سِهَامُ الْفُلْفُل", tr: "sihāmu l-fulful", info: `Burst and burn: ${TIP.burst * 100}% damage all around`, color: "#e2573a", level: 3, carry: 18, herbs: 6, scrap: 0, gold: 12 },
+  { id: "lightning", name: "Lightning arrows", ar: "سِهَامُ الْبَرْق", tr: "sihāmu l-barq", info: `Stun, and jump on to ${TIP.jumps} more raiders: ${TIP.jump * 100}% damage`, color: "#2f8fc4", level: 8, carry: 18, herbs: 0, scrap: 4, gold: 20 },
 ];
 export const ARROW = Object.fromEntries(ARROWS.map(a => [a.id, a])) as Record<ArrowId, Arrow>;
 /** Prices rise with the hero, because gold does too. */

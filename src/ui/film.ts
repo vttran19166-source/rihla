@@ -8,18 +8,17 @@ import { againWords, askLines, askWord, fewerMarks, helpOf, keysFor, quietWords,
 import type { Look } from "../core/look";
 import type { Profile } from "../core/profile";
 import { pronounce } from "../core/script";
-import { answered, lettersOf, meet, STORY_WORDS } from "../core/words";
+import { answered, lettersOf, meet, speaks, STORY_WORDS } from "../core/words";
 import { canSpeak, recall, remember, speak } from "../platform/device";
 import { hearing, play } from "../platform/sound";
 import { Stage } from "../render/stage";
 import { $, icon } from "./dom";
+import { BOARD } from "./parts";
 
 export interface FilmOptions { look: Look; shake: boolean; /** Whose Arabic is asked; answers are counted here. */ profile: Profile; /** Shown under the words: with friends the map goes on. */ note?: string }
 type How = "done" | "skip" | "cut";
-/** Where each letter is on an Arabic keyboard, for whoever has a real one with other letters on it. */
-const BOARD: Record<string, string> = { KeyQ: "ض", KeyW: "ص", KeyE: "ث", KeyR: "ق", KeyT: "ف", KeyY: "غ", KeyU: "ع", KeyI: "ه", KeyO: "خ", KeyP: "ح", BracketLeft: "ج", BracketRight: "د", KeyA: "ش", KeyS: "س", KeyD: "ي", KeyF: "ب", KeyG: "ل", KeyH: "ا", KeyJ: "ت", KeyK: "ن", KeyL: "م", Semicolon: "ك", Quote: "ط", KeyZ: "ئ", KeyX: "ء", KeyC: "ؤ", KeyV: "ر", KeyN: "ى", KeyM: "ة", Comma: "و", Period: "ز", Slash: "ظ", Backquote: "ذ" };
-/** So many wrong tries still count as right; after so many the right key lights up. */
-const SLIPS = 1, SHOW = 2;
+/** After so many wrong tries the right key lights up. */
+const SHOW = 2;
 /** Plays one scene of the story on the whole screen, line by line in Arabic, and asks about it. "cut": something else needed the screen. */
 export class Film {
   private alive = true; private at = -1; private stage: Stage; private last = 0; private end: (how: How) => void = () => {}; private since = 0; readonly over = new Promise<How>(r => { this.end = r; });
@@ -83,19 +82,19 @@ export class Film {
   /** mean: what does it say? gap: which word is missing? */
   private choose(a: LineAsk) {
     const [who, ar] = this.scene.lines[a.line]!, mean = a.kind === "mean"; if (mean) this.help(false, this.helps[a.line]!.sound, false);
-    this.show(`${mean ? `<p class="ar" lang="ar">${this.text(ar)}</p><p class="tr">${pronounce(ar)}</p><p class="ask">What does it mean?</p>` : `${this.holed(a, '<b class="hole">؟</b>')}${this.clue(a.found!.word)}<p class="ask">Which word is missing?</p>`}<div class="picks1 ${mean ? "long" : ""}">${a.options.map((o, i) => `<button data-pick="${i}">${mean ? o : `<bdi lang="ar">${/* marks on only some of the answers would give something away */ this.o.profile.arabic === 3 ? this.text(o) : o}</bdi>`}</button>`).join("")}</div>`, { who, said: mean ? ar : "" }); if (mean) this.hear();
+    this.show(`${mean ? `<p class="ar" lang="ar">${this.text(ar)}</p><p class="tr">${pronounce(ar)}</p><p class="ask">What does it mean?</p>` : `${this.holed(a, '<b class="hole">؟</b>')}${this.clue(a.found!.word)}<p class="ask">Which word is missing?</p>`}<div class="picks1 ${mean ? "long" : ""}">${a.options.map((o, i) => `<button data-pick="${i}">${mean ? o : `<bdi lang="ar">${/* marks on only some of the answers would give something away */ speaks(this.o.profile) ? this.text(o) : o}</bdi>`}</button>`).join("")}</div>`, { who, said: mean ? ar : "" }); if (mean) this.hear();
     this.picks(i => this.solved(a, a.options[i] === a.answer));
   }
   private picks(then: (i: number) => void) { this.root.querySelectorAll<HTMLElement>("[data-pick]").forEach(b => (b.onclick = e => { e.stopPropagation(); this.since = performance.now(); then(Number(b.dataset.pick)); })); }
   /** order: put the line in order. type: write the word. Both go piece by piece, and a wrong piece is not taken. */
   private build(a: LineAsk) {
     const [who, ar, en] = this.scene.lines[a.line]!; this.plain(a.line);
-    if (a.kind === "type") { this.type(a.found!.core, a.found!.word, hole => `${this.holed(a, hole)}${this.clue(a.found!.word)}<p class="ask">Write the missing word</p>`, right => this.solved(a, right), who); return; }
+    if (a.kind === "type") { this.type(a.found!.core, a.found!.word, hole => `${this.holed(a, hole)}${this.step.clue ? this.clue(a.found!.word) : ""}<p class="ask">Write the missing word</p>`, right => this.solved(a, right), who); return; }
     const parts = tilesOf(ar); this.show(`<p class="ask">Put it in order again, from right to left</p><p class="ar built" lang="ar"></p><p class="en">${en}</p><div class="tiles1" dir="rtl">${a.options.map((t, i) => `<button data-pick="${i}" lang="ar">${this.text(t)}</button>`).join("")}</div>`, { who });
     let at = 0, slips = 0, here = 0; const box = $(".built", this.root), tiles = [...this.root.querySelectorAll<HTMLButtonElement>("[data-pick]")];
     this.picks(i => {
       if (a.options[i] !== parts[at]) { slips++; here++; play("no"); this.no(tiles[i]!); if (here >= SHOW) tiles.find((t, k) => !t.disabled && a.options[k] === parts[at])?.classList.add("lit"); return; }
-      play("click"); tiles.forEach(t => t.classList.remove("lit")); tiles[i]!.disabled = true; at++; here = 0; box.textContent = this.text(parts.slice(0, at).join(" ")); if (at === parts.length) this.solved(a, slips <= SLIPS);
+      play("click"); tiles.forEach(t => t.classList.remove("lit")); tiles[i]!.disabled = true; at++; here = 0; box.textContent = this.text(parts.slice(0, at).join(" ")); if (at === parts.length) this.solved(a, slips <= this.step.slips);
     });
   }
   private no(b: HTMLElement) { b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); }
@@ -104,9 +103,9 @@ export class Film {
     const letters = lettersOf(core), keys = keysFor(core, this.step.keys, Math.random); let at = 0, slips = 0, here = 0;
     this.show(`${body('<b class="hole typed"></b>')}<div class="keys1" dir="rtl">${keys.map(k => `<button data-key="${k}" lang="ar">${k}</button>`).join("")}<button data-tip>Help</button></div>`, { who, cls: "typing" });
     const hole = $(".typed", this.root), paint = () => { hole.innerHTML = `${this.text(letters.slice(0, at).join(""))}<u>${"ـ ".repeat(letters.length - at).trim()}</u>`; }, key = (l: string) => this.root.querySelector<HTMLElement>(`[data-key="${l}"]`) ?? [...this.root.querySelectorAll<HTMLElement>("[data-key]")].find(b => sameLetter(b.dataset.key!, l)); paint();
-    const on = () => { at++; here = 0; this.root.querySelectorAll(".lit").forEach(b => b.classList.remove("lit")); paint(); if (at === letters.length) { this.press = null; this.since = performance.now(); then(slips <= SLIPS); } };
+    const on = () => { at++; here = 0; this.root.querySelectorAll(".lit").forEach(b => b.classList.remove("lit")); paint(); if (at === letters.length) { this.press = null; this.since = performance.now(); then(slips <= this.step.slips); } };
     this.press = l => { if (sameLetter(l, letters[at]!)) { play("click"); on(); return; } slips++; here++; play("no"); const b = key(l); if (b) this.no(b); if (here >= SHOW) key(withoutMarks(letters[at]!))?.classList.add("lit"); };
-    this.root.querySelectorAll<HTMLElement>("[data-key]").forEach(b => (b.onclick = e => { e.stopPropagation(); this.press?.(b.dataset.key!); })); $("[data-tip]", this.root).onclick = e => { e.stopPropagation(); slips += SLIPS + 1; play("click"); on(); }; meet(this.o.profile, word);
+    this.root.querySelectorAll<HTMLElement>("[data-key]").forEach(b => (b.onclick = e => { e.stopPropagation(); this.press?.(b.dataset.key!); })); $("[data-tip]", this.root).onclick = e => { e.stopPropagation(); slips += this.step.slips + 1; play("click"); on(); }; meet(this.o.profile, word);
   }
   /** After the last line: words from earlier scenes, and once more what went wrong in this one. */
   private back() {

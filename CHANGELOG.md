@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.63.0
+Armor that fits each hero, and 25 class-specific pieces crafted across the five regions.
+- **Class armor:** 25 pieces made for one class only, five for each, one from every region: helmet, shoulders, chest, gloves and cloak, each with a passive of its own (Rhythm for the Swordsman, long shots for the Archer, stuns for the Heavy Swordsman, companions for the Support, First Strike for the Assassin). Ordinary ones drop on their region's maps, the first time you clear their home map, and earlier on Hard or with stars. Two per class are hard to get: they only come when you reach the goal of their maps, the chance grows with every miss and with stars, and they grow with your level.
+- **Equipment fits the hero:** helmets, chest armor, shoulder guards, gloves, belts and cloaks now wrap the head, shoulders, hands and waist of all five classes, with new three-quarter drawings for Oasis Guard and Citadel armor. Early maps in Green Oasis now drop simple Traveler gear; Oasis Guard armor waits for Sea of Dunes, or for Green Oasis with challenge stars or on Hard.
+
+## 0.62.0
+Fights with leaders are easier to read.
+- **The leader's name and health are at the top edge** and no longer lie over him. His question, or one message, stands right below.
+- **What he is about to do** shows for a moment in the place of his name, in gold.
+- **One number instead of many:** your hits on a leader add up to one number that grows with every hit. What heals you adds up the same way.
+- **Texts hardly ever lie on top of each other.** Each finds its own free place, and small ones are left out when there is enough to read.
+- In these fights the stars over companions and the names of their abilities are hidden, because their buttons show both. Hits of friends show only in the leader's health.
+- The hero stands a little lower on the screen, so there is more room for the leader above.
+- An invitation to a party stands below the leader's health, and waits while his question is open.
+
+## 0.61.0
+Arabic that is really hard for whoever speaks it, and sentences that make sense.
+- **"I speak Arabic" asks much more.** 64 harder words and 16 sentences, explained in Arabic and without pictures. You type words, write down what you hear, and read without vowel marks. The gatekeeper starts with five new rules, such as ثَلَاثَةُ أَبْوَاب and لَمْ أَجِدْ. Scenes ask four things, with words too many.
+- **Camp conversations grow with you.** 14 new ones with longer sentences, small sums and riddles. Later you hear the person before you can read them, and say your answer again from memory.
+- **The story reads as a real conversation.** About 80 lines are new, so that every line answers the one before.
+- **No more silly sentences in the camp.** Nobody says "I am a chair" or "We drink the sea" any more; a wrong answer is now something a person could really say. The gatekeeper no longer talks about new mountains.
+- **Good, full fusha everywhere.** All 2,450 different words with vowel marks were checked against a dictionary of written Arabic, and all sentences were read again. Phrases, places, weapons and tools now have their full endings: بَابٌ أَحْمَر, الطَّرِيقُ الْمَدْفُون, سَيْفُ الْبَطَل. Everyday speech made way for written Arabic, such as مُبَارَكٌ عَلَيْك for مبروك. What you learned stays learned.
+- Beginners start as gently as before, and your journey stays as it is.
+
+## 0.60.0
+Friends, and invitations with one tap.
+- **Friends:** tap the star next to someone who is online. Friends stand at the top of the list, also when they are not online.
+- **Invite:** one tap asks a player who is online into your party. Without a party, one is started for you. The other player sees "Join" and "No" for a minute, and one tap brings them to you.
+- Who says no is left in peace by that player for 15 minutes. Who hides on the page Online cannot be invited.
+- The list is up to date sooner, and closing the game takes a player off at once.
+
+## 0.59.0
+Room to walk.
+- **Far fewer things stand in the way.** The ways between rooms are free, and in rooms the trees, rocks and crates stand along the edge. About a third as many block the way as before, and nothing leaves a gap that is too narrow.
+- **You no longer get stuck on a corner.** Whoever runs against a tree or a rock is led around it.
+- **Some rooms are much larger,** about a third of them on the main way, with space for a second group of raiders.
+- Bushes, grass and flowers never block. In the Night Citadel the bushes that looked like boxes and pots are soft plants now.
+- The maps are about as hard as before.
+
+## 0.55.1
+- **Names in the camp are in Arabic too.** Below the name of every person, place and building in the camp and the oasis stands its Arabic name, with vowel marks. The people you meet on the maps have it as well: gatekeeper, treasure keeper, merchant, road guide and lost traveler.
+
 ## 0.55.0
 Raiders that you beat together.
 - **Eight new raiders** join the groups from map 4 on, a few when you play alone and more of them in a party. The **Lime Sneak** leaps over everyone to the Archer or the Support, and one hit from a friend stops it. The **Cherry Twins** hang on one rope and help each other up. The **Garlic Helper** bandages the others, and the **Turnip Bodyguard** takes the hits for them.
@@ -7,8 +49,6 @@ Raiders that you beat together.
 - **Friends help.** Stand close to a sick friend and it passes three times faster. A hit on the catcher sets a friend free. Bandages, tea and the camel's water cure everyone close by, and a potion stops poison. With friends, raiders hit by the Heavy Swordsman go for him.
 - **You see and hear it.** A big sign stands over a sick hero, and the sign and its name beside the friend's name. A voice says it in Arabic: أَنَا مَرِيض when it is you, and صَدِيقُكَ مَرِيض! عَالِجْهُ! when a friend needs you. It also works on devices without an Arabic voice.
 - **Who is good against whom?** Tap a raider under "Who waits here" in the travel window to see the two classes that beat it most easily.
-- **Class armor.** 25 pieces made for one class only, five for each, one from every region: helmet, shoulders, chest, gloves and cloak, each with a passive of its own (Rhythm for the Swordsman, long shots for the Archer, stuns for the Heavy Swordsman, companions for the Support, First Strike for the Assassin). Ordinary ones drop on their region's maps, the first time you clear their home map, and earlier on Hard or with stars. Two per class are hard to get: they only come when you reach the goal of their maps, the chance grows with every miss and with stars, and they grow with your level.
-- **Equipment fits the hero.** Helmets, chest armor, shoulder guards, gloves, belts and cloaks now wrap the head, shoulders, hands and waist of all five classes, with new three-quarter drawings for Oasis Guard and Citadel armor. Early maps in Green Oasis now drop simple Traveler gear; Oasis Guard armor waits for Sea of Dunes, or for Green Oasis with challenge stars or on Hard.
 
 ## 0.54.0
 Rihla explains itself in seven languages.

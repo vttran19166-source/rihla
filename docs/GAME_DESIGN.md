@@ -262,6 +262,8 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 25 pieces (src/content/classarmor.ts), five per class, one per region, slots helmet, shoulders, chest, gloves, cloak. Only that class can wear one. Each has a passive that grows 15% per rarity step; rules in core/game.ts. Found only on its maps (maps), surely on first clearing its home map for that class, and one or two regions early with Hard, Master or stars. Ten (hard: true, two per class) are hunted like hard-to-get weapons with hunts in the save (HUNT), never drop otherwise, are stronger (x1.18) and grow with the hero (keepUp). Art in src/render/classart.ts.
 
 ## The camp
+Every person, place and building in the camp and the oasis has its name above it, with the Arabic name below that. The people met on the maps have both names too.
+
 Travelers who were freed come to live in the camp. After the first map with captured travelers there is a farmer and a teacher, after the second a carpenter and a stable keeper. Everyone has a place with five levels, paid with gold and scrap; a place can be raised as far as the number of different rescue maps that were beaten (there are five). A yellow sign shows where something waits. In a party everyone sees their own village.
 
 | Place | What it does | From level 1 to 5 |
@@ -390,6 +392,13 @@ Eight raiders (`GUESTS` in `src/content/foes.ts`, rules in `src/core/team.ts`, n
 
 A group is worth the same whatever it is made of: heavy ones are few, light ones many. How much a group is worth follows from the region, so the main raiders of a map do not make it harder. Waves and raiders in hiding are put together the same way.
 
+**Easy to read** (`render/lanes.ts`, `Effects.place` and `tally`, `Hud.act`). While a leader is awake:
+- His name and health are at the top edge (on an upright phone below the own health), and below them his question or one message. Nothing in the world is written above that line.
+- The name of his move takes the place of his name for 1.6 seconds, in gold.
+- Own hits on him are one number that grows, for at most 3 seconds, then a new one begins. Healing is added up the same way. Hits of friends have no number.
+- Every other text gets a free place. Small ones (names of skills, hits on his raiders, finds) are left out when three texts are there already. Damage to the hero and what is said in Arabic for the trick are always shown.
+- Companions show no stars and no names of abilities.
+
 **Leaders** (`src/core/leaders.ts`) have moves that belong to their kind, with their name shown, in a fixed order that can be learned:
 
 | Leader | Own moves |
@@ -426,6 +435,8 @@ Champions and captains have a trait: Swift, Stonehide, Thorny, Fiery, Leader, Gu
 
 ## Maps
 Five regions of six maps, built anew on every visit from a plan (road, ring, cross, maze, arena). Goals: drive two thirds of the raiders off the road, free three travelers, defeat three captains, survive five waves, defeat the leader. A map has 14 to 35 rooms (8 to 11 where waves come) and 60 to 280 raiders (fewer where waves come). Played with 4 ★ or more a map has about 20% more rooms, with 8 ★ or more 35% (`ROOMIER` in `content/balance.ts`), and as many more raiders: up to 47 rooms in Inner Keep. An ordinary raider on the way gives 80% of the experience, gold and finds of one in a wave. Every map has its own surroundings (cliffs, open water, dense trees or stone walls), its own shapes of rooms, bridges, weather and light, and places in it: ruins, groves, gardens, camps, villages, fields, markets, quarries, towers, fountains and reeds. Each region has its own trees, rocks, bushes, stumps, pillars, lamps and flowers (`Theme.wild` in `content/acts.ts`), and many maps change some of them; none stands in two regions. Regions have their own dangers, always announced on the ground: gusts of sand, falling rocks, lightning, arrows from the walls. Beating all 30 opens Hard (+30 levels) and Master (+60) with better loot.
+
+**Room to walk** (`core/map.ts`, `Game.stroll`). Solid things stand along the edges of rooms, never on the ways between them, and one that would leave a gap of a single step is left out (`squeezes`). Bushes, grass and flowers can be walked through. A hero who runs against something is led around it on the shorter side; a wall stays a wall. About a third of the rooms on the main way and a quarter of the others are large (7.4 to 8.4 steps from the middle to the edge, the others 4.6 to 6) and often hold a second group.
 
 **Maps are dungeons** (`core/map.ts`). Rooms never touch: between two rooms there is always a corridor, or a wall, water, wood or a drop. About half of the rooms lie on the main way; the others are branches of one to three rooms that end somewhere, so the way has to be found. The road and its signs follow the main way. In mazes and rings some branches lead round to a room one already knows. Every room has a task (`Room.role`):
 
@@ -475,9 +486,11 @@ Captured travelers and captains wait off the main way where there is room.
 ## Story
 The story is told in 36 short scenes (`src/content/story.ts`): one before the first journey, one before each map, and one after each leader. The gate of the Great Garden has five locks, and each leader holds a key. The Eggplant Overlord turns out to be the plant that nobody gave water; in the end the caravans bring it to the whole garden.
 
+**Every line answers the one before.** A scene has to make sense to somebody who reads only its Arabic: no loose sentences that are there for a word.
+
 **To learn from.** Everything that is said is easy Arabic: at most eight words in a line, everyday words, all vowel marks. How much English and pronunciation stands below it depends on the step (see below); "EN" shows or hides it for a line. A device with an Arabic voice reads the line aloud when the sound is on.
 
-**From English to Arabic.** The scenes have six steps (`STEPS` in `src/content/arabic.ts`). Whoever is new to Arabic starts at the first one; "some words" starts one step further, "I can read" two and "I speak Arabic" four, and the last step is the end for everyone. The level is chosen before the first journey and can be changed in the Story window. It also counts as right answers for how hard the words of the gate, the school and the chests are asked.
+**From English to Arabic.** The scenes have seven steps (`STEPS` in `src/content/arabic.ts`); the last one is only for "I speak Arabic". Whoever is new to Arabic starts at the first one; "some words" starts one step further, "I can read" two and "I speak Arabic" five. The level is chosen before the first journey and can be changed in the Story window. It also counts as right answers for how hard the words of the gate, the school and the chests are asked.
 
 | From map | English | Pronunciation | Asked about the scene | Words from before |
 | --- | --- | --- | --- | --- |
@@ -487,6 +500,7 @@ The story is told in 36 short scenes (`src/content/story.ts`): one before the fi
 | 13 | the longest 30% | the longest 60% | 2: write a word (10 letters), meaning or order | 2, choose the Arabic |
 | 19 | none | none | 3: missing word, order, write (16 letters) | 2, write |
 | 25 | none, and no vowel marks on words that are known well | none | 3: order, write (all letters) | 2, write |
+| only "I speak Arabic" | none, and no vowel marks at all | none | 4: order with three words too many, write without the first letter; a slip counts as a mistake | 3, write |
 
 **Vowel marks.** On the last step a word loses its marks after three right answers; all others keep them, because learners read better with marks than without. Whoever chose "I speak Arabic" reads without any.
 
@@ -730,6 +744,8 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 ## Arabic
 271 words, 53 words of the story, 41 words of the oasis and 46 short phrases with vowel marks (`content/words.json`, `content/storywords.ts`, `content/oasis.ts`, `content/phrases.json`). `content/order.ts` is the order of teaching: first what is useful soon and often, such as water, yes, where and I want. Two words of the same kind (two colours, two numbers, two opposites) stand apart in it, because learners mix them up.
 
+**The Arabic is fusha.** Inside a phrase, a name or a sentence every word has its ending (**بَابٌ أَحْمَر**, **سِهَامُ الْفُلْفُل**); only the last word, before a pause, does without it, as it is read aloud. Words of everyday speech have a better one in writing: مُبَارَك and not مبروك, مُتْعَب and not تعبان, أَنْتَ عَلَى حَقّ and not معك حق. A sentence begins with the verb where that is the natural order. `tests/fusha.test.ts` watches over the endings and over these words.
+
 - **Road signs:** eight on every map, with up to four new words and, once twelve words are known, a phrase. For every eight words that are due today there is one new word less and an old one instead, and no phrase; one new word always stays. Walking past shows it with its picture and says it, without stopping the game.
 - **Words of the gate:** after a map its words and three older ones wait, the ones that are due first. A new map opens when all have been answered; maps that were beaten before stay open. A new word is asked twice: what it means, and after the other words the other way round. Here and in the school a mistake shows the answer and brings the word back at the end. "Later" is always possible, and nothing is lost.
 - **Questions grow with the word:** first the meaning of the Arabic, then the Arabic for a picture, then by sound (where the device can speak Arabic), then reading it without a picture, then putting the letters (or the words of a phrase) in order, with some too many. Wrong answers start to look like the right one. A right answer counts one up, a mistake one down; four dots means known well.
@@ -737,12 +753,13 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 - **Sealed finds** are opened with words (see Loot).
 - **Word chests:** a word that was met before. Right: the best chest of the map. Wrong: a small reward and the answer.
 - The **cook** in camp keeps the words, reads them aloud and asks more for scrap. Words that are due today stand first, under "Back today".
+- **"I speak Arabic" is a school of its own.** 64 harder words and 16 sentences (`content/upper.ts`) come first there, then the rarest of the others. They have no picture: Arabic says what a word is ("عَدَمُ الْخَوْفِ عِنْدَ الْخَطَر"), and the wrong answers are words close to it. Words are typed on a keyboard or written down after listening, everything stands without vowel marks until it is answered, and chests ask the same way. The others get these words after all easier ones, and type a word once it has five right answers.
 - **Voices:** when a device has several Arabic voices they take turns.
 - Every item shows its Arabic word and how to say it.
 - **While playing:** names of maps, goals, windows, places, raiders and skills stand in Arabic next to the English, and raiders defeated quickly after each other are counted out loud: اِثْنَان, ثَلَاثَة, أَرْبَعَة.
 
 ### People met on the way
-**The gatekeeper** stands at a locked gate across the way, between the second room and about 40% of the main way, on every map but the first and those where waves come. (On about one map in fifty there is no place for him.) He explains one small grammar rule in plain English with two examples, asks three questions about it, and opens. The rules follow each other, the easiest first (`content/grammar.ts`): this is (هَذَا, هَذِهِ), is this (هَلْ), the (ال), it (هُوَ, هِيَ), describing (كَبِير, كَبِيرَة), two (ان), and my, his, her. A rule is known after six right answers, or three for who knows some Arabic already; then he asks the next one and mixes in an older one. Every answer is chosen or said aloud. A mistake costs nothing: he says why, and asks about something else. "The rule" shows the explanation again at any time, and after the gate it stays in the bar at the top. Alone the player can go away and come back. The fight stands still while he talks.
+**The gatekeeper** stands at a locked gate across the way, between the second room and about 40% of the main way, on every map but the first and those where waves come. (On about one map in fifty there is no place for him.) He explains one small grammar rule in plain English with two examples, asks three questions about it, and opens. The rules follow each other, the easiest first (`content/grammar.ts`): this is (هَذَا, هَذِهِ), is this (هَلْ), the (ال), it (هُوَ, هِيَ), describing (كَبِير, كَبِيرَة), two (ان), my, his, her; and then five that many get wrong in writing: three to ten (ثَلَاثَةُ أَبْوَاب), many things (الْكُتُبُ جَدِيدَة), that and which (الَّذِي, الَّتِي), not (لَمْ, لَا, لَنْ) and was (كَانَ). "I speak Arabic" begins with those five. Exercises only say what makes sense: no new mountain, and nobody owns a bridge. A rule is known after six right answers, or three for who knows some Arabic already; then he asks the next one and mixes in an older one. Every answer is chosen or said aloud. A mistake costs nothing: he says why, and asks about something else. "The rule" shows the explanation again at any time, and after the gate it stays in the bar at the top. Alone the player can go away and come back. The fight stands still while he talks.
 
 **With friends the gate opens only when everyone has answered right.** Each player gets a rule of their own, by what they know. So that nobody can lock the others in for good, a friend who is away or gives no answer for 150 seconds is not waited for; who comes back while the gate is still shut is asked too. If nobody answered, it stays shut.
 
@@ -757,8 +774,19 @@ Every item that is picked up or bought adds its look to the wardrobe, also when 
 **In a party the message of the treasure keeper is split.** Each player hears another part, and no part is enough alone: one hears that the chest is small, another that it is the red or the blue one. Any two parts that follow each other give the answer, so with three to six players some parts say the same in other words. For telling each other there are buttons with the words of the three chests, and لَيْسَ ("not") to put before them: the word is heard aloud by all, stands above the hero, and is listed with the own part. Only these words can be sent. Who asks again gets a part for those who are there now, and the whole message when nobody else is left. The road guide and the lost traveler say the same to everyone, and anyone can open a door or bring the thing. Numbers are in `content/wayfarers.ts`.
 
 ### Conversations in the camp
-Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 18 conversations (`src/content/talks.ts`) of two or three turns. The person says a line in easy Arabic, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.
+Everyone in the camp can be talked to: the smith, the trader and the cook from the start, the farmer, teacher, carpenter and stable keeper once they live there. There are 32 conversations (`src/content/talks.ts`) of two or three turns: 18 easy ones and 14 hard ones, with up to 14 words in a line. The person says a line, and the player taps one of up to three answers or says it aloud. A green "؟" shows who has a question.
 
+- **They get harder.** Four steps (`TALK_STEPS`), by the level of Arabic and the maps that were beaten (`TALK_FROM`):
+
+| Step | Conversations | How to say it | Vowel marks | More |
+|---|---|---|---|---|
+| 1 | easy | with every line | yes | English and pictures the first time |
+| 2 | easy and hard | only what the person says | yes | |
+| 3 | hard | no | yes | the first answer has to be put together again from memory, with three words too many |
+| 4 | hard | no | no | the person is heard first and only read after a tap; two answers from memory |
+
+New players reach the steps after 0, 6, 14 and 28 maps, "some words" after 0, 3, 10 and 22, "I can read" starts at the second and "I speak Arabic" at the fourth. Whoever said the whole answer aloud does not have to build it.
+- **Wrong answers make sense too.** They are things a person could say that do not fit here: another time, another place, a wrong sum. Nobody is a chair or drinks the sea.
 - **You get what you say.** The answers of the last turn decide what comes, once from each person after every beaten map. After that a conversation can still be held for practice, without a gift.
 
 | Person | Gives |
@@ -771,11 +799,11 @@ Everyone in the camp can be talked to: the smith, the trader and the cook from t
 | Carpenter | 3 scrap |
 | Stable keeper | 10 gold, and 5 more for each level |
 
-- **No weapons.** Whoever asks for a sword hears that swords are out on the road: the smith repairs the own weapon, the trader sells none.
+- **No weapons.** Whoever asks for a sword gets the own weapon repaired by the smith, and hears from the trader that swords are out on the road.
 - **Nothing is lost.** An answer that does not fit gets a friendly reply that shows what it means, and the player tries again. Leaving is always possible.
-- **Help.** The first time a conversation comes, the person's line has its English and the answers have pictures, unless the question itself is about a picture. Later both are gone. "EN" shows all English at any time.
+- **Help.** On the first step, the first time a conversation comes, the person's line has its English and the answers have pictures, unless the question itself is about a picture. Later both are gone. "EN" shows all English at any time, and brings back the vowel marks and how to say it.
 - **Words.** A fitting answer counts as a right answer for its word when other answers did not fit, at the first go and without "EN". Otherwise the word is only met. An answer that does not fit never counts as a mistake.
-- **Order.** The second conversation of a person comes after 3 beaten maps, the third after 8. The one that was held least comes next.
+- **Order.** The second conversation of a person comes after 3 beaten maps, the third after 8; which ones come up depends on the step. The one that was held least comes next.
 
 ### Speaking
 The player says Arabic words aloud at chests, for the pay of the notice board, and for half of the questions of the gate, the school and sealed finds; the rest stays reading, listening and spelling. The picture and the meaning are shown, and until a word was answered right three times also the Arabic. The browser turns speech into text. Vowel marks, hamza and the article make no difference, and in longer words one letter may differ, unless that makes another word of the game. What was not understood is never a mistake, since the browser may have misheard; after two times the player may choose the answer.
@@ -789,7 +817,11 @@ Speaking works in every newer browser, also in Brave and Firefox. When a browser
 ## Playing together
 Up to six players in one party, through a code or a link. One map, one server that decides everything.
 
-**Who is online** (`src/net/online.ts`, `src/ui/online.ts`). The page "Online" in the window Play together lists every other player who has the game open on the screen: name, class, level, camp or map, and whether they are in a party, never the code of it. Only signed-in players see it. Closing the game takes a player off at once; a page in the background, or without internet, after two and a half minutes. "Others can see that I am online" is on at the start and belongs to the journey; whoever switches it off still sees the others. The number on the button counts the others.
+**Who is online** (`src/net/online.ts`, `src/ui/online.ts`). The page "Online" in the window Play together lists every other player who has the game open on the screen: name, class, level, camp or map, and whether they are in a party, never the code of it. Only signed-in players see it. Closing the game takes a player off at once; a page in the background, or without internet, after a minute and a half. "Others can see that I am online" is on at the start and belongs to the journey; whoever switches it off still sees the others, but cannot be invited. The number on the button counts the others.
+
+**Friends** (`src/core/friends.ts`) are an own list of up to 50 names, kept with the star. Nobody is asked or told. Friends come first in the list and stay there when they are not online or hide.
+
+**Invitations.** One tap on Invite asks a player into the party; without one, a party is started first, which ends a map that is played alone (loot is kept). The invitation stands at the top of the screen for a minute, never over a question, the end of a map or a scene. The same player can be invited again after 30 seconds. "No" keeps invitations of that player away for 15 minutes; the sender only hears that it cannot be done right now.
 
 - **The host** is who started the party. Only the host sets out, and only the host can stop the countdown of 5 seconds; choosing the same map again does not restart it. Everyone else suggests: the host sees it for 40 seconds and says Go or No. The host can make someone else the host.
 - **Someone is always the host.** When the host leaves, the player who joined first after them is the host. When the connection of the host is gone for 15 seconds, or the host touches nothing for 90 seconds, that player takes over until the host is back.

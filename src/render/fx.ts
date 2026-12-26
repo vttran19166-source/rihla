@@ -2,6 +2,7 @@ import { BitmapText, Container, Graphics, Sprite, Text, Texture } from "pixi.js"
 import { TOOL } from "../content/gadgets";
 import { drawing } from "./shapes";
 import { sx, sy, TX, TY } from "./iso";
+import { placeFor, type Box } from "./lanes";
 import { markTextures, type Mark } from "./marks";
 
 interface Live { t: number; life: number; step: (k: number, dt: number) => void; end: () => void }
@@ -23,7 +24,7 @@ export class Effects {
     this.star = tex(80, 80, g => { g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 9 : i % 4 ? 22 : 37; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); });
   }
   step(dt: number) { for (const l of this.live) { l.t += dt; l.step(Math.min(1, l.t / l.life), dt); if (l.t >= l.life) l.end(); } this.live = this.live.filter(l => l.t < l.life); }
-  clear() { for (const l of this.live) l.end(); this.live = []; }
+  clear() { for (const l of this.live) l.end(); this.live = []; this.taken.clear(); this.tallies.clear(); }
   private add(life: number, step: Live["step"], end: () => void) { this.live.push({ t: 0, life, step, end }); step(0, 0); }
   private sprite(texture: Texture, color: number | string, layer: Container) { const s = this.spare.pop() ?? new Sprite(); s.texture = texture; s.anchor.set(0.5); s.tint = color; s.alpha = 1; s.rotation = 0; s.scale.set(0.5); s.blendMode = "normal"; layer.addChild(s); return s; }
   private drop(s: Sprite) { s.removeFromParent(); if (this.spare.length < 300) this.spare.push(s); }
@@ -32,12 +33,27 @@ export class Effects {
   /** Letters are this much larger, when the world is shown smaller. */
   letters = 1;
   figures(text: string) { return new BitmapText({ text, style: { fontFamily: "Lalezar", fontSize: 44, fill: "#ffffff", stroke: { color: "#2a1a12", width: 9 } } }); }
-  number(x: number, y: number, text: string, color: string, size = 24) {
+  /** While a leader is awake every text gets its own place, below this line in pixels of the world. */ ceiling: number | null = null;
+  private taken = new Set<Box>(); private tallies = new Map<string, { sum: number; add: (n: number, color: string, size: number) => void }>();
+  /** A place for a text of this size, or null when a minor one has to be left out. The place is free again when the text is gone. */
+  private place(x: number, y: number, w: number, h: number, minor: boolean): Box | null { if (this.ceiling === null) return { x, y, w, h }; const b = placeFor({ x, y, w, h }, [...this.taken], this.ceiling, minor); if (b) this.taken.add(b); return b; }
+  private digits(text: string, color: string, size: number) { const t = this.spareText.pop() ?? this.figures(""); t.text = text; t.tint = color; t.anchor.set(0.5); t.alpha = 1; t.scale.set(size / 44); return t; }
+  /** minor: may be left out in the fight with a leader when there is too much to read. */
+  number(x: number, y: number, text: string, color: string, size = 24, minor = false) {
     if (this.live.length > 420) return; size *= this.letters;
-    const t = this.spareText.pop() ?? this.figures("");
-    t.text = text; t.tint = color; t.anchor.set(0.5); this.texts.addChild(t);
-    const px = sx(x, y) + (Math.random() - 0.5) * 46, py = sy(x, y) - 74, side = (Math.random() - 0.5) * 40;
-    this.add(0.75, k => { t.position.set(px + side * k, py - 46 * ease(k)); t.scale.set((size / 44) * (k < 0.15 ? 0.6 + (k / 0.15) * 0.7 : 1.3 - 0.3 * Math.min(1, (k - 0.15) * 5))); t.alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; }, () => { t.removeFromParent(); this.spareText.push(t); });
+    const t = this.digits(text, color, size), tidy = this.ceiling !== null, side = tidy ? 0 : (Math.random() - 0.5) * 40, b = this.place(sx(x, y) + (tidy ? 0 : (Math.random() - 0.5) * 46), sy(x, y) - 74 - 46, t.width, t.height * 0.8, minor); if (!b) { this.spareText.push(t); return; } this.texts.addChild(t);
+    this.add(0.75, k => { t.position.set(b.x + side * k, b.y + 46 * (1 - ease(k)) * (tidy ? 0.4 : 1)); t.scale.set((size / 44) * (k < 0.15 ? 0.6 + (k / 0.15) * 0.7 : 1.3 - 0.3 * Math.min(1, (k - 0.15) * 5))); t.alpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; }, () => { t.removeFromParent(); this.spareText.push(t); this.taken.delete(b); });
+  }
+  /** Many small amounts that belong together, as one number that grows with every hit and stays readable. at: where it belongs now, in pixels of the world. It ends when nothing was added for a moment. */
+  tally(key: string, at: () => { x: number; y: number }, n: number, sign: string, color: string, size: number) {
+    const on = this.tallies.get(key); if (on) { on.add(n, color, size); return; }
+    const grown = (v: number) => size * this.letters * (1 + Math.min(0.5, Math.log10(Math.max(1, v)) * 0.1)), t = this.digits(`${sign}${n}`, color, grown(n)), p = at(), b = this.place(p.x, p.y, t.width * 1.4, t.height * 0.9, false)!, dx = b.x - p.x, dy = b.y - p.y; let pop = 0, still = 0, age = 0; this.texts.addChild(t);
+    const l: Live = { t: 0, life: 1, end: () => { t.removeFromParent(); this.spareText.push(t); this.taken.delete(b); if (this.tallies.get(key) === own) this.tallies.delete(key); }, step: (_, dt) => {
+      pop += dt; still += dt; age += dt; const q = at(), out = Math.max(0, still - 0.5) / 0.25; l.t = 0; if (out >= 1) { l.t = l.life; return; } if (out > 0 && this.tallies.get(key) === own) this.tallies.delete(key);
+      b.x = q.x + dx; b.y = Math.max(q.y + dy, (this.ceiling ?? -Infinity) + b.h / 2); t.position.set(b.x, b.y); t.alpha = 1 - out; t.scale.set((grown(own.sum) / 44) * (pop < 0.12 ? 1.35 - (pop / 0.12) * 0.35 : 1));
+    } };
+    const own = { sum: n, add: (m: number, c: string, s: number) => { own.sum += m; t.text = `${sign}${own.sum}`; t.tint = c; size = Math.max(size, s); pop = still = 0; b.w = (t.width / t.scale.x) * (grown(own.sum) / 44) * 1.1; if (age > 3) { this.tallies.delete(key); still = 0.5; } } };
+    this.tallies.set(key, own); this.live.push(l); l.step(0, 0);
   }
   chips(x: number, y: number, color: string | number, n: number, power = 1, up = 50) {
     for (let i = 0; i < n && this.live.length < 380; i++) {
@@ -74,10 +90,10 @@ export class Effects {
   }
 
   /** Words in Arabic letters need real text, because the letters join. */
-  word(x: number, y: number, text: string, color: string, size = 30, up = 120) {
+  word(x: number, y: number, text: string, color: string, size = 30, up = 120, minor = false) {
     size *= this.letters;
-    const t = new Text({ text, style: { fontFamily: /[a-z]/i.test(text) ? "Lalezar" : "'Noto Naskh Arabic', serif", fontWeight: /[a-z]/i.test(text) ? "400" : "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); this.texts.addChild(t);
-    const px = sx(x, y), py = sy(x, y) - up; this.add(1.15, k => { t.position.set(px, py - 34 * ease(k)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => t.destroy());
+    const t = new Text({ text, style: { fontFamily: /[a-z]/i.test(text) ? "Lalezar" : "'Noto Naskh Arabic', serif", fontWeight: /[a-z]/i.test(text) ? "400" : "700", fontSize: size * 2, fill: color, stroke: { color: "#2a1a12", width: 14, join: "round" }, padding: 16 } }); t.anchor.set(0.5); const b = this.place(sx(x, y), sy(x, y) - up - 34, t.width / 2, t.height * 0.36, minor); if (!b) { t.destroy(); return; } this.texts.addChild(t);
+    this.add(1.15, k => { t.position.set(b.x, b.y + 34 * (1 - ease(k)) * (this.ceiling === null ? 1 : 0.4)); t.scale.set(0.5 * (k < 0.12 ? 0.5 + (k / 0.12) * 0.65 : 1.15 - 0.15 * Math.min(1, (k - 0.12) * 8))); t.alpha = k > 0.75 ? (1 - k) * 4 : 1; }, () => { t.destroy(); this.taken.delete(b); });
   }
   /** A thrust: a long, narrow point that shoots forward. */
   thrust(x: number, y: number, angle: number, range: number, width: number, color: string, dark: string) {

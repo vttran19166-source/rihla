@@ -16,7 +16,7 @@ import type { TwistId } from "../content/twists";
 import { gadgetLevel } from "../core/gadgets";
 import { countPlay, PLAYS, playsLeft } from "../core/plays";
 import { applyText, dayNow, recall, remember } from "../platform/device";
-import { BALANCE, COMEBACK } from "../content/balance";
+import { BALANCE, COMEBACK, PARTY } from "../content/balance";
 import { BOSSES } from "../content/foes";
 import { ACTS, GOAL_TEXT, STAGES, type Stage } from "../content/acts";
 import { heroById, HEROES, type HeroId } from "../content/heroes";
@@ -50,7 +50,7 @@ import type { ActionId } from "../core/keys";
 import { Controls } from "./input";
 import { arabicCards, Panels, walkCards } from "./panels";
 import { questionView, runLesson, voiceReady, wireQuestion, wordCard } from "./quiz";
-import { aloud, type Question, lessonOf, skillOf, meet, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
+import { aloud, lessonOf, meet, quickQuestion, answered, sealOf, sealWords, setLesson, wordOf } from "../core/words";
 import { runTalk } from "./talk";
 import type { PersonId } from "../content/talks";
 import { endTalk, nextTalk } from "../core/talks";
@@ -247,6 +247,7 @@ export class App {
   }
   private wireParty() {
     this.online.looking = () => this.panels.open === "party" && this.party.listing;
+    this.online.onNews = text => this.hud.toast(esc(text)); this.online.onFriends = () => store(this.profile); this.online.onInvite = name => p.invite(name); this.online.mates = () => ({ names: p.members.map(m => m.name), full: p.members.length >= PARTY.max });
     this.online.onChange = () => {
       this.hud.online = this.online.count; if (this.panels.open !== "party") return;
       // only these parts are written anew, so that a code that is being typed stays
@@ -338,6 +339,7 @@ export class App {
   private frame(now: number) {
     requestAnimationFrame(t => this.frame(t));
     const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000 || 0)), g = this.game; this.last = now; showHeroes(this.root, now / 1000);
+    this.online.show(this.root, !!g && !this.busy && !this.modal && !this.over && !this.film, !!g?.stage, code => { if (this.panels.open) this.panels.close(); this.party.join(code); });
     if (!g || this.busy || (this.film && !this.shared)) return;
     if (import.meta.env.VITE_TEST) this.test?.before(g);
     const m0 = this.shared;
@@ -349,12 +351,12 @@ export class App {
       if (this.hold > 0) this.hold -= dt; else { this.left += this.slow > 0 ? dt * 0.3 : dt; this.slow -= dt; const input = this.left < STEP ? noInput() : this.controls.read(this.scene); while (this.left >= STEP) { this.left -= STEP; g.step(STEP, input); input.dodge = input.potion = false; input.unit = input.supply = input.load = -1; } }
     }
     const m = this.controls.mouse, r = m.used ? this.root.getBoundingClientRect() : null; this.scene.mouse = r && this.controls.active ? { x: m.x - r.left, y: m.y - r.top } : null;
-    this.handle(g); this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.root.classList.toggle("sight", this.controls.mode === "keys" && !!g.stage); this.hud.update(dt);
+    this.handle(g); this.scene.covered = this.hud.covered; this.scene.render(dt); this.root.classList.toggle("aim", this.scene.overFoe); this.root.classList.toggle("sight", this.controls.mode === "keys" && !!g.stage); this.hud.update(dt);
     if ((this.saveWait -= dt) < 0) { this.saveWait = 10; store(this.profile); }
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout", "ail"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } if (e.k === "ability" && g.foes.some(f => f.boss && f.id === e.foe)) this.hud.act(e.name); const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout", "ail"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const g = this.game;
@@ -380,7 +382,7 @@ export class App {
         else if (who && !h.dead && Math.hypot(e.x - h.x, e.y - h.y) < 16) { this.hud.toast(`${spoken}${esc(who.name || "A friend")} ${a.friend}`, a.color); void sayLine(voice, false); } break;
       }
       case "say": this.hud.toast(esc(e.text)); break; case "supply": this.hud.toast(`+1 ${SUPPLY[e.id].name} · <bdi lang="ar">${SUPPLY[e.id].ar}</bdi>`, SUPPLY[e.id].color); break; case "arrow": if (!e.left) this.hud.toast(`That was the last of your ${ARROW[e.id].name.toLowerCase()}`, ARROW[e.id].color); break; case "ambush": this.hud.toast("Ambush!", "#ff9d86"); buzz(80); break; case "level": this.hud.great("level", `Level ${e.level}`, usesArrows(g.kind.id) && ARROWS.some(a => a.level === e.level) ? `The smith can make ${ARROWS.find(a => a.level === e.level)!.name.toLowerCase()} for you now` : "You have a point for your skills", "#ffd35c", "مُسْتَوًى جَدِيد"); break; case "goal": this.hud.banner("Done!", "The gate is open. Follow the yellow arrow.", "", "أَحْسَنْتَ!"); break;
-      case "wave": this.hud.banner(`Wave ${e.n} of 5`, "", "", ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة"][e.n - 1]); break; case "boss": this.hud.banner(e.name, g.foes.find(f => f.boss)?.boss?.hint ?? "", "", g.foes.find(f => f.boss)?.def.ar); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
+      case "wave": this.hud.banner(`Wave ${e.n} of 5`, "", "", ["وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة"][e.n - 1]); break; case "boss": this.hud.banner(e.name, g.foes.find(f => f.boss)?.boss?.hint ?? "", "", g.foes.find(f => f.boss)?.def.ar, 1, "leader"); break; case "hurt": buzz(20); $("#hud", this.root).classList.remove("hurt"); void this.root.offsetWidth; $("#hud", this.root).classList.add("hurt"); break;
       case "down": if (e.p === g.me.id) this.hud.banner("Knocked out", "A friend next to you helps you up", "", "", 3); else this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} is down: stand close to help`, "#ff9d86"); break;
       case "up": this.hud.toast(e.p === g.me.id ? "You are up again" : `${esc(g.playerOf(e.p!)?.name ?? "A friend")} is up again`, "#8ff08a"); break;
       case "gate": this.hud.banner("To the gate!", `Everyone leaves in ${e.left} seconds, or as soon as all are there`, "", "", 3); break;
@@ -410,7 +412,7 @@ export class App {
   /** The word chest: a right answer opens the best chest of the map. */
   private ask(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.modal = true; this.controls.active = false; this.controls.release(); voiceReady(this.screen, () => { if (this.game === g) this.ask(e, g); }); return; }
-    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
+    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal">${html}</section>`; };
     this.modal = true; this.controls.active = false; this.controls.release(); given(`<h2>Word chest</h2><p>The right answer opens it all the way.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); given(`<h2>${right ? "Right!" : "Not quite"}</h2>${questionView(q, ar)}<button class="main" id="go">${right ? "Open the chest" : "Take the small reward"}</button>`);
@@ -435,7 +437,7 @@ export class App {
   /** With friends every player answers a word, and the chest opens when all are right. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (voiceNew()) { this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); voiceReady(this.screen, () => { if (this.game !== g || this.over) return; if (this.still.length) this.askWithFriends(e, g); else this.closeModal(); }); return; }
-    const q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
+    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
     this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); given(`<p>It opens when all of you have answered a word right.</p>${questionView(q)}`);
     wireQuestion(this.screen, q, (right, ar) => {
       play(right ? "win" : "no"); speak(e.word.ar); answered(this.profile, e.word, right); store(this.profile); if (right) { this.still = this.still.filter(id => id !== g.me.id); g.answer(ar); }
@@ -447,7 +449,7 @@ export class App {
   private askBack(e: Extract<GameEvent, { k: "word" }>, g: Game) {
     if (this.over || this.game !== g) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
     if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && g.hero.dead) this.askBack(e, g); }); return; }
-    const all = COMEBACK.words, q0: Question = { ask: skillOf(this.profile, e.word) >= 2 ? "write" : "mean", word: e.word, options: e.options, letters: [], need: 0 }, q = voiceOn() ? aloud(this.profile, q0) : q0;
+    const all = COMEBACK.words, q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0;
     const show = (html: string, good: number, button = "") => {
       this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${all} right words${g.shared ? " from everyone" : ""}, and ${g.shared ? "you all" : T("you")} stand up again. The ${esc(g.foes.find(f => f.boss)?.name ?? T("leader"))} does not heal.</p><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${html}<div class="row">${button}<button id="stop">${g.shared ? (this.party.hosting ? "Take everyone to camp" : "Suggest going to camp") : "Give up"}</button></div><p class="note" id="still"></p></section>`;
       $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.waitFor(this.still, g);

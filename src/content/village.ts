@@ -25,7 +25,7 @@ export const plotById = (id: PlotId) => PLOTS.find(p => p.id === id)!;
 /** Missions: maps that have to be beaten until the companion is back, and what one with 1 star brings. */
 export type TripKind = "herbs" | "scrap" | "find";
 export const TRIPS: Record<TripKind, { name: string; ar: string; maps: number; amount: number }> = {
-  herbs: { name: "Gather herbs", ar: "جَمْع الْأَعْشَاب", maps: 2, amount: 12 },
-  scrap: { name: "Collect scrap", ar: "جَمْع الْحَدِيد", maps: 2, amount: 14 },
-  find: { name: "Search for equipment", ar: "الْبَحْث عَنِ الْعَتَاد", maps: 4, amount: 1 },
+  herbs: { name: "Gather herbs", ar: "جَمْعُ الْأَعْشَاب", maps: 2, amount: 12 },
+  scrap: { name: "Collect scrap", ar: "جَمْعُ الْحَدِيد", maps: 2, amount: 14 },
+  find: { name: "Search for equipment", ar: "الْبَحْثُ عَنِ الْعَتَاد", maps: 4, amount: 1 },
 };

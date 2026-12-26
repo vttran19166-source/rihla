@@ -5,19 +5,19 @@ import { OTHER_FORMS, STORY_LIST } from "../content/storywords";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
 import { shuffle, type Rng } from "./rng";
-import { isDue, knows, lettersOf, met, STORY_WORDS, WORDS } from "./words";
+import { isDue, KEYS, knows, lettersOf, met, sameLetter, speaks, STORY_WORDS, withoutMarks, WORDS } from "./words";
+export { KEYS, sameLetter, withoutMarks } from "./words";
 
 /** The Arabic of the story: how much help a scene gives, what it asks, and which words it brings back. */
 
-export const withoutMarks = (s: string) => s.replace(/\p{M}/gu, "");
 /** From so many right answers on a word can be read without its vowel marks. */
 export const MARKS_OFF = 3;
 /** A line on the last step: only words that the player knows well lose their vowel marks. Whoever speaks Arabic reads without any. */
-export const fewerMarks = (p: Profile, ar: string) => (p.arabic === 3 ? withoutMarks(ar) : ar.split(" ").map((t, i) => { const f = find(t, i); return f && knows(p, f.word) >= MARKS_OFF ? withoutMarks(t) : t; }).join(" "));
-/** How far this scene is on the way from English to Arabic, as a place in STEPS. */
+export const fewerMarks = (p: Profile, ar: string) => (speaks(p) ? withoutMarks(ar) : ar.split(" ").map((t, i) => { const f = find(t, i); return f && knows(p, f.word) >= MARKS_OFF ? withoutMarks(t) : t; }).join(" "));
+/** How far this scene is on the way from English to Arabic, as a place in STEPS. The last one is only for whoever speaks Arabic. */
 export function stepOf(p: Profile, s: StoryScene): number {
   const map = STAGES.findIndex(x => x.id === s.map), road = STEP_FROM.filter(n => map >= n).length - 1;
-  return Math.min(STEPS.length - 1, road + ARABIC[p.arabic ?? 0]!.ahead);
+  return Math.min(STEPS.length - (speaks(p) ? 1 : 2), road + ARABIC[p.arabic ?? 0]!.ahead);
 }
 /** Which lines have English, and which the pronunciation: with less help it stays at the longest ones. */
 export function helpOf(s: StoryScene, step: Step): { english: boolean; sound: boolean }[] {
@@ -57,10 +57,6 @@ export const tilesOf = (ar: string) => ar.split(" ").map(t => t.replace(SIGNS, "
 const PLAIN = new Set(["لَا", "أَنَا"]);
 /** How much a word wants to be asked now: due or shaky ones first, then new ones that the story says often. */
 const want = (p: Profile, w: Word) => (PLAIN.has(w.ar) ? 5 : isDue(p, w) ? 100 : met(p, w) ? 60 - 8 * Math.min(5, knows(p, w)) : Math.min(50, 6 * (OFTEN.get(w) ?? 0)));
-/** Letters that can be mixed up without a mistake: a learner does not have to know where a hamza sits. */
-const SAME: Record<string, string> = { أ: "ا", إ: "ا", آ: "ا", ٱ: "ا", ى: "ي", ئ: "ي", ؤ: "و", ة: "ه" };
-export const sameLetter = (a: string, b: string) => { const x = withoutMarks(a), y = withoutMarks(b); return (SAME[x] ?? x) === (SAME[y] ?? y); };
-export const KEYS = [..."ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأء"];
 /** The keys that are shown: all of them, or the letters of the word with a few others. */
 export function keysFor(text: string, many: number, rng: Rng): string[] {
   if (!many) return KEYS; const need = KEYS.filter(k => lettersOf(text).some(l => withoutMarks(l) === k || (!KEYS.includes(withoutMarks(l)) && sameLetter(l, k)))), rest = shuffle(KEYS.filter(k => !need.includes(k)), rng).slice(0, Math.max(0, many - need.length)); return KEYS.filter(k => need.includes(k) || rest.includes(k));
@@ -76,6 +72,8 @@ const differs = (a: Word, b: Word) => a.en !== b.en && a.pic !== b.pic && a.ar !
 /** Other words of the story, the ones that were met first, so that what looks new gives nothing away. */
 function otherWords(p: Profile, w: Word, not: readonly Word[], rng: Rng): Word[] { return shuffle(words, rng).sort((a, b) => Number(met(p, b)) - Number(met(p, a))).filter((o, i, all) => differs(o, w) && !not.includes(o) && all.findIndex(x => !differs(x, o)) === i).slice(0, 3); }
 
+/** Words of other scenes that do not belong in this line. */
+function strays(s: StoryScene, ar: string, n: number, rng: Rng): string[] { const own = new Set(tilesOf(ar).map(withoutMarks)); return n ? [...new Set(shuffle(SCENES.filter(x => x !== s).flatMap(x => x.lines.flatMap(l => tilesOf(l[1]))), rng))].filter(t => !own.has(withoutMarks(t)) && t.length > 3).slice(0, n) : []; }
 /** What is asked during a scene: at most one thing about a line. */
 export function askLines(p: Profile, s: StoryScene, rng: Rng): LineAsk[] {
   const map = SCENES.indexOf(s), step = STEPS[stepOf(p, s)]!, found = LINES.get(s.id)!, out: LineAsk[] = [], free = (i: number) => !out.some(a => a.line === i), used = new Set<Word>();
@@ -87,7 +85,7 @@ export function askLines(p: Profile, s: StoryScene, rng: Rng): LineAsk[] {
       out.push({ kind, line, found: f, answer: f.word.ar, options: kind === "gap" ? shuffle([f.word, ...otherWords(p, f.word, found[line]!.map(x => x.word), rng)].map(w => w.ar), rng) : [] }); return true;
     }
     const l = s.lines.map((x, i) => ({ i, n: tilesOf(x[1]).length })).filter(x => free(x.i) && (kind === "mean" || (x.n >= 3 && x.n <= 7 && new Set(tilesOf(s.lines[x.i]![1])).size > 2))); if (!l.length) return false;
-    const line = l[Math.floor(rng() * l.length)]!.i, [, ar, en] = s.lines[line]!; out.push(kind === "mean" ? { kind, line, answer: en, options: shuffle([en, ...otherLines(s, line, rng)], rng) } : { kind, line, answer: tilesOf(ar).join(" "), options: shuffle(tilesOf(ar), rng) }); return true;
+    const line = l[Math.floor(rng() * l.length)]!.i, [, ar, en] = s.lines[line]!; out.push(kind === "mean" ? { kind, line, answer: en, options: shuffle([en, ...otherLines(s, line, rng)], rng) } : { kind, line, answer: tilesOf(ar).join(" "), options: shuffle([...tilesOf(ar), ...strays(s, ar, step.strays, rng)], rng) }); return true;
   };
   for (const kind of step.asks[map % 2]!) for (const k of [kind, "gap", "order", "mean"] as const) if (put(k)) break;
   return out.sort((a, b) => a.line - b.line);

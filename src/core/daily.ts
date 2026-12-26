@@ -8,7 +8,7 @@ import { pick, seeded, shuffle } from "./rng";
 /* The dungeon of the day: everything about it follows from the number of the day (dayAt in plays.ts), so it is the same for everyone without asking a server. */
 /** Its place in the row of maps: far outside the story. */
 export const DAILY_INDEX = 900;
-const DAYS: [string, string][] = [["Sunday", "يَوْم الْأَحَد"], ["Monday", "يَوْم الِاثْنَيْن"], ["Tuesday", "يَوْم الثُّلَاثَاء"], ["Wednesday", "يَوْم الْأَرْبِعَاء"], ["Thursday", "يَوْم الْخَمِيس"], ["Friday", "يَوْم الْجُمُعَة"], ["Saturday", "يَوْم السَّبْت"]];
+const DAYS: [string, string][] = [["Sunday", "يَوْمُ الْأَحَد"], ["Monday", "يَوْمُ الِاثْنَيْن"], ["Tuesday", "يَوْمُ الثُّلَاثَاء"], ["Wednesday", "يَوْمُ الْأَرْبِعَاء"], ["Thursday", "يَوْمُ الْخَمِيس"], ["Friday", "يَوْمُ الْجُمُعَة"], ["Saturday", "يَوْمُ السَّبْت"]];
 const GOALS: Goal[] = ["road", "rescue", "hunt"], LAYOUTS: Layout[] = ["maze", "cross", "ring", "road"], WEATHER: Weather[] = ["leaves", "sand", "rain", "mist", "dust", "embers"];
 
 /** The map of a day for a hero of this level. Its raiders keep up with the hero, so everyone can take part; all else is equal. */

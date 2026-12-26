@@ -1,5 +1,5 @@
 import { lang, LANGUAGES } from "../lang";
-import type { GateQuestion, Rule } from "../content/grammar";
+import { ruleById, type GateQuestion, type Rule } from "../content/grammar";
 import { sign } from "../content/signs";
 import { askAgain, gateQuestions, knowsRule, learned } from "../core/grammar";
 import type { Profile } from "../core/profile";
@@ -12,7 +12,7 @@ import { faceOf } from "../render/art";
 import { $, esc, icon } from "./dom";
 import { voiceReady } from "./quiz";
 
-export const KEEPER = { art: "u_crossbow", name: "Gatekeeper", ar: "حَارِس الْبَاب" }, TELLER = { art: "u_falconer", name: "Treasure keeper", ar: "حَارِس الْكَنْز" };
+export const KEEPER = { art: "u_crossbow", name: "Gatekeeper", ar: "حَارِسُ الْبَاب" }, TELLER = { art: "u_falconer", name: "Treasure keeper", ar: "حَارِسُ الْكَنْز" };
 /** Plain text in which **…** is Arabic. */
 export const mixed = (text: string) => esc(text).replace(/\*\*(.+?)\*\*/g, '<bdi lang="ar">$1</bdi>');
 const say = (ar: string) => (canSpeak() ? `<button class="say" data-say="${ar}" aria-label="Listen">${icon("sound")}</button>` : "");
@@ -33,7 +33,7 @@ export function runKeeper(root: HTMLElement, p: Profile, o: KeeperOptions) {
     $("#go", root).onclick = () => { play("click"); go(); }; $("#go", root).focus({ preventScroll: true });
   };
   const ask = () => {
-    const q = list[0]!, spoken = q.rule !== "the" && voiceOn();
+    const q = list[0]!, spoken = q.rule !== "the" && !ruleById(q.rule)?.mute && voiceOn();
     frame(`${o.shared && !good ? '<p class="small">The gate opens when all of you have answered.</p>' : ""}<div class="asked"><div class="bubble">${line(q.ask.ar, q.ask.en)}<p class="pic">${sign(q.pic)}</p>${q.mean ? `<p class="mean">“${esc(q.mean)}”</p>` : ""}${say(q.ask.ar)}</div>
       <div><p class="ask">What do you say?</p><div class="replies">${q.options.map((a, i) => `<button data-reply="${i}"><span><bdi lang="ar">${a}</bdi><small>${pronounce(a)}</small></span></button>`).join("")}</div><p class="heard" role="status"></p></div></div>`,
       `${spoken ? `<button data-speak>${icon("mic")}<span>Say it aloud</span></button>` : ""}<button id="rule">The rule</button>`, ask);

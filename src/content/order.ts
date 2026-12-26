@@ -56,12 +56,12 @@ export const ORDER: readonly string[] = [
   "مِصْبَاح", "صَخْرَة", "ظِلّ", // lamp, rock, shade
   "ثَلْج", "قُبَّعَة", "شَمْعَة", "بُرْكَان", // ice / snow, hat, candle, volcano
   "مُثَلَّث", "تِلْفَاز", "لُغْز", "دَرَج", // triangle, television, puzzle, stairs
-  "أَنْف", "مِلْعَقَة", "رِيح", "طَائِرَة وَرَقِيَّة", // nose, spoon, wind, kite
+  "أَنْف", "مِلْعَقَة", "رِيح", "طَائِرَةٌ وَرَقِيَّة", // nose, spoon, wind, kite
   "قَفَص", "نَخْلَة", "خَيْط", "مِحْفَظَة", // cage, palm tree, thread, wallet
   "جَرَس", "فُطْر", "زُبْدَة", "نَبْتَة", // bell, mushroom, butter, plant
   "عِنَب", "شَوْكَة", "جُبْن", "مِطْرَقَة", // grapes, fork, cheese, hammer
   "زَيْتُون", "جَوْهَرَة", "نَظَّارَة", "سِكِّين", // olives, jewel, glasses, knife
-  "جَوْز هِنْد", "قَوْس قُزَح", "صُخُور", "جَرَّار", // coconut, rainbow, rocks, tractor
+  "جَوْزُ هِنْد", "قَوْسُ قُزَح", "صُخُور", "جَرَّار", // coconut, rainbow, rocks, tractor
   "مَوْز", "كُوخ", "دَائِرَة", "ثَلَّاجَة", // bananas, hut, circle, fridge
   "مُنَبِّه", "قَادَة", "بَرْق", "صَابُون", // alarm clock, captains, lightning, soap
   "سَلَطَة", "بُوصَلَة", "وِشَاح", "فَطِيرَة", // salad, compass, scarf, pie

@@ -1,37 +1,43 @@
 [
 {
-"ar": "بَاب أَحْمَر",
-"tr": "bāb aḥmar",
+"ar": "بَابٌ أَحْمَر",
+"was": "بَاب أَحْمَر",
+"tr": "bābun aḥmar",
 "en": "a red door",
 "pic": "🚪🟥"
 },
 {
-"ar": "قَمِيص أَزْرَق",
-"tr": "qamīṣ azraq",
+"ar": "قَمِيصٌ أَزْرَق",
+"was": "قَمِيص أَزْرَق",
+"tr": "qamīṣun azraq",
 "en": "a blue shirt",
 "pic": "👕🟦"
 },
 {
-"ar": "مَاء بَارِد",
-"tr": "māʾ bārid",
+"ar": "مَاءٌ بَارِد",
+"was": "مَاء بَارِد",
+"tr": "māʾun bārid",
 "en": "cold water",
 "pic": "💧❄️"
 },
 {
-"ar": "خُبْز وَجُبْن",
-"tr": "khubz wa-jubn",
+"ar": "خُبْزٌ وَجُبْن",
+"was": "خُبْز وَجُبْن",
+"tr": "khubzun wa-jubn",
 "en": "bread and cheese",
 "pic": "🍞🧀"
 },
 {
-"ar": "بَاب الْبَيْت",
-"tr": "bāb al-bayt",
+"ar": "بَابُ الْبَيْت",
+"was": "بَاب الْبَيْت",
+"tr": "bābu l-bayt",
 "en": "the door of the house",
 "pic": "🚪🏠"
 },
 {
-"ar": "كِتَاب وَقَلَم",
-"tr": "kitāb wa-qalam",
+"ar": "كِتَابٌ وَقَلَم",
+"was": "كِتَاب وَقَلَم",
+"tr": "kitābun wa-qalam",
 "en": "a book and a pen",
 "pic": "📖🖊️"
 },
@@ -54,14 +60,16 @@
 "pic": "👉🌳"
 },
 {
-"ar": "تَمْر وَمَاء",
-"tr": "tamr wa-māʾ",
+"ar": "تَمْرٌ وَمَاء",
+"was": "تَمْر وَمَاء",
+"tr": "tamrun wa-māʾ",
 "en": "dates and water",
 "pic": "🌴💧"
 },
 {
-"ar": "مِفْتَاح الْبَاب",
-"tr": "miftāḥ al-bāb",
+"ar": "مِفْتَاحُ الْبَاب",
+"was": "مِفْتَاح الْبَاب",
+"tr": "miftāḥu l-bāb",
 "en": "the key of the door",
 "pic": "🔑🚪"
 },
@@ -102,14 +110,16 @@
 "pic": "👉🚗"
 },
 {
-"ar": "سَيَّارَة حَمْرَاء",
-"tr": "sayyāra ḥamrāʾ",
+"ar": "سَيَّارَةٌ حَمْرَاء",
+"was": "سَيَّارَة حَمْرَاء",
+"tr": "sayyāratun ḥamrāʾ",
 "en": "a red car",
 "pic": "🚗🟥"
 },
 {
-"ar": "السَّفِينَة فِي الْبَحْر",
-"tr": "as-safīna fī l-baḥr",
+"ar": "السَّفِينَةُ فِي الْبَحْر",
+"was": "السَّفِينَة فِي الْبَحْر",
+"tr": "as-safīnatu fī l-baḥr",
 "en": "the ship is in the sea",
 "pic": "🚢🌊"
 },
@@ -120,8 +130,9 @@
 "pic": "💐"
 },
 {
-"ar": "الْكِتَاب فِي الْحَقِيبَة",
-"tr": "al-kitāb fī l-ḥaqība",
+"ar": "الْكِتَابُ فِي الْحَقِيبَة",
+"was": "الْكِتَاب فِي الْحَقِيبَة",
+"tr": "al-kitābu fī l-ḥaqība",
 "en": "the book is in the bag",
 "pic": "📖🎒"
 },
@@ -132,8 +143,9 @@
 "pic": "❓🕌"
 },
 {
-"ar": "خَيْمَة فِي الصَّحْرَاء",
-"tr": "khayma fī ṣ-ṣaḥrāʾ",
+"ar": "خَيْمَةٌ فِي الصَّحْرَاء",
+"was": "خَيْمَة فِي الصَّحْرَاء",
+"tr": "khaymatun fī ṣ-ṣaḥrāʾ",
 "en": "a tent in the desert",
 "pic": "⛺🏜️"
 },
@@ -150,14 +162,16 @@
 "pic": "✋🍞"
 },
 {
-"ar": "ثَلَاثَة كُتُب",
-"tr": "thalāthat kutub",
+"ar": "ثَلَاثَةُ كُتُب",
+"was": "ثَلَاثَة كُتُب",
+"tr": "thalāthatu kutub",
 "en": "three books",
 "pic": "3️⃣📚"
 },
 {
-"ar": "سَبْعَة أَيَّام",
-"tr": "sabʿat ayyām",
+"ar": "سَبْعَةُ أَيَّام",
+"was": "سَبْعَة أَيَّام",
+"tr": "sabʿatu ayyām",
 "en": "seven days",
 "pic": "7️⃣📅"
 },
@@ -168,8 +182,9 @@
 "pic": "🌆"
 },
 {
-"ar": "الْقَلَم عَلَى الْكِتَاب",
-"tr": "al-qalam ʿalā l-kitāb",
+"ar": "الْقَلَمُ عَلَى الْكِتَاب",
+"was": "الْقَلَم عَلَى الْكِتَاب",
+"tr": "al-qalamu ʿalā l-kitāb",
 "en": "the pen is on the book",
 "pic": "🖊️📖"
 },
@@ -180,14 +195,16 @@
 "pic": "🌙⛰️"
 },
 {
-"ar": "شَاي بِالنَّعْنَاع",
-"tr": "shāy bi-n-naʿnāʿ",
+"ar": "شَايٌ بِالنَّعْنَاع",
+"was": "شَاي بِالنَّعْنَاع",
+"tr": "shāyun bi-n-naʿnāʿ",
 "en": "tea with mint",
 "pic": "🍵🌿"
 },
 {
-"ar": "قَهْوَة بِالسُّكَّر",
-"tr": "qahwa bi-s-sukkar",
+"ar": "قَهْوَةٌ بِالسُّكَّر",
+"was": "قَهْوَة بِالسُّكَّر",
+"tr": "qahwatun bi-s-sukkar",
 "en": "coffee with sugar",
 "pic": "☕🍬"
 },
@@ -198,8 +215,9 @@
 "pic": "🏠⬆️"
 },
 {
-"ar": "سَيْف طَوِيل",
-"tr": "sayf ṭawīl",
+"ar": "سَيْفٌ طَوِيل",
+"was": "سَيْف طَوِيل",
+"tr": "sayfun ṭawīl",
 "en": "a long sword",
 "pic": "🗡️📏"
 },
@@ -210,14 +228,16 @@
 "pic": "✋🏠"
 },
 {
-"ar": "نَار فِي اللَّيْل",
-"tr": "nār fī l-layl",
+"ar": "نَارٌ فِي اللَّيْل",
+"was": "نَار فِي اللَّيْل",
+"tr": "nārun fī l-layl",
 "en": "a fire in the night",
 "pic": "🔥🌃"
 },
 {
-"ar": "جِسْر فَوْقَ النَّهْر",
-"tr": "jisr fawqa n-nahr",
+"ar": "جِسْرٌ فَوْقَ النَّهْر",
+"was": "جِسْر فَوْقَ النَّهْر",
+"tr": "jisrun fawqa n-nahr",
 "en": "a bridge over the river",
 "pic": "🌉💧"
 },
@@ -228,20 +248,23 @@
 "pic": "❄️⬜"
 },
 {
-"ar": "طَرِيق الصَّحْرَاء",
-"tr": "ṭarīq aṣ-ṣaḥrāʾ",
+"ar": "طَرِيقُ الصَّحْرَاء",
+"was": "طَرِيق الصَّحْرَاء",
+"tr": "ṭarīqu ṣ-ṣaḥrāʾ",
 "en": "the desert road",
 "pic": "🛣️🏜️"
 },
 {
-"ar": "سُوق الْمَدِينَة",
-"tr": "sūq al-madīna",
+"ar": "سُوقُ الْمَدِينَة",
+"was": "سُوق الْمَدِينَة",
+"tr": "sūqu l-madīna",
 "en": "the market of the city",
 "pic": "🏪🏙️"
 },
 {
-"ar": "مَاء مِنَ الْبِئْر",
-"tr": "māʾ mina l-biʾr",
+"ar": "مَاءٌ مِنَ الْبِئْر",
+"was": "مَاء مِنَ الْبِئْر",
+"tr": "māʾun mina l-biʾr",
 "en": "water from the well",
 "pic": "💧🪣"
 },
@@ -264,8 +287,9 @@
 "pic": "👋🚪"
 },
 {
-"ar": "قَلْعَة عَلَى الْجَبَل",
-"tr": "qalʿa ʿalā l-jabal",
+"ar": "قَلْعَةٌ عَلَى الْجَبَل",
+"was": "قَلْعَة عَلَى الْجَبَل",
+"tr": "qalʿatun ʿalā l-jabal",
 "en": "a castle on the mountain",
 "pic": "🏰⛰️"
 },

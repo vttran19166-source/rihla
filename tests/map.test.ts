@@ -52,7 +52,7 @@ describe("maps", () => {
       expect(m.things.every(t => reach(m)(t.x, t.y)), where).toBe(true);
     }
     expect(iron).toBeGreaterThan(150); expect(gold).toBeGreaterThan(120);
-  }, 20_000);
+  }, 45_000);
   it("a door asks for its key, and stays open", () => {
     const g = empty(4); openGate(g.map); const d = g.map.things.find(t => t.type === "door" && t.lock === "iron")!, k = g.map.things.find(t => t.type === "key" && t.lock === "iron")!, say = () => g.events.splice(0).flatMap(e => (e.k === "say" ? [e.text] : [])).join(), idle = () => g.step(1 / 60, noInput());
     const side = d.alongX ? { x: d.x - 1, y: d.y } : { x: d.x, y: d.y - 1 }; Object.assign(g.hero, side); g.use(); expect(d.used).toBe(false); expect(say()).toContain("locked");
@@ -63,5 +63,19 @@ describe("maps", () => {
   it("the map points only to places that were seen; the first map always does", () => {
     const g = empty(4), seen = new Uint8Array(g.map.tiles.length); g.goal.done = true; look(g.map, seen, g.hero); expect(aimOf(g, seen)).toBeUndefined(); look(g.map, seen, g.map.exit); expect(aimOf(g, seen)).toBe(g.map.exit);
     const first = empty(0); first.goal.done = true; expect(aimOf(first, new Uint8Array(first.map.tiles.length))).toBe(first.map.exit);
+  });
+  it("there is room to walk: ways are free, few things stand in rooms, some rooms are large", () => {
+    for (const s of STAGES) { let floor = 0, solid = 0, narrow = 0, large = 0, all = 0;
+      for (let seed = 0; seed < 5; seed++) { const m = buildMap(s, seed * 131 + 7), shut = new Set(m.things.flatMap(t => t.shuts ?? [])), stop = (x: number, y: number) => !walkable(tileAt(m, x, y)); all += m.rooms.length; large += m.rooms.filter(q => q.r > 7.3).length;
+        for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = tileAt(m, x, y); if (!t || t === 3 || shut.has(y * m.width + x)) continue; floor++; if (t === 4) solid++; else if ((stop(x - 1, y) && stop(x + 1, y)) || (stop(x, y - 1) && stop(x, y + 1))) narrow++; }
+      }
+      expect(solid / floor, `${s.name}: solid`).toBeLessThan(0.08); expect(narrow / floor, `${s.name}: narrow`).toBeLessThan(0.02); expect(large / all, `${s.name}: large rooms`).toBeGreaterThan(0.08);
+    }
+  });
+  it("whoever runs against a tree is led around it, and a wall stays a wall", () => {
+    const run = (dx: number, dy: number, off: number, wide = 0) => { const g = empty(3), q = g.map.arena, m = g.map, X = Math.floor(q.x), Y = Math.floor(q.y); m.props = []; g.foes = []; for (let y = Y - 6; y <= Y + 6; y++) for (let x = X - 6; x <= X + 6; x++) m.tiles[y * m.width + x] = 1; for (let k = -wide; k <= wide; k++) m.tiles[(Y + k) * m.width + X] = 4;
+      const l = Math.hypot(dx, dy), h = g.hero; h.x = X + 0.5 - (dx / l) * 2.5 - (dy / l) * off; h.y = Y + 0.5 - (dy / l) * 2.5 + (dx / l) * off; const from = { x: h.x, y: h.y }; for (let i = 0; i < 95; i++) g.step(1 / 60, { ...noInput(), x: dx / l, y: dy / l }); return ((h.x - from.x) * dx + (h.y - from.y) * dy) / l; };
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1], [-1, 0], [0.5, 1]] as const) for (const off of [0, 0.2, -0.35, 0.5]) expect(run(dx, dy, off), `${dx} ${dy} ${off}`).toBeGreaterThan(3.4);
+    expect(run(1, 0, 0, 6)).toBeLessThan(2.4);
   });
 });

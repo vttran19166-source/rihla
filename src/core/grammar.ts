@@ -1,14 +1,17 @@
 import { NOUNS, RULES, ruleById, type GateQuestion, type Noun, type Rule } from "../content/grammar";
 import type { Profile } from "./profile";
 import { pick, shuffle, type Rng } from "./rng";
+import { speaks } from "./words";
 
 /** Right answers that open a gate. */
 export const GATE_ANSWERS = 3;
 /** From so many right answers on a rule is known, and the next gate has a new one. Whoever already knew some Arabic moves on sooner. */
 export const knownFrom = (p: Profile) => ((p.arabic ?? 0) >= 1 ? GATE_ANSWERS : GATE_ANSWERS * 2);
 const times = (p: Profile, r: Rule) => p.grammar[r.id] ?? 0;
+/** Whoever speaks Arabic begins with the hard rules. */
+const HARD_FIRST = [...RULES.filter(r => r.upper), ...RULES.filter(r => !r.upper)];
 /** The rule of the next gate: the first one that is not known yet, or else the one that was practised least. */
-export function nextRule(p: Profile): Rule { return RULES.find(r => times(p, r) < knownFrom(p)) ?? RULES.reduce((a, b) => (times(p, b) < times(p, a) ? b : a)); }
+export function nextRule(p: Profile): Rule { return (speaks(p) ? HARD_FIRST : RULES).find(r => times(p, r) < knownFrom(p)) ?? RULES.reduce((a, b) => (times(p, b) < times(p, a) ? b : a)); }
 /** The gatekeeper has explained this rule before. */
 export const knowsRule = (p: Profile, r: Rule) => times(p, r) > 0;
 
