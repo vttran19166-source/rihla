@@ -83,7 +83,7 @@ export interface Profile {
 export interface Treasure { base: number; style: number; rarity: Rarity; level: number; power?: string; /** When, in milliseconds. */ at: number }
 export const TREASURES_MAX = 300;
 /** Most places a bag can have. */
-export const BAG_MAX = 48;
+export const BAG_MAX = 120;
 /** Items from this rarity on (Epic) are always kept, also when the bag is full. Only so many can be in a save that it stays small. */
 export const KEPT = 3, BAG_HELD = 300;
 const bagOf = (items: Item[]) => { let n = 0; return items.filter(i => i.rarity >= KEPT || ++n <= BAG_MAX).slice(0, BAG_HELD); };
@@ -217,7 +217,7 @@ export function buyItem(p: Profile, item: Item, cost = priceOf(item)): boolean {
 export function takeOff(p: Profile, slot: Slot): boolean { const w = heroOf(p).worn, i = w[slot]; if (!i || p.bag.length >= p.bagSize) return false; delete w[slot]; delete i.craft; p.bag.push(i); return true; }
 /** Challenges are for maps that were beaten before, on this difficulty. */
 export const canTwist = (p: Profile, index: number, tier = p.tier) => (p.cleared[STAGES[index]!.id] ?? 0) > tier;
-export const bagPrice = (p: Profile) => Math.round(BALANCE.bagGold * 1.9 ** ((p.bagSize - BALANCE.bagStart) / BALANCE.bagStep));
+export const bagPrice = (p: Profile) => Math.round(BALANCE.bagGold * 1.35 ** ((p.bagSize - BALANCE.bagStart) / BALANCE.bagStep));
 export function biggerBag(p: Profile): boolean { const cost = bagPrice(p); if (p.bagSize >= BAG_MAX || p.gold < cost) return false; p.gold -= cost; p.bagSize = Math.min(BAG_MAX, p.bagSize + BALANCE.bagStep); return true; }
 /** After a map the equipment that was worn is a bit older, after a lost one a lot. */
 export function tire(p: Profile, won: boolean, part = 1) { for (const i of Object.values(heroOf(p).worn)) i.wear = Math.min(100, (i.wear ?? 0) + ((won ? BALANCE.wearWon : BALANCE.wearLost) * part)); }
