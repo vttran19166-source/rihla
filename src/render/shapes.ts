@@ -101,6 +101,7 @@ export const drawDoor = (gold: boolean | "keeper", alongX: boolean, wide: number
 /** A wooden road sign with a letter on it. */
 export const drawSign = (used: boolean, letter = "ك") => world(130, 140, 14, g => {
   shape(g, "M-7 6 L-7 -104 L7 -104 L7 6 Q0 10 -7 6 Z", "#8f5f3a", 7); shape(g, "M-50 -98 L34 -98 L56 -70 L34 -42 L-50 -42 Z", used ? "#b98c5a" : "#d99b52", 9); mark(g, "M-40 -88 L30 -88 M-40 -52 L30 -52", used ? "#97703f" : "#b37c3d", 4);
+  if (!letter) { mark(g, "M-34 -70 L24 -70 M12 -80 L26 -70 L12 -60", "#7d512b", 5); return; }
   g.fillStyle = used ? "#6b4a2b" : "#fff3cf"; g.strokeStyle = INK; g.lineWidth = 6; g.font = "800 40px 'Noto Naskh Arabic', serif"; g.textAlign = "center"; if (!used) g.strokeText(letter, -4, -58); g.fillText(letter, -4, -58);
 });
 /** A pit in the ground: covered with thin sticks, open with somebody in it, or broken and of no use. */

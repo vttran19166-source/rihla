@@ -4,6 +4,7 @@ import PHRASES_JSON from "../content/phrases.json";
 import { ORDER } from "../content/order";
 import { STORY_LIST } from "../content/storywords";
 import { OASIS_LIST } from "../content/oasis";
+import { ROOT_FAMILIES } from "../content/roots";
 import { UPPER_LINES, UPPER_LIST } from "../content/upper";
 import type { Word } from "./game";
 import type { Profile } from "./profile";
@@ -38,6 +39,12 @@ export const isPhrase = (w: Word) => PHRASES.includes(w) || UPPER_PHRASES.includ
 /** What is still to be taught, in this order. Whoever speaks Arabic gets the hard words first, and then the rarest of the others. */
 const RARE = [...TAUGHT].reverse(), newFor = (p: Profile) => (speaks(p) ? [...UPPER_ORDER, ...RARE] : TAUGHT), phrasesFor = (p: Profile) => (speaks(p) ? [...UPPER_PHRASES, ...PHRASES] : PHRASES);
 export const wordOf = (ar: string) => ALL.find(w => w.ar === ar);
+const ROOT_OF = new Map<string, string>(), FAMILY_OF = new Map<string, string[]>();
+for (const [root, ...ars] of ROOT_FAMILIES) for (const ar of ars) { ROOT_OF.set(ar, root); FAMILY_OF.set(ar, ars.filter(x => x !== ar)); }
+/** The three-letter Arabic root of a word, when it comes from a derived root family. */
+export const rootOf = (w: Word): string | null => ROOT_OF.get(w.ar) ?? null;
+/** Other words of the game that share the same three-letter root, the ones already met first. */
+export const familyOf = (p: Profile | null, w: Word): Word[] => (FAMILY_OF.get(w.ar) ?? []).map(wordOf).filter((x): x is Word => !!x).sort((a, b) => (p ? Number(met(p, b)) - Number(met(p, a)) : 0)).slice(0, 2);
 /** New words on a map, and older ones that the gate asks as well. */
 export const LESSON = 4, REVIEW = 3, LESSON_MAX = 14;
 /** From this many words on, every map also teaches a phrase. */
@@ -110,20 +117,31 @@ export const sameLetter = (a: string, b: string) => { const x = withoutMarks(a),
 export const KEYS = [..."ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأء"];
 /** What was typed is this word. */
 export const typedRight = (w: Word, given: readonly string[]) => { const l = lettersOf(w.ar); return l.length === given.length && l.every((x, i) => sameLetter(x, given[i]!)); };
-/** How many letters two words share: what looks alike is harder to tell apart. */
-const known = new Map<string, Set<string>>(), bare = (ar: string) => { let s = known.get(ar); if (!s) known.set(ar, (s = new Set(ar.replace(/\p{M}/gu, "").replace(/^ال/, "")))); return s; };
-const likeness = (a: Word, b: Word) => { const x = bare(a.ar), y = bare(b.ar); let n = 0; for (const c of x) if (y.has(c)) n++; return n / Math.max(x.size, y.size); };
+/** Sounds that learners of Arabic mix up: light and heavy pairs (ت/ط, س/ص, د/ض, ذ/ظ, ك/ق) and throat letters (ه/ح/خ, أ/ع/غ). */
+const SOUND_CLASS: Record<string, string> = { ط: "ت", ص: "س", ض: "د", ظ: "ذ", ز: "ذ", ق: "ك", ح: "ه", خ: "ه", ع: "ا", غ: "ا", أ: "ا", إ: "ا", آ: "ا", ء: "ا", ى: "ي", ة: "ه" };
+const stripped = (ar: string) => ar.replace(/\p{M}/gu, "").replace(/^ال/, "");
+const known = new Map<string, Set<string>>(), softKnown = new Map<string, Set<string>>();
+const bare = (ar: string) => { let s = known.get(ar); if (!s) known.set(ar, (s = new Set(stripped(ar)))); return s; };
+const softBare = (ar: string) => { let s = softKnown.get(ar); if (!s) softKnown.set(ar, (s = new Set([...stripped(ar)].map(c => SOUND_CLASS[c] ?? c)))); return s; };
+/** How alike two words look and sound: shared letters count most, confusable light/heavy pairs next, and length a little. */
+export const likeness = (a: Word, b: Word) => {
+  const x = bare(a.ar), y = bare(b.ar), sx = softBare(a.ar), sy = softBare(b.ar); let exact = 0, near = 0;
+  for (const c of x) if (y.has(c)) exact++;
+  for (const c of sx) if (sy.has(c)) near++;
+  const la = stripped(a.ar).length, lb = stripped(b.ar).length, size = 1 - Math.abs(la - lb) / Math.max(1, la, lb);
+  return 0.55 * (exact / Math.max(1, x.size, y.size)) + 0.35 * (near / Math.max(1, sx.size, sy.size)) + 0.1 * size;
+};
 /** Two words that can be told apart: not the same meaning, and not the same picture. */
 const apart = (a: Word, b: Word) => a.en !== b.en && (!a.pic || a.pic !== b.pic);
 /** Wrong answers for a hard word: the ones next to it in the list have to do with it. */
 const near = (w: Word, rng: Rng) => { const at = UPPER.indexOf(w); return shuffle(UPPER.filter(o => o !== w), rng).sort((a, b) => Math.abs(UPPER.indexOf(a) - at) - Math.abs(UPPER.indexOf(b) - at)).slice(0, 5); };
-/** The better a word is known, the harder it is asked. */
-export function questionFor(p: Profile, word: Word, rng: Rng, sound = false): Question {
+/** The better a word is known, the harder it is asked. In a first lesson, pass asks meaning first and Arabic second. */
+export function questionFor(p: Profile, word: Word, rng: Rng, sound = false, pass?: "first" | "second"): Question {
   const n = skillOf(p, word), phrase = isPhrase(word), upper = UPPER.includes(word), bare = speaks(p), parts = partsOf(word), one = !phrase && !word.ar.includes(" "), spell = phrase || (one && parts.length >= 3 && parts.length <= 7), type = one && parts.length <= 9;
   const hear: Ask[] = sound ? ["hear"] : [], write: Ask[] = type ? ["type", ...(sound ? (["dictate"] as Ask[]) : [])] : [], known = knows(p, word);
-  const kinds: Ask[] = upper ? (known < 1 ? ["clue"] : ["clue", "read", ...write]) : bare ? (phrase ? ["spell", "spell", "read"] : ["read", "write", ...write, ...(type ? (["type"] as Ask[]) : []), ...hear]) : n < 1 ? ["mean"] : n < 2 ? ["write", ...(phrase ? (["spell"] as Ask[]) : [])] : n < 3 ? [...hear, "read", "write"] : [...(spell ? (["spell", "spell"] as Ask[]) : []), "read", "write", ...hear, /* four right answers, or three for who can read already */ ...(n >= 5 ? write : [])], ask = kinds[Math.floor(rng() * kinds.length)]!;
-  // wrong answers come from words that were met, so guessing by what looks new does not work; for a word that is known well they look alike
-  const pool = UPPER_PHRASES.includes(word) ? UPPER_PHRASES : phrase ? PHRASES : upper ? near(word, rng) : STORY_WORDS.includes(word) || OASIS_WORDS.includes(word) ? [...WORDS, ...STORY_WORDS, ...OASIS_WORDS] : WORDS, like = !upper && n >= 2 && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
+  const kinds: Ask[] = upper ? (known < 1 ? ["clue"] : ["clue", "read", ...write]) : bare ? (phrase ? ["spell", "spell", "read"] : ["read", "write", ...write, ...(type ? (["type"] as Ask[]) : []), ...hear]) : pass === "first" ? (n < 2 && !phrase && word.pic ? ["mean"] : ["read", ...(n >= 2 ? hear : [])]) : pass === "second" ? (phrase ? ["spell"] : n >= 3 && spell ? ["write", "spell"] : ["write"]) : n < 1 ? ["mean"] : n < 2 ? ["write", ...(phrase ? (["spell"] as Ask[]) : [])] : n < 3 ? [...hear, "read", "write"] : [...(spell ? (["spell", "spell"] as Ask[]) : []), "read", "write", ...hear, /* four right answers, or three for who can read already */ ...(n >= 5 ? write : [])], ask = kinds[Math.floor(rng() * kinds.length)]!;
+  // wrong answers come from words that were met, so guessing by what looks new does not work; for a word that is known well or heard aloud they look and sound alike
+  const pool = UPPER_PHRASES.includes(word) ? UPPER_PHRASES : phrase ? PHRASES : upper ? near(word, rng) : STORY_WORDS.includes(word) || OASIS_WORDS.includes(word) ? [...WORDS, ...STORY_WORDS, ...OASIS_WORDS] : WORDS, like = !upper && (n >= 2 || ask === "hear") && (ask === "write" || ask === "read" || ask === "hear") ? 0.9 : 0;
   const others = shuffle(pool, rng).sort((a, b) => (upper ? 0 : Number(met(p, b)) - Number(met(p, a)) + like * 3 * (likeness(word, b) - likeness(word, a)))).filter((o, i, all) => o !== word && apart(o, word) && (!bare || withoutMarks(o.ar) !== withoutMarks(word.ar)) && all.findIndex(x => !apart(x, o)) === i).slice(0, like ? 4 : 8);
   // a few letters or words too many
   const extra = ask !== "spell" ? [] : phrase ? shuffle([...new Set(pool.filter(o => o !== word).flatMap(partsOf).filter(x => !parts.includes(x)))], rng).slice(0, bare ? 3 : 2) : n >= 4 ? shuffle(others.flatMap(partsOf).filter(x => !parts.includes(x)), rng).slice(0, 2) : [];

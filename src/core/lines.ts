@@ -57,9 +57,15 @@ export const tilesOf = (ar: string) => ar.split(" ").map(t => t.replace(SIGNS, "
 const PLAIN = new Set(["لَا", "أَنَا"]);
 /** How much a word wants to be asked now: due or shaky ones first, then new ones that the story says often. */
 const want = (p: Profile, w: Word) => (PLAIN.has(w.ar) ? 5 : isDue(p, w) ? 100 : met(p, w) ? 60 - 8 * Math.min(5, knows(p, w)) : Math.min(50, 6 * (OFTEN.get(w) ?? 0)));
-/** The keys that are shown: all of them, or the letters of the word with a few others. */
+/** Sounds that non-native ears often mix up: keeping a letter's contrast twin on a small keyboard makes typing train real listening. */
+const CONTRAST_TWIN: Record<string, string> = { ط: "ت", ت: "ط", ص: "س", س: "ص", ض: "د", د: "ض", ظ: "ذ", ذ: "ظ", ق: "ك", ك: "ق", ح: "ه", ه: "ح", ع: "أ", أ: "ع", خ: "غ", غ: "خ" };
+/** The keys that are shown: all of them, or the letters of the word with contrast twins and a few others. */
 export function keysFor(text: string, many: number, rng: Rng): string[] {
-  if (!many) return KEYS; const need = KEYS.filter(k => lettersOf(text).some(l => withoutMarks(l) === k || (!KEYS.includes(withoutMarks(l)) && sameLetter(l, k)))), rest = shuffle(KEYS.filter(k => !need.includes(k)), rng).slice(0, Math.max(0, many - need.length)); return KEYS.filter(k => need.includes(k) || rest.includes(k));
+  if (!many) return KEYS;
+  const need = KEYS.filter(k => lettersOf(text).some(l => withoutMarks(l) === k || (!KEYS.includes(withoutMarks(l)) && sameLetter(l, k))));
+  const twins = shuffle(need.flatMap(k => { const t = CONTRAST_TWIN[k]; return t && !need.includes(t) && KEYS.includes(t) ? [t] : []; }), rng).slice(0, Math.max(0, many - need.length));
+  const rest = shuffle(KEYS.filter(k => !need.includes(k) && !twins.includes(k)), rng).slice(0, Math.max(0, many - need.length - twins.length));
+  return KEYS.filter(k => need.includes(k) || twins.includes(k) || rest.includes(k));
 }
 
 /** Other lines that could be meant: about as long, with some of the same words, and from another scene. */

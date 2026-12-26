@@ -16,15 +16,17 @@ export const WAYS: ((good: Side) => Clue)[] = [
   s => ({ ar: `اِذْهَبْ ${SIDES[s].to}.`, en: `Go to the ${SIDES[s].en}.` }),
   s => ({ ar: `لَا تَذْهَبْ ${SIDES[otherSide(s)].to}!`, en: `Do not go to the ${SIDES[otherSide(s)].en}!` }),
   s => ({ ar: `مَنْ ذَهَبَ ${SIDES[otherSide(s)].to} رَجَعَ إِلَيَّ.`, en: `Whoever went to the ${SIDES[otherSide(s)].en} came back to me.` }),
+  s => ({ ar: `اُسْلُكِ الطَّرِيقَ الَّذِي ${SIDES[s].to}.`, en: `Take the road that goes to the ${SIDES[s].en}.` }),
+  s => ({ ar: `اِنْعَطِفْ ${SIDES[s].to}، وَلَا تَدْخُلْ ${SIDES[otherSide(s)].to}.`, en: `Turn to the ${SIDES[s].en}, and do not enter on the ${SIDES[otherSide(s)].en}.` }),
 ];
 
 /** What a lost traveler can ask for. All three lie side by side, and only pictures tell them apart. wants: how he asks, the easiest first. */
 export type WareId = "water" | "key" | "bread";
 export interface Ware { id: WareId; ar: string; en: string; wants: Clue[] }
 export const WARES: Ware[] = [
-  { id: "water", ar: "مَاء", en: "water", wants: [{ ar: "أُرِيدُ مَاءً، مِنْ فَضْلِك.", en: "I would like water, please." }, { ar: "أَيْنَ الْمَاء؟ أُرِيدُ أَنْ أَشْرَب.", en: "Where is the water? I want to drink." }, { ar: "أَنَا عَطْشَانُ جِدًّا.", en: "I am very thirsty." }] },
-  { id: "key", ar: "مِفْتَاح", en: "a key", wants: [{ ar: "أُرِيدُ مِفْتَاحِي، مِنْ فَضْلِك.", en: "I would like my key, please." }, { ar: "أَيْنَ مِفْتَاحِي؟ بَيْتِي مُغْلَق.", en: "Where is my key? My house is locked." }, { ar: "لَا أَسْتَطِيعُ أَنْ أَفْتَحَ بَابَ بَيْتِي.", en: "I cannot open the door of my house." }] },
-  { id: "bread", ar: "خُبْز", en: "bread", wants: [{ ar: "أُرِيدُ خُبْزًا، مِنْ فَضْلِك.", en: "I would like bread, please." }, { ar: "أَيْنَ الْخُبْز؟ أُرِيدُ أَنْ آكُل.", en: "Where is the bread? I want to eat." }, { ar: "أَنَا جَائِعٌ جِدًّا.", en: "I am very hungry." }] },
+  { id: "water", ar: "مَاء", en: "water", wants: [{ ar: "أُرِيدُ مَاءً، مِنْ فَضْلِك.", en: "I would like water, please." }, { ar: "أَيْنَ الْمَاء؟ أُرِيدُ أَنْ أَشْرَب.", en: "Where is the water? I want to drink." }, { ar: "أَنَا عَطْشَانُ جِدًّا.", en: "I am very thirsty." }, { ar: "أَحْضِرْ لِي مَاءً بَارِدًا، فَقَدْ جَفَّ حَلْقِي.", en: "Bring me cold water, my throat is dry." }] },
+  { id: "key", ar: "مِفْتَاح", en: "a key", wants: [{ ar: "أُرِيدُ مِفْتَاحِي، مِنْ فَضْلِك.", en: "I would like my key, please." }, { ar: "أَيْنَ مِفْتَاحِي؟ بَيْتِي مُغْلَق.", en: "Where is my key? My house is locked." }, { ar: "لَا أَسْتَطِيعُ أَنْ أَفْتَحَ بَابَ بَيْتِي.", en: "I cannot open the door of my house." }, { ar: "ضَاعَ مِفْتَاحِي هُنَاك، أَحْضِرْهُ لِي مِنْ فَضْلِك.", en: "My key was lost over there, bring it to me please." }] },
+  { id: "bread", ar: "خُبْز", en: "bread", wants: [{ ar: "أُرِيدُ خُبْزًا، مِنْ فَضْلِك.", en: "I would like bread, please." }, { ar: "أَيْنَ الْخُبْز؟ أُرِيدُ أَنْ آكُل.", en: "Where is the bread? I want to eat." }, { ar: "أَنَا جَائِعٌ جِدًّا.", en: "I am very hungry." }, { ar: "أَحْضِرْ لِي خُبْزًا، لَمْ آكُلْ مُنْذُ الصَّبَاح.", en: "Bring me bread, I have not eaten since morning." }] },
 ];
 export const wareById = (id: WareId) => WARES.find(w => w.id === id)!;
 /** He was given the wrong thing: he says what it is, and asks once more in the easiest way. */

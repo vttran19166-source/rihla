@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.64.0
+Arabic root families, light and heavy sound pairs, and logical story scenes.
+- **Word families by root:** new-word cards and answers show the three-letter Arabic root (**ك - ت - ب**, **ف - ت - ح**, **خ - ب - ز** and 40 more) and link related words you have already met, such as book and library or key and open.
+- **Telling similar sounds apart:** wrong answers in listening and reading questions, and the smaller keyboard in the story, now include light and heavy twin letters (**ت / ط**, **س / ص**, **د / ض**, **ذ / ظ**, **ك / ق**, **ه / ح**, **أ / ع**). At every starter level, new words in a lesson are asked first for their meaning and later in Arabic.
+- **Two new lessons at the gatekeeper** teach three-letter word families (**جِذْرُ الْكَلِمَة**) and light and heavy sounds (**حُرُوفٌ مُتَشَابِهَة**), and road guides and lost travelers use everyday action orders (**اُسْلُكْ**, **اِنْعَطِفْ**, **أَحْضِرْ لِي**).
+- **Logical story scenes and full character titles:** all 36 scenes were checked for sense, staging and written fusha. Raiders and guardians carry proper titles (**حَارِسُ الرَّمْل**, **مَلِكُ اللُّصُوص**, **لِصُّ اللَّيْمُون**), story road signs show a carved arrow instead of a lone letter, heroes no longer turn their backs on raiders when stepping forward, the camel appears on stage when called in Storm Plains, and lines fit what happens on screen.
+
 ## 0.63.0
 Armor that fits each hero, and 25 class-specific pieces crafted across the five regions.
 - **Class armor:** 25 pieces made for one class only, five for each, one from every region: helmet, shoulders, chest, gloves and cloak, each with a passive of its own (Rhythm for the Swordsman, long shots for the Archer, stuns for the Heavy Swordsman, companions for the Support, First Strike for the Assassin). Ordinary ones drop on their region's maps, the first time you clear their home map, and earlier on Hard or with stars. Two per class are hard to get: they only come when you reach the goal of their maps, the chance grows with every miss and with stars, and they grow with your level.

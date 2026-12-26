@@ -2,7 +2,7 @@ import { picture } from "../content/pictures";
 import type { Word } from "../core/game";
 import type { Profile } from "../core/profile";
 import { said } from "../core/said";
-import { aloud, answered, answeredNew, backIn, clueOf, isPhrase, joined, KEYS, knows, lettersOf, meet, partsOf, questionFor, speaks, typedRight, withoutMarks, type Question } from "../core/words";
+import { aloud, answered, answeredNew, backIn, clueOf, familyOf, isPhrase, joined, KEYS, knows, lettersOf, meet, met, partsOf, questionFor, rootOf, speaks, typedRight, withoutMarks, type Question } from "../core/words";
 import { canSpeak, remember, speak } from "../platform/device";
 import { LISTENER_MB } from "../platform/listener";
 import { T } from "../lang";
@@ -72,24 +72,29 @@ export function voiceReady(root: HTMLElement, then: () => void, lead = "Chests, 
   root.innerHTML = `<section class="modal"><h2>Speak Arabic</h2><p>${lead}</p><p class="small">${ownEars() ? `This browser does not understand Arabic, so Rihla listens itself. It loads its listener once (about ${LISTENER_MB} MB). What you say stays on this device.` : "To understand you, your browser may send what you say to its maker, such as Google or Apple. Rihla does not send or keep it."} The microphone is on only after you press the button. You can change this in the menu.</p><div class="row"><button class="main" id="voice">Use my microphone</button><button id="novoice">Choose answers instead</button></div></section>`;
   for (const [id, v] of [["#voice", true], ["#novoice", false]] as const) $(id, root).onclick = () => { useVoice(v); play("click"); then(); };
 }
-export const wordCard = (w: Word) => `<div class="newword">${w.pic ? `<p class="pic">${picture(w.pic)}</p>` : ""}<p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p>${clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : ""}</div>`;
+const rootNote = (w: Word, p: Profile | null = null) => {
+  const r = rootOf(w); if (!r) return "";
+  const kin = familyOf(p, w).filter(k => !p || met(p, k)).map(k => `<bdi lang="ar">${k.ar}</bdi> (${esc(k.en)})`).join(", ");
+  return `<p class="small">${kin ? `Root <bdi lang="ar">${r}</bdi> · Family: ${kin}` : `Root <bdi lang="ar">${r}</bdi>`}</p>`;
+};
+export const wordCard = (w: Word, p: Profile | null = null) => `<div class="newword">${w.pic ? `<p class="pic">${picture(w.pic)}</p>` : ""}<p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p>${clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : ""}${rootNote(w, p)}</div>`;
 
 export interface Lesson { title: string; lead: string; words: Word[]; /** Shown above every question; part: how much is answered. */ top?: (part: number) => string; /** Every word is said aloud, not only half of them. */ aloud?: boolean; /** All right answers have to come in a row. */ streak?: boolean; /** After every answer. */ step?: () => void; done: () => void; later: () => void }
 /** Asks words until all of them are answered. A new word is shown before it is asked; and asked twice, first what it means and at the end the other way round; a mistake brings the word back at the end. */
 export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
-  let left = [...l.words], good = 0; const shown = new Set<string>(); /** New words that were not yet answered right. */ const fresh = new Set(l.streak || speaks(p) ? [] : l.words.filter(w => !knows(p, w)).map(w => w.ar)), all = l.words.length + fresh.size;
+  let left = [...l.words], good = 0; const shown = new Set<string>(); /** New words that were not yet answered right. */ const fresh = new Set(l.streak || speaks(p) ? [] : l.words.filter(w => !knows(p, w)).map(w => w.ar)), firstNew = new Set(fresh), all = l.words.length + fresh.size;
   const frame = (body: string, button = "") => { root.innerHTML = `<section class="modal lesson"><h2>${esc(l.title)}</h2><div class="dots" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${l.top?.(good / all) ?? ""}${body}<div class="row">${button}<button data-later>Later</button></div></section>`; $("[data-later]", root).onclick = () => { stopListening(); play("click"); l.later(); }; root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); };
   const next = () => {
     const w = left[0]; if (!w) { l.done(); return; }
-    if (!knows(p, w) && !shown.has(w.ar) && !speaks(p)) { shown.add(w.ar); meet(p, w); frame(`<p>${l.streak ? "Look at this word well" : isPhrase(w) ? "Remember this phrase" : "Remember this word"}</p>${wordCard(w)}${say(w)}`, '<button class="main" id="go">I know it now</button>'); speak(w.ar); $("#go", root).onclick = () => { play("click"); left.push(left.shift()!); if (left.every(x => shown.has(x.ar) || knows(p, x))) ask(); else next(); }; $("#go", root).focus(); return; }
+    if (!knows(p, w) && !shown.has(w.ar) && !speaks(p)) { shown.add(w.ar); meet(p, w); frame(`<p>${l.streak ? "Look at this word well" : isPhrase(w) ? "Remember this phrase" : "Remember this word"}</p>${wordCard(w, p)}${say(w)}`, '<button class="main" id="go">I know it now</button>'); speak(w.ar); $("#go", root).onclick = () => { play("click"); left.push(left.shift()!); if (left.every(x => shown.has(x.ar) || knows(p, x))) ask(); else next(); }; $("#go", root).focus(); return; }
     ask();
   };
   const ask = () => {
-    const w = left[0]!, q0 = questionFor(p, w, Math.random, canSpeak()), q = voiceOn() && (l.aloud || Math.random() < 0.5) ? aloud(p, q0) : q0; frame(`${good || shown.size ? "" : `<p>${esc(l.lead)}</p>`}${questionView(q)}`); if (q.ask === "hear" || q.ask === "dictate") speak(w.ar);
+    const w = left[0]!, pass = !firstNew.has(w.ar) ? undefined : fresh.has(w.ar) ? "first" : "second", q0 = questionFor(p, w, Math.random, canSpeak(), pass), q = voiceOn() && (l.aloud || Math.random() < 0.5) ? aloud(p, q0) : q0; frame(`${good || shown.size ? "" : `<p>${esc(l.lead)}</p>`}${questionView(q)}`); if (q.ask === "hear" || q.ask === "dictate") speak(w.ar);
     wireQuestion(root, q, (right, given) => {
       const twice = fresh.has(w.ar); (twice ? answeredNew : answered)(p, w, right); l.step?.(); play(right ? "win" : "no"); if (q.ask !== "hear" && q.ask !== "dictate") speak(w.ar); left.shift();
       if (right) { good++; if (twice) { fresh.delete(w.ar); left.push(w); } } else if (l.streak) { good = 0; left = [...l.words].sort(() => Math.random() - 0.5); } else left.push(w);
-      frame(`${questionView(q, given)}${right ? `<p class="returns">${backText(backIn(p, w))}</p>` : ""}`, `<button class="main" id="go">${!right ? (l.streak ? "Start again" : "Go on") : left.length ? "Next word" : "Done"}</button>`); $("#go", root).onclick = next; $("#go", root).focus();
+      frame(`${questionView(q, given)}${rootNote(w, p)}${right ? `<p class="returns">${backText(backIn(p, w))}</p>` : ""}`, `<button class="main" id="go">${!right ? (l.streak ? "Start again" : "Go on") : left.length ? "Next word" : "Done"}</button>`); $("#go", root).onclick = next; $("#go", root).focus();
     });
   };
   voiceReady(root, next);

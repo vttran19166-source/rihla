@@ -16,11 +16,19 @@ export interface StoryScene { id: string; /** Which map it belongs to, as "regio
 /** Who plays along: the picture, how tall, and the names above the words. Nobody is drawn for the story alone. */
 export interface Actor { art: string; name: string; ar: string; size: number }
 const unit = (id: string): Actor => { const u = UNITS.find(u => u.id === id)!; return { art: u.art, name: u.name, ar: u.ar, size: u.size }; };
+const ACTOR_AR: Record<string, string> = {
+  boss0: "زَعِيمُ الْبِطِّيخ", boss1: "مَلِكُ اللُّصُوص", boss2: "زَعِيمُ الْجَزَر", boss3: "قَائِدُ الْفُلْفُل", boss4: "سَيِّدُ الْبَاذِنْجَان",
+  sandgolem: "حَارِسُ الرَّمْل", redgolem: "حَارِسُ الْوَادِي", bluegolem: "حَارِسُ الْعَاصِفَة", darkgolem: "حَارِسُ السُّور",
+  tomato: "لِصُّ الطَّمَاطِم", carrot: "حَارِسُ الْجَزَر", lemon: "لِصُّ اللَّيْمُون", orange: "لِصُّ الْبُرْتُقَال",
+  radish: "كَشَّافُ الْفِجْل", onion: "مُقَاتِلُ الْبَصَل", beet: "رَامِي الشَّمَنْدَر", sweetpotato: "بَطَاطَا الْحَدِيد",
+  chili: "رَمَّاحُ الْفُلْفُل", pepper: "فَارِسُ الْفُلْفُل", corn: "فَارِسُ الذُّرَة", broccoli: "مُلَاكِمُ الْبْرُوكُلِي",
+  coconut: "حَارِسُ السِّجْن", artichoke: "رَامِي الْخُرْشُوف", pumpkinknight: "فَارِسُ الْيَقْطِين",
+};
 export const ACTORS: Record<string, Actor> = {
   hero: { art: "", name: "You", ar: "أَنْتَ", size: 1.12 }, trader: { art: "trader", name: "Trader", ar: "تَاجِر", size: 1 }, farmer: { art: "trader", name: "Farmer", ar: "فَلَّاح", size: 1 }, cook: { art: "cook", name: "Cook", ar: "طَبَّاخ", size: 1.05 },
   fencer: unit("blade"), ...Object.fromEntries(["slinger", "camel", "tortoise", "falconer", "golem", "crossbow", "tiger", "lion", "elephant"].map(id => [id, unit(id)])),
-  ...Object.fromEntries(Object.values(FOES).map(f => [f.id, { art: f.art, name: f.name, ar: f.ar, size: f.size }])),
-  ...Object.fromEntries(Object.values(BOSSES).map(b => [b.id, { art: b.id, name: b.name, ar: b.ar, size: b.size }])),
+  ...Object.fromEntries(Object.values(FOES).map(f => [f.id, { art: f.art, name: f.name, ar: ACTOR_AR[f.id] ?? f.ar, size: f.size }])),
+  ...Object.fromEntries(Object.values(BOSSES).map(b => [b.id, { art: b.id, name: b.name, ar: ACTOR_AR[b.id] ?? b.ar, size: b.size }])),
   sprout: { art: FOES.eggplant!.art, name: "Little eggplant", ar: "بَاذِنْجَانَة", size: 0.42 },
 };
 export const actorOf = (id: string) => ACTORS[id.split("#")[0]!]!;
@@ -43,11 +51,11 @@ export const SCENES: StoryScene[] = [
     ["trader", "قِفْ! الْجِسْرُ مَكْسُور.", "Stop! The bridge is broken.", "walk hero -0.5"],
     ["tomato", "نَحْنُ كَسَرْنَا الْجِسْر! اِذْهَبْ!", "We broke the bridge! Go away!", "hop tomato; hop tomato#2"],
     ["slinger", "سَأُسَاعِدُك. مَعِي حَجَر.", "I will help you. I have a stone.", "walk slinger -0.9; wait 1.4; strike slinger; wait 0.4; burst tomato#2"],
-    ["tomato", "آه! أَيْنَ ذَهَبَ صَدِيقِي؟", "Oh! Where did my friend go?", "walk blueberry 1.1; hop tomato"],
-    ["hero", "أَصْلِحِ الْجِسْر. سَنَطْرُدُ اللُّصُوص.", "Repair the bridge. We will drive the raiders away."],
+    ["tomato", "آه! هُوَ قَوِيّ! تَعَالَ يَا صَدِيقِي!", "Oh! He is strong! Come, my friend!", "walk blueberry 1.1; hop tomato"],
+    ["hero", "لَا تَخَفْ! سَنَطْرُدُ اللُّصُوصَ عَنِ الْجِسْر.", "Do not be afraid! We will drive the raiders from the bridge.", "strike hero"],
   ], "river"),
   before("oasis-2", "Too many dates", "farmer 1.1, carrot -0.4, hero -4, slinger -5", "cage 1.1 0.5, tree -1.9 0.15 1, tree 2.4 0.1 1, crate -1.1 0.2 1", [
-    ["carrot", "أُرِيدُ كُلَّ التَّمْر!", "I want all the dates!", "strike carrot"],
+    ["carrot", "أُرِيدُ كُلَّ التَّمْرِ يَا فَلَّاح!", "I want all the dates, farmer!", "strike carrot"],
     ["farmer", "كَيْفَ أَعْمَلُ وَأَنَا فِي الْقَفَص؟", "How can I work when I am in the cage?"],
     ["carrot", "هَذَا سُؤَالٌ جَيِّد.", "That is a good question.", "turn carrot"],
     ["hero", "أَيْنَ مِفْتَاحُ الْقَفَص؟", "Where is the key of the cage?", "walk hero -1.5; wait 0.9; turn carrot; hop carrot"],
@@ -77,7 +85,7 @@ export const SCENES: StoryScene[] = [
   before("oasis-6", "The hard rind", "boss0 1.2, tomato -0.4, tomato#2 0.1, hero -5", "tent 2.3 0, banner -1.2 0.1, banner 0.4 0.05, fire -1.9 0.2", [
     ["tomato", "يَا زَعِيم! جَاءَ بَطَلٌ قَوِيّ!", "Boss! A strong hero has come!", "hop tomato"],
     ["boss0", "وَاحِدٌ فَقَطْ؟", "Only one?", "strike boss0; wait 0.35; shake; sound slam"],
-    ["hero", "مَسَاءُ الْخَيْر. أَيْنَ الْمِفْتَاح؟", "Good evening. Where is the key?", "walk hero -1.5; wait 0.8; turn tomato; turn tomato#2; hop tomato#2"],
+    ["hero", "أَعِدْ إِلَيْنَا الْمِفْتَاحَ يَا زَعِيم!", "Give us back the key, boss!", "walk hero -1.5; wait 0.8; turn tomato; turn tomato#2; hop tomato#2"],
     ["boss0", "أَنَا الْبِطِّيخُ الْكَبِير! رَأْسِي قَوِيّ!", "I am the big melon! My head is strong!", "run tomato 5; run tomato#2 6; wait 0.4; hop boss0"],
     ["boss0", "الْمِفْتَاحُ مَعِي. تَعَالَ وَخُذْهُ!", "I have the key. Come and take it!", "strike boss0; wait 0.35; shake; sound roar"],
   ]),
@@ -93,16 +101,16 @@ export const SCENES: StoryScene[] = [
   before("dunes-1", "The road was here", "trader -0.2, camel -1.5, hero -4, lemon 6", "sign 1.3 0.2, rock 2.3 0.2", [
     ["trader", "أَمْسِ كَانَ الطَّرِيقُ هُنَا. أَيْنَ هُوَ الْآن؟", "Yesterday the road was here. Where is it now?", "walk hero -0.9; wait 1; turn trader"],
     ["camel", "بُفّ!", "Pfff!", "strike camel"],
-    ["trader", "الْجَمَلُ يَقُول: الطَّرِيقُ هُنَاك.", "The camel says: the road is over there."],
+    ["trader", "الْجَمَلُ يَقُول: الطَّرِيقُ هُنَاك.", "The camel says: the road is over there.", "turn trader"],
     ["lemon", "أَنَا أَحْمِلُ كِيسَك!", "I will carry your bag!", "run lemon 0.3; wait 1.7; take lemon sack; sound coin; run lemon 7"],
-    ["trader", "لِصّ! هَذَا ذَهَبِي!", "A thief! That is my gold!", "turn trader; hop trader; run hero 0.9"],
+    ["trader", "لِصّ! هَذَا ذَهَبِي!", "A thief! That is my gold!", "hop trader; run hero 0.4"],
   ]),
   before("dunes-2", "The lost caravan", "trader -5, hero -5.8, orange 0.4, fencer 1.6", "cage 1.6 0.5, cart -1.5 0.2, cart 0.6 0.05, stall 2.6 0.05, crate -0.8 0.15 1", [
     ["trader", "هَذِهِ قَافِلَتِي!", "This is my caravan!", "walk trader -0.7; walk hero -1.6"],
     ["orange", "لَا، هَذِهِ سُوقُنَا. اِدْفَعْ!", "No, this is our market. Pay!", "turn orange"],
     ["fencer", "لَا تَدْفَعْ لَهُ شَيْئًا.", "Do not pay him anything.", "hop fencer"],
     ["hero", "لِمَاذَا أَنْتَ فِي الْقَفَص؟", "Why are you in the cage?"],
-    ["fencer", "كُنْتُ نَائِمًا. أَخَذُوا مِفْتَاحِي.", "I was asleep. They took my key."],
+    ["fencer", "أَمْسَكُونِي وَأَنَا نَائِم، وَأَخَذُوا مِفْتَاحِي.", "They caught me while I was asleep, and took my key."],
     ["orange", "كَفَى كَلَامًا!", "Enough talk!", "hop orange; sound roar; run orange 5"],
   ]),
   before("dunes-3", "Counting footsteps", "lemon 1.8, orange 0.9, hero -5, fencer -4.2", "fire 1.35 0.65, tent 2.5 0, barrel 0.2 0.15, crate 0.5 0.1", [
@@ -112,24 +120,24 @@ export const SCENES: StoryScene[] = [
     ["hero", "كَيْفَ تَعْرِفُ ذَلِكَ وَأَنْتَ لَا تَرَى؟", "How do you know that when you cannot see?"],
     ["fencer", "أَعْرِفُ خُطُوَاتِهِمْ، فَأَنَا أَسْمَعُ جَيِّدًا.", "I know their footsteps, because I hear well.", "strike fencer; wait 0.5; turn orange; hop orange; hop lemon"],
   ]),
-  before("dunes-4", "Inside the storm", "tortoise -0.7, hero -5, lemon 5, potato 6", "pillar -2 0.1, pillar 2 0.1 1, wall 1.4 0.05 2", [
-    ["tortoise", "الْعَاصِفَةُ قَرِيبَة. قِفْ خَلْفِي.", "The storm is near. Stand behind me.", "walk hero -1.7; sound dodge"],
-    ["lemon", "لَا أَحَدَ يَرَانَا فِي الْعَاصِفَة!", "Nobody can see us in the storm!", "walk lemon 1.1; walk potato 1.9"],
+  before("dunes-4", "Inside the storm", "tortoise -0.8, hero -5, lemon 5, potato 5.8, orange 6.6, lemon#2 7.4", "pillar -2 0.1, pillar 2 0.1 1, wall 1.4 0.05 2", [
+    ["tortoise", "الْعَاصِفَةُ قَرِيبَة. قِفْ خَلْفِي.", "The storm is near. Stand behind me.", "walk hero -1.6; sound dodge"],
+    ["lemon", "لَا أَحَدَ يَرَانَا فِي الْعَاصِفَة!", "Nobody can see us in the storm!", "walk lemon 0.9; walk potato 1.6"],
     ["potato", "هَاتْشُو!", "Achoo!", "hop potato; shake"],
     ["tortoise", "وَلَكِنِّي سَمِعْتُك!", "But I heard you!", "strike tortoise; wait 0.35; burst lemon; shake; sound slam"],
-    ["hero", "هُمْ كَثِيرُون، وَلَكِنَّنَا لَا نَخَافُ مِنْهُمْ!", "They are many, but we are not afraid of them!", "walk hero 0.2; wait 0.7; strike hero"],
+    ["hero", "هُمْ كَثِيرُون، وَلَكِنَّنَا لَا نَخَافُ مِنْهُمْ!", "They are many, but we are not afraid of them!", "run orange 0.9; run lemon#2 1.3; walk hero -0.2; wait 0.7; strike hero"],
   ]),
   before("dunes-5", "Under the sand", "trader -0.9, hero -1.8, sandgolem 1.2", "sign -0.1 0.15, wall 2.1 0.05, pillar 0.6 0.05 1", [
     ["trader", "لَا أَرَى الطَّرِيق. غَطَّاهُ الرَّمْل.", "I do not see the road. The sand has covered it.", "hop trader"],
     ["", "الْأَرْضُ تَتَحَرَّك!", "The ground is moving!", "shake; wait 0.7; show sandgolem; shake; sound slam"],
     ["sandgolem", "كُنْتُ نَائِمًا! مَنْ أَيْقَظَنِي؟", "I was asleep! Who woke me up?"],
     ["trader", "آسِف! لَمْ نَرَكَ تَحْتَ الرَّمْل.", "Sorry! We did not see you under the sand."],
-    ["sandgolem", "هَذَا بَيْتِي! اِذْهَبُوا مِنْ هُنَا!", "This is my home! Go away from here!", "strike sandgolem; wait 0.3; shake; run trader -5; run hero -0.6"],
+    ["sandgolem", "هَذَا مَكَانِي! اِذْهَبُوا مِنْ هُنَا!", "This is my place! Go away from here!", "strike sandgolem; wait 0.3; shake; run trader -5; run hero -0.6"],
   ]),
-  before("dunes-6", "Everything is mine", "boss1 1.1, lemon 2.1, hero -5, trader -6", "tower 2.4 0, stall -1.7 0.05, banner 0.2 0.05 1", [
-    ["lemon", "خُذْ ذَهَبَ التَّاجِرِ يَا مَلِك!", "Take the trader's gold, King!", "take lemon sack; turn lemon"],
+  before("dunes-6", "Everything is mine", "boss1 1.1, lemon 2.4, hero -5, trader -6", "tower 2.4 0, stall -1.7 0.05, banner 0.2 0.05 1", [
+    ["lemon", "أَحْضَرْتُ لَكَ ذَهَبَ التَّاجِرِ يَا مَلِكِي!", "I brought you the trader's gold, my King!", "take lemon sack; walk lemon 1.7; hop lemon"],
     ["trader", "هَذَا كِيسِي!", "That is my bag!", "walk trader -1.6; walk hero -0.7"],
-    ["boss1", "لَا، هَذَا الْكِيسُ لِي الْآن!", "No, this bag is mine now!", "turn boss1; wait 0.5; turn boss1"],
+    ["boss1", "لَا، هَذَا الْكِيسُ لِي الْآن!", "No, this bag is mine now!", "drop lemon; hop boss1"],
     ["hero", "وَهَذَا الْبُرْج؟ هَلْ هُوَ لَك؟", "And this tower? Is it yours?"],
     ["boss1", "كُلُّ شَيْءٍ هُنَا لِي.", "Everything here is mine.", "hop boss1"],
     ["hero", "وَالْمِفْتَاح؟", "And the key?"],
@@ -145,7 +153,7 @@ export const SCENES: StoryScene[] = [
 
   // Red Canyon
   before("canyon-1", "The alarm", "radish 1.4, hero -5, fencer -6", "rock 2.4 0.2 1, rock -2.1 0.3, log 0.6 0.15, pillar 1.9 0.05", [
-    ["radish", "لَا أَحَدَ هُنَا. كُلُّ شَيْءٍ هَادِئ.", "Nobody is here. Everything is quiet."],
+    ["radish", "لَا أَحَدَ هُنَا. كُلُّ شَيْءٍ هَادِئ.", "Nobody is here. Everything is quiet.", "turn radish"],
     ["hero", "عَفْوًا، أَيْنَ الزَّعِيم؟", "Excuse me, where is the boss?", "walk hero -0.5; walk fencer -1.4"],
     ["radish", "عَلَى الْيَمِين. مَنْ أَنْتَ؟", "On the right. Who are you?", "turn radish; wait 1.2; hop radish"],
     ["radish", "النَّجْدَة! النَّجْدَة!", "Help! Help!", "run radish 7; sound roar; hop hero"],
@@ -155,8 +163,9 @@ export const SCENES: StoryScene[] = [
     ["beet", "اِحْفِرْ! نُرِيدُ سُورًا كَبِيرًا.", "Dig! We want a big wall.", "strike beet"],
     ["falconer", "أَنَا لَا أَحْفِر. أَنَا صَقَّار.", "I do not dig. I am a falconer."],
     ["beet", "إِذَنْ سَيَحْفِرُ الصَّقْرُ مَعَك!", "Then the falcon will dig with you!", "hop beet"],
-    ["hero", "اِفْتَحِ الْقَفَصَ الْآن.", "Open the cage now.", "walk hero -1.4; wait 0.8; turn beet"],
-    ["falconer", "شُكْرًا! أَخَذُوا مِنِّي الْمِفْتَاحَ الثَّالِث.", "Thank you! They took the third key from me.", "strike falconer; hop beet; wait 0.6; run beet 5"],
+    ["hero", "اِفْتَحِ الْقَفَصَ الْآن!", "Open the cage now!", "walk hero -1.4; wait 0.8; turn beet; hop beet"],
+    ["beet", "لَنْ أَفْتَحَهُ! الْمِفْتَاحُ مَعَنَا!", "I will not open it! The key is with us!", "run beet 5"],
+    ["falconer", "أَخَذُوا الْمِفْتَاحَ الثَّالِث. أَخْرِجْنِي مِنَ الْقَفَص!", "They took the third key. Get me out of the cage!", "hop falconer"],
   ]),
   before("canyon-3", "The echo", "onion 1.4, hero -1.6, falconer -0.8", "rock 2.4 0.1 1, rock -2.4 0.1, pillar 0.4 0.05 2", [
     ["onion", "مَنْ هُنَاك؟", "Who is there?", "hop onion"],
@@ -181,7 +190,7 @@ export const SCENES: StoryScene[] = [
   ], "river"),
   before("canyon-6", "Planted here first", "hero -1.3, falconer -2, boss2 1", "tower 2.4 0, tower -2.5 0 1, crop -0.4 0.1, crop 0.2 0.08", [
     ["falconer", "الْبَابُ مَفْتُوح. أَيْنَ الْجَزَرَة؟", "The gate is open. Where is the carrot?"],
-    ["boss2", "أَنَا تَحْتَك!", "I am under you!", "shake; wait 0.5; show boss2; shake; sound slam; hop hero; hop falconer"],
+    ["boss2", "أَنَا هُنَا، تَحْتَ الْأَرْض!", "I am here, under the ground!", "shake; wait 0.5; show boss2; shake; sound slam; hop hero; hop falconer"],
     ["boss2", "هَذِهِ أَرْضِي أَنَا!", "This is my land!", "hop boss2"],
     ["falconer", "كُنْتَ جَزَرَةً طَيِّبَة. مَاذَا حَدَث؟", "You were a good carrot. What happened?"],
     ["boss2", "كُنْتُ عَطْشَان، وَلَمْ يُعْطِنِي أَحَدٌ مَاء.", "I was thirsty, and nobody gave me water.", "turn boss2; wait 0.6; turn boss2"],
@@ -205,11 +214,11 @@ export const SCENES: StoryScene[] = [
     ["corn", "لَسْتُ أَنَا! هُجُوم!", "Not me! Attack!", "strike corn"],
   ]),
   before("storm-2", "The General's lake", "crossbow 1.2, chili -0.2, hero -5, falconer -5.8", "cage 1.2 0.6, hut -1.9 0 1, hut 2.5 0, reeds 0.3 0.9, barrel 0.6 0.2", [
-    ["chili", "الْقَرْيَةُ الْآنَ بُحَيْرَة!", "The village is a lake now!"],
-    ["crossbow", "أُرِيدُ أَنْ أَنَام.", "I want to sleep.", "hop crossbow"],
-    ["chili", "هُنَا؟ أَنْتَ فِي قَفَص!", "Here? You are in a cage!", "turn chili; hop chili"],
-    ["crossbow", "نَعَمْ، وَالنَّوْمُ هُنَا جَمِيل.", "Yes, and sleeping here is nice.", "walk hero -1.2; walk falconer -2"],
-    ["falconer", "هَذَا الْحَارِسُ الرَّابِع. سَاعِدُوهُ!", "This is the fourth keeper. Help him!"],
+    ["chili", "الْقَرْيَةُ صَارَتْ بُحَيْرَة!", "The village has become a lake!"],
+    ["crossbow", "أَنَا أَنْتَظِرُ أَصْدِقَائِي هُنَا.", "I am waiting for my friends here.", "hop crossbow"],
+    ["chili", "تَنْتَظِرُ وَأَنْتَ فِي الْقَفَص؟", "You wait while you are in the cage?", "turn chili; hop chili"],
+    ["crossbow", "نَعَمْ، وَهَا هُمْ قَدْ وَصَلُوا.", "Yes, and here they have arrived.", "walk hero -1.2; walk falconer -2"],
+    ["falconer", "هَذَا هُوَ الْحَارِسُ الرَّابِع. سَاعِدُوهُ!", "This is the fourth keeper. Help him!"],
   ], "flood"),
   before("storm-3", "Stripes", "chili 0.4, chili#2 1.2, hero -5, tiger 5", "tree -1.8 0.1, tree 2.3 0.08 1, tree 1.7 0.02, banner -0.8 0.1", [
     ["chili", "لَا أَحَدَ يَصْعَدُ هَذَا التَّلّ.", "Nobody climbs this hill."],
@@ -219,11 +228,11 @@ export const SCENES: StoryScene[] = [
     ["hero", "شُكْرًا يَا نَمِر.", "Thank you, tiger.", "walk hero -0.6; wait 1; hop tiger"],
   ]),
   before("storm-4", "It is quiet here", "crossbow -0.6, hero -1.5, bluegolem 5", "pillar 2 0.1, pillar -2.2 0.1 1, wall 0.8 0.05 2", [
-    ["crossbow", "الْمَكَانُ هَادِئ. سَأَنَامُ قَلِيلًا.", "The place is quiet. I will sleep a little."],
-    ["", "بَرْق!", "Lightning!", "flash; shake; sound slam; wait 0.6; flash"],
-    ["bluegolem", "لَا نَوْمَ هُنَا!", "No sleeping here!", "walk bluegolem 1.5; wait 1.6; strike bluegolem; wait 0.3; shake"],
-    ["crossbow", "صَوْتُكَ عَالٍ جِدًّا! أُرِيدُ أَنْ أَنَام.", "Your voice is very loud! I want to sleep.", "strike crossbow; wait 0.35; hit bluegolem"],
-    ["hero", "لَا تَنَمْ! اللُّصُوصُ قَادِمُون!", "Do not sleep! The raiders are coming!", "walk hero 0.3; wait 0.6; strike hero"],
+    ["crossbow", "الْمَكَانُ هَادِئٌ قَبْلَ الْعَاصِفَة.", "The place is quiet before the storm."],
+    ["", "فَجْأَةً، ضَرَبَ الْبَرْق!", "Suddenly, lightning struck!", "flash; shake; sound slam; wait 0.6; flash"],
+    ["bluegolem", "مَنْ يَعْبُرُ أَرْضَ الْعَاصِفَة؟", "Who crosses the land of the storm?", "walk bluegolem 1.5; wait 1.6; strike bluegolem; wait 0.3; shake"],
+    ["crossbow", "صَوْتُهُ عَالٍ جِدًّا! اِحْذَرْ بَرْقَه!", "Its sound is very loud! Watch out for its lightning!", "strike crossbow; wait 0.35; hit bluegolem"],
+    ["hero", "اِسْتَعِدّ! اللُّصُوصُ قَادِمُونَ أَيْضًا!", "Get ready! The raiders are coming, too!", "walk hero 0.2; wait 0.6; strike hero"],
   ]),
   before("storm-5", "In the shade of the wall", "falconer -0.3, hero -1.3, crossbow -2, broccoli 5", "tower 2.2 0 1, tower -2.4 0 1, wall 1 0.05 2, log 0.5 0.7", [
     ["falconer", "اُنْظُرْ! هَذِهِ هِيَ الْقَلْعَة.", "Look! This is the citadel."],
@@ -232,18 +241,18 @@ export const SCENES: StoryScene[] = [
     ["crossbow", "نَسِينَاهُ، وَلَمْ نُعْطِهِ الْمَاء.", "We forgot him and did not give him water."],
     ["broccoli", "هَذَا بُرْجِي! اُخْرُجْ!", "This is my tower! Get out!", "run broccoli 1.3; wait 1; strike broccoli; shake"],
   ]),
-  before("storm-6", "Stand up straight", "boss3 1.3, corn -0.2, pepper 0.4, hero -5", "tent 2.5 0, banner -1.6 0.08, banner 0.9 0.05, crate -1.1 0.15 1", [
+  before("storm-6", "Stand up straight", "boss3 1.3, corn -0.2, pepper 0.4, hero -5, camel -6.4", "tent 2.5 0, banner -1.6 0.08, banner 0.9 0.05, crate -1.1 0.15 1", [
     ["boss3", "قِفْ مُسْتَقِيمًا يَا ذُرَة!", "Stand up straight, corn!", "strike boss3; wait 0.3; hop corn"],
     ["corn", "أَنَا خَائِفٌ يَا زَعِيم.", "I am afraid, boss.", "hop corn; sound jar"],
-    ["hero", "أَيْنَ الْمِفْتَاحُ الرَّابِع؟", "Where is the fourth key?", "walk hero -1.6; wait 0.8; turn corn; turn pepper"],
+    ["hero", "أَيْنَ الْمِفْتَاحُ الرَّابِع؟", "Where is the fourth key?", "walk hero -1.4; wait 0.8; turn corn; turn pepper"],
     ["boss3", "الْمِفْتَاحُ مَعِي! وَأَنَا حَارٌّ جِدًّا!", "I have the key! And I am very hot!", "run corn 6; run pepper 7; hop boss3"],
-    ["hero", "يَا جَمَل! تَعَالَ! صُبَّ الْمَاء!", "Camel! Come! Pour the water!"],
+    ["hero", "يَا جَمَل! تَعَالَ! صُبَّ الْمَاء!", "Camel! Come! Pour the water!", "walk camel -0.4; wait 1.1; hop camel"],
     ["boss3", "لَا أُحِبُّ الْمَاء! خُذُوا نَارِي!", "I do not like water! Take my fire!", "strike boss3; wait 0.3; shake; sound roar"],
   ]),
   after("storm-6", "The river runs", "hero -0.8, crossbow 0.3, falconer -1.7, corn 2", "key 0.9 0.55, puddle 1.4 0.4, bridge 2.7 0.5 1", [
     ["corn", "أَصْبَحَ الزَّعِيمُ صَلْصَة!", "The boss has turned into sauce!", "hop corn"],
-    ["crossbow", "هَذَا مِفْتَاحِي! الْآنَ أُرِيدُ أَنْ أَنَام.", "This is my key! Now I want to sleep.", "walk crossbow 0.6; wait 0.6; hop crossbow; sound rare"],
-    ["hero", "لَا، أَوَّلًا نَفْتَحُ النَّهْر.", "No, first we open the river.", "strike hero; wait 0.4; shake; sound slam"],
+    ["crossbow", "هَذَا مِفْتَاحِي! عَادَ إِلَيَّ أَخِيرًا.", "This is my key! It came back to me at last.", "walk crossbow 0.6; wait 0.6; hop crossbow; sound rare"],
+    ["hero", "وَالْآنَ نَفْتَحُ بَوَّابَةَ النَّهْر.", "And now we open the river gate.", "strike hero; wait 0.4; shake; sound slam"],
     ["falconer", "اِسْمَعُوا! الْمَاءُ يَجْرِي!", "Listen! The water is running!"],
     ["", "بَقِيَ مِفْتَاحٌ وَاحِد.", "One key is left."],
   ], "river"),
@@ -261,7 +270,7 @@ export const SCENES: StoryScene[] = [
     ["coconut", "وَأَنْتَ قِطٌّ كَبِيرٌ فَقَطْ.", "And you are only a big cat.", "turn coconut; strike coconut"],
     ["lion", "لَا، أَنَا أَسَد!", "No, I am a lion!", "strike lion; wait 0.25; open cage; sound roar; shake; hop coconut"],
     ["coconut", "آسِف! مَعَ السَّلَامَة!", "Sorry! Goodbye!", "run coconut 7"],
-    ["hero", "أُحِبُّ هَذَا الْأَسَد. تَعَالَ مَعَنَا!", "I like this lion. Come with us!", "walk hero -0.4; walk crossbow -1.5"],
+    ["hero", "أُحِبُّ هَذَا الْأَسَد. لِنَفْتَحْ بَاقِيَ الْأَقْفَاص!", "I like this lion. Let us open the other cages!", "walk hero -0.4; walk crossbow -1.5"],
   ]),
   before("citadel-3", "Next to the throne", "pumpkinknight 0.2, artichoke 1.1, durian 2, hero -5", "fountain -0.9 0.02, hedge -2.1 0.08, hedge 2.6 0.08, banner 1.6 0.04 2", [
     ["pumpkinknight", "أَنَا أَجْلِسُ بِجَانِبِ الزَّعِيم!", "I sit next to the boss!"],
@@ -272,8 +281,8 @@ export const SCENES: StoryScene[] = [
   ]),
   before("citadel-4", "Right on time", "hero -0.6, trader -1.5, darkgolem 1.8, elephant -6", "tower 2.6 0, wall 1.6 0.04, wall 0.7 0.04, lamp -2.2 0.12", [
     ["darkgolem", "بَابُ السُّورِ مُغْلَق.", "The gate in the wall is closed.", "strike darkgolem; wait 0.3; shake; sound slam"],
-    ["trader", "صَدِيقُنَا سَيُسَاعِدُنَا. كَمِ السَّاعَةُ الْآن؟", "Our friend will help us. What time is it now?"],
-    ["", "تِكْ! تِكْ! تِكْ!", "Tick! Tick! Tick!", "walk elephant -2.6; sound click; wait 0.7; sound click; wait 0.7; sound click; shake"],
+    ["trader", "صَدِيقُنَا سَيُسَاعِدُنَا. اِسْمَعِ الْأَرْضَ الْآن!", "Our friend will help us. Listen to the ground now!"],
+    ["", "دَبّ! دَبّ! الْأَرْضُ تَهْتَزّ!", "Thump! Thump! The ground is shaking!", "walk elephant -2.4; sound slam; shake; wait 0.7; sound slam; shake"],
     ["trader", "جَاءَ الْفِيل! هُوَ لَا يَتَأَخَّرُ أَبَدًا.", "The elephant is here! He is never late.", "turn trader; hop trader"],
     ["darkgolem", "كُلُّ الْحُرَّاسِ إِلَى السُّور!", "All guards to the wall!", "hop darkgolem; shake; sound roar"],
     ["hero", "كُلُّهُمْ عِنْدَ السُّور. الْآنَ نَدْخُل!", "They are all at the wall. Now we go in!", "strike hero"],

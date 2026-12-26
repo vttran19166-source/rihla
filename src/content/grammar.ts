@@ -33,6 +33,26 @@ const COUNTS = [["ثَلَاثَةُ", "ثَلَاثُ", 3], ["أَرْبَعَ�
 const ALL_ARE: Record<string, string> = { "كَبِير": "They are all big", "صَغِير": "They are all small", "جَدِيد": "They are all new", "جَمِيل": "They are all beautiful" };
 const twoOf = (n: Noun) => (n.fem ? `${n.ar.slice(0, -1)}تَان` : `${n.ar}َان`);
 const OWN = [["ِي", "my"], ["ُهُ", "his"], ["ُهَا", "her"]] as const;
+const FAMILY_PAIRS: Record<string, { root: string; kin: string; en: string; wrong: [string, string] }> = {
+  "كِتَاب": { root: "ك - ت - ب", kin: "مَكْتَبَة", en: "library", wrong: ["مَدْرَسَة", "مِطْرَقَة"] },
+  "مِفْتَاح": { root: "ف - ت - ح", kin: "مَفْتُوح", en: "open", wrong: ["مُغْلَق", "مَكْسُور"] },
+  "مِصْبَاح": { root: "ص - ب - ح", kin: "صَبَاح", en: "morning", wrong: ["مَسَاء", "مِفْتَاح"] },
+  "قَارِب": { root: "ق - ر - ب", kin: "قَرِيب", en: "near", wrong: ["بَعِيد", "سَرِيع"] },
+  "مِظَلَّة": { root: "ظ - ل - ل", kin: "ظِلّ", en: "shade", wrong: ["مَطَر", "شَمْس"] },
+  "دَرَّاجَة": { root: "د - ر - ج", kin: "دَرَج", en: "stairs", wrong: ["طَرِيق", "عَرَبَة"] },
+  "شَجَرَة": { root: "ش - ج - ر", kin: "أَشْجَار", en: "trees", wrong: ["أَحْجَار", "أَنْهَار"] },
+  "سَيَّارَة": { root: "س - ي - ر", kin: "مَسِير", en: "walk, march", wrong: ["مَطَار", "مَكَان"] },
+};
+const SOUND_PAIRS: Record<string, { right: string; twin: string; deep?: true }> = {
+  "كِتَاب": { right: "ك", twin: "ق" },
+  "قِطَار": { right: "ق", twin: "ك", deep: true },
+  "هَاتِف": { right: "ه", twin: "ح" },
+  "تَاج": { right: "ت", twin: "ط" },
+  "تُفَّاحَة": { right: "ت", twin: "ط" },
+  "سَفِينَة": { right: "س", twin: "ص" },
+  "حَقِيبَة": { right: "ح", twin: "ه", deep: true },
+  "سَاعَة": { right: "س", twin: "ص" },
+};
 export const RULES: Rule[] = [
   { id: "this", name: "This is…", ar: "هَذَا وَهَذِهِ", text: ["Every thing in Arabic is masculine or feminine. Words that end in **ة** are nearly always feminine.", "For “this is” you say **هَذَا** before a masculine word and **هَذِهِ** before a feminine word. There is no word for “is” or “a”."],
     shows: [{ ar: "هَذَا بَاب", en: "This is a door", pic: "🚪" }, { ar: "هَذِهِ شَجَرَة", en: "This is a tree", pic: "🌳" }],
@@ -55,6 +75,12 @@ export const RULES: Rule[] = [
   { id: "mine", name: "My book, his book, her book", ar: "كِتَابِي", text: ["Whose something is stands at the end of the word.", "**ـِي** is “my”, **ـُهُ** is “his” and **ـُهَا** is “her”."],
     shows: [{ ar: "كِتَابِي", en: "my book", pic: "📖" }, { ar: "كِتَابُهُ", en: "his book", pic: "📖" }, { ar: "كِتَابُهَا", en: "her book", pic: "📖" }], only: n => !n.fem && !PLACES.has(n.ar),
     make: (n, _, dice) => { const [end, en] = OWN[Math.min(2, Math.floor(dice * 3))]!, right = n.ar + end; return { ask: { ar: `لِمَنْ هَذَا؟`, en: "Whose is this?" }, pic: n.pic, mean: ofOne(n.ar, n.en, en), options: OWN.map(o => n.ar + o[0]), right, whole: { ar: right, en: ofOne(n.ar, n.en, en) }, why: `“${owner(en)}” stands at the end: **${right}**.` }; } },
+  { id: "roots", name: "One root, one family", ar: "جِذْرُ الْكَلِمَة", text: ["Most Arabic words grow from a root of three letters, always in the same order.", "**كِتَاب** (book) and **مَكْتَبَة** (library) share **ك - ت - ب**. Spot the three root letters, and a new word already tells you half its meaning."],
+    shows: [{ ar: "كِتَابٌ وَمَكْتَبَة", en: "book and library", pic: "📖" }, { ar: "مِظَلَّةٌ وَظِلّ", en: "umbrella and shade", pic: "☂️" }], only: n => n.ar in FAMILY_PAIRS,
+    make: n => { const f = FAMILY_PAIRS[n.ar]!; return { ask: { ar: `أَيُّ كَلِمَةٍ مِنْ عَائِلَةِ ${n.ar}؟`, en: "Which word belongs to the same root family?" }, pic: n.pic, mean: `${n.en} (${f.root})`, options: [f.kin, ...f.wrong], right: f.kin, whole: { ar: `${n.ar}ٌ وَ${f.kin}`, en: `${n.en} and ${f.en}` }, why: `**${n.ar}** and **${f.kin}** share the root **${f.root}**.` }; } },
+  { id: "sounds", mute: true, name: "Light and heavy sounds", ar: "حُرُوفٌ مُتَشَابِهَة", text: ["Arabic has pairs of light and heavy sounds that change the word: **ت / ط**, **س / ص**, **ك / ق**, and **ه / ح**.", "Listen for the deeper, fuller vowel around **ط، ص، ق** and the clear throat breath of **ح**."],
+    shows: [{ ar: "كِتَابٌ — قِطَار", en: "book (k) — train (q)", pic: "📖" }, { ar: "هَاتِفٌ — حَقِيبَة", en: "phone (h) — backpack (ḥ)", pic: "🎒" }], only: n => n.ar in SOUND_PAIRS,
+    make: n => { const s = SOUND_PAIRS[n.ar]!; return { ask: { ar: "بِأَيِّ حَرْفٍ تَبْدَأُ هَذِهِ الْكَلِمَة؟", en: "Which letter does this word begin with?" }, pic: n.pic, mean: n.en, options: [s.right, s.twin], right: s.right, whole: { ar: n.ar, en: n.en }, why: s.deep ? `**${n.ar}** (${n.en}) begins with the deep sound **${s.right}**, not **${s.twin}**.` : `**${n.ar}** (${n.en}) begins with the light sound **${s.right}**, not **${s.twin}**.` }; } },
   /* ---------- for whoever speaks Arabic: rules that many get wrong in writing ---------- */
   { id: "count", upper: true, mute: true, name: "Three to ten", ar: "ثَلَاثَةُ أَبْوَاب", text: ["From three to ten, the number has the opposite gender of the thing: with **ة** before a masculine word, without it before a feminine word.", "The thing itself stands in the plural. What counts is the gender of one of them."],
     shows: [{ ar: "ثَلَاثَةُ أَبْوَاب", en: "three doors", pic: "🚪" }, { ar: "ثَلَاثُ سَيَّارَات", en: "three cars", pic: "🚗" }], only: n => n.ar in MANY,

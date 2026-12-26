@@ -76,7 +76,7 @@ export class Stage {
   frame(dt: number) {
     this.time += dt; this.t += dt; while (this.acts[0] && this.acts[0].at <= this.t) this.act(this.acts.shift()!);
     for (const f of this.figures) {
-      const d = f.to - f.x; if (Math.abs(d) > 0.01) { f.x += Math.sign(d) * Math.min(Math.abs(d), f.speed * dt); f.phase += dt * (f.speed > 2 ? 15 : 9.5); if (Math.abs(f.to - f.x) < 0.01 && Math.abs(f.x) < 3.5 && f.face * f.x > 0) f.face = f.x > 0 ? -1 : 1; } else f.phase += dt * 2.4;
+      const d = f.to - f.x; if (Math.abs(d) > 0.01) { f.x += Math.sign(d) * Math.min(Math.abs(d), f.speed * dt); f.phase += dt * (f.speed > 2 ? 15 : 9.5); if (Math.abs(f.to - f.x) < 0.01 && Math.abs(f.x) < 3.5 && f.face * f.x > 0 && !this.figures.some(o => o !== f && !o.hidden && !o.gone && Math.abs(o.x) < 3.5 && (o.x - f.x) * f.face > 0.05)) f.face = f.x > 0 ? -1 : 1; } else f.phase += dt * 2.4;
       f.hop = Math.max(0, f.hop - dt * 2.4); f.hit = Math.max(0, f.hit - dt * 3); f.rise = Math.min(1, f.rise + dt * 3); if (f.strike) { f.strike += dt; if (f.strike > 0.95) f.strike = 0; }
     }
     for (const t of this.things) if (t.fall > 0 && (t.fall -= dt) <= 0) { t.fall = 0; this.shaking = 0.5; this.onSound("slam"); }
@@ -128,7 +128,7 @@ export class Stage {
     if (t.kind === "bridge") { const x = t.x * STEP; for (let i = -4; i <= 4; i++) { if (!t.look && Math.abs(i) < 2) continue; const px = x + i * 22, dy = !t.look && Math.abs(i) === 2 ? 9 : 0; g.save(); g.translate(px, y + dy); g.rotate(dy ? i * 0.12 : 0); g.fillStyle = i % 2 ? "#b57a42" : "#c48a50"; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(-9, -26); g.lineTo(9, -26); g.lineTo(11, 26); g.lineTo(-11, 26); g.closePath(); g.fill(); g.stroke(); g.restore(); } for (const s of [-1, 1]) for (const e of [-30, 27]) { g.fillStyle = "#8a5730"; g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.rect(x + s * 98 - 6, y + e - 34, 12, 38); g.fill(); g.stroke(); } return; }
     if (t.kind === "garden") { this.put(g, this.draw(`garden${t.open}`, () => S.drawExit(t.open)), t.x, t.z, 1.55); return; }
     const up = t.fall > 0 ? (t.fall / 0.5) ** 2 * 420 : 0; if (S.SHADOWS[t.kind]) this.shadow(g, t.x, t.z, S.SHADOWS[t.kind]! * 1.05); if (t.kind === "key") { const glow = 0.5 + Math.sin(this.time * 4) * 0.2; g.fillStyle = `rgba(255,236,150,${glow})`; g.beginPath(); g.ellipse(t.x * STEP, y - 6, 42, 18, 0, 0, 7); g.fill(); }
-    const make = ({ sign: () => S.drawSign(false), key: drawKey } as Record<string, () => S.Drawing>)[t.kind] ?? (() => drawProp(t.kind, T, t.look)); this.put(g, this.draw(`${t.kind}${t.look}`, make), t.x, t.z, t.kind === "tree" ? 1.35 : t.kind === "hut" || t.kind === "tower" ? 0.95 : 1, up);
+    const make = ({ sign: () => S.drawSign(false, ""), key: drawKey } as Record<string, () => S.Drawing>)[t.kind] ?? (() => drawProp(t.kind, T, t.look)); this.put(g, this.draw(`${t.kind}${t.look}`, make), t.x, t.z, t.kind === "tree" ? 1.35 : t.kind === "hut" || t.kind === "tower" ? 0.95 : 1, up);
   }
   private person(g: G, a: Figure) {
     const moving = Math.abs(a.to - a.x) > 0.01, talk = this.who === a.id && !moving, y = this.floor(a.z), hop = Math.sin(a.hop * Math.PI) * 26 + (moving && !a.hero ? Math.abs(Math.sin(a.phase)) * 7 : 0), tall = a.size * TALL * 1.12, strike = a.strike;

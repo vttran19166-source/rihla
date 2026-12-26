@@ -2,7 +2,7 @@
 const LETTERS: Record<string, string> = { ب: "b", ت: "t", ث: "th", ج: "j", ح: "ḥ", خ: "kh", د: "d", ذ: "dh", ر: "r", ز: "z", س: "s", ش: "sh", ص: "ṣ", ض: "ḍ", ط: "ṭ", ظ: "ẓ", ع: "ʿ", غ: "gh", ف: "f", ق: "q", ك: "k", ل: "l", م: "m", ن: "n", ه: "h", و: "w", ي: "y", ء: "ʾ", أ: "ʾ", إ: "ʾ", ؤ: "ʾ", ئ: "ʾ" };
 const VOWELS: Record<string, string> = { "\u064e": "a", "\u064f": "u", "\u0650": "i", "\u064b": "an", "\u064c": "un", "\u064d": "in" }, SHADDA = "\u0651", SUKUN = "\u0652", LONG: Record<string, string> = { a: "ā", i: "ī", u: "ū" };
 /** Written without the long a that is heard. */
-const HEARD: [RegExp, string][] = [[/هَذ/g, "هَاذ"], [/لَكِ/g, "لَاكِ"]];
+const HEARD: [RegExp, string][] = [[/هَؤُلَاء/g, "هَاؤُلَاء"], [/هَذ/g, "هَاذ"], [/ذَلِك/g, "ذَالِك"], [/لَكِن/g, "لَاكِن"]];
 /** Words where the first letter belongs to the word and is not "and". */
 const WHOLE = /^وَ(احِد|ادِي|رْد|رَق|صَل)/;
 interface Sound { letter: string; vowel: string; twice: boolean }
