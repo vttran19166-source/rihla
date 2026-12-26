@@ -7,6 +7,8 @@ Raiders that you beat together.
 - **Friends help.** Stand close to a sick friend and it passes three times faster. A hit on the catcher sets a friend free. Bandages, tea and the camel's water cure everyone close by, and a potion stops poison. With friends, raiders hit by the Heavy Swordsman go for him.
 - **You see and hear it.** A big sign stands over a sick hero, and the sign and its name beside the friend's name. A voice says it in Arabic: أَنَا مَرِيض when it is you, and صَدِيقُكَ مَرِيض! عَالِجْهُ! when a friend needs you. It also works on devices without an Arabic voice.
 - **Who is good against whom?** Tap a raider under "Who waits here" in the travel window to see the two classes that beat it most easily.
+- **Class armor.** 25 pieces made for one class only, five for each, one from every region: helmet, shoulders, chest, gloves and cloak, each with a passive of its own (Rhythm for the Swordsman, long shots for the Archer, stuns for the Heavy Swordsman, companions for the Support, First Strike for the Assassin). Ordinary ones drop on their region's maps, the first time you clear their home map, and earlier on Hard or with stars. Two per class are hard to get: they only come when you reach the goal of their maps, the chance grows with every miss and with stars, and they grow with your level.
+- **Equipment fits the hero.** Helmets, chest armor, shoulder guards, gloves, belts and cloaks now wrap the head, shoulders, hands and waist of all five classes, with new three-quarter drawings for Oasis Guard and Citadel armor. Early maps in Green Oasis now drop simple Traveler gear; Oasis Guard armor waits for Sea of Dunes, or for Green Oasis with challenge stars or on Hard.
 
 ## 0.54.0
 Rihla explains itself in seven languages.

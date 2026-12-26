@@ -38,7 +38,7 @@ function addGuest(g: Game, kind: UnitKind, star: number, time: number, rally: nu
 export const powerOfAlly = (g: Game, a: AllyState) => g.sheet.damage * starStrength(a.star) * leads(g) * (a.rally > 0 ? 1.35 : 1);
 export function hurtAlly(g: Game, a: AllyState, n: number) {
   if (a.down > 0 || a.rush) return;
-  a.health -= n * 0.7 * armCover(g, a); a.flash = 0.12;
+  a.health -= n * 0.7 * armCover(g, a) * (1 - (g.sheet.garbs.get("sovereigncloak") ?? 0) / 100); a.flash = 0.12;
   if (a.health <= 0) { a.health = 0; a.down = REST; a.foe = 0; a.state = "walk"; g.emit({ k: "say", text: `${a.kind.name} needs a moment` }); }
 }
 export function stepAllies(g: Game, dt: number) {
@@ -46,7 +46,7 @@ export function stepAllies(g: Game, dt: number) {
   if (g.allies.some(a => a.guest)) { for (const a of g.allies) if (a.guest) a.guest = Math.max(0.001, a.guest - dt); g.allies = g.allies.filter(a => !a.guest || (a.guest > 0.001 && a.down <= 0)); }
   g.allies.forEach((a, i) => {
     a.flash = Math.max(0, a.flash - dt); a.rally = Math.max(0, a.rally - dt); a.act = Math.max(0, a.act - dt); a.wait = Math.max(0, a.wait - dt); a.moving = false;
-    if (a.down > 0) { if ((a.down -= dt) <= 0) { a.health = a.max * 0.7; a.x = h.x; a.y = h.y; } return; }
+    if (a.down > 0) { if ((a.down -= dt * (g.sheet.garbs.get("sovereigncloak") ? 2 : 1)) <= 0) { a.health = a.max * 0.7; a.x = h.x; a.y = h.y; } return; }
     const far = Math.hypot(h.x - a.x, h.y - a.y);
     if (far > 13) { a.x = h.x; a.y = h.y; a.foe = 0; a.rush = null; }
     if (a.rush) {

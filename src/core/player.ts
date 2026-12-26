@@ -47,6 +47,7 @@ export class Player {
   load = 0; loadLeft = 0; needled = 0; filled = -1; lastBig = -9; loaded = false; frenzy = 0; whirl = 0; whirlWait = 0; plain = false;
   /** Running boots: when each raider was run over. Bush: where the hero was last seen. */ trod = new Map<number, number>(); lost: Spot = { x: 0, y: 0 };
   /** Sword and cape: attacks that are still stronger after a dodge, whether this dodge has counted, and whom it cut. */ aside = 0; asideBlow = -1; rolling = false; brushed = new Set<number>();
+  /** Class armor counters and short buffs. */ garbCut = 0; garbCrit = 0; garbHits = 0; garbSpeed = 0; garbSpeedTime = 0; garbRindAt = -9; garbSafeAt = -9; garbSparkAt = -9;
   blows = 0; harvest = 0; harvestTime = 0; switched = false; /** A dodge that was pressed a moment too early. */ roll: { aim: Input["aim"]; left: number } | null = null; wish: { index: number; aim: Input["aim"]; left: number } | null = null;
   constructor(readonly id: number, public profile: Profile, tiles: number) { this.flow = new Int16Array(tiles).fill(-1); this.takeArm(); }
   /** Reads the hero and the weapon from the profile again. */

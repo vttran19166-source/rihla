@@ -1,9 +1,10 @@
 import type { HeroId } from "../content/heroes";
+import { STYLES } from "../content/styles";
 import { weaponById, type WeaponId } from "../content/weapons";
 import ART from "../content/art.json";
 import { artUrl } from "./art";
 import { BOW_PULL, BUILD, GRIP, partOf, type PartId } from "./armor";
-import type { Look } from "../core/look";
+import type { Look, Piece } from "../core/look";
 
 /** The body of a hero: joints, and how they move. A figure is about 190 units tall, stands on 0,0 and looks to the right. */
 export interface Move { moving: boolean; phase: number; /** 0 to 1 before the hit, 0 to 1 after it. */ wind: number; strike: number; /** Every second swing comes from below. */ up: boolean; spin: boolean; /** For those with bow and daggers: the bow is in the hands. */ bow: boolean }
@@ -77,12 +78,12 @@ export function placeParts(hero: HeroId, m: Move, arm0: WeaponId): Placed[] {
   const arm = (side: "far" | "near", from: P, to: P, way: number) => { const j = joint(from, to, UPPER, FORE, way); put(`${side}Upper`, from, hang(from, j.mid)); put(`${side}Fore`, j.mid, hang(j.mid, j.end)); };
   const leg = (side: "far" | "near", x: number, p: number) => { const h = on(x, -1), f = stride(p, x), j = joint(h, f.p, THIGH, SHIN, -1); put(`${side}Thigh`, h, hang(h, j.mid)); put(`${side}Shin`, j.mid, hang(j.mid, j.end)); put(`${side}Foot`, j.end, f.r); };
   put("cloak", on(-5, -47), 0.13 + (walk ? 0.34 + s * 0.07 : breath * 0.02) + 0.22 * w - (m.strike > 0 ? 0.1 * (1 - k) - 0.3 * k : 0));
-  const farInFront = hold0 !== "sword" && hold0 !== "chain" && acting; if (hold0 === "throw" && arm0 !== "disc") put("spare", on(-8, -34), -0.45 + lean); if (arm0 === "sheath") put("spare", on(-6, -8), 1 + lean); if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace" || arm0 === "buckler" || arm0 === "tower" || arm0 === "cape") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farShoulder, hang(farShoulder, far) * 0.35); }
+  const farInFront = hold0 !== "sword" && hold0 !== "chain" && acting, nearPadAt = { x: nearShoulder.x + 3 * b.wide, y: nearShoulder.y + 1 }, farPadAt = { x: farShoulder.x - 2 * b.wide, y: farShoulder.y + 1 };
+  if (hold0 === "throw" && arm0 !== "disc") put("spare", on(-8, -34), -0.45 + lean); if (arm0 === "sheath") put("spare", on(-6, -8), 1 + lean); if (arm0 === "daggers" && !shooting) put("weapon", on(-10, -34), -0.6 + lean); if (!farInFront) { arm("far", farShoulder, far, -1); if (arm0 === "mace" || arm0 === "buckler" || arm0 === "tower" || arm0 === "cape") put("shield", { x: far.x, y: far.y + 2 }, 0); if (second) out.push(second); put("farPad", farPadAt, hang(farShoulder, far) * 0.35); }
   const bowId = drawn ? "weaponDrawn" : "weapon"; if (shooting && !farInFront) put(bowId, far, turn);
   leg("far", 10 * b.wide, m.phase + Math.PI); leg("near", -9 * b.wide, m.phase); put("skirt", on(0, 0), lean * 0.3 + (walk ? c * 0.05 : 0)); put("torso", on(0, 0), lean); put("belt", on(0, -1), lean);
-  if (farInFront) put("farPad", farShoulder, 0);
   const neck = on(5, -52 - breath), tilt = lean * 0.35 + (walk ? s * 0.03 : 0); if ((hold0 === "heavy" || hold0 === "spear") && !acting) put("weapon", near, turn); put("head", neck, tilt); put("helmet", neck, tilt); if ((hold0 === "heavy" || hold0 === "spear") && acting) put("weapon", near, turn);
-  if (farInFront) { if (shooting) put(bowId, far, turn); if (second) out.push(second); arm("far", farShoulder, far, -1); } arm("near", nearShoulder, near, 1); put("nearPad", nearShoulder, hang(nearShoulder, near) * 0.3);
+  if (farInFront) { if (shooting) put(bowId, far, turn); if (second) out.push(second); arm("far", farShoulder, far, -1); put("farPad", farPadAt, hang(farShoulder, far) * 0.35); } arm("near", nearShoulder, near, 1); put("nearPad", nearPadAt, hang(nearShoulder, near) * 0.3);
   // a raised weapon passes in front of the head, a resting one behind it
   const front = (id: PartId, x: number, y: number, r: number) => out.splice(out.findIndex(p => p.id === "nearUpper"), 0, { id, x, y, r });
   if (hold0 === "pipe") front("weapon", near.x, near.y, turn);
@@ -105,8 +106,27 @@ const CHIN: Record<HeroId, P> = { wanderer: { x: 254, y: 108 }, archer: { x: 268
 const SIZE: Partial<Record<HeroId, number>> = { guide: 1.3, assassin: 0.95 };
 const headScale = (h: HeroId) => HEAD * (SIZE[h] ?? 1);
 const art = ART as Record<string, { w: number; h: number; ax: number; ay: number }>;
+/** Whether a helmet closes the whole face, so hair and beard stay tucked inside it. */
+export const closedHelm = (p?: Piece) => !!p && (p.garb === "ironcrown" || (!p.garb && p.named !== "u-watch" && (STYLES[p.style]?.helm === "great" || STYLES[p.style]?.helm === "visor")));
+export const hoodHelm = (p?: Piece) => !!p && (p.garb === "orchardcowl" || (!p.garb && STYLES[p.style]?.helm === "hood"));
 /** The head picture, relative to the neck. Under a helmet the part above the brow is left out; cut is that part, in pixels of the picture. */
-export const headBox = (h: HeroId, helmet: boolean) => { const z = headScale(h), a = art[`head-${h}`]!, cut = helmet ? BUILD[h].brow.y - 12 - a.ay : 0; return { x: (a.ax - CHIN[h].x) * z, y: (a.ay + cut - CHIN[h].y) * z, w: a.w * z, h: (a.h - cut) * z, cut, pw: a.w, ph: a.h - cut }; };
+export const headBox = (h: HeroId, helmet: boolean) => { const z = headScale(h), a = art[`head-${h}`]!, cut = helmet ? Math.max(0, BUILD[h].brow.y - 4 - a.ay) : 0; return { x: (a.ax - CHIN[h].x) * z, y: (a.ay + cut - CHIN[h].y) * z, w: a.w * z, h: (a.h - cut) * z, cut, pw: a.w, ph: Math.max(1, a.h - cut) }; };
+/** Draws the visible part of a head, trimming wide upper hair/hood corners right around the brow so they never poke outside an open helmet dome. */
+export function drawHeadCanvas(h: HeroId, helmet?: Piece): HTMLCanvasElement | null {
+  if (closedHelm(helmet)) return null;
+  const b = headBox(h, !!helmet), c = document.createElement("canvas"); c.width = b.pw; c.height = b.ph;
+  const g = c.getContext("2d")!;
+  if (helmet) {
+    const a = art[`head-${h}`]!, brow = BUILD[h].brow, cx = brow.x - a.ax;
+    g.save(); g.beginPath();
+    if (h === "assassin") { const top = hoodHelm(helmet) ? 9 : 0; g.moveTo(cx - 38, top); g.lineTo(cx + 25, top + 3); g.lineTo(cx + 28, b.ph); g.lineTo(cx - 42, b.ph); g.closePath(); }
+    else if (h === "archer") { const bot = Math.min(b.ph, 46); g.moveTo(cx - 36, 0); g.lineTo(cx + 35, 0); g.lineTo(cx + 37, bot); g.lineTo(cx - 39, bot); g.closePath(); }
+    else if (h === "guide") { g.moveTo(cx - 34, 0); g.lineTo(cx + 33, 0); g.lineTo(cx + 38, b.ph); g.lineTo(cx - 42, b.ph); g.closePath(); }
+    else { const half = brow.w * 0.46, band = Math.min(b.ph, 16); g.rect(cx - half, 0, half * 2, band); g.rect(0, band, b.pw, Math.max(0, b.ph - band)); }
+    g.clip(); g.drawImage(headImage(h), 0, b.cut, b.pw, b.ph, 0, 0, b.pw, b.ph); g.restore();
+  } else g.drawImage(headImage(h), 0, b.cut, b.pw, b.ph, 0, 0, b.pw, b.ph);
+  return c;
+}
 export const helmetAt = (h: HeroId): P => { const z = headScale(h); return { x: (BUILD[h].brow.x - CHIN[h].x) * z, y: (BUILD[h].brow.y - CHIN[h].y) * z }; };
 
 const heads = new Map<HeroId, HTMLImageElement>();
@@ -130,7 +150,7 @@ export function paintHero(g: CanvasRenderingContext2D, look: Look, move: Move, s
   for (const p of placeParts(look.hero, move, look.arm)) {
     const d = p.id === "head" ? null : partOf(look, p.id); if (p.id !== "head" && !d) continue;
     g.save(); g.scale(scale, scale); g.translate(p.x, p.y); g.rotate(p.r);
-    if (!d) { const b = headBox(look.hero, !!look.pieces.helmet); g.drawImage(headImage(look.hero), 0, b.cut, b.pw, b.ph, b.x, b.y, b.w, b.h); }
+    if (!d) { const hc = drawHeadCanvas(look.hero, look.pieces.helmet); if (hc) { const b = headBox(look.hero, !!look.pieces.helmet); g.drawImage(hc, 0, 0, b.pw, b.ph, b.x, b.y, b.w, b.h); } }
     else { if (p.id === "helmet") { const at = helmetAt(look.hero); g.translate(at.x, at.y); } g.scale(1 / d.scale, 1 / d.scale); g.drawImage(d.canvas, -d.canvas.width * d.ax, -d.canvas.height * d.ay); }
     g.restore();
   }

@@ -2,7 +2,7 @@ import { Container, Sprite, Texture } from "pixi.js";
 import type { Player } from "../core/player";
 import type { Look } from "../core/look";
 import { partOf } from "./armor";
-import { headBox, headImage, HEIGHT, helmetAt, paintHero, placeParts, still, type Move, type Placed } from "./rig";
+import { closedHelm, drawHeadCanvas, headBox, HEIGHT, helmetAt, hoodHelm, paintHero, placeParts, still, type Move, type Placed } from "./rig";
 import type { Drawing } from "./shapes";
 
 const heads = new Map<string, Texture>(), textures = new Map<Drawing, Texture>();
@@ -26,7 +26,7 @@ export class HeroFigure {
   }
   private texture(p: Placed): { t: Texture; ax: number; ay: number; k: number; dx: number; dy: number } | null {
     const { hero, pieces } = this.look;
-    if (p.id === "head") { const covered = !!pieces.helmet, b = headBox(hero, covered), k = `${hero}${covered}`; if (!heads.has(k)) { const c = document.createElement("canvas"); c.width = b.pw; c.height = b.ph; c.getContext("2d")!.drawImage(headImage(hero), 0, b.cut, b.pw, b.ph, 0, 0, b.pw, b.ph); heads.set(k, smooth(Texture.from(c))); } return { t: heads.get(k)!, ax: 0, ay: 0, k: b.w / b.pw, dx: b.x, dy: b.y }; }
+    if (p.id === "head") { if (closedHelm(pieces.helmet)) return null; const covered = !!pieces.helmet, b = headBox(hero, covered), k = `${hero}:${!covered ? "bare" : hoodHelm(pieces.helmet) ? "hood" : "open"}`; if (!heads.has(k)) heads.set(k, smooth(Texture.from(drawHeadCanvas(hero, pieces.helmet)!))); return { t: heads.get(k)!, ax: 0, ay: 0, k: b.w / b.pw, dx: b.x, dy: b.y }; }
     const d = partOf(this.look, p.id); if (!d) return null;
     if (!textures.has(d)) textures.set(d, smooth(Texture.from(d.canvas)));
     const off = p.id === "helmet" ? helmetAt(hero) : { x: 0, y: 0 }; return { t: textures.get(d)!, ax: d.ax, ay: d.ay, k: 1 / d.scale, dx: off.x, dy: off.y };

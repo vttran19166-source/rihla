@@ -20,11 +20,12 @@ import type { Skill } from "../content/heroes";
 import { slowOfArea, slowOfArm, type SlowBy } from "./marks";
 import { bigHurt, bigPace } from "./moments";
 import { CHAIN_TIME, EDGES, homesOn, levelsUp, stepsOf } from "../content/weapons";
+import { garbHomesOn, type GarbId } from "../content/classarmor";
 import type { PowerId } from "../content/items";
 import { STOCK_MAX, SUPPLIES, SUPPLY, type SupplyId } from "../content/supplies";
 import { gainXp, skillPower, skillWait } from "./hero";
-import { hunt, huntFor } from "./hunt";
-import { baseOfType, keepUp, makeItem, type Item, type LootLuck } from "./items";
+import { garbHuntFor, hunt, huntFor } from "./hunt";
+import { baseOfGarb, baseOfType, keepUp, makeItem, type Item, type LootLuck } from "./items";
 import { receive } from "./village";
 import { isGood, OASIS, type GoodId } from "../content/oasis";
 import { addGood } from "./oasis";
@@ -57,11 +58,11 @@ export interface FoeState {
   state: "sleep" | "walk" | "wind" | "dash" | "rest"; t: number; angle: number; guard: number; trait: Trait | null; captain: boolean; pack: number;
   stun: number; slow: number; slowTime: number; /** What slows it, for the picture. */ slowBy: SlowBy; burn: number; burnTime: number; flash: number; pushX: number; pushY: number; step: number; angry: boolean; moving: boolean; oil: number; move: BossMove | null; hitHero: boolean; gone: boolean; taunt: number; taunter: string; /** The player it goes for. */ mark: number; /** Where a leader lands. */ leapX: number; leapY: number; /** Runs away with loot: seconds until it is gone; 0 for all others. */ sack: number;
   /** For its trick: a count, seconds until the next time, what it is doing now, under the ground, armor or shell gone, which way its shield points, and stolen gold with the seconds it still runs. */ n: number; cool: number; act: string; hidden: boolean; bare: boolean; look: number; loot: { gold: number; owner: number } | null; run: number; /** Javelins that are stuck in it. */ stuck: number;
-  /** Marks of the weapons in arms.ts: cracks, how much each adds in percent and how long; cuts, damage of each in a second, how long and by whom; seconds that it is tied to others or has a soft spot. */ crack: number; crackPart: number; crackTime: number; cracked: boolean; cuts: number; cut: number; cutTime: number; cutBy: number; tied: number; soft: number; /** Throwing knives in it, and seconds that it is nailed to the ground. */ pins: number; nailed: number; /** Darts of the blowpipe, how much softer each makes it strike, and how long. */ weak: number; weakPart: number; weakTime: number; /** The one it is tied to, for a pair. */ twin: number; /** Seconds since the hook pulled it in still count. */ reeled: number;
+  /** Marks of the weapons in arms.ts: cracks, how much each adds in percent and how long; cuts, damage of each in a second, how long and by whom; seconds that it is tied to others or has a soft spot. */ crack: number; crackPart: number; crackTime: number; cracked: boolean; cuts: number; cut: number; cutTime: number; cutBy: number; tied: number; soft: number; /** Seconds open to First Strike again. */ open: number; /** Throwing knives in it, and seconds that it is nailed to the ground. */ pins: number; nailed: number; /** Darts of the blowpipe, how much softer each makes it strike, and how long. */ weak: number; weakPart: number; weakTime: number; /** The one it is tied to, for a pair. */ twin: number; /** Seconds since the hook pulled it in still count. */ reeled: number;
 }
 /** An attack that can be seen coming, or a place that keeps hurting. */
 export interface Area { shape: "circle" | "cone" | "line" | /** Safe in the middle: width is how thick it is. */ "ring"; x: number; y: number; angle: number; r: number; width: number; t: number; wait: number; damage: number; by: "foe" | "hero"; from: number; life: number; tick: number; slow: number; look: "warn" | "sand" | "oil" | "rain" | "fire" | "stones" | "smoke" | "banner" | "rock" | "bolt" | "keg" | "net" | "juice" | "fruit" | "sprout" | "kettle" | "flag" | "catapult" | "bees" | "light" | "tears" | "venom" | "syrup"; stun?: number; heal?: number; push: number; done: boolean; /** The player it belongs to. */ owner: number; id: number }
-export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring" | "barrel" | "corn" | "peel" | "juice" | "javelin" | "mill" | "jar" | "prick" | "gust" | "sky" | "trap" | "disc"; /** A special arrow: what happens at the first raider it hits, or where it ends. */ tip?: ArrowId; /** What it leaves where it ends. */ end?: "juice" | "hot"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Breaks in the first raider. */ breaks?: boolean; /** Flying shield: raiders it has met. */ met?: number; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
+export interface Shot { id: number; owner: number; x: number; y: number; vx: number; vy: number; r: number; left: number; damage: number; by: "foe" | "hero"; pierce: boolean; hits: Set<number>; look: "arrow" | "heavy" | "wave" | "seed" | "spear" | "thorn" | "stone" | "dagger" | "camel" | "ring" | "barrel" | "corn" | "peel" | "juice" | "javelin" | "mill" | "jar" | "prick" | "gust" | "sky" | "trap" | "disc"; /** A special arrow: what happens at the first raider it hits, or where it ends. */ tip?: ArrowId; /** What it leaves where it ends. */ end?: "juice" | "hot"; /** Comes back once. */ back: boolean; slow: number; basic: boolean; push: number; skill: boolean; /** Breaks in the first raider. */ breaks?: boolean; /** Leaves a soft spot on raiders it hits. */ soft?: boolean; /** Flying shield: raiders it has met. */ met?: number; /** Radius of a hit that bursts. */ splash: number; ally: boolean; done: boolean }
 /** From how far a drop comes to the hero. */
 export const reachOf = (d: Drop) => (d.kind === "potion" || d.kind === "item" ? 1.6 : 3);
 export interface Drop { x: number; y: number; kind: "gold" | "potion" | "herb" | "item" | GoodId; amount: number; item?: Item; t: number; done: boolean; /** Everyone finds their own loot; 0: put down by a player, for anyone. */ owner: number; id: number; /** Who put it down, and whether that player has walked away from it since. */ by?: number; off?: boolean }
@@ -181,12 +182,19 @@ export class Game {
     const f: FoeState = {
       id: this.nextId++, def, boss, name: s.sack ? `Runaway ${def.name}` : boss ? boss.name : special ? `${TRAITS[s.trait!].name} ${def.name}` : def.name, x: s.x, y: s.y, health, max: health, damage: (boss ? BALANCE.bossDamage * boss.dmg : BALANCE.foeDamage * this.land.damage * def.dmg * (special ? BALANCE.eliteDamage : 1)) * k * (1 + (this.level - 1) * BALANCE.foeDamageMore) * (this.level === 1 ? BALANCE.firstMapDamage : 1) * (this.twist("fierce") ? 1.5 : 1),
       speed: s.sack ? BALANCE.sackSpeed : def.speed * (s.trait === "swift" ? 1.35 : 1) * (this.twist("fast") ? 1.2 : 1), r: def.r * (special ? 1.25 : 1), size: def.size * (special ? 1.3 : 1), face: -1, state: awake ? "walk" : "sleep", t: 0, angle: 0, guard: def.ai === "guard" ? health * 0.45 : def.trick === "shell" ? health * 0.3 : boss?.id === "boss0" ? health * 0.16 : s.trait === "guarded" ? health * 0.35 : 0, trait: s.trait ?? null, captain: !!s.captain, pack: s.pack,
-      stun: 0, slow: 0, slowTime: 0, slowBy: "", burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: firstWait(def.trick, this.rng), act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, pins: 0, nailed: 0, weak: 0, weakPart: 0, weakTime: 0, reeled: 0, twin: 0,
+      stun: 0, slow: 0, slowTime: 0, slowBy: "", burn: 0, burnTime: 0, flash: 0, pushX: 0, pushY: 0, step: 0, angry: false, moving: false, oil: 0, move: null, hitHero: false, gone: false, taunt: 0, taunter: "", mark: 0, leapX: 0, leapY: 0, sack: s.sack ? BALANCE.sackTime : 0, n: 0, cool: firstWait(def.trick, this.rng), act: "", hidden: false, bare: false, look: awake && this.me ? Math.atan2(this.me.hero.y - s.y, this.me.hero.x - s.x) : this.rng() * TAU, loot: null, run: 0, stuck: 0, crack: 0, crackPart: 0, crackTime: 0, cracked: false, cuts: 0, cut: 0, cutTime: 0, cutBy: 0, tied: 0, soft: 0, open: 0, pins: 0, nailed: 0, weak: 0, weakPart: 0, weakTime: 0, reeled: 0, twin: 0,
     };
     if (this.crowd > 1) { const m = 1 + (boss ? PARTY.bossHealth : PARTY.foeHealth) * (this.crowd - 1); f.health = f.max = Math.round(health * m); f.guard *= m; f.damage *= 1 + PARTY.foeDamage * (this.crowd - 1); }
     this.foes.push(f); tie(this, f); return f;
   }
   has(p: PowerId) { return this.sheet.powers.has(p); }
+  garb(id: GarbId) { return this.sheet.garbs.get(id) ?? 0; }
+  private bedrock() { return this.garb("quarrybastion") > 0 && (this.hero.cast !== null || this.hero.health < this.sheet.health * 0.5); }
+  private stormSparks(v: number) {
+    const h = this.hero; h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 8);
+    const near = this.foes.filter(f => !f.gone && !f.hidden && Math.hypot(f.x - h.x, f.y - h.y) < 4.2 + f.r).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, 3);
+    for (const f of near) { this.emit({ k: "chain", from: { x: h.x, y: h.y }, to: { x: f.x, y: f.y }, color: "#9fe7ff", own: true }); this.hitFoe(f, this.sheet.damage * (v / 100), null, true, true); }
+  }
   /** After changing equipment or points. */
   refresh() { const p = this.me; p.takeArm(); const part = p.hero.health / p.sheet.health; p.measure(this.shared ? this.level : 0); p.hero.health = p.hero.dead ? 0 : Math.max(1, Math.round(part * p.sheet.health)); gather(this); }
 
@@ -271,11 +279,14 @@ export class Game {
     h.toolWaits = h.toolWaits.map(w => Math.max(0, w - dt));
     h.potionWait = Math.max(0, h.potionWait - dt); h.safe = Math.max(0, h.safe - dt); h.ward = Math.max(0, h.ward - dt); h.momentum = Math.max(0, h.momentum - dt); h.flash = Math.max(0, h.flash - dt); h.focus = Math.max(0, h.focus - dt); h.rally = Math.max(0, h.rally - dt); if ((h.rhythmTime -= dt) <= 0) h.rhythm = 0; if ((h.risingTime -= dt) <= 0) h.rising = 0;
     if ((h.rushTime -= dt) <= 0) h.rush = 0; if (!h.cast) this.me.stepTime -= dt;
-    armStep(this, dt); if ((this.me.harvestTime -= dt) <= 0) this.me.harvest = 0;
+    armStep(this, dt); if ((this.me.harvestTime -= dt) <= 0) this.me.harvest = 0; if ((this.me.garbSpeedTime -= dt) <= 0) this.me.garbSpeed = 0;
     this.me.flockTime = Math.max(0, this.me.flockTime - dt); this.me.tipWait = Math.max(0, this.me.tipWait - dt);
     if (this.me.turns > 0 && (this.me.turnWait -= dt) <= 0) { this.me.turns--; this.me.turnWait = 0.22; this.cutAround(2.3, s.damage * 0.55); }
     h.vigor = Math.min(BALANCE.vigorMax, h.vigor + BALANCE.vigorPerSecond * (1 + s.vigor / 100) * (h.fresh > 0 ? 2 : 1) * (this.twist("tired") ? 0.5 : 1) * dt); h.fresh = Math.max(0, h.fresh - dt); h.strong = Math.max(0, h.strong - dt); h.sturdy = Math.max(0, h.sturdy - dt); h.oily = Math.max(0, h.oily - dt); h.plated = Math.max(0, h.plated - dt); h.quick = Math.max(0, h.quick - dt); h.swift = Math.max(0, h.swift - dt); h.unseen = Math.max(0, h.unseen - dt); h.drinkWait = Math.max(0, h.drinkWait - dt);
     if (h.poison <= 0) h.health = Math.min(s.health, h.health + s.regen * dt); stepAils(this, dt); if (h.dead) return;
+    if (h.ward > 0 && this.garb("ironcrown")) h.health = Math.min(s.health, h.health + s.health * 0.03 * dt);
+    const crowded = this.garb("dunewind") > 0 && this.foes.some(f => !f.gone && !f.hidden && f.state !== "sleep" && Math.hypot(f.x - h.x, f.y - h.y) < 3 + f.r);
+    if (crowded && h.dodges < this.me.charges) h.dodgeWait -= dt * 0.4;
     if (h.health < s.health * 0.33 && this.has("shade")) h.health = Math.min(s.health, h.health + s.health * 0.025 * dt);
     if (this.has("falling") && (this.me.stoneWait -= dt) <= 0) { const f = this.target(6.5); if (f && f.state !== "sleep") { this.me.stoneWait = 4; this.addArea({ shape: "circle", x: f.x, y: f.y, r: 1.3, wait: 0.5, damage: s.damage * 1.6, look: "rock", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); } }
     if (h.dodges < this.me.charges && (h.dodgeWait -= dt) <= 0) { h.dodges++; h.dodgeWait = BALANCE.dodgeRecharge; }
@@ -295,6 +306,8 @@ export class Game {
       h.dodges--; h.vigor -= BALANCE.dodgeCost; h.dodge = BALANCE.dodgeTime; h.dodgeX = Math.cos(a); h.dodgeY = Math.sin(a); h.cast = null; h.safe = Math.max(h.safe, BALANCE.dodgeTime + (this.has("u-night") ? 1 : 0.05)); this.turn(a);
       if (this.has("sandstep")) this.field(h.x, h.y, 1.3, 3, s.damage * 0.45, 0.5, "sand");
       if (this.has("momentum")) h.momentum = 3;
+      if (this.garb("mirage")) { h.rhythm = Math.min(8, h.rhythm + 2); h.rhythmTime = 3.2; this.me.garbCut = this.garb("mirage"); }
+      if (this.garb("rainneedle")) this.me.garbCrit = this.garb("rainneedle");
       this.emit({ k: "dodge" });
     }
     if (h.dodge > 0) { h.dodge -= dt; this.go(h, h.dodgeX * BALANCE.dodgeSpeed * dt, h.dodgeY * BALANCE.dodgeSpeed * dt, 0.28); h.moving = true; if (h.dodge <= 0 && this.has("landing")) this.addArea({ shape: "circle", x: h.x, y: h.y, r: 1.8, wait: 0.02, damage: s.damage * 0.9, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); return; }
@@ -310,7 +323,8 @@ export class Game {
     if (h.dead) return;
     h.moving = size > 0.12 && h.held <= 0;
     if (h.moving) {
-      const v = this.kind.speed * (1 + (s.speed + Math.min(40, h.rush * 4) + (h.swift > 0 ? TOOL.boots * (0.9 + this.strengthOf("boots") * 0.1) * 100 : 0)) / 100) * pace * (inJuice(this.areas, h) ? BALANCE.juice : 1);
+      const garbFast = (h.rhythm > 0 ? h.rhythm * this.garb("reedwind") : 0) + (crowded ? this.garb("dunewind") : 0) + this.me.garbSpeed;
+      const v = this.kind.speed * (1 + (s.speed + garbFast + Math.min(40, h.rush * 4) + (h.swift > 0 ? TOOL.boots * (0.9 + this.strengthOf("boots") * 0.1) * 100 : 0)) / 100) * pace * (inJuice(this.areas, h) ? BALANCE.juice : 1);
       this.go(h, mx * v * dt, my * v * dt, 0.28);
       if (!h.cast) this.turn(Math.atan2(my, mx));
       if (h.swift > 0) this.trample();
@@ -326,7 +340,7 @@ export class Game {
     const { near, basic } = this; if (!near) return basic;
     // a leap needs someone to leap at
     if (basic.shape === "dash" && !this.target(basic.range!)) return near;
-    const f = input.aim && this.order?.foe ? this.foes.find(o => o.id === this.order!.foe) : this.target(near.range! + 0.4); const was = this.hero.close; this.hero.close = !!f && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) - f.r < near.range! + 0.3; if (was !== this.hero.close) { this.me.switched = true; this.me.step = 0; if (this.has("u-dusk")) this.hero.focus = 2; } return this.hero.close ? near : basic;
+    const f = input.aim && this.order?.foe ? this.foes.find(o => o.id === this.order!.foe) : this.target(near.range! + 0.4); const was = this.hero.close; this.hero.close = !!f && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) - f.r < near.range! + 0.3; if (was !== this.hero.close) { this.me.switched = true; this.me.step = 0; if (this.has("u-dusk")) this.hero.focus = 2; if (this.garb("rainneedle")) this.me.garbCrit = this.garb("rainneedle"); } return this.hero.close ? near : basic;
   }
   private startCast(skill: Skill, index: number, input: Input) {
     if (index < 0) { const me = this.me, list = skill === this.near ? me.nearSteps : me.steps; if (me.stepTime <= 0) me.swing = 0; if (me.stepTime <= 0 || me.step >= list.length) me.step = 0; skill = list[me.step++]!; me.stepTime = CHAIN_TIME; }
@@ -351,6 +365,10 @@ export class Game {
     this.emit({ k: "cast", skill: k, x: h.x, y: h.y, angle, to, own: true });
     const arm = basic ? this.arm.id : null, v = this.armPower; if (basic) this.me.blows++;
     let power = 1; if (arm === "daggers" && this.me.switched) power += v / 100;
+    if (basic && this.me.garbCut > 0) { power += this.me.garbCut / 100; this.me.garbCut = 0; }
+    if ((last || k.id === "hundred") && this.garb("crescentcourt")) { power += this.garb("crescentcourt") / 100; this.heal(this.sheet.health * 0.015, false); }
+    if (!basic && (k.id === "pierce" || k.id === "bolt") && this.garb("watchwall")) power += this.garb("watchwall") / 100;
+    if (!basic && (k.id === "step" || k.id === "smoke") && this.garb("dunestalker")) power += this.garb("dunestalker") / 100;
     if (last && edge === "steel") power += 0.25; if (basic && this.has("u-champion")) power += 0.25;
     const full = this.me.swing >= 5; if (arm === "flail") { power += (v / 100) * Math.min(5, this.me.swing); this.me.swing++; }
     const own = armSwing(this, k, basic, last, damage, angle, to, range); power += own.power; if (basic) this.me.switched = false; const wide = broad * own.wide;
@@ -362,6 +380,7 @@ export class Game {
       // the companions follow the crook to the nearest one it hits
       if (arm === "crook" && struck.length) { this.me.flock = struck.reduce((a, b) => (Math.hypot(b.x - h.x, b.y - h.y) < Math.hypot(a.x - h.x, a.y - h.y) ? b : a)).id; this.me.flockTime = 4; }
       for (const f of struck) {
+        if (!basic && (k.id === "step" || k.id === "smoke") && this.garb("dunestalker")) f.open = 3;
         const tip = arm === "spear" && Math.hypot(f.x - h.x, f.y - h.y) - f.r > range * 0.5 ? 1 + v / 100 : 1;
         this.hitFoe(f, damage * power * tip, { ...k, ...extra, ...(arm === "long" && this.me.blows % 4 === 0 && { stun: v }), ...(arm === "knives" && { slow: v / 100 }), ...(arm === "crook" && k.push! < 0 && Math.hypot(f.x - h.x, f.y - h.y) - f.r < 1.1 && { push: 0 }) }, !basic); hits++;
       }
@@ -371,20 +390,21 @@ export class Game {
     };
     const here = { x: h.x, y: h.y, angle };
     switch (k.shape) {
-      case "arc": strike({ shape: "cone", ...here, r: range, width: k.angle! }); if (basic && this.has("u-streams")) this.addArea({ shape: "cone", ...here, r: range, width: k.angle!, wait: 0.16, damage: damage * power * 0.5, look: "sand", t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break;
+      case "arc": { const arcW = k.angle! * (basic && h.rhythm > 0 && this.garb("reedwind") ? 1 + 0.03 * h.rhythm : 1); strike({ shape: "cone", ...here, r: range, width: arcW }); if (basic && this.has("u-streams")) this.addArea({ shape: "cone", ...here, r: range, width: arcW, wait: 0.16, damage: damage * power * 0.5, look: "sand", t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break; }
       case "line": strike({ shape: "line", ...here, r: range, width: k.width! * 1.8 * own.wide }); break;
       case "blow": {
         // the ball lands where the raider stands, near or far
         const far = arm === "flail" || arm === "net" ? Math.max(0.8, Math.min(range * 0.75, Math.hypot(to.x - h.x, to.y - h.y))) : range * 0.75, at = { x: h.x + Math.cos(angle) * far, y: h.y + Math.sin(angle) * far };
         if (full && basic && this.has("u-landslide")) for (const s of [-1, 1]) this.addArea({ shape: "circle", x: at.x - Math.sin(angle) * 1.7 * s, y: at.y + Math.cos(angle) * 1.7 * s, r: 1.15, wait: 0.2 + 0.1 * s, damage: damage * 0.6, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 });
         strike({ shape: "circle", ...at, angle, r: k.width! * wide, width: 0 }); if (basic && this.has("u-eddy")) this.pullIn(at, 4); if (basic && this.has("u-fisher")) this.pullIn(at, 3); this.emit({ k: "ground", ...at, r: k.width! * wide, by: "hero", own: true }); if (this.has("u-forge")) this.field(at.x, at.y, 1.2, 2.5, damage * 0.16, 0, "fire"); if (this.has("u-mountain")) for (let i = 1; i <= 3; i++) this.addArea({ shape: "circle", r: 1.35, wait: 0.17 * i, damage: damage * 0.6, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0, x: at.x + Math.cos(angle) * 1.6 * i, y: at.y + Math.sin(angle) * 1.6 * i }); if (arm === "maul" && this.me.blows % 3 === 0) this.addArea({ shape: "circle", ...at, angle: 0, r: k.width! * 1.45, width: 0, t: 0, wait: 0.35, damage: damage * v / 100, by: "hero", from: 0, life: 0, tick: 0, slow: 0, look: "sand", push: 0 }); break; }
-      case "ring": strike({ shape: "circle", ...here, r: range * wide, width: 0 }); if (basic && this.has("u-eddy")) this.pullIn(h, 4); this.emit({ k: "ground", x: h.x, y: h.y, r: range * wide, by: "hero", own: true }); if (basic && this.has("u-forge")) this.field(h.x, h.y, 1.6, 2.5, damage * 0.16, 0, "fire"); if (arm === "maul" && this.me.blows % 3 === 0) this.addArea({ shape: "circle", x: h.x, y: h.y, r: range * 1.3, wait: 0.35, damage: damage * v / 100, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break;
+      case "ring": { const ringR = range * wide * (!basic && k.id === "slam" && this.garb("basaltwall") ? 1 + this.garb("basaltwall") / 100 : 1); if (!basic && k.id === "slam" && this.garb("basaltwall")) this.pullIn(h, 3.5); strike({ shape: "circle", ...here, r: ringR, width: 0 }); if (basic && this.has("u-eddy")) this.pullIn(h, 4); this.emit({ k: "ground", x: h.x, y: h.y, r: ringR, by: "hero", own: true }); if (basic && this.has("u-forge")) this.field(h.x, h.y, 1.6, 2.5, damage * 0.16, 0, "fire"); if (arm === "maul" && this.me.blows % 3 === 0) this.addArea({ shape: "circle", x: h.x, y: h.y, r: range * 1.3, wait: 0.35, damage: damage * v / 100, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 }); break; }
       case "shots": {
-        const three = basic && this.has("u-strings"), n = three ? 3 : k.count ?? 1, spread = three ? 0.3 : k.spread ?? 0, heavy = arm === "bow" && this.me.blows % 5 === 0; if (heavy) power += v / 100; if (three) power *= 0.45; if (basic && this.has("u-wings")) power *= 0.6;
+        const herdMore = !basic && k.id === "herd" && this.garb("sovereigncloak") ? 2 : 0;
+        const three = basic && this.has("u-strings"), n = three ? 3 : (k.count ?? 1) + herdMore, spread = three ? 0.3 : (k.spread ?? 0) * (herdMore ? 1.3 : 1), heavy = arm === "bow" && this.me.blows % 5 === 0; if (heavy) power += v / 100; if (three) power *= 0.45; if (basic && this.has("u-wings")) power *= 0.6;
         const tip = basic ? this.takeTip(angle, range) : undefined;
         // the second bow of the two wings has a raider of its own
         if (basic && this.has("u-wings")) { const o = this.foes.filter(f => !f.gone && !f.hidden && Math.hypot(f.x - h.x, f.y - h.y) < range && angleGap(Math.atan2(f.y - h.y, f.x - h.x), angle) > 0.12).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (o) { this.shoot(h.x, h.y, Math.atan2(o.y - h.y, o.x - h.x), 15, range, k.width! / 2 + 0.1, damage * power, "hero", "heavy", true, 0, false, k.splash ?? 0); if (!this.ghost) this.shots.at(-1)!.basic = true; } }
-        for (let i = 0; i < n; i++) { const a = angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); const side = k.shot === "camel" ? (i - (n - 1) / 2) * 1.1 : 0, back = side || k.shot === "camel" ? 2 : 0; this.shoot(h.x - Math.sin(angle) * side - Math.cos(angle) * back, h.y + Math.cos(angle) * side - Math.sin(angle) * back, a, k.flight ?? (k.pierce && !basic && this.kind.id === "wanderer" ? 11 : 15), range, (k.width! / 2 + 0.1) * (basic && this.has("u-moons") ? 2 : 1), damage * power * (basic && this.has("u-moons") ? 1.4 : 1), "hero", heavy ? "heavy" : k.shot ?? (k.pierce ? (this.kind.id === "archer" ? "heavy" : "wave") : "arrow"), !!k.pierce || heavy, k.push ?? 0, !basic, Math.max(k.splash ?? 0, basic && this.has("u-siege") ? 1.3 : 0)); const shot = this.ghost ? null : this.shots.at(-1)!; if (shot) { shot.basic = basic; shot.back = !!k.back; shot.slow = arm === "knives" ? v / 100 : 0; if (tip && i === n >> 1) shot.tip = tip; if (basic) armShot(this, shot); } }
+        for (let i = 0; i < n; i++) { const a = angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); const side = k.shot === "camel" ? (i - (n - 1) / 2) * 1.1 : 0, back = side || k.shot === "camel" ? 2 : 0; this.shoot(h.x - Math.sin(angle) * side - Math.cos(angle) * back, h.y + Math.cos(angle) * side - Math.sin(angle) * back, a, k.flight ?? (k.pierce && !basic && this.kind.id === "wanderer" ? 11 : 15), range, (k.width! / 2 + 0.1) * (basic && this.has("u-moons") ? 2 : 1), damage * power * (basic && this.has("u-moons") ? 1.4 : 1), "hero", heavy ? "heavy" : k.shot ?? (k.pierce ? (this.kind.id === "archer" ? "heavy" : "wave") : "arrow"), !!k.pierce || heavy, k.push ?? 0, !basic, Math.max(k.splash ?? 0, basic && this.has("u-siege") ? 1.3 : 0)); const shot = this.ghost ? null : this.shots.at(-1)!; if (shot) { shot.basic = basic; shot.back = !!k.back; shot.slow = arm === "knives" ? v / 100 : 0; if (!basic && k.id === "pierce" && this.garb("watchwall")) shot.soft = true; if (tip && i === n >> 1) shot.tip = tip; if (basic) armShot(this, shot); } }
         if (basic && this.has("u-falcon") && k !== this.near) for (const a of [-0.17, 0.17]) this.shoot(h.x, h.y, angle + a, 15, range, 0.25, damage * 0.4, "hero", "arrow");
         break;
       }
@@ -392,6 +412,7 @@ export class Game {
         if (h.held > 0) cure(this); const from = { x: h.x, y: h.y }, far = basic ? Math.max(0, own.wide > 1 && arm !== "buckler" ? range : Math.min(range, Math.hypot(to.x - h.x, to.y - h.y) - 0.7)) : range; if (!basic) h.safe = Math.max(h.safe, 0.3);
         this.go(h, Math.cos(angle) * far, Math.sin(angle) * far, 0.28);
         const met = strike({ shape: "line", ...from, angle, r: Math.hypot(h.x - from.x, h.y - from.y) + (basic ? 1.5 : 0.6), width: k.width! * 1.6 * own.wide });
+        if (!basic && k.id === "dash" && this.garb("galescale")) this.stormSparks(this.garb("galescale"));
         if (arm === "sickles" && met) { h.safe = Math.max(h.safe, v); if (this.has("u-harvest")) this.cutAround(2.2, damage * 0.7); }
         break;
       }
@@ -400,23 +421,28 @@ export class Game {
         let d = Math.min(range, Math.hypot(to.x - h.x, to.y - h.y));
         while (d > 0 && !this.open(h.x + Math.cos(angle) * d, h.y + Math.sin(angle) * d, 0.28)) d -= 0.25;
         d = Math.max(0, d); h.x += Math.cos(angle) * d; h.y += Math.sin(angle) * d; h.safe = Math.max(h.safe, 0.35);
-        strike({ shape: "circle", x: h.x, y: h.y, angle, r: k.width!, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: k.width!, by: "hero", own: true });
+        const leapR = k.width! * (this.garb("basaltwall") ? 1 + this.garb("basaltwall") / 100 : 1);
+        if (this.garb("basaltwall")) this.pullIn(h, 3.5);
+        strike({ shape: "circle", x: h.x, y: h.y, angle, r: leapR, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: leapR, by: "hero", own: true });
         break;
       }
       case "spin": h.spin = k.time!; h.tick = 0; break;
       case "ward": h.ward = k.time!; break;
       case "rain": { const d = Math.min(8, Math.hypot(to.x - h.x, to.y - h.y)); this.field(h.x + Math.cos(angle) * d, h.y + Math.sin(angle) * d, range, k.time!, damage, k.slow ?? 0, "rain"); break; }
       case "crack": strike({ shape: "line", ...here, r: range, width: k.width! * 2 }); for (let i = 1; i <= 4; i++) this.field(h.x + (Math.cos(angle) * range * i) / 4.4, h.y + (Math.sin(angle) * range * i) / 4.4, 1, 3, damage * 0.09, 0, "fire"); this.emit({ k: "ground", x: h.x + Math.cos(angle) * 3, y: h.y + Math.sin(angle) * 3, r: 3, by: "hero", own: true }); break;
-      case "aid": this.heal(this.sheet.health * k.heal! * skillPower(this.save, k.id)); for (const a of this.allies) if (a.down > 0) a.down = Math.min(a.down, 0.1); else a.health = Math.min(a.max, a.health + a.max * k.heal! * 1.5); cure(this); this.eachFriend(Math.max(range, PARTY.aidFar), p => { cure(this); this.heal(p.sheet.health * k.heal! * PARTY.aidShare); }); strike({ shape: "circle", ...here, r: range, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: range, by: "hero", own: true }); break;
-      case "banner": this.field(h.x, h.y, range, k.time!, 0, 0, "banner", k.heal! * skillPower(this.save, k.id)); break;
+      case "aid": { const more = 1 + this.garb("healercoat") / 100; this.heal(this.sheet.health * k.heal! * skillPower(this.save, k.id) * more); if (this.garb("healercoat")) h.vigor = Math.min(BALANCE.vigorMax, h.vigor + 18); for (const a of this.allies) if (a.down > 0) a.down = Math.min(a.down, 0.1); else a.health = Math.min(a.max, a.health + a.max * k.heal! * 1.5 * more); cure(this); this.eachFriend(Math.max(range, PARTY.aidFar), p => { cure(this); this.heal(p.sheet.health * k.heal! * PARTY.aidShare * more); if (more > 1) p.hero.vigor = Math.min(BALANCE.vigorMax, p.hero.vigor + 18); }); strike({ shape: "circle", ...here, r: range, width: 0 }); this.emit({ k: "ground", x: h.x, y: h.y, r: range, by: "hero", own: true }); break; }
+      case "banner": this.field(h.x, h.y, range, k.time! + (this.garb("beaconhelm") ? 3 : 0), 0, 0, "banner", k.heal! * skillPower(this.save, k.id)); break;
       case "smoke": {
         strike({ shape: "circle", ...here, r: range, width: 0 }); this.field(h.x, h.y, range, 2.4, damage * 0.12, 0.6, "smoke"); this.go(h, -Math.cos(angle) * 3.4, -Math.sin(angle) * 3.4, 0.28); h.safe = Math.max(h.safe, 0.7); h.momentum = 3; break;
       }
       case "flurry": {
-        const near = this.foes.filter(f => !f.gone && Math.hypot(f.x - h.x, f.y - h.y) < range).sort((a, b) => Number(!!b.boss) - Number(!!a.boss) || b.health - a.health).slice(0, k.count!);
+        const extraHits = k.id === "tenfold" && this.garb("nightveil") ? 2 : 0;
+        const near = this.foes.filter(f => !f.gone && Math.hypot(f.x - h.x, f.y - h.y) < range).sort((a, b) => Number(!!b.boss) - Number(!!a.boss) || b.health - a.health).slice(0, k.count! + extraHits);
+        const targets = [...near];
+        if (extraHits && near.length && near.length <= k.count!) for (let i = 0; i < extraHits; i++) targets.push(near[i % near.length]!);
         // a lone raider takes the blows meant for many
         let last: Spot = { x: h.x, y: h.y };
-        for (const f of near) { this.emit({ k: "chain", from: last, to: { x: f.x, y: f.y }, color: k.color, own: true }); last = { x: f.x, y: f.y }; this.hitFoe(f, damage * (near.length === 1 ? 2 : near.length < 4 ? 1.4 : 1), k, true); }
+        for (const f of targets) { if (f.gone) continue; this.emit({ k: "chain", from: last, to: { x: f.x, y: f.y }, color: k.color, own: true }); last = { x: f.x, y: f.y }; if (k.id === "bolt" && this.garb("watchwall")) f.soft = Math.max(f.soft, 4); this.hitFoe(f, damage * (near.length === 1 ? 2 : near.length < 4 ? 1.4 : 1), k, true); }
         h.safe = Math.max(h.safe, 0.4); break;
       }
     }
@@ -477,6 +503,7 @@ export class Game {
     h.spin -= dt;
     if ((h.tick -= dt) > 0) return;
     h.tick = 0.25;
+    if (this.garb("galescale") && this.time - this.me.garbSparkAt >= 0.75) { this.me.garbSparkAt = this.time; this.stormSparks(this.garb("galescale")); }
     for (const f of this.foes) if (!f.gone && Math.hypot(f.x - h.x, f.y - h.y) < k.range! + f.r) this.hitFoe(f, this.sheet.damage * k.mult * skillPower(this.save, k.id) * (1 + this.sheet.skill / 100), k, true);
   }
   /** Standing friends of this player that are close by. */
@@ -561,16 +588,18 @@ export class Game {
   hitFoe(f: FoeState, amount: number, k: (Pick<Skill, "stun" | "slow" | "burn" | "push"> & { by?: SlowBy }) | null, skill: boolean, chained = false, ally = false) {
     if (f.gone || f.hidden || this.ghost) return;
     this.wake(f);
-    const s = this.sheet, crit = this.rng() * 100 < s.crit || (!ally && this.hero.focus > 0);
-    let n = amount * (0.92 + this.rng() * 0.16) * (crit ? 1 + (s.critPower + (!ally && this.arm.id === "crossbow" ? this.armPower : 0)) / 100 : 1);
+    const s = this.sheet, sharp = !ally && !chained && this.me.garbCrit > 0 ? this.me.garbCrit : 0, crit = sharp > 0 || this.rng() * 100 < s.crit || (!ally && this.hero.focus > 0), dist = Math.hypot(f.x - this.hero.x, f.y - this.hero.y), wasHeld = f.stun > 0 || f.guard > 0;
+    if (sharp) this.me.garbCrit = 0;
+    let n = amount * (1 + sharp / 100) * (0.92 + this.rng() * 0.16) * (crit ? 1 + (s.critPower + (!ally && this.arm.id === "crossbow" ? this.armPower : 0)) / 100 : 1);
     if (ally && this.arm.id === "crook" && this.me.flockTime > 0 && this.me.flock === f.id) n *= 1 + this.armPower / 100;
     if (!ally) {
       if (this.hero.strong > 0) n *= 1 + BALANCE.foodPower;
       // out of the bush: everyone the first swing reaches is hit harder, then the disguise is gone
       if (this.hero.unseen > 0 && !chained) { n *= 1 + TOOL.bushHit * this.strengthOf("bush"); this.hero.unseen = Math.min(this.hero.unseen, 0.06); }
       if (this.hero.oily > 0) { n *= 1 + TOOL.oil * this.strengthOf("oil"); if (!chained) k = { ...k, burn: Math.max(TOOL.oilBurn, k?.burn ?? 0) }; }
-      if (this.kind.id === "archer" && Math.hypot(f.x - this.hero.x, f.y - this.hero.y) > 5) n *= 1.25;
-      if (this.kind.id === "assassin" && (f.health >= f.max || f.stun > 0)) n *= 1.4;
+      if (this.kind.id === "archer" && dist > 5) n *= 1.25 * (this.garb("cliffsight") ? 1 + (Math.min(5, dist - 5) * this.garb("cliffsight")) / 100 : 1);
+      if (this.kind.id === "assassin" && (f.health >= f.max || f.stun > 0 || f.open > 0)) { n *= 1.4; if (this.garb("orchardcowl")) { this.me.garbSpeed = this.garb("orchardcowl"); this.me.garbSpeedTime = 2.5; } }
+      if (!chained && wasHeld && this.garb("sandcrusher")) n *= 1 + this.garb("sandcrusher") / 100;
       if (this.hero.rally > 0) n *= 1.35;
       if (this.arm.id === "great" && this.hero.health < this.sheet.health / 2) n *= 1 + this.armPower / 100;
       if (this.arm.id === "axe") n *= 1 + (this.me.harvest * this.armPower) / 100;
@@ -593,14 +622,26 @@ export class Game {
       if (this.has("rising")) { h.rising = Math.min(10, h.rising + 1); h.risingTime = 3; }
       if (this.has("absorb") && ++this.me.rind % 5 === 0) h.shell = Math.max(h.shell, Math.min(s.health * 0.2, h.shell + s.health * 0.05));
       if (this.has("fist") && this.rng() < 0.1) k = { ...k, stun: Math.max(0.8, k?.stun ?? 0) };
+      if (dist > 5 && this.garb("palmdraw")) h.vigor = Math.min(BALANCE.vigorMax, h.vigor + this.garb("palmdraw"));
+      if (this.garb("signalsash")) for (const a of this.allies) if (a.down <= 0) { a.rally = Math.max(a.rally, 2.5); a.wait = Math.max(0, a.wait - 0.25 * (1 + this.garb("signalsash") / 100)); }
+      if (this.garb("gorgemender") && ++this.me.garbHits % 4 === 0) {
+        const part = this.garb("gorgemender") / 100, hurtA = this.allies.filter(a => a.down <= 0 && a.health < a.max).sort((a, b) => a.health / a.max - b.health / b.max)[0];
+        const hurtF = this.standing().filter(p => p !== this.me && Math.hypot(p.hero.x - h.x, p.hero.y - h.y) < 6 && p.hero.health < p.sheet.health).sort((a, b) => a.hero.health / a.sheet.health - b.hero.health / b.sheet.health)[0];
+        if (hurtA && (!hurtF || hurtA.health / hurtA.max <= hurtF.hero.health / hurtF.sheet.health)) { hurtA.health = Math.min(hurtA.max, hurtA.health + hurtA.max * part); this.emit({ k: "gain", what: "allies", x: f.x, y: f.y }); }
+        else if (hurtF) this.each(() => this.heal(hurtF.sheet.health * part), [hurtF]);
+        else this.heal(s.health * part * 0.5, false);
+      }
     }
     if (!ally && !chained) { if (!skill) armHit(this, f, amount); armShare(this, f, amount, !skill); }
     if (!skill && !ally && !k?.slow && this.has("cold")) k = { ...k, slow: 0.25, by: "" };
     if (crit && !ally && !chained) { if (this.has("embers")) k = { ...k, burn: Math.max(0.5, k?.burn ?? 0) }; if (this.has("u-smith")) for (let i = 0; i < 4; i++) this.hero.waits[i] = Math.max(0, this.hero.waits[i]! - 0.5); }
     if (k) {
-      const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1;
+      const tough = f.boss ? 0.25 : f.trait ? 0.6 : 1, stunMult = !ally && this.garb("ironcrown") ? 1 + this.garb("ironcrown") / 100 : 1;
       // leaders cannot be stunned: with a few players they would hardly ever get to strike
-      if (k.stun && !f.boss) { f.stun = Math.max(f.stun, k.stun * tough); if (f.state === "wind") this.stopFoe(f); }
+      if (k.stun && !f.boss) {
+        f.stun = Math.max(f.stun, k.stun * tough * stunMult); if (f.state === "wind") this.stopFoe(f);
+        if (!ally && this.garb("milltimber") && this.time - this.me.garbRindAt >= 0.35) { this.me.garbRindAt = this.time; this.hero.shell = Math.max(this.hero.shell, Math.min(s.health * 0.18, this.hero.shell + s.health * (this.garb("milltimber") / 100))); }
+      }
       if (k.slow) { f.slow = k.slow * tough; f.slowTime = 1.5; f.slowBy = k.by ?? (skill ? "sand" : slowOfArm(this.arm.id)); }
       if (k.burn) { f.burn = (amount * k.burn) / 3; f.burnTime = 3; }
       if (k.push) { const a = Math.atan2(f.y - this.hero.y, f.x - this.hero.x); f.pushX = Math.cos(a) * k.push * 9 * tough; f.pushY = Math.sin(a) * k.push * 9 * tough; }
@@ -609,7 +650,10 @@ export class Game {
     if (!ally && !chained && c.splinter && this.rng() * 100 < c.splinter) { const o = this.foes.find(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.y - f.y) < 3.5); if (o) { this.emit({ k: "chain", from: { x: f.x, y: f.y }, to: { x: o.x, y: o.y }, color: "#ffd9a0" }); this.hitFoe(o, amount * 0.5, null, skill, true); } }
     if (f.sack && !f.gone && f.health > 0 && this.rng() < 0.3) this.share(() => this.dropGold(f.x, f.y, 1));
     if (crit && !chained && this.has("chain")) this.foes.filter(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.y - f.y) < 4).slice(0, 2).forEach(o => { this.emit({ k: "chain", from: { x: f.x, y: f.y }, to: { x: o.x, y: o.y }, color: "#9fe7ff" }); this.hitFoe(o, amount * 0.45, null, skill, true); });
+    if (crit && !ally && !chained && dist > 5 && this.garb("stormdraw")) this.foes.filter(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.y - f.y) < 4.2).slice(0, 2).forEach(o => { this.emit({ k: "chain", from: { x: f.x, y: f.y }, to: { x: o.x, y: o.y }, color: "#9fe7ff" }); this.hitFoe(o, amount * (this.garb("stormdraw") / 100), { slow: 0.35, by: "" }, skill, true); });
+    if (!ally && !chained && wasHeld && this.garb("sandcrusher")) for (const o of this.foes.filter(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.y - f.y) < 1.8 + o.r)) this.hitFoe(o, amount * 0.35, null, true, true);
     if (f.health <= 0) { this.defeat(f); return; }
+    if (!skill && !ally && !chained && this.garb("cliffdancer") && this.hero.rhythm >= 5 && ++this.me.garbHits % 3 === 0) { this.emit({ k: "chain", from: { x: f.x - 0.4, y: f.y + 0.4 }, to: { x: f.x + 0.4, y: f.y - 0.4 }, color: "#ffd35c" }); this.hitFoe(f, amount * (this.garb("cliffdancer") / 100), null, true, true); if (f.gone) return; }
     if (!skill && !ally && !chained && ((this.has("twice") && this.rng() < 1 / 6) || (this.has("u-valley") && this.rng() < 1 / 3))) { this.emit({ k: "chain", from: { x: f.x - 0.5, y: f.y + 0.5 }, to: { x: f.x + 0.5, y: f.y - 0.5 }, color: "#ffffff" }); this.hitFoe(f, amount, null, true, true); }
   }
   wake(f: FoeState) { if (f.state !== "sleep") return; for (const o of this.foes) if (o.pack === f.pack && o.state === "sleep") { o.state = "walk"; o.t = this.rng() * 0.5; if (o.boss) this.emit({ k: "boss", name: o.boss.name }); } }
@@ -630,6 +674,8 @@ export class Game {
     if (this.stage) this.share(() => { if (f.boss || (f.captain && this.rng() < BALANCE.captainUnit)) this.join(); });
     const h = this.hero, s = this.sheet;
     armDefeat(this, f);
+    if (this.garb("echoridge")) { h.waits[0] = Math.max(0, h.waits[0]! - this.garb("echoridge")); h.waits[1] = Math.max(0, h.waits[1]! - this.garb("echoridge")); }
+    if (this.garb("nightveil")) { h.waits[0] = 0; if (this.time - this.me.garbSafeAt >= 2.2) { this.me.garbSafeAt = this.time; h.safe = Math.max(h.safe, this.garb("nightveil")); } }
     if (this.arm.id === "axe") { this.me.harvest = Math.min(5, this.me.harvest + 1); this.me.harvestTime = 5; }
     if (this.has("ripe")) this.addArea({ shape: "circle", x: f.x, y: f.y, r: 1.8, wait: 0.18, damage: s.damage * 0.5, look: "sand", angle: 0, width: 0, t: 0, by: "hero", from: 0, life: 0, tick: 0, slow: 0, push: 0 });
     if (s.onDefeat) this.heal(s.health * s.onDefeat, false); if (this.has("feast") && ++this.me.eaten % 8 === 0) this.heal(s.health * 0.12);
@@ -649,7 +695,7 @@ export class Game {
     const n = Math.round(xp * base * (this.stage ? this.land.xp : 1) * (gap > 4 ? Math.max(0.1, 1 - (gap - 4) * 0.18) : 1)); this.emit({ k: "xp", n }); this.gain(n);
   }
   protected gain(n: number) {
-    if (!gainXp(this.save, n)) return; keepUp(this.save.worn.weapon, this.save.level);
+    if (!gainXp(this.save, n)) return; for (const i of Object.values(this.save.worn)) keepUp(i, this.save.level);
     this.me.measure(this.shared ? this.level : 0); gather(this); if (!this.hero.dead) this.hero.health = this.sheet.health; this.hero.vigor = BALANCE.vigorMax; this.emit({ k: "level", level: this.save.level });
   }
 
@@ -718,6 +764,7 @@ export class Game {
     const part = armGuard(this, from); if (!part) return false;
     let n = amount * part * huntHurt(from, this.kind.id) * (1 - this.sheet.reduction) * (0.9 + this.rng() * 0.2);
     if (this.kind.id === "breaker") n *= STURDY;
+    if (this.bedrock()) n *= 1 - this.garb("quarrybastion") / 100;
     if (this.arm.id === "mace") n *= 1 - this.armPower / 100;
     if (h.sturdy > 0) n *= 1 - BALANCE.foodGuard;
     if (h.plated > 0) { const k = this.strengthOf("plates"); n *= 1 - TOOL.plates * k; if (from) this.hitFoe(from, this.sheet.damage * TOOL.platesBack * k, null, true, true); }
@@ -758,7 +805,7 @@ export class Game {
     f.taunt = Math.max(0, f.taunt - dt);
     if (f.burnTime > 0) { f.burnTime -= dt; f.health -= f.burn * dt * Math.min(1, throughSkin(this, f)); if (f.health <= 0) { this.defeat(f); return; } }
     if (armFoe(this, f, dt)) { const p = this.playerOf(f.cutBy); if (p) this.me = p; this.defeat(f); return; }
-    if ((f.slowTime -= dt) <= 0) f.slow = 0;
+    if ((f.slowTime -= dt) <= 0) f.slow = 0; f.open = Math.max(0, f.open - dt);
     if (Math.abs(f.pushX) + Math.abs(f.pushY) > 0.1) { this.go(f, f.pushX * dt, f.pushY * dt, BODY); const keep = 0.0008 ** dt; f.pushX *= keep; f.pushY *= keep; }
     if (f.stun > 0 && !f.hidden) { f.stun -= dt; return; }
     const pace = (1 - f.slow) * (this.has("u-watch") && Math.hypot(this.hero.x - f.x, this.hero.y - f.y) < 5 ? 0.8 : 1) * (f.angry ? 1.25 : 1) * (f.def.trick === "layers" ? 1.6 - layersOf(f) * 0.15 : 1) * (this.foes.some(o => o.trait === "leader" && o !== f && !o.gone && o.pack === f.pack) ? 1.2 : 1);
@@ -859,13 +906,13 @@ export class Game {
         if (a.look === "keg") for (const f of [...this.foes]) if (!f.gone && inArea(a, f.x, f.y, f.r)) this.hitFoe(f, f.max * (f.boss ? 0.03 : f.trait || f.sack ? 0.15 : 0.55), { stun: 0.6 }, true, true, true);
         // falling rocks and lightning do not choose sides
         if (a.look === "rock" || a.look === "bolt") for (const f of [...this.foes]) if (!f.gone && !f.boss && inArea(a, f.x, f.y, f.r)) this.hitFoe(f, a.damage * 1.5, { stun: 0.8 }, true, false, true);
-        this.each(({ hero: h }) => { if (a.damage && inArea(a, h.x, h.y, 0.22) && this.hurtHero(a.damage, from)) { if (from) onHeroHit(this, from); if (a.push > 1.5) { const d = Math.atan2(h.y - a.y, h.x - a.x); h.shoveX = Math.cos(d) * a.push * 7; h.shoveY = Math.sin(d) * a.push * 7; } else if (a.push) this.go(h, Math.cos(Math.atan2(h.y - a.y, h.x - a.x)) * a.push, Math.sin(Math.atan2(h.y - a.y, h.x - a.x)) * a.push, 0.28); } });
+        this.each(({ hero: h }) => { if (a.damage && inArea(a, h.x, h.y, 0.22) && this.hurtHero(a.damage, from)) { if (from) onHeroHit(this, from); if (this.bedrock()) return; if (a.push > 1.5) { const d = Math.atan2(h.y - a.y, h.x - a.x); h.shoveX = Math.cos(d) * a.push * 7; h.shoveY = Math.sin(d) * a.push * 7; } else if (a.push) this.go(h, Math.cos(Math.atan2(h.y - a.y, h.x - a.x)) * a.push, Math.sin(Math.atan2(h.y - a.y, h.x - a.x)) * a.push, 0.28); } });
         continue;
       }
       if (a.t > a.wait + a.life) { a.done = true; continue; }
       if ((a.tick -= dt) > 0) continue;
       a.tick = 0.5;
-      if (a.look === "banner") { this.each(({ hero: h }) => { if (inArea(a, h.x, h.y, 0)) { h.rally = 0.7; this.heal(this.sheet.health * a.heal! * 0.5, false); } for (const o of this.allies) if (o.down <= 0 && inArea(a, o.x, o.y, 0)) { o.rally = 0.7; o.health = Math.min(o.max, o.health + o.max * a.heal!); } }); continue; }
+      if (a.look === "banner") { const ward = this.playerOf(a.owner)?.sheet.garbs.get("beaconhelm") ?? 0; this.each(({ hero: h }) => { if (inArea(a, h.x, h.y, 0)) { h.rally = 0.7; this.heal(this.sheet.health * a.heal! * 0.5, false); if (ward) h.shell = Math.max(h.shell, Math.min(this.sheet.health * 0.18, h.shell + this.sheet.health * (ward / 100))); } for (const o of this.allies) if (o.down <= 0 && inArea(a, o.x, o.y, 0)) { o.rally = 0.7; o.health = Math.min(o.max, o.health + o.max * a.heal!); } }); continue; }
       if (a.look === "flag") continue;
       if (a.look === "bees") {
         const o = this.me.hero; if (o.dead) { a.done = true; continue; } a.x = o.x; a.y = o.y;
@@ -904,7 +951,7 @@ export class Game {
       if (s.by === "foe") { this.each(({ hero: h }) => { if (!s.done && Math.hypot(h.x - s.x, h.y - s.y) < s.r + 0.26 && h.safe <= 0) { s.done = true; if (this.arm.id === "double" && h.cast && h.cast.index < 0 && this.rng() * 100 < this.armPower) this.emit({ k: "blocked", x: h.x, y: h.y }); else this.hurtHero(s.damage, null); } for (const a of this.allies) if (!s.done && a.down <= 0 && Math.hypot(a.x - s.x, a.y - s.y) < s.r + 0.3) { s.done = true; hurtAlly(this, a, s.damage); } }); continue; }
       for (const f of this.foes) {
         if (f.gone || f.hidden || s.hits.has(f.id) || Math.hypot(f.x - s.x, f.y - s.y) > s.r + f.r + (f.def.trick === "cover" && f.guard > 0 ? 0.35 : 0)) continue;
-        s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4" && !isSoft(this, f)) { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
+        s.hits.add(f.id); if (f.boss && f.bare && f.boss.id === "boss4" && !isSoft(this, f)) { s.done = true; this.emit({ k: "blocked", x: f.x, y: f.y }); if (!s.ally) this.shoot(f.x, f.y, Math.atan2(this.hero.y - f.y, this.hero.x - f.x), 7, 9, 0.22, f.damage * 0.55, "foe", "thorn"); break; } if (f.def.trick === "cover" && f.guard > 0 && s.look !== "camel" && s.look !== "ring") s.pierce = false; if (s.soft) f.soft = Math.max(f.soft, 4); this.hitFoe(f, s.damage, s.push || s.slow ? { push: s.push, slow: s.slow } : null, s.skill, false, s.ally);
         if (s.tip) this.tipHits(s, f);
         if (s.basic) armPassed(this, s, f);
         if (s.basic && this.arm.id === "sling" && this.allies.some(a => a.down <= 0 && a.health < a.max)) this.emit({ k: "gain", what: "allies", x: f.x, y: f.y });
@@ -926,9 +973,18 @@ export class Game {
     const g = this.goal;
     if (g.done) return;
     if (++g.have >= g.need) { g.done = true; g.text = "The gate is open"; this.emit({ k: "goal" });
-      // whoever reaches the goal here for the first time surely finds the weapon of this map
-      if (this.stage?.floor) return; const homes = this.stage && !this.stage.daily ? homesOn(this.stage.level) : []; if (homes.length) this.share(() => { if (!this.profile.cleared[this.stage!.id]) { for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 }); this.emit({ k: "say", text: `Rare: ${listed(homes.map(w => w.name))}` }); } });
-      if (this.stage && !this.stage.daily) this.share(() => { const w = huntFor(this.stage!.level, this.save.id); if (!w) return; const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }); }
+      // whoever reaches the goal here for the first time surely finds the weapon of this map, and any class armor at home here for their class
+      if (this.stage?.floor) return; const homes = this.stage && !this.stage.daily ? homesOn(this.stage.level) : [], garbs = this.stage && !this.stage.daily ? garbHomesOn(this.stage.level) : [];
+      if (homes.length || garbs.length) this.share(() => {
+        if (this.profile.cleared[this.stage!.id]) return;
+        for (const w of homes) this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: 1 });
+        const own = garbs.find(x => x.hero === this.save.id); if (own) this.dropItem(this.hero.x, this.hero.y, { base: baseOfGarb(own.id), least: 1 });
+        const names = [...homes.map(w => w.name), ...(own ? [own.name] : [])]; if (names.length) this.emit({ k: "say", text: `Rare: ${listed(names)}` });
+      });
+      if (this.stage && !this.stage.daily) this.share(() => {
+        const w = huntFor(this.stage!.level, this.save.id); if (w) { const here = hunt(this.profile, w, this.stars, this.rng); this.emit({ k: "hunt", id: w.id, n: this.profile.hunts[w.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfType(w.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${w.name}!` }); } }
+        const a = garbHuntFor(this.stage!.level, this.save.id); if (a) { const here = hunt(this.profile, a, this.stars + this.tier * 2, this.rng); this.emit({ k: "hunt", id: a.id, n: this.profile.hunts[a.id]! }); if (here) { this.dropItem(this.hero.x, this.hero.y, { base: baseOfGarb(a.id), least: HUNT.least }); this.emit({ k: "say", text: `Found at last: ${a.name}!` }); } }
+      }); }
   }
   /** The land joins in while there is a fight: sand gusts, falling rocks, lightning, arrows from the walls. Always shown first. */
   private stepHazards(dt: number) {

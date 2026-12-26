@@ -1,5 +1,6 @@
 import { ACTS, STAGES } from "../content/acts";
 import { BALANCE } from "../content/balance";
+import { garbById, garbValue } from "../content/classarmor";
 import { HEROES, type HeroId } from "../content/heroes";
 import { BASES, POWERS, powersFor, RARITIES, SLOT_NAMES, SLOTS, uniquesFor, type PowerId, type Rarity, type Slot } from "../content/items";
 import { STYLES } from "../content/styles";
@@ -54,8 +55,8 @@ export class TestTools {
   /** Starts from what is worn in this place. */
   private take(slot: Slot) { const h = heroOf(this.around.profile()), i = h.worn[slot], base = i?.base ?? BASES.findIndex(b => b.slot === slot); this.order = { base, rarity: i?.rarity ?? 4, level: h.level, style: i ? styleOf(i) : 0, power: i?.power, power2: i?.power2 }; }
   private get slot() { return BASES[this.order.base]!.slot; }
-  /** Another kind of item: an ability it cannot have goes; a Legendary one is a named one to begin with. */
-  private pick(base: number) { const o = this.order, named = uniquesFor(BASES[base]!.slot, BASES[base]!.type); o.base = base; if (o.rarity === 4) o.power = named[0]; else if (o.power && !powersFor(this.slot).includes(o.power)) delete o.power; delete o.power2; }
+  /** Another kind of item: an ability it cannot have goes; a Legendary one is a named one to begin with unless it is class armor. */
+  private pick(base: number) { const o = this.order, b = BASES[base]!, named = b.garb ? [] : uniquesFor(b.slot, b.type); o.base = base; if (b.garb) o.style = garbById(b.garb).style; if (o.rarity === 4 && named.length) o.power = named[0]; else if (o.power && (POWERS[o.power].unique || !powersFor(this.slot).includes(o.power))) delete o.power; delete o.power2; }
 
   private paint() {
     const scroll = this.screen.querySelector(".body")?.scrollTop ?? 0, body = { weapon: () => this.item(), armor: () => this.item(), hero: () => this.hero(), map: () => this.map(), rules: () => this.ruleList() }[this.tab]();
@@ -67,13 +68,13 @@ export class TestTools {
   private classes(now: HeroId) { return `<div class="tabs even">${HEROES.map(h => `<button data-class="${h.id}" ${h.id === now ? 'aria-current="true"' : ""}>${h.name}</button>`).join("")}</div>`; }
 
   private item(): string {
-    const o = this.order, weapon = this.tab === "weapon", base = BASES[o.base]!, hero = base.hero ?? this.around.profile().hero ?? "wanderer", w = base.type && weaponById(base.type);
-    const bases = weapon ? WEAPONS.filter(x => x.hero === hero).map(x => baseOfType(x.id)) : BASES.flatMap((b, i) => (b.slot !== "weapon" ? [i] : [])), label = (i: number) => (weapon ? weaponById(BASES[i]!.type!).name : SLOT_NAMES[BASES[i]!.slot]);
-    const named = uniquesFor(this.slot, base.type), free = powersFor(this.slot), made = { ...forge(o), uid: 1 }, info = [o.power, o.power2].filter(x => !!x).map(x => `<p><b>${esc(POWERS[x!].name)}.</b> ${POWERS[x!].info}</p>`).join("");
+    const o = this.order, weapon = this.tab === "weapon", base = BASES[o.base]!, hero = base.hero ?? this.around.profile().hero ?? "wanderer", w = base.type && weaponById(base.type), g = base.garb && garbById(base.garb);
+    const bases = weapon ? WEAPONS.filter(x => x.hero === hero).map(x => baseOfType(x.id)) : BASES.flatMap((b, i) => (b.slot !== "weapon" && (!b.hero || b.hero === hero) ? [i] : [])), label = (i: number) => (weapon ? weaponById(BASES[i]!.type!).name : BASES[i]!.garb ? garbById(BASES[i]!.garb!).name : SLOT_NAMES[BASES[i]!.slot]);
+    const named = base.garb ? [] : uniquesFor(this.slot, base.type), free = powersFor(this.slot), made = { ...forge(o), uid: 1 }, info = [o.power, o.power2].filter(x => !!x).map(x => `<p><b>${esc(POWERS[x!].name)}.</b> ${POWERS[x!].info}</p>`).join("");
     const powers: [string, string][] = [["", "None"], ...(o.rarity === 4 ? named.map((n): [string, string] => [n, `${POWERS[n].name} (only this one)`]) : []), ...free.map((n): [string, string] => [n, POWERS[n].name])];
-    return `${weapon ? this.classes(hero) : ""}<div class="tiles">${bases.map(i => `<button class="tile" data-base="${i}" ${i === o.base ? 'aria-current="true"' : ""}><img src="${iconUrl(i, { style: o.style ?? 0, rarity: o.rarity, dye: null })}" alt=""><span>${label(i)}</span></button>`).join("")}</div>
+    return `${this.classes(hero)}<div class="tiles">${bases.map(i => `<button class="tile" data-base="${i}" ${i === o.base ? 'aria-current="true"' : ""}><img src="${iconUrl(i, { style: BASES[i]!.garb ? garbById(BASES[i]!.garb!).style : o.style ?? 0, rarity: o.rarity, dye: null })}" alt=""><span>${label(i)}</span></button>`).join("")}</div>
       <div class="pickers">${this.select("trare", "Rarity", RARITIES.map((r, i): [string, string] => [String(i), r.name]), String(o.rarity))}${this.select("tpower", "Ability", powers, o.power ?? "")}${o.rarity === 4 ? this.select("tpower2", "Second ability, as from merging", [["", "None"], ...free.filter(n => n !== o.power).map((n): [string, string] => [n, POWERS[n].name])], o.power2 ?? "") : ""}${o.power && POWERS[o.power].unique ? "" : this.select("tstyle", weapon ? "Metal, for the last attack of a row" : "Style", STYLES.map((s, i): [string, string] => [String(i), weapon ? `${EDGES[i]!.name}: ${s.name}` : s.name]), String(o.style ?? 0))}</div>
-      <div class="made" style="--c:${rarityColor(o.rarity)}"><img src="${itemUrl(made)}" alt=""><div><p><b>${esc(nameOf(made))}</b> · level ${o.level}</p>${w ? `<p>${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, o.rarity))}.</p>` : ""}${info}</div></div>`;
+      <div class="made" style="--c:${rarityColor(o.rarity)}"><img src="${itemUrl(made)}" alt=""><div><p><b>${esc(nameOf(made))}</b> · level ${o.level}</p>${w ? `<p>${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, o.rarity))}.</p>` : g ? `<p><b>${g.passive}.</b> ${g.text(garbValue(g, o.rarity))}.</p>` : ""}${info}</div></div>`;
   }
   private hero(): string {
     const p = this.around.profile(), h = heroOf(p);
@@ -96,14 +97,14 @@ export class TestTools {
     this.on("[data-close]", () => this.close());
     this.on("[data-tab]", b => { this.tab = b.dataset.tab as Tab; this.note = ""; this.sure = false; if (this.tab === "weapon") this.take("weapon"); if (this.tab === "armor") this.take(SLOTS[0]!); this.paint(); });
     this.on("[data-class]", b => { const id = b.dataset.class as HeroId; if (this.tab === "weapon") { this.pick(BASES.findIndex(x => x.hero === id && x.slot === "weapon")); this.paint(); } else if (id !== p.hero) { p.hero = id; this.swap(true, ""); } });
-    this.on("[data-base]", b => { if (this.tab === "armor") this.take(BASES[Number(b.dataset.base)]!.slot); else this.pick(Number(b.dataset.base)); this.paint(); });
+    this.on("[data-base]", b => { this.pick(Number(b.dataset.base)); this.paint(); });
     this.on("[data-put]", () => { const i = forge({ ...o, level: heroOf(BASES[o.base]!.hero ? { ...p, hero: BASES[o.base]!.hero! } : p).level }), other = putOn(p, i); this.swap(other, `${esc(nameOf(i))} is on. ${baseOf(i).slot === "weapon" ? `Close this window to try it${this.around.game()?.stage ? "" : ", or choose a map under Maps"}.` : ""}`); });
     this.on("[data-level]", b => { setLevel(heroOf(p), Number(b.dataset.level)); this.swap(false, `You are level ${heroOf(p).level} now.`); });
     this.on("[data-all]", () => { if (!this.sure) { this.sure = true; this.paint(); return; } this.around.restart(everything(p.hero ?? "wanderer")); });
     this.on("[data-rule]", b => { const id = b.dataset.rule as Rule; this.rules[id] = !this.rules[id]; remember(RULES, JSON.stringify(this.rules)); this.paint(); });
     this.on("[data-go]", () => { this.close(); this.around.enter(this.act); }); this.on("[data-camp]", () => { this.close(); this.around.enter(null); });
     this.on("[data-near]", () => this.goTo(f => !f.boss)); this.on("[data-boss]", () => this.goTo(f => !!f.boss));
-    this.change("#trare", v => { o.rarity = Number(v) as Rarity; if (o.rarity === 4) o.power ??= uniquesFor(this.slot, BASES[o.base]!.type)[0]; else { delete o.power2; if (o.power && POWERS[o.power].unique) delete o.power; } });
+    this.change("#trare", v => { o.rarity = Number(v) as Rarity; if (o.rarity === 4 && !BASES[o.base]!.garb) o.power ??= uniquesFor(this.slot, BASES[o.base]!.type)[0]; else { delete o.power2; if (o.power && POWERS[o.power].unique) delete o.power; } });
     this.change("#tpower", v => { o.power = (v || undefined) as PowerId | undefined; if (o.power2 === o.power) delete o.power2; }); this.change("#tpower2", v => { o.power2 = (v || undefined) as PowerId | undefined; }); this.change("#tstyle", v => { o.style = Number(v); });
     this.change("#tmap", v => { this.act = Number(v); }); this.change("#ttier", v => { p.tier = Number(v); });
   }

@@ -1,9 +1,10 @@
 import type { HeroId } from "../content/heroes";
 import { BASES, type PowerId, type Slot } from "../content/items";
 import type { Look, Piece } from "../core/look";
-import { namedOf, styleOf, type Item } from "../core/items";
+import { garbOf, namedOf, styleOf, type Item } from "../core/items";
 import { STYLES, type Style } from "../content/styles";
 import type { WeaponId } from "../content/weapons";
+import { classPartOf } from "./classart";
 import { hasPicture, pictureLayer, tieOf, type Tone } from "./itemart";
 import { forged, TINTS } from "./forge";
 import { drawing, type Drawing } from "./shapes";
@@ -14,11 +15,11 @@ type G = CanvasRenderingContext2D;
 export const INK = "#2a1a12", SKIN = "#efa77c", SKIN2 = "#d48459";
 /** Clothes without armor, after the original pictures of the heroes. wide: shoulders; thick: arms and legs. */
 export const BUILD: Record<HeroId, { wide: number; thick: number; coat: string; under: string; trim: string; sleeves: boolean; boot: string; brow: { x: number; y: number; w: number } }> = {
-  wanderer: { wide: 1, thick: 1, coat: "#c9821f", under: "#8a4a24", trim: "#f5b83a", sleeves: true, boot: "#5a3020", brow: { x: 250, y: 68, w: 94 } },
-  archer: { wide: 0.86, thick: 0.84, coat: "#565162", under: "#403c4c", trim: "#ffe226", sleeves: false, boot: "#3a3644", brow: { x: 272, y: 96, w: 118 } },
-  breaker: { wide: 1.24, thick: 1.26, coat: "#4b5262", under: "#4a322c", trim: "#c9372c", sleeves: false, boot: "#332a2c", brow: { x: 335, y: 95, w: 92 } },
-  guide: { wide: 1.06, thick: 1.04, coat: "#2f8f6b", under: "#e8d6ae", trim: "#f0e2bd", sleeves: true, boot: "#6a4326", brow: { x: 250, y: 112, w: 82 } },
-  assassin: { wide: 0.9, thick: 0.88, coat: "#3b3f52", under: "#2a2c3a", trim: "#c8372f", sleeves: true, boot: "#26222c", brow: { x: 264, y: 98, w: 124 } },
+  wanderer: { wide: 1, thick: 1, coat: "#c9821f", under: "#8a4a24", trim: "#f5b83a", sleeves: true, boot: "#5a3020", brow: { x: 252, y: 68, w: 92 } },
+  archer: { wide: 0.86, thick: 0.84, coat: "#565162", under: "#403c4c", trim: "#ffe226", sleeves: false, boot: "#3a3644", brow: { x: 269, y: 86, w: 86 } },
+  breaker: { wide: 1.24, thick: 1.26, coat: "#4b5262", under: "#4a322c", trim: "#c9372c", sleeves: false, boot: "#332a2c", brow: { x: 336, y: 84, w: 98 } },
+  guide: { wide: 1.06, thick: 1.04, coat: "#2f8f6b", under: "#e8d6ae", trim: "#f0e2bd", sleeves: true, boot: "#6a4326", brow: { x: 259, y: 101, w: 72 } },
+  assassin: { wide: 0.9, thick: 0.88, coat: "#3b3f52", under: "#2a2c3a", trim: "#c8372f", sleeves: true, boot: "#26222c", brow: { x: 270, y: 76, w: 90 } },
 };
 const TRIM = ["#8b7355", "#c79a4a", "#f2c14b", "#f6cf5e", "#ffd76a"], GEM = [null, null, null, "#b75cf0", "#ff8a24"];
 export function mix(a: string, b: string, k: number) { const n = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map(i => Math.round(n(a, i) * (1 - k) + n(b, i) * k).toString(16).padStart(2, "0")).join("")}`; }
@@ -392,7 +393,7 @@ function ownWeapon(q: Paint, drawn: boolean): Drawing | null {
 const steel = (p: Paint | null, k: number): Paint | null => { if (!p || p.m !== p.s.metal) return p; const m = mix(p.m, "#e8f0f2", k); return { ...p, m, md: mix(m, "#2a2038", 0.34), ml: "#ffffff" }; };
 export type PartId = "cloak" | "farUpper" | "farFore" | "farPad" | "farThigh" | "farShin" | "farFoot" | "nearThigh" | "nearShin" | "nearFoot" | "skirt" | "torso" | "belt" | "helmet" | "weapon" | "weaponDrawn" | "dagger" | "dagger2" | "shield" | "ball" | "spare" | "nearUpper" | "nearFore" | "nearPad";
 const cache = new Map<string, Drawing | null>();
-const key = (p?: Piece) => (p ? `${p.named ?? p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
+const key = (p?: Piece) => (p ? `${p.garb ?? p.named ?? p.style}.${p.rarity}.${p.dye ?? ""}` : "-");
 /** The picture of a weapon in the hand; drawn is a bow that is pulled. */
 const weaponOf = (t: WeaponId, p: Paint | null, n: number, drawn = false): Drawing => { const own = p?.own && ownWeapon(p, drawn); if (own) return own; const made = forged(t, p && (["millstone", "jars", "waterpole", "repeater", "fan", "greatbow", "cord", "skybow", "pillar", "blowpipe", "gust", "lantern"].includes(t) ? p : steel(p, t === "fists" || t === "ram" ? 0.3 : 0.55)), n, "weapon", drawn); if (made) return made; switch (t) {
   case "curved": return blade(steel(p, 0.62), n); case "long": return longsword(steel(p, 0.6), n); case "twin": return blade(steel(p, 0.62), n);
@@ -431,7 +432,7 @@ function pictured(look: Look, id: PartId): Drawing | null {
     case "helmet": { const z = (b.brow.w * (look.hero === "guide" ? 0.936 : look.hero === "assassin" ? 0.684 : 0.72)) / 67.68; return show("helmet", s.helmet, z, z); }
     case "torso": return show("torso", s.armor, b.wide, 1, { to: 5 }); case "skirt": return show("torso", s.armor, b.wide, 1, { from: -4 });
     case "belt": return show("belt", s.belt, b.wide); case "cloak": return show("cloak", s.cloak, b.wide);
-    case "farPad": case "nearPad": { const z = (0.75 + 0.3 * b.thick) / 1.05; return show("shoulder", s.shoulders, z, z); }
+    case "farPad": case "nearPad": { const z = (0.75 + 0.3 * b.thick) / 1.05; return show("shoulder", s.shoulders, z, z, id === "farPad" ? { flip: true } : undefined); }
     case "farFore": case "nearFore": return show("glove", s.gloves, b.thick);
     default: return null;
   }
@@ -451,13 +452,13 @@ export function partOf(look: Look, id: PartId): Drawing | null {
       case "dagger": case "dagger2": return look.arm === "sickles" || look.arm === "fists" || look.arm === "claws" ? weaponOf(look.arm, P("weapon"), w) : look.arm === "ring" && id === "dagger2" ? weaponOf("ring", P("weapon"), w) : look.arm === "twin" ? blade(steel(P("weapon"), 0.62), w, 0.8) : dagger(steel(P("weapon"), 0.55), w); case "shield": return forged(look.arm, look.arm === "buckler" ? steel(P("weapon"), 0.5) : P("weapon"), w, "shield") ?? shield(steel(P("weapon"), 0.2), w);
     }
   };
-  const d = pictured(look, id) ?? make(); cache.set(k, d); return d;
+  const d = classPartOf(h, s, id) ?? pictured(look, id) ?? make(); cache.set(k, d); return d;
 }
 
 /** The picture of one item, made of the same layers that the hero wears. 100 by 100, the origin in the middle at the bottom. */
 export function iconOf(base: number, p: Piece): Drawing {
-  const b = BASES[base]!, a = paintOf(p), h: HeroId = b.hero ?? "wanderer", parts: [Drawing | null, number, number, number?][] = [], t = b.type ?? "curved";
-  const get = (id: PartId, arm: WeaponId = t) => partOf({ hero: h, arm, pieces: { [b.slot]: p } }, id), whole = b.slot === "legs" || b.slot === "boots" ? nameOfPicture(b.slot, p) : null;
+  const b = BASES[base]!, piece: Piece = b.garb ? { ...p, garb: b.garb } : p, a = paintOf(piece), h: HeroId = b.hero ?? "wanderer", parts: [Drawing | null, number, number, number?][] = [], t = b.type ?? "curved";
+  const get = (id: PartId, arm: WeaponId = t) => partOf({ hero: h, arm, pieces: { [b.slot]: piece } }, id), whole = !b.garb && (b.slot === "legs" || b.slot === "boots") ? nameOfPicture(b.slot, piece) : null;
   switch (b.slot) {
     case "weapon": {
       if (t === "twin") parts.push([get("weapon"), 6, 0, -0.55], [get("weapon"), -6, 0, 0.55]); else if (t === "knives") for (const r of [-0.6, 0, 0.6]) parts.push([get("dagger"), r * 18, 0, r]);
@@ -484,5 +485,5 @@ export function iconOf(base: number, p: Piece): Drawing {
 const icons = new Map<string, Drawing>(), urls = new Map<string, string>();
 export function drawIcon(base: number, p: Piece): Drawing { const k = `${base}/${key(p)}`; if (!icons.has(k)) icons.set(k, iconOf(base, p)); return icons.get(k)!; }
 export function iconUrl(base: number, p: Piece): string { const k = `${base}/${key(p)}`; if (!urls.has(k)) urls.set(k, drawIcon(base, p).canvas.toDataURL()); return urls.get(k)!; }
-export const pieceOf = (i: Item): Piece => { const named = namedOf(i); return { style: styleOf(i), rarity: i.rarity, dye: null, ...(named ? { named } : {}) }; };
+export const pieceOf = (i: Item): Piece => { const named = namedOf(i), garb = !i.sealed ? garbOf(i) : undefined; return { style: styleOf(i), rarity: i.rarity, dye: null, ...(named ? { named } : {}), ...(garb ? { garb } : {}) }; };
 export const itemUrl = (i: Item) => iconUrl(i.base, pieceOf(i));

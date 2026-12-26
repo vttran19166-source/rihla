@@ -258,6 +258,9 @@ Companions walk along, fight, can be knocked out, and stand up again after 12 se
 | Lion | Fighter | +5% damage for you | **Roar:** Stuns and hurts all raiders around him |
 | Tower Elephant | Guard | +6% skill damage for you | **Stampede:** Runs straight through the raiders and throws them aside |
 
+## Class armor
+25 pieces (src/content/classarmor.ts), five per class, one per region, slots helmet, shoulders, chest, gloves, cloak. Only that class can wear one. Each has a passive that grows 15% per rarity step; rules in core/game.ts. Found only on its maps (maps), surely on first clearing its home map for that class, and one or two regions early with Hard, Master or stars. Ten (hard: true, two per class) are hunted like hard-to-get weapons with hunts in the save (HUNT), never drop otherwise, are stronger (x1.18) and grow with the hero (keepUp). Art in src/render/classart.ts.
+
 ## The camp
 Travelers who were freed come to live in the camp. After the first map with captured travelers there is a farmer and a teacher, after the second a carpenter and a stable keeper. Everyone has a place with five levels, paid with gold and scrap; a place can be raised as far as the number of different rescue maps that were beaten (there are five). A yellow sign shows where something waits. In a party everyone sees their own village.
 
@@ -711,7 +714,7 @@ Every item belongs to one of eight styles (`src/content/styles.ts`), which decid
 | Style | Found in | 2 pieces | 4 pieces | 6 pieces |
 |---|---|---|---|---|
 | Traveler | region 1 | +12% gold and loot | +6% walking speed | +20% gold and loot, +10% damage |
-| Oasis Guard | 1, 2 | +6% health | +12% armor | +12% health, +6% damage |
+| Oasis Guard | 2 (and 1 with stars or on Hard) | +6% health | +12% armor | +12% health, +6% damage |
 | Dune Rider | 2, 3 | +5% attack speed | +5% walking speed, +10% stamina recovery | +12% attack speed, +4% critical hits |
 | Mirror Knight | 2, 3 | +10% armor | +5% critical hits | +18% armor, +25% critical damage |
 | Canyon | 3, 4 | +5% damage | +8% health | +14% damage |

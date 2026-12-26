@@ -21,8 +21,8 @@ export const STYLES: Style[] = [
 export const BONUS_TEXT: Record<keyof Bonus, string> = { power: T("damage"), crit: "critical hits", critPower: "critical damage", haste: "attack speed", speed: "walking speed", vigor: "stamina recovery", skill: "skill damage", fortune: "gold and loot", healthPart: T("health"), armorPart: T("armor") };
 export const bonusText = (b: Bonus) => (Object.keys(b) as (keyof Bonus)[]).map(k => `+${b[k]}% ${BONUS_TEXT[k]}`).join(", ");
 export const SET_STEPS = [2, 4, 6] as const;
-/** What can be found in each region; from Hard on, everything everywhere. */
-export const REGION_STYLES = [[0, 1], [1, 2, 3], [3, 4, 2], [5, 6, 4], [7, 6, 5]];
+/** What can be found in each region; Oasis Guard joins the first region when played harder, and from Hard on everything is everywhere. */
+export const REGION_STYLES = [[0], [1, 2, 3], [3, 4, 2], [5, 6, 4], [7, 6, 5]];
 /** Colours of the dyer. The first one keeps the colour of the piece. */
 export const DYES: { name: string; color: string | null }[] = [
   { name: "Own colour", color: null }, { name: "Chalk", color: "#eee6d4" }, { name: "Iron", color: "#8d969c" }, { name: "Coal", color: "#46434a" }, { name: "Sand", color: "#e2bd7c" }, { name: "Copper", color: "#c9743a" }, { name: "Brick", color: "#c4402f" }, { name: "Rose", color: "#e0788c" },

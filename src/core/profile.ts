@@ -25,6 +25,7 @@ import { noDaily, type DailySave } from "./daily";
 import { readTalks } from "./talks";
 import { newVillage, readVillage, type Village } from "./village";
 import { newOasis, noGoods, readOasis, type Oasis } from "./oasis";
+import { CLASS_ARMOR } from "../content/classarmor";
 import { WEAPONS } from "../content/weapons";
 import { baseFor, fits, keepUp, levelFor, repairCost, priceOf, scrapFor, slotOf, styleOf, upgradeCost, validItem, type Item } from "./items";
 
@@ -148,7 +149,7 @@ export function readProfile(raw: unknown): Profile {
   const f = r.fell as { stage?: unknown; n?: unknown } | undefined; if (f && STAGES.some(s => s.id === f.stage) && Number(f.n) > 0) p.fell = { stage: f.stage as string, n: Math.min(9, Math.floor(Number(f.n))) };
   p.treasures = (Array.isArray(r.treasures) ? r.treasures : []).map(obj).filter(t => BASES[t.base as number] && STYLES[t.style as number] && (t.rarity === 3 || t.rarity === 4) && typeof t.level === "number").slice(-TREASURES_MAX).map(t => ({ base: t.base as number, style: t.style as number, rarity: t.rarity as Rarity, level: num(t.level, 1), at: num(t.at, 0, 1e15), ...(typeof t.power === "string" && t.power in POWERS ? { power: t.power } : {}) }));
   if (r.units) p.units = Object.fromEntries(UNITS.flatMap(u => { const n = obj(r.units)[u.id]; return Array.isArray(n) ? [[u.id, Array.from({ length: STARS }, (_, s) => num(n[s], 0, 9999))]] : []; }));
-  readVillage(p, r.village, r.store); readOasis(p, r.oasis, r.goods); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && WEAPONS.some(w => w.id === k && w.hard)));
+  readVillage(p, r.village, r.store); readOasis(p, r.oasis, r.goods); p.talks = readTalks(r.talks); p.grammar = readGrammar(r.grammar); p.hunts = Object.fromEntries(Object.entries(nums(r.hunts, 99)).filter(([k, v]) => v && (WEAPONS.some(w => w.id === k && w.hard) || CLASS_ARMOR.some(g => g.id === k && g.hard))));
   const daily = obj(r.daily); p.daily = { day: num(daily.day, 0), best: num(daily.best, 0), n: num(daily.n, 0, DAILY.tries) };
   for (const { id } of HEROES) { const n = num(obj(r.deep)[id], 0, DEEP.most); if (n) p.deep[id] = n; }
   p.team = [...new Set((Array.isArray(r.team) ? r.team : base.team).filter((x): x is string => typeof x === "string" && !!p.units[x]?.some(n => n > 0)))].slice(0, 3);

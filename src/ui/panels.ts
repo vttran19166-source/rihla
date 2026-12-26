@@ -27,10 +27,11 @@ import { deepest, deepOpen, startsOf } from "../core/deep";
 import { DEEP, DEEP_ID, floorStage } from "../content/deep";
 import { Deepest } from "./deepest";
 import { floorAhead } from "./stairs";
+import { garbById, garbEarlyMapsOf, garbEarlyOn, garbHomesOn, garbHuntsOn, garbsOn, garbStepOn, garbValue, type ClassArmor, type GarbId } from "../content/classarmor";
 import { huntChance } from "../core/hunt";
 import { earlyMapsOf, earlyOn, EDGES, levelsUp, mapsOf, homesOn, huntsOn, passiveValue, plainOn, raresOn, stepOn, stepsOf, weaponById, WEAPONS, type WeaponId, type WeaponType } from "../content/weapons";
 import { armOf, pointsFree, pointsSpent, powerOf, practiceOf, raiseSkill, raiseTalent, setsOf, skillPower, skillWait, xpNeeded } from "../core/hero";
-import { arabicOf, baseOf, baseOfType, fits, levelFor, makeItem, nameOf, oddsOf, plainName, priceOf, scrapFor, slotOf, styleOf, upgradeCost, type Item } from "../core/items";
+import { arabicOf, baseOf, baseOfGarb, baseOfType, fits, levelFor, makeItem, nameOf, oddsOf, plainName, priceOf, scrapFor, slotOf, styleOf, upgradeCost, type Item } from "../core/items";
 import { heroGauges, itemGauges } from "../core/gauges";
 import { STRENGTHS, strengthsOf } from "../core/strengths";
 import { dressed } from "../core/look";
@@ -67,11 +68,16 @@ import { backText, bars, coins, pips, price, tabs, languagePick, wireLanguage, t
 import { $, esc, icon } from "./dom";
 import { emblem, SUPPLY_ART } from "./icons";
 
-/** Where a type of weapon is found, in words. */
-const placesOf = (id: WeaponId) => { const n = mapsOf(id).map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
+/** Where a type of weapon or class armor is found, in words. */
+const listMaps = (levels: number[]) => { const n = levels.map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
+const placesOf = (id: WeaponId) => listMaps(mapsOf(id));
+const placesOfGarb = (g: ClassArmor) => listMaps(g.maps);
 const armPic = (w: WeaponType) => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 1, dye: null })}" alt="${w.name}" title="${w.name}, ${heroById(w.hero).name}">`;
+const garbPic = (g: ClassArmor) => `<img src="${iconUrl(baseOfGarb(g.id), { style: g.style, rarity: g.hard ? 3 : 2, dye: null, garb: g.id })}" alt="${g.name}" title="${g.name}, ${heroById(g.hero).name}">`;
 /** Where harder play brings it earlier than that, in words. */
-const earlyOf = (id: WeaponId) => { const at = (step: number) => earlyMapsOf(id, step).map(l => STAGES[l - 1]!.name), one = at(1), two = at(2); return one.length ? `<p>Earlier with a challenge of ${EARLY.stars[0]} ★ or on Hard: ${one.join(", ")}.${two.length ? ` With ${EARLY.stars[1]} ★ or on Master: ${two.join(", ")}.` : ""}</p>` : ""; };
+const earlyText = (one: string[], two: string[]) => (one.length ? `<p>Earlier with a challenge of ${EARLY.stars[0]} ★ or on Hard: ${one.join(", ")}.${two.length ? ` With ${EARLY.stars[1]} ★ or on Master: ${two.join(", ")}.` : ""}</p>` : "");
+const earlyOf = (id: WeaponId) => earlyText(earlyMapsOf(id, 1).map(l => STAGES[l - 1]!.name), earlyMapsOf(id, 2).map(l => STAGES[l - 1]!.name));
+const earlyOfGarb = (id: GarbId) => earlyText(garbEarlyMapsOf(id, 1).map(l => STAGES[l - 1]!.name), garbEarlyMapsOf(id, 2).map(l => STAGES[l - 1]!.name));
 export type PanelId = "bag" | "skills" | "menu" | "smith" | "trader" | "travel" | "hero" | "cook" | "looks" | "units" | "party" | "hall" | "tasks" | "gadgets" | "challenge" | "village" | "story" | "area" | "keys" | "market" | "oasis" | "daily" | "deep";
 /** What a window can spend, shown at its top. */
 const MONEY: Partial<Record<PanelId, Money[]>> = { bag: ["gold", "scrap"], smith: ["gold", "scrap"], trader: ["gold"], market: ["gold"], cook: ["gold", "herbs"], units: ["gold"], village: ["gold", "scrap", "herbs"], tasks: ["gold", "herbs"], oasis: ["wood", "seeds", "water"] };
@@ -162,11 +168,11 @@ export class Panels {
   private card(i: Item, actions: string, compare = true, shown?: Item) {
     const p = this.profile(), h = heroOf(p), now = h.worn[slotOf(i)], b = baseOf(i), wrong = !!b.hero && b.hero !== h.id, ar = arabicOf(i), old = shown ? i : compare && !wrong && now !== i ? now : undefined, gap = shown || !compare || wrong || now === i ? 0 : powerOf(h, i) - powerOf(h), color = rarityColor(i.rarity);
     if (i.sealed) { this.sheet(`<img src="${itemUrl(i)}" alt=""><div><h3>${esc(nameOf(i))}</h3><p>Level ${i.level}</p></div>`, `<p>Answer ${sealOf(i.rarity)} Arabic words in a row to open it. A mistake costs nothing.</p>`, actions, color); return; }
-    const own = [i.power, i.power2].filter(x => !!x).map(x => `<li class="own">${icon("star")}<span>${POWERS[x!].unique ? "<b>Only this one:</b> " : ""}${POWERS[x!].info}</span></li>`).join(""), moment = b.type ? weaponById(b.type).big : undefined, extra = AFFIXES.filter(a => i.stats[a.id] && a.id !== "health" && a.id !== "armor").map(a => `<li>${a.text(i.stats[a.id]!)}</li>`).join("");
+    const own = [i.power, i.power2].filter(x => !!x).map(x => `<li class="own">${icon("star")}<span>${POWERS[x!].unique ? "<b>Only this one:</b> " : ""}${POWERS[x!].info}</span></li>`).join(""), g = b.garb && garbById(b.garb), garbLine = g ? `<li class="own">${icon("star")}<span><b>${g.passive}:</b> ${g.text(garbValue(g, i.rarity))}.</span></li>` : "", moment = b.type ? weaponById(b.type).big : undefined, extra = AFFIXES.filter(a => i.stats[a.id] && a.id !== "health" && a.id !== "armor").map(a => `<li>${a.text(i.stats[a.id]!)}</li>`).join("");
     const w = b.type && weaponById(b.type), e = EDGES[styleOf(i)]!, pieces = setsOf({ ...h.worn, ...(wrong ? {} : { [slotOf(i)]: i }) }).find(x => x.style === styleOf(i))?.pieces ?? 0;
     this.sheet(`<img src="${itemUrl(i)}" alt=""><div><h3>${esc(nameOf(i))}</h3><p><b class="rank">${RARITIES[i.rarity]!.name}</b> · level ${i.level}${gap ? ` · <b class="${gap > 0 ? "up" : "down"}">${gap > 0 ? "+" : "−"}${Math.abs(gap)}&nbsp;power</b>` : ""}</p><p class="word"><bdi lang="ar">${ar.ar}</bdi> ${ar.tr}${canSpeak() ? ` <button class="say" data-say="${ar.ar}" aria-label="Listen">${icon("sound")}</button>` : ""}</p></div>`,
-      `${wrong ? `<p class="need">For the ${heroById(b.hero!).name}</p>` : h.level < levelFor(i) ? `<p class="need">Needs level ${levelFor(i)}</p>` : ""}${bars(itemGauges(shown ?? i, h.level, old))}${own || moment ? `<ul class="powers">${moment ? `<li class="moment">${icon("star")}<span><b>${moment.name}</b> <bdi lang="ar">${moment.ar}</bdi> ${moment.tr}. ${moment.text}.</span></li>` : ""}${own}</ul>` : ""}${extra ? `<ul class="chips">${extra}</ul>` : ""}
-      ${this.fold("item", "More about it", `${i.wear ? `<p>${100 - i.wear}% condition.${100 - i.wear < 100 - BALANCE.wearFree ? " Below half it is weaker: let the smith repair it." : ""}</p>` : ""}${w ? `<p><b>${w.name}.</b> ${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, i.rarity))}.</p><p style="--e:${e.color}"><b class="edge">${e.name} <bdi lang="ar">${e.ar}</bdi></b> ${e.info}.</p><p>${w.hard ? `Hard to get, only in ${placesOf(b.type!)}. It grows with you: worn by you it is never below your level.` : `Found in ${placesOf(b.type!)}.`}</p>${w.hard ? "" : earlyOf(b.type!)}` : ""}${this.set(styleOf(i), pieces)}`)}`, actions, color);
+      `${wrong ? `<p class="need">For the ${heroById(b.hero!).name}</p>` : h.level < levelFor(i) ? `<p class="need">Needs level ${levelFor(i)}</p>` : ""}${bars(itemGauges(shown ?? i, h.level, old))}${own || garbLine || moment ? `<ul class="powers">${moment ? `<li class="moment">${icon("star")}<span><b>${moment.name}</b> <bdi lang="ar">${moment.ar}</bdi> ${moment.tr}. ${moment.text}.</span></li>` : ""}${garbLine}${own}</ul>` : ""}${extra ? `<ul class="chips">${extra}</ul>` : ""}
+      ${this.fold("item", "More about it", `${i.wear ? `<p>${100 - i.wear}% condition.${100 - i.wear < 100 - BALANCE.wearFree ? " Below half it is weaker: let the smith repair it." : ""}</p>` : ""}${w ? `<p><b>${w.name}.</b> ${w.moves}.</p><p><b>${w.passive}.</b> ${w.text(passiveValue(w, i.rarity))}.</p><p style="--e:${e.color}"><b class="edge">${e.name} <bdi lang="ar">${e.ar}</bdi></b> ${e.info}.</p><p>${w.hard ? `Hard to get, only in ${placesOf(b.type!)}. It grows with you: worn by you it is never below your level.` : `Found in ${placesOf(b.type!)}.`}</p>${w.hard ? "" : earlyOf(b.type!)}` : g ? `<p>${g.hard ? `Hard to get, only in ${placesOfGarb(g)}. It grows with you: worn by you it is never below your level.` : `Found in ${placesOfGarb(g)}.`}</p>${g.hard ? "" : earlyOfGarb(g.id)}` : ""}${this.set(styleOf(i), pieces)}`)}`, actions, color);
   }
   /** A style and what wearing 2, 4 or 6 pieces of it gives. */
   private set(style: number, pieces: number): string { const s = STYLES[style]!; return `<div class="set"><b>${s.name} set: ${pieces} of ${SLOTS.length}</b>${s.set.map((b, n) => `<span class="${pieces >= SET_STEPS[n]! ? "on" : ""}">${SET_STEPS[n]}: ${bonusText(b)}</span>`).join("")}</div>`; }
@@ -242,7 +248,7 @@ export class Panels {
   /** Three alike become one of the next rarity. */
   private mergeList(): string {
     const p = this.profile(), groups = mergeGroups(p), i = this.chosen; if (i) this.card(i, p.bag.includes(i) && fits(i, heroOf(p).id) ? `<button class="main" data-wear ${canWear(p, i) ? "" : "disabled"}>Wear</button>` : "");
-    return `${this.said()}<div class="list">${groups.map((g, n) => { const x = g[0]!, ready = g.length >= mergeNeed(x), next = Math.min(4, x.rarity + 1), b = baseOf(x); return `<div class="sk fuse"><span class="trio">${g.slice(0, 3).map(o => `<i style="--c:${rarityColor(o.rarity)}"><img src="${itemUrl(o)}" alt=""><b class="lv">${o.level}</b></i>`).join("")}</span><div><b>${b.hero ? `${SHORT[b.hero]} weapon` : SLOT_NAMES[b.slot]}</b><p>${g.length}/${mergeNeed(x)} → ${x.rarity === 4 ? "two powers" : RARITIES[next]!.name}</p></div>${ready ? `<button class="main" data-fuse="${n}" aria-label="Merge" ${p.gold >= mergeCost(x) ? "" : "disabled"}>${price({ gold: mergeCost(x) })}</button>` : ""}</div>`; }).join("") || '<p class="hint">Your bag is empty. Bring items back from a map.</p>'}</div>${groups.some(g => g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 3) ? '<div class="row wide"><button class="main" data-mergeall>Merge all</button></div>' : ""}`;
+    return `${this.said()}<div class="list">${groups.map((g, n) => { const x = g[0]!, ready = g.length >= mergeNeed(x), next = Math.min(4, x.rarity + 1), b = baseOf(x); return `<div class="sk fuse"><span class="trio">${g.slice(0, 3).map(o => `<i style="--c:${rarityColor(o.rarity)}"><img src="${itemUrl(o)}" alt=""><b class="lv">${o.level}</b></i>`).join("")}</span><div><b>${b.garb ? `${SHORT[b.hero!]} ${SLOT_NAMES[b.slot].toLowerCase()}` : b.hero ? `${SHORT[b.hero]} weapon` : SLOT_NAMES[b.slot]}</b><p>${g.length}/${mergeNeed(x)} → ${x.rarity === 4 ? "two powers" : RARITIES[next]!.name}</p></div>${ready ? `<button class="main" data-fuse="${n}" aria-label="Merge" ${p.gold >= mergeCost(x) ? "" : "disabled"}>${price({ gold: mergeCost(x) })}</button>` : ""}</div>`; }).join("") || '<p class="hint">Your bag is empty. Bring items back from a map.</p>'}</div>${groups.some(g => g.length >= mergeNeed(g[0]!) && g[0]!.rarity < 3) ? '<div class="row wide"><button class="main" data-mergeall>Merge all</button></div>' : ""}`;
   }
   /** Companions: who walks along, hiring, and merging two into one with a star more. */
   private units(): string {
@@ -309,23 +315,40 @@ export class Panels {
     const i = this.chosen; if (i) this.card(i, `<button class="main" data-buy ${p.gold < priceOf(i) || p.bag.length >= p.bagSize ? "disabled" : ""}>${p.bag.length >= p.bagSize ? "Your bag is full" : `Buy ${price({ gold: priceOf(i) })}`}</button>`);
     return `${this.talk("trader")}<div class="goods">${this.stock.map(x => `<div>${cell(x, `data-uid="${x.uid}" ${x === i ? 'aria-current="true"' : ""}`, this.better(x))}${price({ gold: priceOf(x) })}</div>`).join("") || '<p class="hint">Sold out. New goods come after the next new map.</p>'}</div>${i || !this.stock.length ? "" : '<p class="hint">Tap something to look at it.</p>'}`;
   }
-  /** The weapons that can be found on this map: those for this hero with their names, those of the others as pictures. sure: the goal was not reached yet, so some drop for certain. */
+  /** The weapons and class armors that can be found on this map: those for this hero with their names, those of the others as pictures. sure: the goal was not reached yet, so some drop for certain. */
   private weapons(level: number, sure: boolean): string {
     const me = heroOf(this.profile()).id, pic = armPic;
     const row = (all: WeaponType[], rare: boolean) => { if (!all.length) return ""; const mine = all.filter(w => w.hero === me); return `<p class="small arms ${rare ? "rare" : ""}">${mine.map(w => `${pic(w)}<span>${rare ? T("Rare: ") : ""}<b>${w.name}</b></span>`).join("") || "<span>Rare, for others</span>"}<span class="rest">${all.filter(w => w.hero !== me).map(pic).join("")}</span></p>`; };
-    const homes = sure ? homesOn(level) : []; return `${row(plainOn(level), false)}${row(raresOn(level).filter(w => !w.hard), true)}${this.hunts(level)}${homes.length ? `<p class="small">Drops for certain the first time: ${listed(homes.map(w => `<b>${w.name}</b> (${SHORT[w.hero]})`))}.</p>` : ""}`;
+    const garbs = garbsOn(level).filter(g => !g.hard), mineG = garbs.filter(g => g.hero === me), garbRow = garbs.length ? `<p class="small arms rare">${mineG.map(g => `${garbPic(g)}<span>${T("Rare: ")}<b>${g.name}</b></span>`).join("") || "<span>Rare, for others</span>"}<span class="rest">${garbs.filter(g => g.hero !== me).map(garbPic).join("")}</span></p>` : "";
+    const homes = sure ? [...homesOn(level), ...garbHomesOn(level).filter(g => g.hero === me)] : [];
+    return `${row(plainOn(level), false)}${row(raresOn(level).filter(w => !w.hard), true)}${garbRow}${this.hunts(level)}${homes.length ? `<p class="small">Drops for certain the first time: ${listed(homes.map(w => `<b>${w.name}</b> (${SHORT[w.hero]})`))}.</p>` : ""}`;
   }
-  /** Weapons of later maps that harder play brings to this one. stars: those chosen now in the challenge window; without it, for the travel window. */
+  /** Weapons and class armors of later maps that harder play brings to this one. stars: those chosen now in the challenge window; without it, for the travel window. */
   private early(level: number, stars?: number): string {
     const p = this.profile(), me = heroOf(p).id, base = stepsOf(p.tier, 0), have = stepsOf(p.tier, stars ?? 0);
-    const line = (all: WeaponType[], when: string, on: boolean) => { if (!all.length) return ""; const mine = all.filter(w => w.hero === me), rest = all.filter(w => w.hero !== me); return `<p class="small arms early ${on ? "on" : ""}"><em>${when}</em>${mine.map(w => `${armPic(w)}<span><b>${w.name}</b></span>`).join("")}<span class="rest">${rest.map(armPic).join("")}</span></p>`; };
-    const rows = line(earlyOn(level, base), TIERS[p.tier]!, true) + EARLY.stars.slice(0, EARLY.steps - base).map((n, i) => line(stepOn(level, base + i + 1), `${n} ★`, have > base + i)).join("");
+    const line = (allW: WeaponType[], allG: ClassArmor[], when: string, on: boolean) => {
+      if (!allW.length && !allG.length) return "";
+      const mine = [...allW.filter(w => w.hero === me).map(w => `${armPic(w)}<span><b>${w.name}</b></span>`), ...allG.filter(g => g.hero === me).map(g => `${garbPic(g)}<span><b>${g.name}</b></span>`)];
+      const rest = [...allW.filter(w => w.hero !== me).map(armPic), ...allG.filter(g => g.hero !== me).map(garbPic)];
+      return `<p class="small arms early ${on ? "on" : ""}"><em>${when}</em>${mine.join("")}<span class="rest">${rest.join("")}</span></p>`;
+    };
+    const rows = line(earlyOn(level, base), garbEarlyOn(level, base), TIERS[p.tier]!, true) + EARLY.stars.slice(0, EARLY.steps - base).map((n, i) => line(stepOn(level, base + i + 1), garbStepOn(level, base + i + 1), `${n} ★`, have > base + i)).join("");
     return rows && `${stars === undefined ? '<p class="small">Weapons of later maps, when you play harder:</p>' : "<h3>Weapons of later maps</h3>"}${rows}`;
   }
-  /** The weapons of this map that are hard to get: the one for this hero with its chance now, those of the others as a name. */
+  /** The weapons and class armors of this map that are hard to get: those for this hero with their chance now, those of the others as a name. */
   private hunts(level: number): string {
-    const p = this.profile(), me = heroOf(p).id, all = huntsOn(level); if (!all.length) return ""; const mine = all.find(w => w.hero === me), n = mine ? p.hunts[mine.id] ?? 0 : 0;
-    return `<p class="small hunt">${(mine ? [mine] : all).map(w => `<img src="${iconUrl(baseOfType(w.id), { style: 0, rarity: 3, dye: null })}" alt="">`).join("")}<span>Hard to get: <b>${mine ? mine.name : all.map(w => `${w.name} (${SHORT[w.hero]})`).join(", ")}</b>${mine ? `<br>${Math.round(huntChance(p, mine) * 100)}% when you beat this map${n ? `, after ${n} ${n === 1 ? "time" : "times"} without it` : ""}. Every time adds more, and so do challenge stars.` : ""}</span></p>`;
+    const p = this.profile(), me = heroOf(p).id;
+    const items = [
+      ...huntsOn(level).map(w => ({ id: w.id, name: w.name, hero: w.hero, pic: iconUrl(baseOfType(w.id), { style: 0, rarity: 3, dye: null }), bonus: 0 })),
+      ...garbHuntsOn(level).map(g => ({ id: g.id, name: g.name, hero: g.hero, pic: iconUrl(baseOfGarb(g.id), { style: g.style, rarity: 3, dye: null, garb: g.id }), bonus: p.tier * 2 })),
+    ];
+    if (!items.length) return "";
+    const mine = items.filter(x => x.hero === me);
+    if (!mine.length) return `<p class="small hunt">${items.map(x => `<img src="${x.pic}" alt="">`).join("")}<span>Hard to get: <b>${items.map(x => `${x.name} (${SHORT[x.hero]})`).join(", ")}</b></span></p>`;
+    return mine.map(m => {
+      const n = p.hunts[m.id] ?? 0;
+      return `<p class="small hunt"><img src="${m.pic}" alt=""><span>Hard to get: <b>${m.name}</b><br>${Math.round(huntChance(p, m, m.bonus) * 100)}% when you beat this map${n ? `, after ${n} ${n === 1 ? "time" : "times"} without it` : ""}. Every time adds more, and so do challenge stars.</span></p>`;
+    }).join("");
   }
   /** The large map of the land around the hero. The HUD draws it, because it knows what was seen. */
   private area() { return `<button class="land1" data-close aria-label="Map of the area. Close"><canvas></canvas></button><ul class="signs"></ul>`; }

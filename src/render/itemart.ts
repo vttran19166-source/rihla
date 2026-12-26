@@ -16,14 +16,16 @@ export interface Tone { dye: string | null; /** A dye leaves golden trim alone, 
 export const tieOf = (name: string) => { const e = list[name]!; return { x: e[8] ?? 0, y: e[9] ?? 0 }; };
 
 /** One picture as a layer. wide and tall stretch it for the build of a hero; from and to cut out a part, in units from the origin. */
-export function pictureLayer(name: string, tone: Tone, wide = 1, tall = 1, cut?: { from?: number; to?: number; left?: boolean }): Drawing {
+export function pictureLayer(name: string, tone: Tone, wide = 1, tall = 1, cut?: { from?: number; to?: number; left?: boolean; flip?: boolean }): Drawing {
   const [sx, sy, pw, ph, w, h, ox, oy] = list[name]!, ky = ph / h, y0 = Math.max(0, Math.round(((cut?.from ?? -999) + oy) * ky)), y1 = Math.min(ph, Math.round(((cut?.to ?? 999) + oy) * ky)), cw = cut?.left ? Math.round(pw * 0.5) : pw, ch = y1 - y0;
   const scale = Math.max(pw / (w * wide), ph / (h * tall)), canvas = document.createElement("canvas"), W = w * wide * (cw / pw), H = (ch / ky) * tall;
   canvas.width = Math.max(1, Math.round(W * scale)); canvas.height = Math.max(1, Math.round(H * scale));
-  const g = canvas.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(sheet!, sx, sy + y0, cw, ch, 0, 0, canvas.width, canvas.height);
+  const g = canvas.getContext("2d")!; g.imageSmoothingQuality = "high";
+  if (cut?.flip) { g.save(); g.translate(canvas.width, 0); g.scale(-1, 1); g.drawImage(sheet!, sx, sy + y0, cw, ch, 0, 0, canvas.width, canvas.height); g.restore(); }
+  else g.drawImage(sheet!, sx, sy + y0, cw, ch, 0, 0, canvas.width, canvas.height);
   if (tone.dye || tone.plain) recolor(g, canvas, tone);
   if (tone.dark) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(28,15,30,.3)"; g.fillRect(0, 0, canvas.width, canvas.height); }
-  return { canvas, ax: (ox * wide) / W, ay: ((oy - y0 / ky) * tall) / H, scale };
+  return { canvas, ax: ((cut?.flip ? w * (cw / pw) - ox : ox) * wide) / W, ay: ((oy - y0 / ky) * tall) / H, scale };
 }
 function recolor(g: CanvasRenderingContext2D, c: HTMLCanvasElement, tone: Tone) {
   let data: ImageData; try { data = g.getImageData(0, 0, c.width, c.height); } catch { return; }

@@ -1,4 +1,5 @@
 import { T } from "../lang";
+import { CLASS_ARMOR, type GarbId } from "./classarmor";
 import type { HeroId } from "./heroes";
 import type { WeaponId } from "./weapons";
 
@@ -10,7 +11,7 @@ export const SLOT_NAMES: Record<Slot, string> = { helmet: "Helmet", shoulders: "
 
 /** Ordinary names, one for each style in styles.ts; the Arabic word is shown with every item, so it is learned along the way.
  *  Never reorder: saved items point to a base by number. */
-export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr: string; names: string[] }[] = [
+export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; garb?: GarbId; ar: string; tr: string; names: string[] }[] = [
   { slot: "weapon", hero: "wanderer", type: "curved", ar: "سَيْف", tr: "sayf", names: ["Scimitar", "Saber", "Curved Blade", "Sword", "Cleaver", "Light Saber", "Thunder Blade", "Great Saber"] },
   { slot: "weapon", hero: "archer", type: "bow", ar: "قَوْس", tr: "qaws", names: ["Reed Bow", "Horn Bow", "Rider Bow", "Winged Bow", "Heavy Bow", "Bolt Bow", "Bolt Bow", "War Bow"] },
   { slot: "weapon", hero: "breaker", type: "maul", ar: "مِطْرَقَة", tr: "miṭraqa", names: ["Mill Hammer", "Maul", "Pick Hammer", "War Hammer", "Quarry Maul", "Pick Hammer", "Thunder Maul", "Wallbreaker"] },
@@ -69,6 +70,7 @@ export const BASES: { slot: Slot; hero?: HeroId; type?: WeaponId; ar: string; tr
   { slot: "weapon", hero: "archer", type: "skybow", ar: "قَوْس السَّمَاء", tr: "qaws as-samāʾ", names: ["Sky Bow", "Guard Sky Bow", "Rider Sky Bow", "Knight Sky Bow", "Heavy Sky Bow", "Storm Sky Bow", "Thunder Sky Bow", "Captain Sky Bow"] },
   { slot: "weapon", hero: "assassin", type: "traps", ar: "مَصَايِد", tr: "maṣāyid", names: ["Snap Traps", "Guard Snap Traps", "Rider Snap Traps", "Knight Snap Traps", "Heavy Snap Traps", "Storm Snap Traps", "Thunder Snap Traps", "Captain Snap Traps"] },
   { slot: "weapon", hero: "guide", type: "disc", ar: "تُرْس طَائِر", tr: "turs ṭāʾir", names: ["Flying Shield", "Guard Flying Shield", "Rider Flying Shield", "Knight Flying Shield", "Heavy Flying Shield", "Storm Flying Shield", "Thunder Flying Shield", "Captain Flying Shield"] },
+  ...CLASS_ARMOR.map(g => ({ slot: g.slot, hero: g.hero, garb: g.id, ar: g.ar, tr: g.tr, names: [g.name, g.name, g.name, g.name, g.name, g.name, g.name, g.name] })),
 ];
 export const RARITIES: { name: string; color: string; weight: number; affixes: number; strength: number; scrap: number }[] = [
   { name: "Common", color: "#d9cdb8", weight: 70, affixes: 0, strength: 1, scrap: 1 },

@@ -65,3 +65,6 @@ The eight raiders that a party beats together (`foe_x_*`) are pictures of the st
 1. Picture as WebP or PNG with a clear background; several poses side by side in equal cells, feet on the same line.
 2. Add it to `tools/import-art.py` and run it. It writes `public/art/` and `src/content/art.json` (size, feet).
 3. Use its key in `src/content/`. A figure with one picture leans and hops; with four, the order is standing, second standing, wind-up, strike.
+
+## Class armor
+The 25 class armors are drawn in code in src/render/classart.ts, in 3/4 view, lit (drawing(..., lit)), one clear form per piece, no pairs of round dots, no crosses, no faces. Check each on all its class in stand, walk and attack.

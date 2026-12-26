@@ -1,4 +1,5 @@
 import { BALANCE, growth } from "../content/balance";
+import { garbById, garbValue, type GarbId } from "../content/classarmor";
 import { heroById, HEROES, RANK_MAX, TALENTS, type HeroId, type Skill, type TalentId } from "../content/heroes";
 import { SLOTS, type PowerId, type Slot, type StatId } from "../content/items";
 import type { TeamStat } from "../content/units";
@@ -26,16 +27,18 @@ export function setsOf(worn: HeroSave["worn"]): { style: number; pieces: number;
 
 /** The type of weapon in the hands; without one the hero fights with the plain first type. */
 export const armOf = (h: HeroSave): WeaponType => weaponById((h.worn.weapon && baseOf(h.worn.weapon).type) ?? STARTER[h.id]);
-export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId>; /** Craftwork, added up. */ craft: Partial<Record<CraftId, number>> }
+export interface Sheet { health: number; damage: number; armor: number; reduction: number; crit: number; critPower: number; haste: number; speed: number; vigor: number; regen: number; skill: number; fortune: number; onDefeat: number; powers: Set<PowerId>; /** Worn class armors and the strength of each passive. */ garbs: Map<GarbId, number>; /** Craftwork, added up. */ craft: Partial<Record<CraftId, number>> }
 /** Everything that class, level, equipment and talents add up to. */
 export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {}): Sheet {
-  const c = heroById(h.id), sum: Record<StatId, number> = { damage: 0, health: 0, armor: 0, power: 0, crit: 0, critPower: 0, haste: 0, speed: 0, vigor: 0, regen: 0, skill: 0, fortune: 0 }, powers = new Set<PowerId>();
+  const c = heroById(h.id), sum: Record<StatId, number> = { damage: 0, health: 0, armor: 0, power: 0, crit: 0, critPower: 0, haste: 0, speed: 0, vigor: 0, regen: 0, skill: 0, fortune: 0 }, powers = new Set<PowerId>(), garbs = new Map<GarbId, number>();
   for (const slot of SLOTS) {
     const item = h.worn[slot];
     if (!item) continue;
     for (const [k, v] of Object.entries(statsOf(item))) sum[k as StatId] += v;
     if (item.power) powers.add(item.power);
     if (item.power2) powers.add(item.power2);
+    const gid = baseOf(item).garb;
+    if (gid) { const g = garbById(gid); if (g.hero === h.id) garbs.set(gid, garbValue(g, item.rarity)); }
   }
   const part = { healthPart: 0, armorPart: 0 };
   for (const b of [team as Bonus, ...setsOf(h.worn).flatMap(({ style, steps }) => STYLES[style]!.set.slice(0, steps))]) for (const [k, v] of Object.entries(b) as [keyof Bonus, number][]) { if (k === "healthPart" || k === "armorPart") part[k] += v; else sum[k] += v; }
@@ -47,7 +50,7 @@ export function sheetOf(h: HeroSave, team: Partial<Record<TeamStat, number>> = {
     damage: Math.max(5, sum.damage) * c.damage * (1 + BALANCE.heroDamagePerLevel * (h.level - 1)) * (1 + sum.power / 100),
     armor: Math.round(sum.armor), reduction: Math.min(BALANCE.armorMax, sum.armor / (sum.armor + BALANCE.armorHalf * growth(h.level))),
     crit: Math.min(75, 5 + sum.crit + 3 * t("edge")), critPower: 60 + sum.critPower, haste: Math.min(80, sum.haste + 4 * t("haste")), speed: Math.min(35, sum.speed),
-    vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath") + (craft.mend ?? 0) / 100, powers, craft,
+    vigor: sum.vigor + 12 * t("vigor"), regen: sum.regen, skill: sum.skill, fortune: sum.fortune + 8 * t("fortune"), onDefeat: 0.004 * t("breath") + (craft.mend ?? 0) / 100, powers, garbs, craft,
   };
 }
 export const xpNeeded = (level: number) => Math.round((BALANCE.xpBase + BALANCE.xpPerLevel * level) * Math.min(78, 16 + level * 8) * Math.min(BALANCE.xpSlow, 1 + level * 0.15));
@@ -79,6 +82,6 @@ export const skillWait = (h: HeroSave, s: Skill) => s.cooldown * (1 - BALANCE.pr
 /** One number to compare items with: how much damage and toughness the hero has with them. */
 export function powerOf(h: HeroSave, item?: Item): number {
   const s = sheetOf(item ? { ...h, worn: { ...h.worn, [slotFor(item)]: item } } : h);
-  const hit = s.damage * (1 + (s.crit / 100) * (s.critPower / 100)) * (1 + s.haste / 100) * (1 + s.skill / 250) * (1 + s.vigor / 500) * (1 + s.powers.size * 0.07);
+  const hit = s.damage * (1 + (s.crit / 100) * (s.critPower / 100)) * (1 + s.haste / 100) * (1 + s.skill / 250) * (1 + s.vigor / 500) * (1 + s.powers.size * 0.07) * (1 + s.garbs.size * 0.08);
   return Math.round(Math.sqrt(hit * (s.health / (1 - s.reduction)) * (1 + s.speed / 200)) * 4);
 }
