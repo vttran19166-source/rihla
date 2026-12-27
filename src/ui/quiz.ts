@@ -1,4 +1,3 @@
-import { picture } from "../content/pictures";
 import type { Word } from "../core/game";
 import type { Profile } from "../core/profile";
 import { said } from "../core/said";
@@ -10,17 +9,18 @@ import { listen, NO_MIC, ownEars, stopListening, useVoice, voiceNew, voiceOn, wa
 import { play } from "../platform/sound";
 import { $, esc, icon } from "./dom";
 import { BOARD, backText } from "./parts";
+import { warmPics, wordPic } from "./wordart";
 
 const say = (w: Word) => (canSpeak() ? `<button class="say" data-say="${w.ar}" aria-label="Listen">${icon("sound")}</button>` : "");
 const TITLES: Record<Question["ask"], string> = { say: "Say it in Arabic", mean: "What does this say?", read: "What does this say?", write: "Which word is it?", hear: "Which word do you hear?", spell: "Put the letters in order, from right to left", clue: "Which word is this?", type: T("Write it in Arabic"), dictate: "Listen, and write what you hear" };
 /** What a word is: its picture and meaning, or for a hard word other Arabic words. */
-const about = (w: Word) => (clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : `${w.pic ? `<p class="pic">${picture(w.pic)}</p>` : ""}<p class="en">${esc(w.en)}</p>`);
-const withPic = (w: Word) => `${w.pic ? `<i>${picture(w.pic)}</i>` : ""}${esc(w.en)}`;
+const about = (w: Word) => (clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : `${w.pic ? `<p class="pic">${wordPic(w)}</p>` : ""}<p class="en">${esc(w.en)}</p>`);
+const withPic = (w: Word) => `${w.pic ? `<i>${wordPic(w)}</i>` : ""}${esc(w.en)}`;
 /** One question. done: what was answered. */
 const titleOf = (q: Question) => (q.ask === "spell" && isPhrase(q.word) ? "Put the words in order, from right to left" : q.ask === "spell" && q.letters.length > q.need ? "Spell it, from right to left. Some letters are too many" : TITLES[q.ask]);
 export function questionView(q: Question, done: string | null = null): string {
   const { word: w, ask } = q, cls = (o: Word) => (done === null ? "" : o.ar === w.ar ? "right" : o.ar === done ? "wrong" : ""), off = done === null ? "" : "disabled", shown = (ar: string) => (q.bare ? withoutMarks(ar) : ar), typing = ask === "type" || ask === "dictate";
-  if (ask === "say") return `<div class="quiz ask-say"><p class="ask">${TITLES.say}</p>${w.pic ? `<p class="pic">${picture(w.pic)}</p>` : ""}<p class="en">${esc(w.en)}</p>${done !== null ? `<p class="spelled right"><bdi lang="ar">${w.ar}</bdi></p>` : `<div class="hint" ${q.help ? "" : "hidden"}><p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="tr">${w.tr}</p>${say(w)}</div><button class="speak main" data-speak>${icon("mic")}<span>Speak</span></button><p class="heard" role="status"></p><button data-instead hidden>Choose the answer instead</button>`}${done !== null ? `<p class="answer"><bdi lang="ar">${w.ar}</bdi> (${w.tr}) means <b>${esc(w.en)}</b></p>` : ""}</div>`;
+  if (ask === "say") return `<div class="quiz ask-say"><p class="ask">${TITLES.say}</p>${w.pic ? `<p class="pic">${wordPic(w)}</p>` : ""}<p class="en">${esc(w.en)}</p>${done !== null ? `<p class="spelled right"><bdi lang="ar">${w.ar}</bdi></p>` : `<div class="hint" ${q.help ? "" : "hidden"}><p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="tr">${w.tr}</p>${say(w)}</div><button class="speak main" data-speak>${icon("mic")}<span>Speak</span></button><p class="heard" role="status"></p><button data-instead hidden>Choose the answer instead</button>`}${done !== null ? `<p class="answer"><bdi lang="ar">${w.ar}</bdi> (${w.tr}) means <b>${esc(w.en)}</b></p>` : ""}</div>`;
   const top = ask === "mean" || ask === "read" ? `<p class="big"><bdi lang="ar">${shown(w.ar)}</bdi></p>${say(w)}` : ask === "hear" || ask === "dictate" ? `<button class="say loud" data-say="${w.ar}" aria-label="Listen again">${icon("sound")}</button>` : ask === "spell" && !w.pic ? `<p class="en">${esc(w.en)}</p>` : about(w);
   const low = typing ? `<p class="spelled ${done === null ? "" : done === w.ar ? "right" : "wrong"}"><bdi lang="ar">${done ?? ""}</bdi></p>${done === null ? `<div class="keys1" dir="rtl">${KEYS.map(k => `<button data-key="${k}" lang="ar">${k}</button>`).join("")}</div><div class="row"><button data-back disabled>Undo</button></div>` : ""}`
     : ask === "spell" ? `<p class="spelled ${done === null ? "" : done === w.ar ? "right" : "wrong"}"><bdi lang="ar">${done ?? ""}</bdi></p><div class="letters" dir="rtl">${q.letters.map((l, i) => `<button data-letter="${i}" lang="ar" ${off}>${l}</button>`).join("")}</div>${done === null ? '<div class="row"><button data-back disabled>Undo</button></div>' : ""}`
@@ -77,12 +77,12 @@ const rootNote = (w: Word, p: Profile | null = null) => {
   const kin = familyOf(p, w).filter(k => !p || met(p, k)).map(k => `<bdi lang="ar">${k.ar}</bdi> (${esc(k.en)})`).join(", ");
   return `<p class="small">${kin ? `Root <bdi lang="ar">${r}</bdi> · Family: ${kin}` : `Root <bdi lang="ar">${r}</bdi>`}</p>`;
 };
-export const wordCard = (w: Word, p: Profile | null = null) => `<div class="newword">${w.pic ? `<p class="pic">${picture(w.pic)}</p>` : ""}<p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p>${clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : ""}${rootNote(w, p)}</div>`;
+export const wordCard = (w: Word, p: Profile | null = null) => `<div class="newword">${w.pic || clueOf(w) ? `<p class="pic">${wordPic(w)}</p>` : ""}<p class="big"><bdi lang="ar">${w.ar}</bdi></p><p class="en"><b>${esc(w.en)}</b> <span>${w.tr}</span></p>${clueOf(w) ? `<p class="explains"><bdi lang="ar">${clueOf(w)}</bdi></p>` : ""}${rootNote(w, p)}</div>`;
 
 export interface Lesson { title: string; lead: string; words: Word[]; /** Shown above every question; part: how much is answered. */ top?: (part: number) => string; /** Every word is said aloud, not only half of them. */ aloud?: boolean; /** All right answers have to come in a row. */ streak?: boolean; /** After every answer. */ step?: () => void; done: () => void; later: () => void }
 /** Asks words until all of them are answered. A new word is shown before it is asked; and asked twice, first what it means and at the end the other way round; a mistake brings the word back at the end. */
 export function runLesson(root: HTMLElement, p: Profile, l: Lesson) {
-  let left = [...l.words], good = 0; const shown = new Set<string>(); /** New words that were not yet answered right. */ const fresh = new Set(l.streak || speaks(p) ? [] : l.words.filter(w => !knows(p, w)).map(w => w.ar)), firstNew = new Set(fresh), all = l.words.length + fresh.size;
+  warmPics(l.words); let left = [...l.words], good = 0; const shown = new Set<string>(); /** New words that were not yet answered right. */ const fresh = new Set(l.streak || speaks(p) ? [] : l.words.filter(w => !knows(p, w)).map(w => w.ar)), firstNew = new Set(fresh), all = l.words.length + fresh.size;
   const frame = (body: string, button = "") => { root.innerHTML = `<section class="modal lesson"><h2>${esc(l.title)}</h2><div class="dots" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${l.top?.(good / all) ?? ""}${body}<div class="row">${button}<button data-later>Later</button></div></section>`; $("[data-later]", root).onclick = () => { stopListening(); play("click"); l.later(); }; root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); };
   const next = () => {
     const w = left[0]; if (!w) { l.done(); return; }

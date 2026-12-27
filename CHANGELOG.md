@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.65.0
+A painted picture for every word.
+- **493 new pictures** in one style take the place of the emoji: on word cards, in questions, in the word list of the kitchen, in the story and in camp talks. They show things and places, never people, animals, eyes or crosses; a few words for the body show only that part.
+- **The harder words** for whoever speaks Arabic have a picture on their card and in the word list. Their questions stay without one, because it would give the answer away.
+
 ## 0.64.0
 Arabic root families, light and heavy sound pairs, and logical story scenes.
 - **Word families by root:** new-word cards and answers show the three-letter Arabic root (**ك - ت - ب**, **ف - ت - ح**, **خ - ب - ز** and 40 more) and link related words you have already met, such as book and library or key and open.

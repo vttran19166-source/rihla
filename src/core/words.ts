@@ -24,7 +24,7 @@ export const STORY_WORDS: Word[] = STORY_LIST.map(([ar, en, pic]) => ({ ar, tr: 
 export const OASIS_WORDS: Word[] = OASIS_LIST.map(([ar, en, pic]) => ({ ar, tr: pronounce(ar), en: meaning(ar, en), pic }));
 /** Single words, the ones to learn first in front. */
 export const TAUGHT: Word[] = ORDER.map(ar => [...WORDS, ...STORY_WORDS].find(w => w.ar === ar)!);
-/** Words and sentences for whoever speaks Arabic (content/upper.ts). They have no picture: clueOf says in Arabic what a word is. */
+/** Words and sentences for whoever speaks Arabic (content/upper.ts). They have no picture in questions: clueOf says in Arabic what a word is. The word card and the word list show one. */
 export const UPPER: Word[] = UPPER_LIST.map(([ar, en]) => ({ ar, tr: pronounce(ar), en: meaning(ar, en), pic: "" })), UPPER_PHRASES: Word[] = UPPER_LINES.map(([ar, en]) => ({ ar, tr: pronounce(ar), en: meaning(ar, en), pic: "" }));
 const CLUES = new Map(UPPER_LIST.map(([ar, , clue]) => [ar, clue]));
 export const clueOf = (w: Word) => CLUES.get(w.ar) ?? "";

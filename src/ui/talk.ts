@@ -1,5 +1,4 @@
 import { lang, LANGUAGES } from "../lang";
-import { picture } from "../content/pictures";
 import { sign } from "../content/signs";
 import { SUPPLY } from "../content/supplies";
 import { personById, type Gift, type PersonId, type Reply, type Talk } from "../content/talks";
@@ -17,6 +16,7 @@ import { itemUrl } from "../render/armor";
 import { $, esc, icon } from "./dom";
 import { coins } from "./parts";
 import { voiceReady } from "./quiz";
+import { wordPic } from "./wordart";
 
 /** The face of a person; the smith has no picture yet, so the smithy stands in. */
 export const facing = (who: PersonId, size: number) => { const { art } = personById(who); return art.startsWith("hub") ? `<i class="home" style="width:${size}px;height:${size}px">${pictureOf(art, Math.round(size * 0.8))}</i>` : faceOf(art, size); };
@@ -42,7 +42,7 @@ export function runTalk(root: HTMLElement, p: Profile, t: Talk, o: TalkOptions) 
     root.querySelectorAll<HTMLElement>("[data-say]").forEach(b => (b.onclick = () => speak(b.dataset.say!))); $("#leave", root).onclick = () => { stopListening(); play("click"); o.close(); };
   };
   const ask = (wrong?: Reply) => {
-    const q = t.turns[at]!, word = (r: Reply) => { const w = first && !q.see && r.word ? wordOf(r.word) : undefined; return w ? `<i>${picture(w.pic)}</i>` : ""; }, easy = step.soundReplies, hidden = step.listen && canSpeak() && hearing() && !heard && !help;
+    const q = t.turns[at]!, word = (r: Reply) => { const w = first && !q.see && r.word ? wordOf(r.word) : undefined; return w ? `<i>${wordPic(w)}</i>` : ""; }, easy = step.soundReplies, hidden = step.listen && canSpeak() && hearing() && !heard && !help;
     const asks = hidden ? `<p class="ask">Listen first</p><button class="say loud" data-say="${q.ar}" aria-label="Listen again">${icon("sound")}</button><div class="row"><button data-read>Show the text</button></div>` : `${q.see ? `<p class="pic">${sign(q.see)}</p>` : ""}${line(q.ar, q.en, first || help)}${say(q.ar)}`;
     frame(`<div class="asked"><div><div class="bubble">${asks}</div>${wrong ? `<div class="bubble miss" role="status"><p class="small">You said: “${easy ? wrong.en : `<bdi lang="ar">${text(wrong.ar)}</bdi>`}”</p>${line(...wrong.back, easy || help)}</div>` : ""}</div>
       <div><p class="ask">What do you say?</p><div class="replies ${t.hard ? "long" : ""}">${list.map((r, i) => `<button data-reply="${i}" ${off.has(r) ? "disabled" : ""}>${word(r)}<span><bdi lang="ar">${text(r.ar)}</bdi>${easy || help ? `<small>${pronounce(r.ar)}</small>` : ""}${help || (easy && off.has(r)) ? `<small class="en">${r.en}</small>` : ""}</span></button>`).join("")}</div><p class="heard" role="status"></p></div></div>`,

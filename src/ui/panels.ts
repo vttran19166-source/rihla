@@ -1,7 +1,6 @@
 import { listed, T } from "../lang";
 import { ACTIONS, actionsOf, bind, canBind, keyMap, keyName, type ActionId } from "../core/keys";
 import { gainOf } from "../core/rewards";
-import { picture } from "../content/pictures";
 import { CALL } from "../content/calls";
 import { canListen, NO_MIC } from "../platform/voice";
 import { CRAFT, CRAFT_LEVELS } from "../content/crafts";
@@ -67,6 +66,7 @@ import { rarityColor } from "../render/shapes";
 import { backText, bars, coins, pips, price, tabs, languagePick, wireLanguage, type Money } from "./parts";
 import { $, esc, icon } from "./dom";
 import { emblem, SUPPLY_ART } from "./icons";
+import { wordPic } from "./wordart";
 
 /** Where a type of weapon or class armor is found, in words. */
 const listMaps = (levels: number[]) => { const n = levels.map(l => STAGES[l - 1]!.name); return n.length > 3 ? `${n[0]}, ${n[1]} and ${n.length - 2} more maps` : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`; };
@@ -397,7 +397,7 @@ export class Panels {
     const p = this.profile(), head = tabs("data-words", [["", "Kitchen"], ["1", `Words${p.lesson.length ? ` <em>${p.lesson.length}</em>` : ""}`]], this.words ? "1" : "");
     if (!this.words) return `${this.talk("cook")}${head}<div class="list">${SUPPLIES.map(s => { const gold = supplyGold(s, heroOf(p).level); return `<div class="sk"><span class="ic">${emblem(SUPPLY_ART[s.id])}<em>${p.stock[s.id]}</em></span><div><b>${s.name}</b> <bdi lang="ar">${s.ar}</bdi><p>${s.info}</p></div><button data-make="${s.id}" aria-label="Cook ${s.name}" ${p.herbs < s.herbs || p.gold < gold || p.stock[s.id] >= STOCK_MAX ? "disabled" : ""}>${price({ gold, herbs: s.herbs })}</button></div>`; }).join("")}</div>`;
     const known = metWords(p), due = dueWords(p), rest = known.filter(w => !due.includes(w)), q = this.asked, wait = p.lesson.length;
-    const grid = (list: Word[]) => `<div class="words">${list.map(x => `<button data-say="${x.ar}"><bdi lang="ar">${x.ar}</bdi><span>${x.tr}</span><b>${x.pic ? `${picture(x.pic)} ` : ""}${esc(x.en)}</b>${pips(Math.min(4, knows(p, x)), 4)}</button>`).join("")}</div>`;
+    const grid = (list: Word[]) => `<div class="words">${list.map(x => `<button data-say="${x.ar}"><bdi lang="ar">${x.ar}</bdi><span>${x.tr}</span><b>${wordPic(x, true)}${esc(x.en)}</b>${pips(Math.min(4, knows(p, x)), 4)}</button>`).join("")}</div>`;
     return `${head}${q ? questionView(q.q, q.done) + (q.done !== null ? `<p class="returns">${backText(backIn(p, q.q.word))}</p>` + '<div class="row wide"><button class="main" data-word>Another word</button></div>' : "") : `<div class="row wide">${wait ? `<button class="main" data-learn>Answer ${wait} ${wait === 1 ? "word" : "words"} for the gate</button>` : ""}<button class="${wait ? "" : "main"}" data-word>${due.length ? `Refresh ${due.length} ${due.length === 1 ? "word" : "words"}` : "Ask me a word"}</button></div>`}<h3>Your words</h3>${bars([{ name: "Met", text: `${known.length}/${ALL.length}`, part: known.length / ALL.length }, { name: "Known well", text: String(known.filter(w => knows(p, w) >= 4).length), part: known.filter(w => knows(p, w) >= 4).length / ALL.length }])}${due.length ? `<h3>Back today</h3>${grid(due)}${rest.length ? `<h3>Later</h3>${grid(rest)}` : ""}` : rest.length ? grid(rest) : '<p class="hint">Words on the road signs are collected here.</p>'}`;
   }
   private repair() { const p = this.profile(), c = repairAllCost(p); return `<button class="main" data-repair ${c && p.gold ? "" : "disabled"}>Repair all ${price({ gold: c })}</button>`; }

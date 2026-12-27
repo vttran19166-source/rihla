@@ -1,7 +1,6 @@
 import { lang, LANGUAGES } from "../lang";
 import { STEPS, type Step } from "../content/arabic";
 import { STAGES } from "../content/acts";
-import { picture } from "../content/pictures";
 import { actorOf, type StoryScene } from "../content/story";
 import type { Word } from "../core/game";
 import { againWords, askLines, askWord, fewerMarks, helpOf, keysFor, quietWords, sameLetter, stepOf, tilesOf, withoutMarks, type AgainAsk, type LineAsk } from "../core/lines";
@@ -14,6 +13,7 @@ import { hearing, play } from "../platform/sound";
 import { Stage } from "../render/stage";
 import { $, icon } from "./dom";
 import { BOARD } from "./parts";
+import { wordPic } from "./wordart";
 
 export interface FilmOptions { look: Look; shake: boolean; /** Whose Arabic is asked; answers are counted here. */ profile: Profile; /** Shown under the words: with friends the map goes on. */ note?: string }
 type How = "done" | "skip" | "cut";
@@ -77,7 +77,7 @@ export class Film {
     this.done(right, f?.word, this.line(parts.join(" "), en).replace(/<p class="tr">.*?<\/p>/, `<p class="tr">${pronounce(ar)}</p>`), { who, said: ar, go: () => this.next() });
   }
   /** The missing word: its picture, and English as long as the scene still has some. Other words than things are hard to draw, so they keep it. */
-  private clue(w: Word) { return `<p class="clue"><i>${picture(w.pic)}</i>${this.step.english || STORY_WORDS.includes(w) ? `<span>${w.en}</span>` : `<span class="en">${w.en}</span>`}</p>`; }
+  private clue(w: Word) { return `<p class="clue"><i>${wordPic(w)}</i>${this.step.english || STORY_WORDS.includes(w) ? `<span>${w.en}</span>` : `<span class="en">${w.en}</span>`}</p>`; }
   private holed(a: LineAsk, hole: string) { const f = a.found!; return `<p class="ar" lang="ar">${this.scene.lines[a.line]![1].split(" ").map((t, i) => (i === f.at ? `${this.text(f.front)}${hole}${f.end}` : this.text(t))).join(" ")}</p>`; }
   /** mean: what does it say? gap: which word is missing? */
   private choose(a: LineAsk) {
@@ -116,10 +116,10 @@ export class Film {
   }
   private twice = new Set<Word>();
   private remind(w: Word, title: string) {
-    const a: AgainAsk = askWord(this.o.profile, w, this.step.how, Math.random), then = (right: boolean) => this.done(right, w, `<p class="ar" lang="ar">${w.ar}</p><p class="tr">${w.tr}</p><p class="clue"><i>${picture(w.pic)}</i><span>${w.en}</span></p>`, { said: w.ar, go: () => this.back() });
-    const clue = `<p class="clue large"><i>${picture(w.pic)}</i><span>${w.en}</span></p>`;
+    const a: AgainAsk = askWord(this.o.profile, w, this.step.how, Math.random), then = (right: boolean) => this.done(right, w, `<p class="ar" lang="ar">${w.ar}</p><p class="tr">${w.tr}</p><p class="clue"><i>${wordPic(w)}</i><span>${w.en}</span></p>`, { said: w.ar, go: () => this.back() });
+    const clue = `<p class="clue large"><i>${wordPic(w)}</i><span>${w.en}</span></p>`;
     if (a.kind === "type") { this.type(w.ar.replace(/^الْ/, ""), w, hole => `<p class="ask">${title}</p>${clue}<p class="ar" lang="ar">${/^الْ/.test(w.ar) ? this.text("الْ") : ""}${hole}</p>`, then); return; }
-    const pick = a.kind === "pick"; this.show(`<p class="ask">${title}</p>${pick ? `<p class="ar" lang="ar">${w.ar}</p>` : clue}<div class="picks1">${a.options.map((o, i) => `<button data-pick="${i}">${pick ? `<i>${picture(o.pic)}</i>${o.en}` : `<bdi lang="ar">${o.ar}</bdi>`}</button>`).join("")}</div>`, { said: pick ? w.ar : "" }); if (pick) this.hear(); this.picks(i => then(a.options[i] === w));
+    const pick = a.kind === "pick"; this.show(`<p class="ask">${title}</p>${pick ? `<p class="ar" lang="ar">${w.ar}</p>` : clue}<div class="picks1">${a.options.map((o, i) => `<button data-pick="${i}">${pick ? `<i>${wordPic(o)}</i>${o.en}` : `<bdi lang="ar">${o.ar}</bdi>`}</button>`).join("")}</div>`, { said: pick ? w.ar : "" }); if (pick) this.hear(); this.picks(i => then(a.options[i] === w));
   }
   /** All words of the scene together. */
   private sum() {
