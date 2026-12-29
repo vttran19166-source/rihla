@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.67.0
+Select several items in the bag at once.
+- **“Select” in the bag** marks as many items as you like, each with a tick. On a computer, Ctrl and a click does the same.
+- **One tap for all of them:** scrap, put them into the store of the camp, or drop them on the ground for friends. When the chosen ones go together, they can be merged too, so you decide yourself which ones are used.
+- **A button for each rarity** marks all of it, and leaves out what is stronger than what you wear.
+- **Nothing good is lost by accident:** when something epic, legendary or stronger is among them, scrap asks for a second tap.
+- **Repaired in French, Spanish, Chinese, Turkish and Urdu:** merging, repairing, upgrading and learning a skill work again; the window did not show the result and did not save it at once.
+
 ## 0.66.0
 No more waiting for each other in a party.
 - **Chests open at once.** Everyone gets a word for their own share. Who has answered walks on, the others are safe while they answer, and who is in a fight is asked afterwards.

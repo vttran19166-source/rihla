@@ -25,6 +25,8 @@ function reads(key: string, field: string, file: string): boolean {
   const said = key.replace(TAG, " "); if (HIDDEN.has(field) || key.includes("data-") && !/\p{L} \p{L}/u.test(said) || /[;=]"/.test(said)) return false;
   if (/^(?:#|\.\S|\[)|^(?:rgba?|https?|api|button|input|class|style|type|scale\w?|translate|conic-gradient|maxlength|\d+px|aria-\w+)\b|^\w+:$|Nunito|Lalezar|Noto Naskh|querySelector|\{\d+\}px/.test(key)) return false;
   if (file === "src/content/story.ts" && /^(?:walk|run|turn|hop|strike|hit|burst|take|drop|open|show|fall|shake|flash|sound|wait) /.test(key)) return false;
+  // the name of a sound; as a text it is written T("level")
+  if (key === "level") return false;
   if (/^(?:Key[A-Z]|Digit\d|Arrow(?:Up|Down|Left|Right)|Tab|Space|ShiftLeft|Rihla)$|Color Emoji|^ghost cell|image-set|^(?:camel jar|point|press|sight|target)$/.test(key) || /^(?:shake|flash);/.test(key)) return false;
   const bare = key.replace(/<bdi[^>]*>[^<]*<\/bdi>/g, " ").replace(TAG, " ").replace(/\{\d+\}/g, " ").replace(/&\w+;/g, " ");
   if (!/\p{Script=Latin}{2,}/u.test(bare)) return false;
