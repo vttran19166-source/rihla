@@ -1,11 +1,11 @@
 import * as ort from "onnxruntime-web/wasm";
 import { RATE } from "../core/ear";
-import { hearing, type Next } from "../core/hearing";
+import { atSpeed, hearing, SPEEDS, type Next } from "../core/hearing";
 import { Pieces } from "../core/pieces";
 import { seeded } from "../core/rng";
 
 /* Understands Arabic on the device itself. The sound comes from the page and goes nowhere else. */
-export type ToListener = { k: "load"; files: { sound: string; words: string; list: string; engine: string } } | { k: "hear"; id: number; sound: Float32Array; hints: string[] };
+export type ToListener = { k: "load"; files: { sound: string; words: string; list: string; engine: string } } | { k: "hear"; id: number; sound: Float32Array; hints: string[]; missed: number };
 export type FromListener = { k: "part"; part: number } | { k: "ready" } | { k: "failed"; why: string } | { k: "heard"; id: number; texts: string[] };
 const page = self as unknown as { postMessage(m: FromListener): void; onmessage: ((e: MessageEvent<ToListener>) => void) | null };
 const STORE = "rihla-voice";
@@ -33,12 +33,12 @@ async function load(files: Extract<ToListener, { k: "load" }>["files"]) {
 const listen = async (sound: Float32Array) => { const x = new Float32Array(Math.ceil(sound.length / 80) * 80); x.set(sound); return (await ready!.sound.run({ input_values: new ort.Tensor("float32", x, [1, x.length]) })).last_hidden_state!; };
 const after = (heard: ort.Tensor): Next => async ids => { const { logits } = await ready!.words.run({ input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]), encoder_hidden_states: heard }); return { rows: logits!.data as Float32Array, size: logits!.dims[2]! }; };
 let noise: Next | null = null; const known = new Map<string, number>();
-async function hear(sound: Float32Array, hints: string[]): Promise<string[]> {
+async function hear(sound: Float32Array, hints: string[], missed: number): Promise<string[]> {
   if (!noise) { const rng = seeded(1); noise = after(await listen(Float32Array.from({ length: RATE }, () => (rng() - 0.5) * 0.3))); }
-  return hearing(after(await listen(sound)), noise, known, ready!.pieces, hints);
+  return hearing(after(await listen(sound)), noise, known, ready!.pieces, hints, SPEEDS.map(v => async () => after(await listen(atSpeed(sound, v)))), missed);
 }
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 page.onmessage = e => {
   const m = e.data; if (m.k === "load") { load(m.files).then(() => page.postMessage({ k: "ready" }), x => page.postMessage({ k: "failed", why: why(x) })); return; }
-  hear(m.sound, m.hints).then(texts => page.postMessage({ k: "heard", id: m.id, texts }), x => page.postMessage({ k: "failed", why: why(x) }));
+  hear(m.sound, m.hints, m.missed).then(texts => page.postMessage({ k: "heard", id: m.id, texts }), x => page.postMessage({ k: "failed", why: why(x) }));
 };

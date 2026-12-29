@@ -22,6 +22,6 @@ export function prepare(on?: (part: number) => void): Promise<void> {
   }));
 }
 /** What was probably said, the best first; nothing when it was no speech. */
-export async function understand(sound: Float32Array, hints: readonly string[]): Promise<string[]> {
-  await prepare(); return new Promise(ok => { const id = ++count; waiting.set(id, ok); worker!.postMessage({ k: "hear", id, sound, hints: [...hints] } satisfies ToListener, [sound.buffer]); });
+export async function understand(sound: Float32Array, hints: readonly string[], missed = 0): Promise<string[]> {
+  await prepare(); return new Promise(ok => { const id = ++count; waiting.set(id, ok); worker!.postMessage({ k: "hear", id, sound, hints: [...hints], missed } satisfies ToListener, [sound.buffer]); });
 }

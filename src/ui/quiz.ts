@@ -58,8 +58,8 @@ function wireSpeech(root: HTMLElement, q: Question, run: (right: boolean, given:
     if (b.classList.contains("listening")) { stopListening(); show(false); return; } show(true); text.textContent = "";
     listen(all => said(all, w), (how, got) => {
       if (!b.isConnected) return; show(false); if (how === "yes") { run(true, w.ar); return; } if (how === "off") { choose(whyOff()); return; }
-      misses++; play("no"); root.querySelector<HTMLElement>(".hint")!.hidden = false; other.hidden = misses < 2; text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again.`;
-    }, [w.ar], now => { if (b.isConnected) b.querySelector("span")!.textContent = now; });
+      misses++; play("no"); root.querySelector<HTMLElement>(".hint")!.hidden = false; other.hidden = false; text.innerHTML = how === "quiet" ? "Nothing heard. Try again, a little louder." : `Heard: <bdi lang="ar">${esc(got.slice(0, 40))}</bdi>. Try again.`;
+    }, [w.ar], now => { if (b.isConnected) b.querySelector("span")!.textContent = now; }, misses);
   }; b.focus();
 }
 /** Before the first time: what happens with the voice. Then goes on. */
