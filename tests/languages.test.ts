@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
 import { PHRASES, UPPER, UPPER_PHRASES, WORDS } from "../src/core/words";
 import { fromServer, listed, T, useBook, type Lang } from "../src/lang";
@@ -46,6 +47,7 @@ describe("texts that are put together", () => {
 
 describe("finding the texts in the code", () => {
   test("a sentence ends at a tag, but not at a small one", () => { expect(piecesOf('<p>One <b>good</b> day.</p><button aria-label="Close it">x</button>').map(p => p.key)).toEqual(["One <b>good</b> day.", "Close it"]); });
+  test("the name of a sound is never translated", () => { const all = allTexts().filter(f => f.key === "level"); expect(all.length).toBeGreaterThan(0); for (const f of all) expect(readFileSync(f.file, "utf8").split("\n")[f.line - 1]).toContain('T("level"'); });
   test("a call is put in the place of a text that is known, and only there", () => {
     const code = readCode('const a = `<p>Level ${n + 1}</p>`, b = "Level", c = x === "Level" ? { Level: 1 } : 0;', "a.ts", k => k === "Level {0}" || k === "Level")!;
     expect(code).toBe('const a = `<p>${$T("Level {0}",n + 1)}</p>`, b = $T("Level"), c = x === "Level" ? { Level: 1 } : 0;');

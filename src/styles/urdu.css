@@ -11,3 +11,5 @@
 [dir=rtl] :is(.tr,.picks1 small,.bubble small,.rules small){unicode-bidi:plaintext}
 [dir=rtl] .speech .foot span{unicode-bidi:plaintext}
 [dir=rtl] #hud .goal,[dir=rtl] #hud .goal *{text-align:left}
+/* the button that closes it stays on the right */
+.sheet .ttl{padding-inline:50px 0}

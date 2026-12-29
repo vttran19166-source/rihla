@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.67.0
+Select several items in the bag at once.
+- **“Select” in the bag** marks as many items as you like, each with a tick. On a computer, Ctrl and a click does the same.
+- **One tap for all of them:** scrap, put them into the store of the camp, or drop them on the ground for friends. When the chosen ones go together, they can be merged too, so you decide yourself which ones are used.
+- **A button for each rarity** marks all of it, and leaves out what is stronger than what you wear.
+- **Nothing good is lost by accident:** when something epic, legendary or stronger is among them, scrap asks for a second tap.
+- **Repaired in French, Spanish, Chinese, Turkish and Urdu:** merging, repairing, upgrading and learning a skill work again; the window did not show the result and did not save it at once.
+
 ## 0.65.0
 A painted picture for every word.
 - **493 new pictures** in one style take the place of the emoji: on word cards, in questions, in the word list of the kitchen, in the story and in camp talks. They show things and places, never people, animals, eyes or crosses; a few words for the body show only that part.
