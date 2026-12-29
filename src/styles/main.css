@@ -165,7 +165,7 @@ kbd{display:none}
 @media(max-width:480px){.gadgets .sk{display:grid;grid-template-columns:auto minmax(0,1fr)}.gadgets .sk>button{grid-column:1/-1}.sk.crafty{flex-direction:column}.sk.crafty>div{width:100%}}
 .modal.together .note{margin-top:12px}.modal.together .note:empty{display:none}.road button{flex:none}.road span{min-width:0}.road{width:max-content}
 body:has(.modal.lesson:not(.back)) .road,body:has(.modal.together:not(.back)) .road{display:none}body:has(.modal.end) .road,body:has(.modal.back) .road{top:max(6px,env(safe-area-inset-top))}
-.modal.together h2{font-size:var(--s4)}@media(max-width:420px){.road{flex-wrap:wrap;justify-content:center;font-size:var(--s1)}.road span{flex:1 1 100%}}
+.modal.together h2{font-size:var(--s4)}.pot{display:flex;align-items:center;gap:10px;margin:8px 0}.pot .bar{flex:1;height:12px;border-radius:var(--r1);background:var(--sand2);overflow:hidden}.pot u{display:block;height:100%;background:var(--green);transition:width .3s}.pot b{font-size:var(--s3);white-space:nowrap}@media(max-width:420px){.road{flex-wrap:wrap;justify-content:center;font-size:var(--s1)}.road span{flex:1 1 100%}}
 /* the finer an item, the more its place shines */
 .cell img,.ttl img,.reveal img,.tile img{filter:drop-shadow(0 2px 1px var(--shade))}
 .cell.r0{background:radial-gradient(circle at 38% 28%,var(--cream),var(--stone) 80%)}

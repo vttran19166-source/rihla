@@ -57,7 +57,7 @@ import { endTalk, nextTalk } from "../core/talks";
 import { costOf, openMarket, type Market } from "../core/market";
 import { runMarket } from "./market";
 import { runKeeper, ruleText, KEEPER, TELLER } from "./keeper";
-import { nextRule } from "../core/grammar";
+import { GATE_ANSWERS, nextRule } from "../core/grammar";
 import { guestLevel, guestsOf } from "../core/team";
 import { AILS, VOICES, voiceOf } from "../content/ails";
 import { clueOf, picksOf, wantOf, wayOf } from "../core/keepers";
@@ -150,21 +150,23 @@ export class App {
   /** The words of this map, and how slow time goes after a great find. */
   private lesson: Word[] = []; private slow = 0;
   /** Asks the words of the gate; then a new map can open. */
-  private learn(then: () => void, later: () => void) {
+  private learn(then: () => void, later: () => void, lead = "Answer them all and the next road opens.") {
     this.hud.word("");
     const words = this.profile.lesson.map(wordOf).filter((w): w is Word => !!w); if (!words.length) { this.profile.lesson = []; then(); return; }
     this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release();
-    runLesson(this.screen, this.profile, { title: "Words of the gate", lead: "Answer them all and the next road opens.", words, step: () => this.report(), done: () => { this.learning = false; this.profile.lesson = []; store(this.profile); this.report(); play("win"); then(); }, later: () => { this.learning = false; store(this.profile); later(); } }); this.learning = true;
+    runLesson(this.screen, this.profile, { title: "Words of the gate", lead, words, done: () => { this.learning = false; this.putOff = false; this.profile.lesson = []; store(this.profile); play("win"); then(); }, later: () => { this.learning = false; store(this.profile); later(); } }); this.learning = true;
   }
-  /** With friends: tells the party how many words of the gate are left here. */
-  private report() { if (this.shared) this.party.link?.send({ k: "words", n: this.profile.lesson.length }); }
+  /** With friends nobody waits for words: they come along to the next map, where the player is safe while answering. Whoever puts them off there and is the host answers them before choosing another map. */
+  private putOff = false;
+  private learnHere(g: Game, then: () => void) {
+    const link = this.party.link, back = () => { link?.send({ k: "story", on: false }); this.closeModal(); if (this.game === g && !this.busy) then(); };
+    link?.send({ k: "story", on: true }); this.learn(back, () => { this.putOff = true; back(); }, "Your friends go on. You are safe.");
+  }
   /** Wood, seeds and water when this map began. */ private brought = noGoods();
   private learning = false; /** This player came when the map was already over: nothing is counted twice. */ private stale = false;
   /** The screen shows another journey than g. A new connection gives the same journey a new copy. */
   private gone(g: Game) { return this.game !== g && !(g instanceof Mirror && this.shared?.run === g.run); }
   /** Shows the end of the map again, with so many words left. */ private showEnd: (words: number) => void = () => {};
-  /** The party waits for the words of this player. */
-  private learnForAll() { if (this.learning || this.busy || (this.shared?.over === "finish" && this.shared.stage?.floor)) return; if (!this.profile.lesson.length) { this.report(); return; } const back = () => { if (this.over) this.showEnd(this.profile.lesson.length); else this.closeModal(); }; this.learn(back, back); }
   /** The player calls the companions: with the voice, or by choosing the right word. */
   private misses = 0;
   private call() {
@@ -235,8 +237,8 @@ export class App {
   private go(stage: number | null, twists: TwistId[] = []) {
     const to = stage === null ? null : stageAt(stage)!, deep = !!to?.floor;
     if (to && !this.below(to) && !playsLeft(this.profile, deep ? DEEP_ID : to.id, dayNow())) { this.hud.toast(`You used all ${PLAYS} tries of today ${deep ? "in the endless dungeon" : "on this map"}. Tomorrow you can go again.`, "#ff9d86"); play("no"); return; }
-    // with friends the words come first before every map, alone before every new one
-    if (stage !== null && !deep && this.party.hosting && (this.shared ? this.profile.lesson.length > 0 : mustLearn(this.profile, stage))) { const back = () => { if (this.over) this.showEnd(this.profile.lesson.length); else this.closeModal(); }; this.learn(() => { back(); this.go(stage, twists); }, back); return; }
+    // alone the words come first before every new map; with friends they come along, once
+    if (stage !== null && !deep && this.party.hosting && (this.shared ? this.putOff && this.profile.lesson.length > 0 : mustLearn(this.profile, stage))) { const back = () => { if (this.over) this.showEnd(this.profile.lesson.length); else this.closeModal(); }; this.learn(() => { back(); this.go(stage, twists); }, back); return; }
     if (!this.party.hosting && this.shared) this.hud.toast(`You suggested ${Party.place(stage)}. ${esc(this.party.host)} decides.`);
     if (this.shared) { this.party.link!.send({ k: "go", stage, tier: this.profile.tier, tw: twists }); if (this.panels.open) this.panels.close(); } else void this.enter(stage, null, twists);
   }
@@ -256,15 +258,13 @@ export class App {
     const p = this.party; this.hud.onAgree = () => p.agree(); p.onNews = (text, good) => this.hud.toast(esc(text), good ? "#8ff08a" : "");
     // the server is newer than this page: load it again and come back to the same party
     p.onOld = () => { this.busy = true; this.controls.active = false; this.controls.release(); this.shared?.reclaim(); store(this.profile); const to = p.url; void account.flush().finally(() => location.replace(to)); };
-    this.hud.onWait = () => p.link?.send({ k: "wait" }); this.hud.onWords = () => this.learnForAll();
+    this.hud.onWait = () => p.link?.send({ k: "wait" });
     p.onChange = () => { if (this.game) this.hud.trouble(this.shared && p.link?.state === "again" ? "Connection lost. Trying again…" : ""); if (this.hud.canParty !== (p.ready || !!p.link)) { this.hud.canParty = p.ready || !!p.link; if (this.game) this.hud.show(this.game); } if (this.panels.open === "party" && !(document.activeElement instanceof HTMLInputElement && !p.link)) this.panels.paint(); };
     p.onMap = m => void this.arrive(m); p.onEnd = async why => { this.plan = null; p.listing = false; this.waiting = null; while (this.busy) await new Promise(r => setTimeout(r, 50)); if (this.shared && !p.link) { this.modal = false; void this.enter(null).then(() => { if (why) { this.openPanel("party"); this.hud.toast(esc(why)); } }); } };
     p.onMessage = m => {
       if (m.k === "travel") this.plan = { m, at: performance.now() }; if (m.k === "stay") this.plan = null; const g = this.shared; if (m.k === "s") { if (this.waiting) this.late.push(m); else if (g) { g.lag = p.link!.lag; g.take(m.s, m.o); } } if (!g) return;
       if (m.k === "party") { const was = this.hosted; this.hosted = p.hosting; g.members(m.members); if (was !== this.hosted) { this.road(); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); if (this.over && this.screen.querySelector(".end")) this.showEnd(this.profile.lesson.length); } }
       if (m.k === "travel" || m.k === "wish") this.road(); if (m.k === "wish") { if (p.hosting) { play("open"); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); } else if (m.by !== p.id) this.hud.toast(`${esc(p.nameOf(m.by))} suggests ${Party.place(m.stage, m.stars)}`); }
-      if (m.k === "travel" && this.film) this.called = m.wait.includes(p.id);
-      if (m.k === "travel" && m.wait.includes(p.id) && (!this.modal || this.screen.querySelector(".end"))) this.learnForAll();
       if (m.k === "stay") { this.hud.road(""); if (this.screen.querySelector(".stairs")) this.showEnd(0); if (this.panels.open === "travel" || this.panels.open === "deep") this.panels.paint(); if (m.by !== p.id) this.hud.toast(`${esc(p.nameOf(m.by))} stays here for now`); }
     };
   }
@@ -275,9 +275,9 @@ export class App {
     const note = this.screen.querySelector<HTMLElement>("#waits"); if (note) note.hidden = true;
     // on the stairs the window itself says whom it waits for
     if (x && this.below(stageAt(x.m.stage ?? -1))) { const w = x.m.wait; this.hud.road(""); if (note) { note.hidden = false; note.textContent = !w.length ? "Going down…" : w.includes(p.id) ? "Choose one thing: your friends are ready" : `Waiting for ${w.map(id => p.nameOf(id)).join(", ")} to choose`; } return; }
-    if (x) { const m = x.m, left = Math.max(0, m.left - (performance.now() - x.at) / 1000); this.hud.road(`${m.by === p.id ? "You chose" : `${p.nameOf(m.by)} chose`} ${Party.place(m.stage, m.stars)}. ${m.wait.length ? `Everyone answers the words first. Waiting for ${m.wait.map(id => (id === p.id ? T("you") : p.nameOf(id))).join(", ")}` : "Leaving in"}`, m.wait.length ? -1 : left, m.wait.includes(p.id), p.hosting); return; }
+    if (x) { const m = x.m, left = Math.max(0, m.left - (performance.now() - x.at) / 1000); this.hud.road(`${m.by === p.id ? "You chose" : `${p.nameOf(m.by)} chose`} ${Party.place(m.stage, m.stars)}. Leaving in`, left, p.hosting); return; }
     const left = w ? w.until - Date.now() : 0; if (!w || left <= 0 || !p.hosting || w.by === p.id) { this.hud.road(""); return; }
-    this.hud.road(`${p.nameOf(w.by)} suggests ${Party.place(w.stage, w.stars)}`, -1, false, true, true); this.wishOff = window.setTimeout(() => this.road(), left);
+    this.hud.road(`${p.nameOf(w.by)} suggests ${Party.place(w.stage, w.stars)}`, -1, true, true); this.wishOff = window.setTimeout(() => this.road(), left);
   }
   /** The party goes to another map, or this player just came in. What happens during loading is kept. */
   private waiting: Extract<ToClient, { k: "map" }> | null = null; private late: Extract<ToClient, { k: "s" }>[] = [];
@@ -293,14 +293,14 @@ export class App {
     // the map ended in the meantime: it counts all the same
     if (m.over && !old.over) g.settle(m.over);
     await this.scene.show(g); this.game = g; this.hud.show(g, true); this.left = 0; for (const x of this.late) g.take(x.s, x.o); g.members(this.party.members); if (this.waiting === m) this.waiting = null; this.late = []; this.busy = false;
-    // a chest that asked everyone did not wait
-    if (this.screen.querySelector(".together") && !g.hero.dead) { this.still = []; this.closeModal(); } if (this.panels.open || this.modal) this.controls.active = false; link.gear(); this.hosted = this.party.hosting; this.road(); this.report();
+    // a chest asks again when the connection is back
+    if (this.screen.querySelector(".together") && !g.hero.dead) this.closeModal(); if (this.panels.open || this.modal) this.controls.active = false; link.gear(); this.hosted = this.party.hosting; this.road();
   }
   /** Only in the private test version (tools/build-page.mjs <folder> --test): the live game is built without it. */
   private test: TestTools | null = null;
   /** Goes to a map, or to the camp. */
   async enter(stage: number | null, shared: Extract<ToClient, { k: "map" }> | null = null, twists: TwistId[] = [], day = 0) {
-    if (this.busy) return; this.busy = true; this.film?.cut(); this.called = false; this.controls.active = false; this.controls.release(); stopListening(); store(this.profile); this.learning = false;
+    if (this.busy) return; this.busy = true; this.film?.cut(); this.controls.active = false; this.controls.release(); stopListening(); store(this.profile); this.learning = false;
     const s = day ? this.daily.stage(day) : stage === null ? null : stageAt(stage)!, act = ACTS[s?.act ?? 0]!, began = performance.now();
     this.panels.open = null; this.modal = true; this.screen.innerHTML = `<section class="travelling${s?.floor ? " belowground" : ""}" style="background-image:url('${artUrl(`sky${act.sky}`)}')"><p>${s ? `${s.floor ? DEEP.name : act.name} · <bdi lang="ar">${s.floor ? DEEP.ar : act.ar}</bdi>` : ""}</p><h2>${s ? s.name : "Camp"}</h2><p class="arabic" lang="ar">${s ? s.ar : "الْمُخَيَّم"}</p><p>${s ? GOAL_TEXT[s.goal] : "Rest, improve your equipment and choose a road"}</p></section>`;
     await new Promise(r => setTimeout(r, 30));
@@ -314,12 +314,13 @@ export class App {
     if (game instanceof Mirror) { this.road(); if (game.over) this.stale = !shared!.back || recall("ended") === String(game.run); if (this.stale === false && game.over) game.settle(game.over); if (shared!.again && shared!.back && shared!.s.t < 30) this.hud.toast("The game was updated. This map begins again and costs no try."); }
     this.screen.innerHTML = ""; this.modal = false; this.busy = false; this.controls.active = true;
     const begin = () => { if (s) { this.hud.banner(s.name, game.stars && !day ? `${GOAL_TEXT[s.goal]} · challenge ${"★".repeat(game.stars)}` : GOAL_TEXT[s.goal], "", s.ar); if (s.index === 0 && !this.profile.cleared[s.id]) this.teach(); } else if (!Object.keys(this.profile.cleared).length) this.hud.toast("Walk to the gate to travel"); if (!s) { const fresh = welcome(this.profile); if (fresh.length) { const x = fresh.map(plotById); this.hud.banner(x.length > 1 ? "New people in your camp!" : `A ${x[0]!.who.toLowerCase()} came to live here!`, `${x.map(p => p.who).join(", ")}: look for the yellow sign`, "", x.map(p => p.whoAr).join("، ")); play("win"); store(this.profile); } else if (!oasisSize(this.profile) && anyToRaise(this.profile)) this.hud.banner("The dry oasis", "Follow the road south of the camp: you can build there now", "", "الْوَاحَة"); } };
-    const due = s ? dueScenes(this.profile, s.index, "before") : []; if (!due.length) { begin(); return; }
+    const due = s ? dueScenes(this.profile, s.index, "before") : []; const words = !!shared && !!s && !s.floor && shared.s.t < 2 && !shared.over && this.profile.lesson.length > 0, start = () => { if (words) this.learnHere(game, begin); else begin(); };
+    if (!due.length) { start(); return; }
     // the story comes first; friends are not held up, and whoever watches is safe
-    if (game.shared) link?.send({ k: "story", on: true }); void this.watch(due, game.shared && this.party.members.length > 1 ? "Your friends go on. You are safe." : "").then(on => { if (game.shared) link?.send({ k: "story", on: false }); if (on && this.game === game && !this.busy) begin(); });
+    if (game.shared) link?.send({ k: "story", on: true }); void this.watch(due, game.shared && this.party.members.length > 1 ? "Your friends go on. You are safe." : "").then(on => { /* the words that came along keep the player safe a little longer */ if (game.shared && !(on && words)) link?.send({ k: "story", on: false }); if (on && this.game === game && !this.busy) start(); });
   }
-  /** The scene on the screen, and whether friends waited for the words of this player meanwhile. */
-  private film: Film | null = null; private called = false;
+  /** The scene on the screen. */
+  private film: Film | null = null;
   /** Plays scenes of the story one after the other. False when something else took the screen. */
   private async watch(list: StoryScene[], note = ""): Promise<boolean> {
     // a journey from before there were levels: asked once, but never while friends go on
@@ -356,7 +357,7 @@ export class App {
   }
   private handle(g: Game) {
     const events = g.events, now = performance.now(); g.events = [];
-    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } if (e.k === "ability" && g.foes.some(f => f.boss && f.id === e.foe)) this.hud.act(e.name); const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout", "ail"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
+    for (const e of events) { const done = this.profile.bounties.filter(bountyDone).length; track(this.profile, e, g.stage?.id ?? null, g.me.id); if (this.profile.bounties.filter(bountyDone).length > done) { this.hud.toast("Work done! Get your pay at the notice board", "#8fd66f"); play("win"); } if (e.k === "ability" && g.foes.some(f => f.boss && f.id === e.foe)) this.hud.act(e.name); const stop = this.scene.react(e); if (g.shared && e.p !== g.me.id && !["goal", "wave", "boss", "gate", "answers", "count", "down", "up", "finish", "dead", "found", "took", "called", "told", "lure", "held", "shout", "ail"].includes(e.k)) { if (e.k === "defeat") { this.sound(e); if (e.big) this.tell(e, g); } continue; } if (stop > 0.05 || (stop && now - this.lastStop > 180)) { this.hold = Math.max(this.hold, stop); this.lastStop = now; } this.sound(e); this.tell(e, g); }
   }
   private sound(e: GameEvent) {
     const g = this.game;
@@ -390,9 +391,9 @@ export class App {
       case "took": if (e.by === g.me.id) this.hud.toast(`${esc(g.playerOf(e.p!)?.name ?? "A friend")} picked up your ${esc(nameOf(e.item))}`, "#8ff08a"); break;
       case "learn": { const w = wordOf(e.ar); if (w) { answered(this.profile, w, true); store(this.profile); } break; }
       case "told": if (!e.right) { this.hud.lure.slip(e.n); if (e.p === undefined || e.p === g.me.id) buzz(90); } break; case "lure": if (e.what === "ask") speak(e.text); else if (e.what === "wrong" || e.what === "not") { speak(e.text); if (e.what === "not") this.hud.toast("That was another pit. He is stronger now!", "#ff9d86"); } else if (e.what === "fall") { this.slow = g.shared ? 0 : 0.5; buzz(140); } break;
-      case "place": if (isBuilding(e.type)) { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.toOasis(e.type); } break; } if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } if (e.type === "merchant") { this.marketAt(g); break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e.left, g); break;
+      case "place": if (isBuilding(e.type)) { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.toOasis(e.type); } break; } if (e.type === "farm" || e.type === "wood" || e.type === "school" || e.type === "stable") { if (!this.modal && !this.over && !this.busy) { this.controls.active = false; this.controls.release(); this.panels.visit(e.type); } break; } if (e.type === "merchant") { this.marketAt(g); break; } this.openPanel(e.type === "camp" ? "hero" : (e.type as "smith")); break; case "word": if (e.left) this.askBack(e, g); else if (g.shared) this.askWithFriends(e, g); else this.ask(e, g); break; case "answers": this.waitFor(e, g); break; case "count": this.together(e.n); break; case "free": if (this.screen.querySelector(".together:not(.back)")) this.closeModal(); break;
       case "lesson": this.lessonAt(g); break;
-      case "passed": this.hud.banner("The gate is open", "You can read the rule again at the top", "", "تَفَضَّلْ!"); play("win"); break;
+      case "passed": this.together(GATE_ANSWERS); this.hud.banner("The gate is open", this.ruled === g ? "You can read the rule again at the top" : "Your friends answered", "", "تَفَضَّلْ!"); play("win"); break;
       case "tell": { const c = clueOf(g.map, (g.stage!.place ?? g.stage!.level) - 1, this.profile.arabic ?? 0, e.part); if (!c) break; const words = picksOf(g.map).flatMap(t => [t.pick.hue, t.pick.mark as string]), calls = [...HUES.map(h => h.id), "big", ...MARKS.map(m => m.id as string), "small"].filter(id => id === "big" || id === "small" || words.includes(id)).map(id => CALLS.findIndex(c => c.id === id)); this.hud.tell({ who: TELLER.name, art: TELLER.art, lines: [[c.ar, c.en]], hide: true, ...(e.part && { calls, note: "<p>Your friends heard another part.</p>" }) }); speak(c.ar); if (e.first && e.p !== undefined) play("open"); break; }
       case "way": { const c = wayOf(g.map, g.stage!.index, this.profile.arabic ?? 0); if (!c) break; this.hud.tell({ who: GUIDE.name, art: GUIDE.art, lines: [[c.ar, c.en]], hide: true, note: "<p>One door leads on, the other to a dead end. Right and left are as you see them on the screen.</p>" }); speak(c.ar); break; }
       case "turned": {
@@ -419,11 +420,16 @@ export class App {
       $("#go", this.screen).onclick = () => { this.closeModal(); if (!right) answered(this.profile, e.word, right); g.answer(ar); store(this.profile); }; $("#go", this.screen).focus();
     });
   }
-  /** The gatekeeper: he explains a rule and asks about it. With friends his gate opens when everyone is done. */
+  /** The gatekeeper: he explains a rule and asks about it. With friends the right answers of all count together, and nobody has to stay. */
+  private gateRight = 0; /** The map on which this player had a lesson. */ private ruled: Game | null = null;
+  /** So many right answers there are at the gatekeeper, from all friends together. */
+  private together(n: number) {
+    this.gateRight = n; const note = this.screen.querySelector(".keeper.together #still"); if (note) note.textContent = n >= GATE_ANSWERS ? "The gate is open. You can finish here, or walk on with your friends." : `Your right answers count together: ${n} of ${GATE_ANSWERS}`;
+  }
   private lessonAt(g: Game) {
-    if (this.over || this.game !== g) return; const rule = nextRule(this.profile), end = () => { store(this.profile); this.hud.tell({ who: KEEPER.name, art: KEEPER.art, lines: rule.shows.map(s => [s.ar, s.en]), note: `<div class="rule">${ruleText(rule)}</div>` }, false); };
+    if (this.over || this.game !== g) return; this.ruled = g; const rule = nextRule(this.profile), end = () => { store(this.profile); this.hud.tell({ who: KEEPER.name, art: KEEPER.art, lines: rule.shows.map(s => [s.ar, s.en]), note: `<div class="rule">${ruleText(rule)}</div>` }, false); };
     this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
-    runKeeper(this.screen, this.profile, { rule, shared: g.shared, left: n => { store(this.profile); g.learn(n); }, done: () => { end(); if (g.shared) { this.still = this.still.filter(id => id !== g.me.id); this.waitFor(this.still, g); } else this.closeModal(); g.learn(0); }, later: () => { this.closeModal(); g.learn(-1); } }); if (g.shared) this.waitFor(this.still.length ? this.still : [g.me.id], g);
+runKeeper(this.screen, this.profile, { rule, shared: g.shared, left: n => { store(this.profile); g.learn(n); }, done: () => { end(); this.closeModal(); g.learn(0); }, later: () => { if (g.shared) end(); this.closeModal(); g.learn(-1); }, painted: () => this.together(this.gateRight) });
   }
   private markets = new WeakMap<object, Market>();
   /** The merchant on a map. Every player finds goods of their own, and what was agreed stays until the map ends. */
@@ -434,56 +440,61 @@ export class App {
       runMarket(this.screen, this.profile, m, d, { close: back, buy: () => { if (d.sold || !buyItem(this.profile, d.item, costOf(m, d))) return false; d.sold = true; this.panels.onChange(); return true; } });
     }; this.openPanel("market");
   }
-  /** With friends every player answers a word, and the chest opens when all are right. */
+  /** With friends every player answers a word for their own share of a chest, and walks on. Nobody waits. */
   private askWithFriends(e: Extract<GameEvent, { k: "word" }>, g: Game) {
-    if (voiceNew()) { this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); voiceReady(this.screen, () => { if (this.game !== g || this.over) return; if (this.still.length) this.askWithFriends(e, g); else this.closeModal(); }); return; }
-    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, given = (html: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Everyone opens this chest</h2>${html}<p class="note" id="still"></p></section>`; this.waitFor(this.still, g); };
-    this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word(""); given(`<p>It opens when all of you have answered a word right.</p>${questionView(q)}`);
+    this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
+    if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && !this.over) this.askWithFriends(e, g); }); return; }
+    const q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, view = (html: string, button: string) => { this.screen.innerHTML = `<section class="modal lesson together"><h2>Your share of the chest</h2>${html}<div class="row">${button}</div></section>`; };
+    view(`<p>One right word, and you walk on. Nobody has to wait.</p>${questionView(q)}`, '<button id="leave">Leave it, for a small share</button>');
+    $("#leave", this.screen).onclick = () => { stopListening(); play("click"); this.closeModal(); g.learn(-1); };
     wireQuestion(this.screen, q, (right, ar) => {
-      play(right ? "win" : "no"); speak(e.word.ar); answered(this.profile, e.word, right); store(this.profile); if (right) { this.still = this.still.filter(id => id !== g.me.id); g.answer(ar); }
-      given(`<p><b>${right ? "Right!" : "Not quite"}</b></p>${questionView(q, ar)}${right ? "" : '<button class="main" id="go">Try another word</button>'}`);
-      if (!right) { $("#go", this.screen).onclick = () => { ($("#go", this.screen) as HTMLButtonElement).disabled = true; g.answer(ar); }; $("#go", this.screen).focus(); }
+      play(right ? "win" : "no"); speak(e.word.ar); answered(this.profile, e.word, right); store(this.profile); if (right) g.answer(ar);
+      view(`<p><b>${right ? "Right!" : "Not quite"}</b></p>${questionView(q, ar)}`, `<button class="main" id="go">${right ? "Go on" : "Try another word"}</button>`);
+      const b = $<HTMLButtonElement>("#go", this.screen); b.onclick = () => { if (right) { play("click"); this.closeModal(); } else { b.disabled = true; g.answer(ar); } }; b.focus({ preventScroll: true }); if (right) this.soon(b);
     });
   }
-  /** Everyone fell in front of a leader: ten right words each, and all stand up again. */
+  /** With friends a right answer goes on by itself after a moment. */
+  private soon(b: HTMLButtonElement) { setTimeout(() => { if (b.isConnected && !b.disabled) b.click(); }, 1100); }
+  /** Everyone fell in front of a leader: ten right words for each, counted together, and all stand up again. */
   private askBack(e: Extract<GameEvent, { k: "word" }>, g: Game) {
-    if (this.over || this.game !== g) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
+    // a word that arrives together with standing up comes too late
+    if (this.over || this.game !== g || !g.hero.dead) return; this.learning = false; this.panels.open = null; this.modal = true; this.controls.active = false; this.controls.release(); this.hud.word("");
     if (voiceNew()) { voiceReady(this.screen, () => { if (this.game === g && g.hero.dead) this.askBack(e, g); }); return; }
-    const all = COMEBACK.words, q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0;
+    const all = g.shared ? Math.max(this.pot.all, e.left!) : COMEBACK.words, q0 = quickQuestion(this.profile, e.word, e.options), q = voiceOn() ? aloud(this.profile, q0) : q0, enemy = esc(g.foes.find(f => f.boss)?.name ?? T("leader"));
     const show = (html: string, good: number, button = "") => {
-      this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${all} right words${g.shared ? " from everyone" : ""}, and ${g.shared ? "you all" : T("you")} stand up again. The ${esc(g.foes.find(f => f.boss)?.name ?? T("leader"))} does not heal.</p><div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>${html}<div class="row">${button}<button id="stop">${g.shared ? (this.party.hosting ? "Take everyone to camp" : "Suggest going to camp") : "Give up"}</button></div><p class="note" id="still"></p></section>`;
-      $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.waitFor(this.still, g);
+      this.screen.innerHTML = `<section class="modal lesson together back"><h2>${g.shared ? "Everyone is down" : "Knocked out"}</h2><p>${g.shared ? `Your right words count together. With enough of them you all stand up again. The ${enemy} does not heal.` : `${all} right words, and you stand up again. The ${enemy} does not heal.`}</p>${g.shared ? '<div class="pot"><i class="bar"><u></u></i><b></b></div>' : `<div class="dots" role="img" aria-label="${good} of ${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < good ? "on" : ""}"></i>`).join("")}</div>`}${html}<div class="row">${button}<button id="stop">${g.shared ? (this.party.hosting ? "Take everyone to camp" : "Suggest going to camp") : "Give up"}</button></div></section>`;
+      $("#stop", this.screen).onclick = () => { stopListening(); play("click"); if (g.shared) { this.go(null); ($("#stop", this.screen) as HTMLButtonElement).disabled = true; } else { this.closeModal(); g.giveUp(); } }; this.fillPot();
     };
-    if (!this.still.includes(g.me.id)) this.still = [...this.still, g.me.id]; show(questionView(q), all - e.left!);
+    show(questionView(q), all - e.left!);
     wireQuestion(this.screen, q, (right, ar) => {
-      const good = all - e.left! + (right ? 1 : 0), last = good >= all; play(right ? "win" : "no"); speak(e.word.ar); if (g.shared || !right) answered(this.profile, e.word, right); store(this.profile);
-      // the last answer needs no button: the others may be waiting for it
-      if (last) { this.still = this.still.filter(id => id !== g.me.id); show(questionView(q, ar), good); g.answer(ar); return; }
-      show(questionView(q, ar), good, `<button class="main" id="go">${right ? "Next word" : "Try another word"}</button>`); const b = $<HTMLButtonElement>("#go", this.screen); b.onclick = () => { b.disabled = true; g.answer(ar); }; b.focus();
+      const good = all - e.left! + (right ? 1 : 0); play(right ? "win" : "no"); speak(e.word.ar); if (g.shared || !right) answered(this.profile, e.word, right); store(this.profile);
+      if (!g.shared && good >= all) { show(questionView(q, ar), good); g.answer(ar); return; }
+      show(questionView(q, ar), good, `<button class="main" id="go">${right ? "Next word" : "Try another word"}</button>`); const b = $<HTMLButtonElement>("#go", this.screen); b.onclick = () => { b.disabled = true; g.answer(ar); }; b.focus(); if (right && g.shared) this.soon(b);
     });
   }
-  private still: number[] = [];
-  /** Who the chest still waits for; nobody: it opens. */
-  private waitFor(left: number[], g: Game) {
-    this.still = left; const box = this.screen.querySelector<HTMLElement>(".together"); if (!box) return; if (!left.length) { this.closeModal(); return; }
-    const others = left.filter(id => id !== g.me.id).map(id => esc(this.party.nameOf(id))); if (!left.includes(g.me.id)) box.querySelectorAll<HTMLButtonElement>("button:not([data-say],#stop)").forEach(b => (b.disabled = true));
-    $("#still", box).textContent = ""; $("#still", box).innerHTML = others.length ? `Still answering: ${others.join(", ")}` : g.players.filter(p => !p.away).length > 1 ? "Everyone else is ready. They are waiting for you." : "";
+  /** Right words of all friends together, in front of a leader. */
+  private pot = { have: 0, all: 0 };
+  private fillPot() { const box = this.screen.querySelector<HTMLElement>(".back .pot"); if (!box) return; const { have, all } = this.pot; $("b", box).textContent = `${have} of ${all}`; $("u", box).style.width = `${(100 * have) / Math.max(1, all)}%`; }
+  /** Nobody left who can answer, or enough right words: the window closes. */
+  private waitFor(e: Extract<GameEvent, { k: "answers" }>, g: Game) {
+    this.pot = e; const box = this.screen.querySelector<HTMLElement>(".back"); if (!box) return; if (!e.left.length) { this.closeModal(); return; }
+    this.fillPot(); if (!e.left.includes(g.me.id)) box.querySelectorAll<HTMLButtonElement>("button:not([data-say],#stop)").forEach(b => (b.disabled = true));
   }
   /** How a race went: the time, and the place in the list as soon as the server has answered. */
   private rank(day: number, ms: number, record: boolean) { const place = this.daily.place(day), best = dailyOf(this.profile, day).best; return `<b>${clock(ms, true)}</b>${record ? ", your best time" : `. Your best is ${clock(best, true)}`}.${place ? ` ${place}.` : this.daily.unsent(day) ? " It goes on the list when the server can be reached." : ""}`; }
   private end(won: boolean, g: Game) {
     if (this.over) return; const stale = this.stale; this.stale = false; if (g instanceof Mirror) remember("ended", String(g.run)); this.film?.cut(); this.over = true; this.controls.active = false; this.controls.release(); store(this.profile); buzz(80);
     if (g.stage!.floor) { this.floorOver(won, g); return; }
-    const s = g.stage!, day = s.daily ?? 0, ms = Math.round(g.time * 1000), record = !!day && won && dailyOf(this.profile, day).best === ms, tries = day ? (day === this.daily.day ? dailyLeft(this.profile, day) : 0) : playsLeft(this.profile, s.id, dayNow()), next = STAGES[s.index + 1], good = new Set(betterFinds(this.profile, this.loot.map(l => l.uid)).map(x => x.item.uid)), best = [...this.loot].sort((a, b) => b.rarity - a.rarity || Number(good.has(b.uid)) - Number(good.has(a.uid)) || b.level - a.level).slice(0, 8), was = this.began.hero === heroOf(this.profile).id ? this.began : { ...heroOf(this.profile) }, words = won && stale ? this.profile.lesson.length : won ? (setLesson(this.profile, this.lesson, Math.random), store(this.profile), this.report(), this.profile.lesson.length) : 0, time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won && !day, found = goodsText(this.profile, this.brought), gifts = won && !stale ? oasisGives(this.profile) : null, back = won && !stale ? passMap(this.profile) : 0; if (won) store(this.profile); if (day && won) void this.daily.send(day, ms).then(() => { const e = this.screen.querySelector("#rank"); if (e) e.innerHTML = this.rank(day, ms, record); });
+    const s = g.stage!, day = s.daily ?? 0, ms = Math.round(g.time * 1000), record = !!day && won && dailyOf(this.profile, day).best === ms, tries = day ? (day === this.daily.day ? dailyLeft(this.profile, day) : 0) : playsLeft(this.profile, s.id, dayNow()), next = STAGES[s.index + 1], good = new Set(betterFinds(this.profile, this.loot.map(l => l.uid)).map(x => x.item.uid)), best = [...this.loot].sort((a, b) => b.rarity - a.rarity || Number(good.has(b.uid)) - Number(good.has(a.uid)) || b.level - a.level).slice(0, 8), was = this.began.hero === heroOf(this.profile).id ? this.began : { ...heroOf(this.profile) }, words = won && stale ? this.profile.lesson.length : won ? (setLesson(this.profile, this.lesson, Math.random), store(this.profile), this.profile.lesson.length) : 0, time = `${Math.floor(g.time / 60)}:${String(Math.floor(g.time % 60)).padStart(2, "0")}`, last = !next && won && !day, found = goodsText(this.profile, this.brought), gifts = won && !stale ? oasisGives(this.profile) : null, back = won && !stale ? passMap(this.profile) : 0; if (won) store(this.profile); if (day && won) void this.daily.send(day, ms).then(() => { const e = this.screen.querySelector("#rank"); if (e) e.innerHTML = this.rank(day, ms, record); });
     const worst = Math.max(0, ...Object.values(heroOf(this.profile).worn).map(i => i.wear ?? 0)), show = (words: number, first = false) => { const from = 0.9 + 0.4 * (heroOf(this.profile).level - was.level), better = new Set(betterFinds(this.profile, this.loot.map(l => l.uid)).map(x => x.item.uid));
-      if (this.gone(g) || this.busy) return; const ask = this.shared && !this.party.hosting ? T("Suggest: ") : ""; this.modal = true; this.hud.word("");
-      this.screen.innerHTML = `<section class="modal end ${won ? "won" : ""}"><h2>${last ? "The road is open again" : won ? (day ? `${s.name} beaten` : "Map cleared") : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? (day ? `<span id="rank">${this.rank(day, ms, record)}</span>` : s.name) : g.shared ? "Everyone was down. You keep everything you found." : day ? "You keep everything you found. Only a win counts for the list." : `You keep everything you found. Your next try starts with ${Math.min(BALANCE.mercyPotions, this.profile.fell?.n ?? 1)} more ${(this.profile.fell?.n ?? 1) > 1 ? "potions" : "potion"}.`}</p><div class="halves"><div>${xpView(was, heroOf(this.profile))}<dl class="stats" style="--d:.45s"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Finds</dt><dd>${g.found}</dd></div></dl>${g.stars && won && !day ? `<p class="note">Challenge beaten: ${"★".repeat(g.stars)}</p>` : ""}${won && next && tooLow(this.profile, next.index) ? `<p class="note">${next.name} needs level ${tooLow(this.profile, next.index)}; you are level ${heroOf(this.profile).level}. Older maps and the notice board help.</p>` : ""}${worst >= 70 ? `<p class="note bad">Your equipment is badly worn. Let the smith repair it.</p>` : ""}</div><div>${findsView(best, better, from)}<div class="offer" style="--d:${(from + best.length * 0.14).toFixed(2)}s" hidden></div></div></div>${found ? `<p class="note">For the oasis: ${found}</p>` : ""}${gifts && (gifts.gold || gifts.water || gifts.dates || gifts.xp) ? `<p class="note">From the oasis: ${[gifts.xp ? `<span class="price">${gifts.xp.toLocaleString("en")} XP (fresh bread)</span>` : "", gifts.gold || gifts.water ? price({ gold: gifts.gold, water: gifts.water }) : "", gifts.dates ? "dates of strength" : ""].filter(Boolean).join(T(", "))}</p>` : ""}${back ? `<p class="note">${back === 1 ? "A companion is" : `${back} companions are`} back in camp from a mission.</p>` : ""}<div class="row">${words ? `<button class="main" id="learn">Answer ${words} ${words === 1 ? "word" : "words"}</button>` : won && next && tooLow(this.profile, next.index) ? ask ? "" : `<button class="main" id="board">Work for level ${tooLow(this.profile, next.index)}</button>` : won && next ? `<button class="main" id="next" ${playsLeft(this.profile, next.id, dayNow()) ? "" : "disabled"}>${playsLeft(this.profile, next.id, dayNow()) ? `${ask}Next map` : "Next map: tomorrow again"}</button>` : !won || day ? `<button class="main" id="again" ${tries ? "" : "disabled"}>${tries ? `${ask}${won ? "Go faster" : "Try again"} (${tries} left today)` : "No tries left today"}</button>` : ""}${day && won ? '<button id="times">Best times</button>' : ""}<button id="tocamp">${ask}Go to camp</button></div>${ask ? `<p class="note">${esc(this.party.host)} is the host and chooses where to go.</p>` : ""}</section>`; const box = $(".end", this.screen); wireOffer($(".offer", box), this.profile, this.loot, () => this.panels.onChange()); if (first && !stale) playEnd(box, was, this.profile, best, from);
+      if (this.gone(g) || this.busy) return; /* with friends the words can come along */ const later = !!this.shared && !(this.party.hosting && this.putOff), ask = this.shared && !this.party.hosting ? T("Suggest: ") : ""; this.modal = true; this.hud.word("");
+      this.screen.innerHTML = `<section class="modal end ${won ? "won" : ""}"><h2>${last ? "The road is open again" : won ? (day ? `${s.name} beaten` : "Map cleared") : "Knocked out"}</h2><p>${last ? "You beat the whole story. A harder journey with better loot is now open in the travel menu." : won ? (day ? `<span id="rank">${this.rank(day, ms, record)}</span>` : s.name) : g.shared ? "Everyone was down. You keep everything you found." : day ? "You keep everything you found. Only a win counts for the list." : `You keep everything you found. Your next try starts with ${Math.min(BALANCE.mercyPotions, this.profile.fell?.n ?? 1)} more ${(this.profile.fell?.n ?? 1) > 1 ? "potions" : "potion"}.`}</p><div class="halves"><div>${xpView(was, heroOf(this.profile))}<dl class="stats" style="--d:.45s"><div><dt>Time</dt><dd>${time}</dd></div><div><dt>Raiders</dt><dd>${g.defeated}</dd></div><div><dt>Gold</dt><dd>${g.gold}</dd></div><div><dt>Finds</dt><dd>${g.found}</dd></div></dl>${g.stars && won && !day ? `<p class="note">Challenge beaten: ${"★".repeat(g.stars)}</p>` : ""}${won && next && tooLow(this.profile, next.index) ? `<p class="note">${next.name} needs level ${tooLow(this.profile, next.index)}; you are level ${heroOf(this.profile).level}. Older maps and the notice board help.</p>` : ""}${worst >= 70 ? `<p class="note bad">Your equipment is badly worn. Let the smith repair it.</p>` : ""}</div><div>${findsView(best, better, from)}<div class="offer" style="--d:${(from + best.length * 0.14).toFixed(2)}s" hidden></div></div></div>${found ? `<p class="note">For the oasis: ${found}</p>` : ""}${gifts && (gifts.gold || gifts.water || gifts.dates || gifts.xp) ? `<p class="note">From the oasis: ${[gifts.xp ? `<span class="price">${gifts.xp.toLocaleString("en")} XP (fresh bread)</span>` : "", gifts.gold || gifts.water ? price({ gold: gifts.gold, water: gifts.water }) : "", gifts.dates ? "dates of strength" : ""].filter(Boolean).join(T(", "))}</p>` : ""}${back ? `<p class="note">${back === 1 ? "A companion is" : `${back} companions are`} back in camp from a mission.</p>` : ""}<div class="row">${words && !later ? `<button class="main" id="learn">Answer ${words} ${words === 1 ? "word" : "words"}</button>` : won && next && tooLow(this.profile, next.index) ? ask ? "" : `<button class="main" id="board">Work for level ${tooLow(this.profile, next.index)}</button>` : won && next ? `<button class="main" id="next" ${playsLeft(this.profile, next.id, dayNow()) ? "" : "disabled"}>${playsLeft(this.profile, next.id, dayNow()) ? `${ask}Next map` : "Next map: tomorrow again"}</button>` : !won || day ? `<button class="main" id="again" ${tries ? "" : "disabled"}>${tries ? `${ask}${won ? "Go faster" : "Try again"} (${tries} left today)` : "No tries left today"}</button>` : ""}${day && won ? '<button id="times">Best times</button>' : ""}${words && later ? `<button id="learn">Answer ${words} ${words === 1 ? "word" : "words"}</button>` : ""}<button id="tocamp">${ask}Go to camp</button></div>${ask ? `<p class="note">${esc(this.party.host)} is the host and chooses where to go.</p>` : ""}</section>`; const box = $(".end", this.screen); wireOffer($(".offer", box), this.profile, this.loot, () => this.panels.onChange()); if (first && !stale) playEnd(box, was, this.profile, best, from);
       const go = (id: string, to: number | null, tw: TwistId[] = []) => { const b = this.screen.querySelector<HTMLElement>(id); if (b) b.onclick = () => { if (this.shared) { this.go(to, tw); this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = true)); setTimeout(() => this.screen.querySelectorAll<HTMLButtonElement>(".end button").forEach(x => (x.disabled = false)), 6000); } else { this.modal = false; this.go(to, tw); } }; }; const board = this.screen.querySelector<HTMLElement>("#board"); if (board) board.onclick = () => { if (this.shared) { this.go(null); return; } this.modal = false; void this.enter(null).then(() => this.openPanel("tasks")); }; go("#next", s.index + 1); if (day) { const again = this.screen.querySelector<HTMLElement>("#again"), times = this.screen.querySelector<HTMLElement>("#times"); if (again) again.onclick = () => this.race(); if (times) times.onclick = () => { this.modal = false; void this.enter(null).then(() => this.openPanel("daily")); }; } else go("#again", s.index, g.twists); go("#tocamp", null);
       const learn = this.screen.querySelector<HTMLElement>("#learn"); if (learn) learn.onclick = () => this.learn(() => show(0), () => show(this.profile.lesson.length));
     };
     this.showEnd = show; setTimeout(async () => {
       if (this.learning || this.gone(g) || this.busy) return; const due = won ? dueScenes(this.profile, s.index, "after") : []; if (due.length && !(await this.watch(due))) return;
-      show(words, true); if (this.called && g.shared) { this.called = false; this.learnForAll(); }
+      show(words, true);
     }, won ? 700 : 1300);
   }
   /** The way down that goes on now, over all its floors. */

@@ -12,7 +12,7 @@ export const DEEP = {
   /** So many lasting things are carried; a new one takes the place of the oldest. */ carry: 6,
   /** How much a beaten floor wears the equipment, compared with a map. */ wear: 0.25,
   /** With friends a floor counts for whoever is at most so many levels below it. */ below: 5,
-  /** With friends: seconds the stairs wait for whoever has not chosen. */ wait: 45,
+  /** With friends: seconds the stairs wait for whoever has not chosen. */ wait: 20,
 } as const;
 /** The id under which tries of a day are counted. */
 export const DEEP_ID = "deep";
