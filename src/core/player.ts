@@ -31,7 +31,7 @@ export class Player {
   /** Seconds the companions still stay close after a call, and seconds until the next call. */
   call = 0; callWait = 0;
   /** When this player last called a word to the friends. */ shouted = -9;
-  allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing | null; left: number; /** It is a lesson of the gatekeeper: the page asks the questions and tells how many are left. */ lesson?: boolean } | null = null;
+  allies: AllyState[] = []; order: Order | null = null; gold = 0; found = 0; word: { word: Word; thing: Thing | null; left: number; /** It is a lesson of the gatekeeper: so many of its answers are missing. The page asks the questions. */ lesson?: number } | null = null; /** With friends: chests that still ask this player for a word, and whether there was a mistake. */ owed: { thing: Thing; slip: boolean }[] = [];
   /** Steps to this hero, for everyone who walks to it. */
   flow: Int16Array; flowWait = 0;
   /** Lost the connection: the hero is not on the map until the player is back. */

@@ -69,7 +69,7 @@ describe("meeting them alone", () => {
     const g = visit(), gate = has(g, "gatekeep"); put(g, 1, has(g, "keeper")); g.use(); expect(kinds(g)).toContain("lesson"); expect(g.paused).toBe(true); expect(g.answer("")).toBe(false); g.learn(2); expect(gate.used).toBe(false); g.learn(0); expect(gate.used).toBe(true); expect(g.paused).toBe(false); expect(kinds(g)).toContain("passed");
     const seen = flood(g.map, g.map.start); for (const i of gate.shuts!) expect(seen[i]).toBeGreaterThanOrEqual(0);
   });
-  it("one can come back later", () => { const g = visit(); put(g, 1, has(g, "keeper")); g.use(); g.learn(-1); expect(has(g, "gatekeep").used).toBe(false); expect(g.paused).toBe(false); g.use(); expect(g.me.word?.lesson).toBe(true); });
+  it("one can come back later", () => { const g = visit(); put(g, 1, has(g, "keeper")); g.use(); g.learn(-1); expect(has(g, "gatekeep").used).toBe(false); expect(g.paused).toBe(false); g.use(); expect(g.me.word?.lesson).toBe(GATE_ANSWERS); });
   it("the right chest brings more, and only one can be opened", () => {
     const finds = (right: boolean) => { const g = visit(), t = picksOf(g.map).find(t => t.pick.right === right)!; put(g, 1, t); g.use(); expect(t.used).toBe(false); put(g, 1, has(g, "teller")); g.use(); expect(g.events.find(e => e.k === "tell")).toMatchObject({ first: true }); put(g, 1, t); g.use(); expect(picksOf(g.map).every(t => t.used)).toBe(true); expect(g.events.find(e => e.k === "picked")).toMatchObject({ right }); return g.drops.filter(d => d.item).length; };
     expect(finds(true)).toBe(3); expect(finds(false)).toBe(1);
@@ -77,21 +77,21 @@ describe("meeting them alone", () => {
 });
 
 describe("meeting them with friends", () => {
-  const lessons = (g: Game) => (g.events.filter(e => e.k === "lesson") as GameEvent[]).map(e => e.p), start = (n: number) => { const g = party(n); useAt(g, 1, has(g, "keeper")); return g; }, open = (g: Game) => has(g, "gatekeep").used, step = (g: Game, s = 0.1) => g.step(s, noInput());
-  it("the gate opens only when everyone has it right", () => {
-    const g = start(3); expect(lessons(g)).toEqual([1, 2, 3]); g.as(1, () => g.learn(0)); g.as(2, () => g.learn(0)); step(g); expect(open(g)).toBe(false); g.as(3, () => g.learn(1)); step(g); expect(open(g)).toBe(false); g.as(3, () => g.learn(0)); step(g); expect(open(g)).toBe(true); expect(g.asking).toBe(null);
+  const lessons = (g: Game) => (g.events.filter(e => e.k === "lesson") as GameEvent[]).map(e => e.p), start = (n: number) => { const g = party(n); for (const p of g.players) put(g, p.id, has(g, "keeper")); useAt(g, 1, has(g, "keeper")); return g; }, open = (g: Game) => has(g, "gatekeep").used, step = (g: Game, s = 0.1) => g.step(s, noInput());
+  it("right answers of all count together, and the gate opens with three", () => {
+    const g = start(3); expect(lessons(g)).toEqual([1, 2, 3]); g.as(1, () => g.learn(2)); g.as(2, () => g.learn(3)); g.as(2, () => g.learn(2)); step(g); expect(open(g)).toBe(false); expect(g.events.filter(e => e.k === "count").at(-1)).toMatchObject({ n: 2 }); g.as(3, () => g.learn(2)); expect(open(g)).toBe(true);
+    // who is still learning may finish, and the gate opens only once
+    expect(g.playerOf(1)!.word?.lesson).toBe(2); g.as(1, () => g.learn(0)); expect(g.playerOf(1)!.word).toBe(null); expect(kinds(g).filter(k => k === "passed")).toHaveLength(1);
   });
-  it("nobody is hurt meanwhile, and nobody can leave the lesson", () => { const g = start(2); g.as(1, () => g.learn(-1)); expect(g.playerOf(1)!.word?.lesson).toBe(true); step(g); expect(g.playerOf(2)!.hero.safe).toBeGreaterThan(0); });
-  it("who lost the connection holds nobody up, but is asked again when back in time", () => {
-    const g = start(2); g.as(1, () => g.learn(0)); g.leave(2, true); step(g); expect(open(g)).toBe(true);
-    const h = start(3); h.as(1, () => h.learn(0)); h.leave(2, true); h.back(2); h.as(3, () => h.learn(0)); step(h); expect(open(h)).toBe(false); h.as(2, () => h.learn(0)); step(h); expect(open(h)).toBe(true);
-    // who had passed is not asked again
-    const k = start(2); k.as(1, () => k.learn(0)); k.leave(1, true); k.back(1); expect(k.playerOf(1)!.word).toBe(null); step(k); expect(open(k)).toBe(false);
+  it("the game goes on meanwhile: whoever learns is safe, the others walk, and everyone can leave", () => {
+    const g = start(2); g.as(1, () => g.learn(-1)); expect(g.playerOf(1)!.word).toBe(null); const a = g.playerOf(1)!.hero, b = g.playerOf(2)!.hero, at = [a.x, a.y, b.x, b.y]; for (let i = 0; i < 40; i++) g.step(1 / 60, { ...noInput(), x: i < 20 ? 1 : 0, y: i < 20 ? 0 : 1 });
+    expect(Math.hypot(a.x - at[0]!, a.y - at[1]!)).toBeGreaterThan(0.5); expect([b.x, b.y]).toEqual(at.slice(2)); expect(b.safe).toBeGreaterThan(0); expect(open(g)).toBe(false);
   });
-  it("a silent player is waited for long, and every answer starts the time again", () => {
-    const g = start(2); g.as(1, () => g.learn(0)); step(g, PARTY.lessonTime - 1); g.as(2, () => g.learn(2)); step(g, PARTY.lessonTime - 1); expect(open(g)).toBe(false); step(g, 2); expect(open(g)).toBe(true);
-    // when nobody answers the gate stays closed
-    const h = start(2); step(h, PARTY.lessonTime + 1); expect(open(h)).toBe(false); expect(h.asking).toBe(null);
+  it("only friends close by are asked, and one who comes later joins in", () => {
+    const g = party(2); put(g, 2, g.map.exit); useAt(g, 1, has(g, "keeper")); expect(lessons(g)).toEqual([1]); g.as(1, () => g.learn(1)); useAt(g, 2, has(g, "keeper")); expect(lessons(g)).toEqual([1, 2]); g.as(2, () => g.learn(2)); expect(open(g)).toBe(true);
+  });
+  it("a lost connection or no answer ends the lesson, and what was answered stays", () => {
+    const g = start(2); g.as(1, () => g.learn(1)); g.leave(1, true); g.back(1); expect(g.playerOf(1)!.word).toBe(null); step(g, PARTY.lessonTime + 1); expect(g.playerOf(2)!.word).toBe(null); expect(g.events.at(-1)).toMatchObject({ k: "free", p: 2 }); expect(open(g)).toBe(false); useAt(g, 2, has(g, "keeper")); g.as(2, () => g.learn(2)); expect(open(g)).toBe(true);
   });
   it("everyone hears the treasure keeper, and nobody opens a chest alone", () => {
     const g = party(2), t = picksOf(g.map)[0]!; useAt(g, 1, has(g, "teller")); expect(g.events.filter(e => e.k === "tell").map(e => e.p)).toEqual([1, 2]); put(g, 2, g.map.start); useAt(g, 1, t); expect(t.used).toBe(false); put(g, 2, t); useAt(g, 1, t); expect(t.used).toBe(true); expect(g.events.filter(e => e.k === "picked")).toHaveLength(2);

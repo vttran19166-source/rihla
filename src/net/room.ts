@@ -12,16 +12,16 @@ import { fairProfile, KEPT, KINDS, LOOKS, memberOf, packMap, PRIVATE, PROTOCOL, 
 
 const STEP = 1 / 60;
 /** Seconds: a place is kept for someone who is away; a silent one stands still; without any message the connection counts as lost; an idle player leaves; before travelling. */
-export const TIMES = { back: 300, silent: 1.5, lost: 10, idle: 600, travel: 5, /** A host whose connection broke stays host this long, and one who touches nothing this long. */ hostBack: 15, hostIdle: 90, /** A suggestion waits for the host; the same friend can make another after a pause. */ wish: 40, wishPause: 4, /** Without an answer to the words of the gate, until the others stop waiting. */ learn: 90, /** A player who watches the story is safe, at most this long and once on a map. */ story: 180 } as const;
+export const TIMES = { back: 300, silent: 1.5, lost: 10, idle: 600, travel: 5, /** A host whose connection broke stays host this long, and one who touches nothing this long. */ hostBack: 15, hostIdle: 90, /** A suggestion waits for the host; the same friend can make another after a pause. */ wish: 40, wishPause: 4, /** A player who watches the story is safe, at most this long and once on a map. */ story: 180 } as const;
 interface Seat {
   id: number; key: string; name: string; profile: Profile; send: ((text: string) => void) | null; close: (() => void) | null;
-  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; w: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Words of the gate still to answer, and seconds since the last answer while friends wait. */ words: number; held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null; /** Finds that may not have arrived yet, and the number of the last one. */ unsure: { n: number; e: WireEvent }[]; finds: number; /** Seconds until this player can suggest again. */ pause: number;
+  input: InputMessage | null; tap: { s: number; d: boolean; p: boolean; q: number; g: number; w: number; u: number }; /** Steps done with this input. */ age: number; quiet: number; idle: number; gone: number; budget: number; lastOwn: string; drops: Set<number>; /** Seconds that friends have waited on the stairs. */ held: number; /** Seconds of the story that are left; null: not watched on this map yet. */ story: number | null; /** Finds that may not have arrived yet, and the number of the last one. */ unsure: { n: number; e: WireEvent }[]; finds: number; /** Seconds until this player can suggest again. */ pause: number;
 }
 /** What is left of a party when the server starts again: who was in it, and where. */
 interface Kept { code: string; next: number; chief: number; stage: string | null; tier: number; tw: TwistId[]; seats: { id: number; key: string; name: string; me: unknown; /** What was brought down the stairs. */ b?: string[] }[] }
 /** One party. It runs the real game; players send what they do and get back what happened. It knows nothing about sockets or Cloudflare. */
 export class Room {
-  readonly seats: Seat[] = []; game: Game; private left = 0; private travel: { by: number; stage: number | null; tier: number; tw: TwistId[]; left: number; full: number; wait: number[] } | null = null; /** The words of this map were given out. */ private taught = false; private nextSeat = 1; /** The host by right: who started the party, or who was made host. */ private chief = 0; private shownHost = 0; private wish: { n: number; by: number; stage: number | null; tier: number; tw: TwistId[]; left: number } | null = null; private wishes = 0; private run = 1; private again = false; /** The party came down the stairs of the endless dungeon. */ private down = false;
+  readonly seats: Seat[] = []; game: Game; private left = 0; private travel: { by: number; stage: number | null; tier: number; tw: TwistId[]; left: number; full: number; wait: number[] } | null = null; private nextSeat = 1; /** The host by right: who started the party, or who was made host. */ private chief = 0; private shownHost = 0; private wish: { n: number; by: number; stage: number | null; tier: number; tw: TwistId[]; left: number } | null = null; private wishes = 0; private run = 1; private again = false; /** The party came down the stairs of the endless dungeon. */ private down = false;
   /** Something changed that keep() writes down. */ unsaved = false;
   private rows = { p: new Map<number, string>(), f: new Map<number, string>(), al: new Map<number, string>() }; private known = { f: new Set<number>(), ar: new Set<number>(), sh: new Set<number>(), used: new Set<number>() }; private goal = ""; private count = -1;
   constructor(readonly code: string, private random: () => number = Math.random) { this.game = new Game(null, null, 0, 1, true); }
@@ -43,7 +43,7 @@ export class Room {
       const stage = stageById(k.stage); room.start(stage?.index ?? null, k.tier, k.tw); if (stage?.floor) for (const s of k.seats) { const p = room.game.playerOf(s.id); if (p) { p.boons = readBoons(s.b); p.measure(room.game.level); p.hero.health = p.sheet.health; } } room.again = !!stage; return room;
     } catch { return null; }
   }
-  private seat(id: number, key: string, name: string, profile: Profile): Seat { return { id, key, name, profile, send: null, close: null, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), words: 0, held: 0, story: null, unsure: [], finds: 0, pause: 0 }; }
+  private seat(id: number, key: string, name: string, profile: Profile): Seat { return { id, key, name, profile, send: null, close: null, input: null, tap: { s: -1, d: false, p: false, q: -1, g: -1, w: -1, u: -1 }, age: 0, quiet: 0, idle: 0, gone: 0, budget: 120, lastOwn: "", drops: new Set(), held: 0, story: null, unsure: [], finds: 0, pause: 0 }; }
   private key() { return Array.from({ length: 24 }, () => Math.floor(this.random() * 36).toString(36)).join(""); }
 
   /** The first message of a connection. Gives the seat, or null when there is no place. name: the name of the account, which counts above the one in the message. */
@@ -57,7 +57,7 @@ export class Room {
     const profile = fairProfile(m.me);
     if (!seat) { seat = this.seat(this.nextSeat++, this.key(), "", profile); this.seats.push(seat); this.chief ||= seat.id; this.game.enter(seat.id, profile, seat.name); }
     else { seat.profile = this.game.playerOf(seat.id)!.profile; this.game.back(seat.id); this.dress(seat, m.me); }
-    Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0, budget: 120, words: profile.lesson.length, held: 0 });
+    Object.assign(seat, { send, close, name: name || m.name || `Player ${seat.id}`, input: null, quiet: 0, idle: 0, gone: 0, budget: 120, held: 0 });
     this.tell(seat, { k: "welcome", id: seat.id, key: seat.key, code: this.code }); this.party(); this.show(seat, back);
     // what was found but never arrived; a page that was opened again has its own save
     seat.unsure = m.got < 0 ? [] : seat.unsure.filter(x => x.n > m.got); if (seat.unsure.length) this.tell(seat, { k: "s", s: { t: r2(this.game.time) }, o: { e: seat.unsure.map(x => x.e), n: seat.finds } });
@@ -93,7 +93,6 @@ export class Room {
       case "take": this.game.me = p; if (!p.away) this.game.takeGift(m.id); break;
       case "pick": this.game.me = p; if (this.game.pick(m.id)) seat.held = 0; break;
       case "story": seat.story = m.on ? seat.story ?? (this.game.stage ? TIMES.story : 0) : 0; break;
-      case "words": seat.words = m.n; seat.held = 0; break;
       case "agree": { const w = this.wish; if (w && w.n === m.n && seat.id === this.host) this.setOut(w.by, w.stage, w.tier, w.tw); break; }
       case "host": if (seat.id === this.host && this.seats.some(s => s.id === m.id && s.send)) { this.chief = m.id; this.seats.find(s => s.id === m.id)!.idle = 0; this.party(); } break;
       case "wait": if (seat.id === this.host && (this.travel || this.wish)) { this.travel = this.wish = null; this.all({ k: "stay", by: seat.id }); } break;
@@ -104,12 +103,9 @@ export class Room {
     const full = this.seats.filter(s => s.send).length > 1 ? TIMES.travel : 0.01; for (const s of this.seats) s.held = 0;
     this.travel = { by, stage, tier, tw, left: full, full, wait: [] }; this.travel.wait = this.behind(); this.road();
   }
-  /** Who still has to answer words before everyone goes to the next map. */
+  /** Who still has to choose on the stairs. Words hold nobody up: who has some left answers them on the next map, while the others walk. */
   private behind() {
-    const to = this.travel?.stage == null ? null : stageAt(this.travel.stage)!; if (!to) return [];
-    // on the stairs everyone may choose something first; a floor asks for no words
-    if (to.floor) return goesDown(this.game, to) ? this.seats.filter(s => s.send && s.held < DEEP.wait && !this.game.playerOf(s.id)?.pick).map(s => s.id) : [];
-    return this.seats.filter(s => s.send && s.words > 0 && s.held < TIMES.learn).map(s => s.id);
+    const to = this.travel?.stage == null ? null : stageAt(this.travel.stage)!; return to?.floor && goesDown(this.game, to) ? this.seats.filter(s => s.send && s.held < DEEP.wait && !this.game.playerOf(s.id)?.pick).map(s => s.id) : [];
   }
   private road(to?: Seat) { const t = this.travel!, m: ToClient = { k: "travel", by: t.by, stage: t.stage, stars: starsOf(t.tw), left: t.left, wait: t.wait }; if (to) this.tell(to, m); else this.all(m); }
   /** Other equipment, points or companions; another hero only in the camp. */
@@ -130,15 +126,13 @@ export class Room {
     }
     if (this.wish && (this.wish.left -= dt) <= 0) this.wish = null; if (this.host !== this.shownHost) this.party();
     if (this.travel) {
-      const t = this.travel; for (const s of this.seats) if (s.words > 0 || stageAt(t.stage ?? -1)?.floor) s.held += dt;
+      const t = this.travel; for (const s of this.seats) s.held += dt;
       const wait = this.behind(); if (wait.join() !== t.wait.join()) { t.wait = wait; t.left = t.full; this.road(); }
       if (!wait.length && (t.left -= dt) <= 0) { this.travel = null; this.start(t.stage, t.tier, t.tw); return; }
     }
     for (const s of this.seats) if (s.story) { s.story = Math.max(0, s.story - dt); const h = this.game.playerOf(s.id)?.hero; if (h) h.safe = Math.max(h.safe, 0.5); s.idle = 0; }
     this.left = Math.min(0.15, this.left + dt); let ran = false;
     while (this.left >= STEP - 1e-9) { this.left -= STEP; ran = true; this.game.step(STEP, p => this.inputOf(p)); for (const s of this.seats) s.age++; }
-    // the words of a map wait for everyone who was there; how many, each player tells
-    if (this.game.finished && !this.game.lost && !this.taught && !this.game.stage?.floor) { this.taught = true; for (const s of this.seats) s.words = Math.max(1, s.words); }
     if (ran) this.broadcast();
   }
   private inputOf(p: Player): Input {
@@ -149,7 +143,7 @@ export class Room {
   }
   start(stage: number | null, tier: number, tw: TwistId[] = []) {
     this.run = 1 + Math.floor(this.random() * 1e9); this.again = false; this.wish = null;
-    if (this.game.events.length) this.broadcast(); this.taught = false; for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
+    if (this.game.events.length) this.broadcast(); for (const s of this.seats) s.story = null; const gifts = this.game.drops.filter(d => !d.owner && !d.done);
     const to = stage === null ? null : stageAt(stage)!, was = this.game; this.down = goesDown(was, to);
     this.game = new Game(to, null, tier, stage === null ? 1 : Math.floor(this.random() * 1e6), true, undefined, tw);
     for (const s of this.seats) { s.input = null; s.lastOwn = ""; s.drops.clear(); this.game.enter(s.id, s.profile, s.name); if (!s.send) this.game.leave(s.id, true); }

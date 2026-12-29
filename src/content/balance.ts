@@ -76,7 +76,7 @@ export const BALANCE = {
   hireGold: 160, captainUnit: 0.25,
 } as const;
 export const growth = (level: number) => BALANCE.growth ** (level - 1);
-/** Everyone fell in front of a leader: right answers each player needs to stand up again, health potions they have then at least, and seconds nothing can hurt them. */
+/** Everyone fell in front of a leader: right answers for each player, which count together, health potions they have then at least, and seconds nothing can hurt them. */
 export const COMEBACK = { words: 10, potions: 1, safe: 3 } as const;
 /** Regions that are harder than their level says, on the first journey. */
 export interface Land { /** Health and damage of raiders, not of leaders. */ health: number; damage: number; /** Part of the experience. */ xp: number; /** Hero level asked for, above the level of the map: the same for every map of the region. */ need?: number }
@@ -102,8 +102,8 @@ export const PARTY = {
   lootAhead: 3,
   /** Items of one player that can lie on the ground for the others. */
   gifts: 12,
-  /** Seconds without an answer at a chest until the others stop waiting for a player, and until everyone leaves through the gate. */
-  wordTime: 60, /** The same for the gatekeeper, from one right answer to the next; his rule has to be read first. */ lessonTime: 150, gateTime: 20,
+  /** Seconds for the word of a chest, or without an answer when everyone is down, and until everyone leaves through the gate. */
+  wordTime: 60, /** The same for the gatekeeper, from one right answer to the next; his rule has to be read first. */ lessonTime: 150, /** Friends this close are asked along. */ lessonNear: 12, gateTime: 20,
 } as const;
 /** A leader who can only be hurt after a trick in Arabic, see core/lure.ts. Damage as a part of a hit; seconds for times. */
 export const LURE = {
