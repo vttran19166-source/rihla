@@ -8,6 +8,14 @@ Select several items in the bag at once.
 - **Nothing good is lost by accident:** when something epic, legendary or stronger is among them, scrap asks for a second tap.
 - **Repaired in French, Spanish, Chinese, Turkish and Urdu:** merging, repairing, upgrading and learning a skill work again; the window did not show the result and did not save it at once.
 
+## 0.66.0
+No more waiting for each other in a party.
+- **Chests open at once.** Everyone gets a word for their own share. Who has answered walks on, the others are safe while they answer, and who is in a fight is asked afterwards.
+- **At the gatekeeper right answers count together.** The gate opens with three from all of you. You can finish your own lesson afterwards, or close it and walk on.
+- **When everyone is down in front of a leader, right words count together too:** ten for each player, but the quick ones can answer for the slow ones.
+- **The next map does not wait for words any more.** The words you still have come first on the next map, where you are safe while your friends walk on.
+- On the stairs of the endless dungeon the party waits at most 20 seconds, not 45.
+
 ## 0.65.0
 A painted picture for every word.
 - **493 new pictures** in one style take the place of the emoji: on word cards, in questions, in the word list of the kitchen, in the story and in camp talks. They show things and places, never people, animals, eyes or crosses; a few words for the body show only that part.

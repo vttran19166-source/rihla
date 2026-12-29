@@ -63,17 +63,22 @@ describe("several players in one game", () => {
   });
   const chest = (g: Game, type: "chest" | "wordchest") => { const t = { type, x: g.players[0]!.hero.x, y: g.players[0]!.hero.y, used: false }; g.map.things.unshift(t); g.me = g.players[0]!; g.use(); return t; };
   const say = (g: Game, i: number, right: boolean) => { const p = g.players[i]!; g.me = p; return g.answer(right ? p.word!.word.ar : "?"); };
-  it("a chest opens when everyone has answered right, and a mistake asks another word", () => {
+  const items = (g: Game, id: number) => g.drops.filter(d => d.owner === id && d.kind === "item").length;
+  it("a chest opens at once, and everyone gets their share with their own word; a mistake asks another one", () => {
     for (const type of ["chest", "wordchest"] as const) {
-      const g = party(3), t = chest(g, type); expect(g.players.every(p => p.word)).toBe(true); expect(g.events.filter(e => e.k === "word").map(e => e.p)).toEqual([1, 2, 3]);
-      say(g, 0, true); const first = g.players[1]!.word!.word; expect(say(g, 1, false)).toBe(false); expect(g.players[1]!.word!.word).not.toBe(first); run(g, 1); expect(t.used).toBe(false);
-      say(g, 1, true); run(g, 0.1); expect(t.used).toBe(false); expect(g.events.filter(e => e.k === "answers").at(-1)).toMatchObject({ left: [3] }); say(g, 2, true); run(g, 0.1); expect(t.used).toBe(true); expect(g.asking).toBeNull();
-      const items = (id: number) => g.drops.filter(d => d.owner === id && d.kind === "item").length; expect([items(1), items(2), items(3)]).toEqual(type === "wordchest" ? [3, 2, 3] : [2, 2, 2]);
+      const g = party(3), t = chest(g, type); expect(t.used).toBe(true); run(g, 0.1); expect(g.events.filter(e => e.k === "word").map(e => e.p)).toEqual([1, 2, 3]);
+      say(g, 0, true); const best = type === "wordchest" ? 3 : 2; expect([items(g, 1), items(g, 2), items(g, 3)]).toEqual([best, 0, 0]); const first = g.players[1]!.word!.word; expect(say(g, 1, false)).toBe(false); expect(g.players[1]!.word!.word).not.toBe(first);
+      say(g, 1, true); expect(items(g, 2)).toBe(2); g.as(3, () => g.learn(-1)); expect(items(g, 3)).toBe(1); run(g, 0.1); expect(g.players.some(p => p.word || p.owed.length)).toBe(false);
     }
   });
-  it("while a chest asks, nobody moves and nobody is hurt; the silent and the lost hold up nobody for ever", () => {
-    const g = party(3), f = g.addFoe({ x: g.hero.x + 9, y: g.hero.y, foe: "tomato", pack: 1 }, true), t = chest(g, "wordchest"), [a, b, c] = g.players as [Game["me"], Game["me"], Game["me"]]; f.x = a.hero.x + 1; const x = a.hero.x, health = a.hero.health;
-    run(g, 3, { x: 1, attack: true }); expect(a.hero.x).toBeCloseTo(x, 1); expect(a.hero.health).toBe(health); expect(t.used).toBe(false); say(g, 0, true); g.leave(c.id, true); run(g, 0.1); expect(t.used).toBe(false); expect(b.word).toBeTruthy(); run(g, PARTY.wordTime); expect(t.used).toBe(true); expect(b.word).toBeNull();
+  it("whoever has answered walks on while the others are safe, and a word does not wait for ever, also with mistakes", () => {
+    const g = party(2), t = chest(g, "wordchest"), [a, b] = g.players as [Game["me"], Game["me"]]; run(g, 0.1); say(g, 0, true); const x = a.hero.x, y = b.hero.x, health = b.hero.health; b.hero.safe = 0; const f = g.addFoe({ x: b.hero.x + 1, y: b.hero.y, foe: "tomato", pack: 1 }, true); f.damage = 1e6; a.hero.safe = 99;
+    run(g, 1, { x: -1 }); expect(Math.abs(a.hero.x - x)).toBeGreaterThan(1); expect(b.hero.x).toBeCloseTo(y, 1); expect(b.hero.health).toBe(health); expect(t.used).toBe(true); g.foes = []; g.areas = []; run(g, PARTY.wordTime - 3); say(g, 1, false); run(g, 2.5); expect(b.word).toBeNull(); expect(b.found + items(g, 2)).toBe(1); expect(g.events.filter(e => e.k === "free").map(e => e.p)).toEqual([2]);
+  });
+  it("a fight is not interrupted by a chest: the word comes afterwards, also after a lost connection, and at the end of the map there is a small share", () => {
+    const g = party(3), [, b, c] = g.players as [Game["me"], Game["me"], Game["me"]], spot = { ...g.map.exit }; b.hero.x = spot.x; b.hero.y = spot.y; const f = g.addFoe({ x: spot.x - 1, y: spot.y, foe: "tomato", pack: 1 }, true); f.damage = 0; f.health = 1e9; chest(g, "chest"); run(g, 0.5); expect(b.word).toBeNull(); expect(b.owed).toHaveLength(1);
+    g.foes = []; run(g, 0.1); expect(b.word).toBeTruthy(); say(g, 1, true); expect(g.drops.filter(d => d.owner === 2).every(d => Math.hypot(d.x - b.hero.x, d.y - b.hero.y) < 4)).toBe(true);
+    g.leave(3, true); expect(c.word).toBeNull(); g.back(3); run(g, 0.1); expect(c.word).toBeTruthy(); const found = c.found; g.goal.done = true; for (const p of g.players) Object.assign(p.hero, spot); g.me = b; g.use(); run(g, 0.1); expect(g.finished).toBe(true); expect(c.found).toBeGreaterThan(found); expect(c.word).toBeNull();
   });
   it("alone in a party an ordinary chest just opens", () => { const g = party(1), t = chest(g, "chest"); expect(t.used).toBe(true); });
   it("everyone leaves together through the gate, also when someone stays behind", () => {
@@ -133,16 +138,14 @@ describe("a party over a connection", () => {
     g.foes = []; const p = g.playerOf(a.id)!, f = g.addFoe({ x: p.hero.x + 1.5, y: p.hero.y, foe: "tomato", pack: 1 }, true); f.health = f.max = 1e6; let n = 0; pass(w, 1, h => ({ ...noInput(), tool: h === a && n++ === 3 ? 0 : -1 })); expect(p.hero.toolWaits[0]).toBeGreaterThan(10); expect(Math.abs(a.mirror!.hero.toolWaits[0]! - p.hero.toolWaits[0]!)).toBeLessThan(0.4); expect(f.health).toBeLessThan(f.max);
     g.foes = []; g.goal.done = true; for (const q of g.players) Object.assign(q.hero, { x: g.map.exit.x, y: g.map.exit.y }); a.send({ k: "use" }); pass(w, PARTY.gateTime + 1); for (const h of [a, b]) { expect(h.profile.stars[STAGES[0]!.id]).toBe(4); expect(Object.values(h.profile.gadgets).reduce((x, y) => x + y, 0)).toBe(2); }
   });
-  it("nobody leaves for the next map before everyone has answered the words of the gate", () => {
-    const w = world(3, 0.04), [a, b, c] = w.homes as [Home, Home, Home]; a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); let g = w.room.game; expect(g.stage).toBe(STAGES[0]); g.foes = []; g.goal.done = true; for (const p of g.players) Object.assign(p.hero, { x: g.map.exit.x, y: g.map.exit.y }); a.send({ k: "use" }); pass(w, 1); expect(g.finished).toBe(true);
-    for (const h of [a, b, c]) h.send({ k: "words", n: 4 }); a.send({ k: "words", n: 0 }); pass(w, 0.2); a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 2); expect(w.room.game).toBe(g); expect(a.waits).toEqual([b.id, c.id]);
-    b.send({ k: "words", n: 0 }); pass(w, TIMES.travel + 1); expect(w.room.game).toBe(g); expect(a.waits).toEqual([c.id]); c.send({ k: "words", n: 0 }); pass(w, 1); expect(a.waits).toEqual([]); expect(w.room.game).toBe(g); pass(w, TIMES.travel); expect(w.room.game).not.toBe(g);
-    // the camp is always open, and someone who does not answer at all holds up nobody for ever
-    b.send({ k: "words", n: 3 }); a.send({ k: "go", stage: null, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); expect(w.room.game.stage).toBeNull(); a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.learn - 5); expect(w.room.game.stage).toBeNull(); pass(w, TIMES.travel + 7); expect(w.room.game.stage).toBe(STAGES[0]);
+  it("the party leaves for the next map without waiting for words; whoever answers them there is safe", () => {
+    const w = world(3, 0.04), [a, b] = w.homes as [Home, Home]; a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game; expect(g.stage).toBe(STAGES[0]); g.foes = []; g.goal.done = true; for (const p of g.players) Object.assign(p.hero, { x: g.map.exit.x, y: g.map.exit.y }); a.send({ k: "use" }); pass(w, 1); expect(g.finished).toBe(true);
+    a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, 1); expect(a.waits).toEqual([]); expect(w.room.game).toBe(g); pass(w, TIMES.travel); expect(w.room.game).not.toBe(g);
+    b.send({ k: "story", on: true }); pass(w, 4); expect(w.room.game.playerOf(b.id)!.hero.safe).toBeGreaterThan(0.3); expect(w.room.game.playerOf(a.id)!.hero.safe).toBeLessThanOrEqual(0);
   });
-  it("everyone gets a word over the connection, and the chest opens for all", () => {
-    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game, i = g.map.things.findIndex(t => t.type === "chest"), t = g.map.things[i]!; g.foes = []; Object.assign(g.playerOf(a.id)!.hero, { x: t.x, y: t.y }); for (const h of [a, b]) h.mirror!.events = []; a.send({ k: "use" }); pass(w, 0.3);
-    for (const h of [a, b]) { const e = h.mirror!.events.find(e => e.k === "word"); if (e?.k !== "word") throw new Error("no word"); expect(t.used).toBe(false); h.mirror!.answer(e.word.ar); pass(w, 0.3); } expect(t.used).toBe(true); expect(b.mirror!.map.things[i]!.used).toBe(true); expect(b.mirror!.events.filter(e => e.k === "answers").at(-1)).toMatchObject({ left: [] });
+  it("everyone gets a word over the connection, and the chest is open for all", () => {
+    const w = world(2, 0.04), [a, b] = w.homes as [Home, Home]; a.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 0.5); const g = w.room.game, i = g.map.things.findIndex(t => t.type === "chest"), t = g.map.things[i]!; g.foes = []; Object.assign(g.playerOf(a.id)!.hero, { x: t.x, y: t.y }); for (const h of [a, b]) h.mirror!.events = []; a.send({ k: "use" }); pass(w, 0.3); expect(b.mirror!.map.things[i]!.used).toBe(true);
+    const e = a.mirror!.events.find(e => e.k === "word"); if (e?.k !== "word") throw new Error("no word"); a.mirror!.answer(e.word.ar); expect(b.mirror!.events.some(e => e.k === "word")).toBe(true); b.mirror!.learn(-1); pass(w, 0.3); expect(g.players.some(p => p.word)).toBe(false); expect(b.mirror!.events.some(e => e.k === "free" && e.p === b.id)).toBe(true); expect(a.mirror!.events.some(e => e.k === "free")).toBe(false);
   });
   it("sends little enough for a phone", () => { const w = world(6, 0.04); w.homes[0]!.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, TIMES.travel + 1); const b = w.homes[0]!.got; pass(w, 5, h => ({ ...noInput(), attack: true, x: Math.sin(h.id), y: Math.cos(h.id) })); expect((w.homes[0]!.got - b) / 5).toBeLessThan(40_000); });
   it("changing the hero only works in the camp", () => { const w = world(1), h = w.homes[0]!; h.profile.hero = "archer"; h.send({ k: "gear", me: slim(h.profile) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); h.send({ k: "go", stage: 0, tier: 0, tw: [] }); pass(w, 1); h.send({ k: "gear", me: slim({ ...h.profile, hero: "guide" }) }); pass(w, 0.2); expect(w.room.game.players[0]!.kind.id).toBe("archer"); });
