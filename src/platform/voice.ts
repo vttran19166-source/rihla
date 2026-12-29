@@ -18,9 +18,9 @@ export const canListen = () => !NO_MIC && window.isSecureContext && (!deafBrowse
 export type Heard = "yes" | "no" | "quiet" | "off";
 let now: (() => void) | null = null;
 export const stopListening = () => now?.();
-/** Listens for a few seconds, until `right` accepts what was said. `done` is called once, unless it was stopped. hints: what the game waits for, which the listener of the game needs. tell: what happens now, for the button. */
-export function listen(right: (texts: string[]) => boolean, done: (how: Heard, text: string) => void, hints: readonly string[] = [], tell: (text: string) => void = () => {}) {
-  stopListening(); if ("speechSynthesis" in window) speechSynthesis.cancel(); if (ownEars()) { listenHere(right, done, hints, tell); return; }
+/** Listens for a few seconds, until `right` accepts what was said. `done` is called once, unless it was stopped. hints: what the game waits for, which the listener of the game needs. tell: what happens now, for the button. missed: how often this word was already said and not understood; the listener of the game is then a little less strict. */
+export function listen(right: (texts: string[]) => boolean, done: (how: Heard, text: string) => void, hints: readonly string[] = [], tell: (text: string) => void = () => {}, missed = 0) {
+  stopListening(); if ("speechSynthesis" in window) speechSynthesis.cancel(); if (ownEars()) { listenHere(right, done, hints, tell, missed); return; }
   const Make = maker(); if (!Make) { done("off", ""); return; }
   const r = new Make(); let how: Heard = "quiet", text = "", over = false; r.lang = "ar-SA"; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
   const end = (tell = true) => { if (over) return; over = true; clearTimeout(late); now = null; r.onresult = r.onerror = r.onstart = r.onend = null; try { r.abort(); } catch { /* it had already ended */ } if (tell) done(how, text); };
@@ -33,13 +33,13 @@ export function listen(right: (texts: string[]) => boolean, done: (how: Heard, t
   try { r.start(); } catch { off("start"); end(); }
 }
 /** The same with the listener of the game. */
-function listenHere(right: (texts: string[]) => boolean, done: (how: Heard, text: string) => void, hints: readonly string[], tell: (text: string) => void) {
+function listenHere(right: (texts: string[]) => boolean, done: (how: Heard, text: string) => void, hints: readonly string[], tell: (text: string) => void, missed: number) {
   let over = false, stop = () => {}; const end = (how: Heard, text = "") => { if (over) return; over = true; stop(); now = null; done(how, text); }; now = () => { over = true; stop(); now = null; };
   const off = (error: string, forever = true) => { broken ||= forever; why = offReason(error); end("off"); };
   void prepare(part => { if (!over) tell(`Getting ready ${Math.round(part * 100)}%`); }).then(() => {
     if (over) return; tell("One moment"); stop = record({
       open: () => { if (!over) tell("Listening"); }, level: () => {},
-      done: (sound, error) => { if (over) return; if (error) { off(error, error !== "ended"); return; } if (!sound) { end("quiet"); return; } tell("One moment"); void understand(sound, hints).then(all => { if (!all.length) end("quiet"); else end(right(all) ? "yes" : "no", all[0]); }, () => off("load", false)); },
+      done: (sound, error) => { if (over) return; if (error) { off(error, error !== "ended"); return; } if (!sound) { end("quiet"); return; } tell("One moment"); void understand(sound, hints, missed).then(all => { if (!all.length) end("quiet"); else end(right(all) ? "yes" : "no", all[0]); }, () => off("load", false)); },
     });
   }, () => off("load", false));
 }

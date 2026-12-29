@@ -103,7 +103,21 @@ An item that a player puts down is a `Drop` with `owner: 0` and `by`. In a party
 - **The browser** (`ar-SA`), where it understands Arabic. Its maker may receive the sound.
 - **The listener of the game,** where the browser does not: Brave has the interface but every try ends in an error, Firefox has none, and others are found out by an error that is not about the microphone (`deafError`, kept as `rihla-ears`). `platform/mic.ts` records, `core/ear.ts` finds the beginning and end of the word, `platform/listener.ts` loads a small speech model and `listener.worker.ts` runs it away from the page with `onnxruntime-web`. Everything happens on the device. About 23 MB are loaded once and kept in the cache `rihla-voice`; the model is in `public/voice`, with its source and license.
 
-The model alone writes only about two of three single words right. So `core/hearing.ts` asks it how well the words that the game waits for (`hints`) fit the sound, compared with mere noise and with nine other words. Give `hints` in every new call of `listen`. Measured on 320 single words by many people (Arabic speech commands) and 120 short sentences (Common Voice): 90% of the right words accepted, one wrong word in 320, 99% of the sentences found among three, no noise accepted; 0.2 seconds for a word on a computer. The numbers in `HEARING` come from such recordings; measure again before changing them.
+The model alone writes only about two of three single words right. So `core/hearing.ts` asks it how well the words that the game waits for (`hints`) fit the sound, compared with mere noise and with nine other words. Give `hints` in every new call of `listen`. When one word does not fit at once, the same sound is heard again at two other speeds (`SPEEDS`) and the mean of all three decides, with a little grace towards similar words (`close`), and more when the word was missed before (`missed`). Pieces with letters that are not Arabic are never written. `core/ear.ts` puts the border between the room and the voice at the geometric mean of both, so the end of a word is also found in a loud room.
+
+Measured on 106 single words by many people (Arabic speech commands) that were not used to choose the numbers, before and after 0.68.0; "again" is the grace of a second try with the same sound:
+
+| Sound | right word before | now | again | wrong word before | now | again |
+|---|---|---|---|---|---|---|
+| clean | 87% | 93% | 96% | 0% | 1% | 3% |
+| noise | 65% | 82% | 90% | 1% | 1% | 5% |
+| loud noise | 23% | 63% | 75% | 3% | 4% | 10% |
+| narrow, like a telephone | 89% | 93% | 94% | 2% | 3% | 3% |
+| a room with echo | 73% | 86% | 91% | 2% | 2% | 4% |
+| high and fast, like a child | 80% | 90% | 94% | 3% | 3% | 5% |
+| the beginning cut off | 80% | 85% | 92% | 1% | 1% | 3% |
+
+All but "clean" are the same recordings, changed by a program. Of 60 short sentences (Common Voice) all were found among three; mere noise was never accepted in 72 tries. About 0.3 seconds for a word on a computer. Nobody measured learners with an accent yet. The numbers in `HEARING` and `EAR` come from such recordings; measure again before changing them.
 
 The private test version stands inside another page without a microphone; `tools/build-page.mjs` leaves the listener out, and `NO_MIC` says so to the player.
 

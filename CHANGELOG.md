@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.68.0
+The game's own listener (Brave, Firefox and others) understands spoken words more often.
+- **A word that is not understood at once is listened to again** by the game itself, a little slower and a little faster, and all three decide together. You notice nothing of it.
+- **In a noisy room** the game hears when you stop speaking. Before, it often went on listening for six seconds and then understood nothing.
+- **Say the word again and the listener is a little less strict.**
+- **It writes only Arabic.** It no longer says that it heard "On We W".
+- **You can choose the answer after the first time** a word was not understood, not after the second. This holds in every browser.
+
 ## 0.67.0
 Select several items in the bag at once.
 - **“Select” in the bag** marks as many items as you like, each with a tick. On a computer, Ctrl and a click does the same.
